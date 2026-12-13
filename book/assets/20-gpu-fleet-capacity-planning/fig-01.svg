@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">GPU 容量与多区容灾由四层约束与保底闭环构成</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下为流量与调度承接路径；最底层长交期与配额刚性反向决定上层容灾策略</text>
+<rect x="40" y="128" width="948" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">在线路由层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">推理保底</text>
+<rect x="196" y="144" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="288.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">薄热备吸收</text>
+<text x="288.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">25% 冗余</text>
+<rect x="393" y="144" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="485.5" y="177" font-size="14" fill="#1F2329" text-anchor="middle">跨区网关切流</text>
+<rect x="590" y="144" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="682.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">模型降档</text>
+<text x="682.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">70B → 8B</text>
+<rect x="787" y="144" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="879.5" y="177" font-size="14" fill="#1F2329" text-anchor="middle">外部 API 溢出</text>
+<rect x="40" y="228" width="948" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">集群调度层</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">池化弹性</text>
+<rect x="196" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="288.5" y="267" font-size="14" fill="#1F2329" text-anchor="middle">训推联合缓冲</text>
+<text x="288.5" y="287" font-size="12" fill="#646A73" text-anchor="middle">潮汐回收</text>
+<rect x="393" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="485.5" y="277" font-size="14" fill="#1F2329" text-anchor="middle">MultiKueue 派发</text>
+<rect x="590" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="682.5" y="277" font-size="14" fill="#1F2329" text-anchor="middle">SkyPilot 跨云</text>
+<rect x="787" y="244" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="879.5" y="267" font-size="14" fill="#1F2329" text-anchor="middle">弹性缩容续训</text>
+<text x="879.5" y="287" font-size="12" fill="#646A73" text-anchor="middle">torchrun min:max</text>
+<rect x="40" y="328" width="948" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">数据韧性层</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">跨区状态</text>
+<rect x="196" y="344" width="250.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="321.3" y="367" font-size="14" fill="#1F2329" text-anchor="middle">异步检查点</text>
+<text x="321.3" y="387" font-size="12" fill="#646A73" text-anchor="middle">RPO 15–120 分</text>
+<rect x="458.7" y="344" width="250.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="584" y="377" font-size="14" fill="#1F2329" text-anchor="middle">S3 RTC / GCS Turbo</text>
+<rect x="721.3" y="344" width="250.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="846.7" y="367" font-size="14" fill="#1F2329" text-anchor="middle">低通信岛同步</text>
+<text x="846.7" y="387" font-size="12" fill="#646A73" text-anchor="middle">DiLoCo 500× 省流</text>
+<rect x="40" y="428" width="948" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#D46B08" font-weight="bold">供给配额层</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">物理瓶颈</text>
+<rect x="196" y="444" width="185" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="288.5" y="467" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">长交付提前期</text>
+<text x="288.5" y="487" font-size="12" fill="#646A73" text-anchor="middle">3–12 月</text>
+<rect x="393" y="444" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="485.5" y="477" font-size="14" fill="#1F2329" text-anchor="middle">配额与容量分离</text>
+<rect x="590" y="444" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="682.5" y="477" font-size="14" fill="#1F2329" text-anchor="middle">区域卡型异构</text>
+<rect x="787" y="444" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="879.5" y="477" font-size="14" fill="#1F2329" text-anchor="middle">电网与机房前置</text>
+<rect x="1000" y="128" width="160" height="388" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="side"/>
+<text x="1080" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">容量控制面</text>
+<rect x="1016" y="184" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1080" y="211" font-size="14" fill="#1F2329" text-anchor="middle">滚动订货点</text>
+<rect x="1016" y="238" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1080" y="265" font-size="14" fill="#1F2329" text-anchor="middle">安全库存</text>
+<rect x="1016" y="292" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1080" y="319" font-size="14" fill="#1F2329" text-anchor="middle">多区演练</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：本文架构综合与云厂商公开预留文档</text>
+</svg>

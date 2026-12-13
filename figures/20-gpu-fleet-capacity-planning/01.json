@@ -1,0 +1,60 @@
+{
+  "type": "layers",
+  "title": "GPU 容量与多区容灾由四层约束与保底闭环构成",
+  "subtitle": "自上而下为流量与调度承接路径；最底层长交期与配额刚性反向决定上层容灾策略",
+  "source": "来源：本文架构综合与云厂商公开预留文档",
+  "layers": [
+    {
+      "name": "在线路由层",
+      "note": "推理保底",
+      "tone": "main",
+      "items": [
+        { "label": "薄热备吸收", "sub": "25% 冗余" },
+        "跨区网关切流",
+        { "label": "模型降档", "sub": "70B → 8B" },
+        "外部 API 溢出"
+      ]
+    },
+    {
+      "name": "集群调度层",
+      "note": "池化弹性",
+      "tone": "base",
+      "items": [
+        { "label": "训推联合缓冲", "sub": "潮汐回收" },
+        "MultiKueue 派发",
+        "SkyPilot 跨云",
+        { "label": "弹性缩容续训", "sub": "torchrun min:max" }
+      ]
+    },
+    {
+      "name": "数据韧性层",
+      "note": "跨区状态",
+      "tone": "base",
+      "items": [
+        { "label": "异步检查点", "sub": "RPO 15–120 分" },
+        "S3 RTC / GCS Turbo",
+        { "label": "低通信岛同步", "sub": "DiLoCo 500× 省流" }
+      ]
+    },
+    {
+      "name": "供给配额层",
+      "note": "物理瓶颈",
+      "tone": "contrast",
+      "items": [
+        { "label": "长交付提前期", "sub": "3–12 月", "emph": true, "tone": "risk" },
+        "配额与容量分离",
+        "区域卡型异构",
+        "电网与机房前置"
+      ]
+    }
+  ],
+  "side": {
+    "title": "容量控制面",
+    "items": [
+      "滚动订货点",
+      "安全库存",
+      "多区演练"
+    ],
+    "tone": "good"
+  }
+}

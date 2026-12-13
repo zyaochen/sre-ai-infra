@@ -1,0 +1,56 @@
+{
+  "type": "milestones",
+  "title": "AWS 控制面故障锁死新机拉起 8 小时，按需扩容失效",
+  "subtitle": "2025-10-19 至 10-20 AWS us-east-1 事故时间线（PDT）；仅展示官方事后总结明确时间点",
+  "source": "来源：AWS Post-Event Summary (aws.amazon.com/message/101925/)",
+  "items": [
+    {
+      "when": "10-19 23:48",
+      "title": "DNS 竞态清空",
+      "lines": [
+        "DynamoDB 区域记录变空"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "10-20 02:25",
+      "title": "EC2 拉起冻结",
+      "lines": [
+        "DWFM 租约拥塞崩塌"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "10-20 05:30",
+      "title": "NLB 抖动扩散",
+      "lines": [
+        "健康检查触发连接错误"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "10-20 09:36",
+      "title": "关自动切换",
+      "lines": [
+        "人工停 NLB 自动故障转移"
+      ],
+      "tone": "main"
+    },
+    {
+      "when": "10-20 10:37",
+      "title": "拉起恢复",
+      "lines": [
+        "新机创建中断超 8 小时"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "10-20 14:20",
+      "title": "全区收口",
+      "lines": [
+        "总历时约 14.5 小时"
+      ],
+      "tone": "good"
+    }
+  ]
+}

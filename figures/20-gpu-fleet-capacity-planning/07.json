@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "单区失联按热备、跨区、降档、API 溢出四步接管",
+  "subtitle": "以策略 D 接管失联区 16 节点（100% 流量）为例；各层按水位逐级触发并设 KV 熔断护栏",
+  "source": "来源：本篇 calc/20.py 与 Google SRE Handling Overload",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "L1 薄热备",
+      "lines": [
+        "剩余两区各 4 节点",
+        "承接高优旗舰流量"
+      ],
+      "metric": "40% 流量",
+      "tone": "base"
+    },
+    {
+      "title": "L2 跨区路由",
+      "lines": [
+        "摘除故障区权重",
+        "按余量分配非均分"
+      ],
+      "metric": "秒级切换",
+      "tone": "base"
+    },
+    {
+      "title": "L3 模型降档",
+      "lines": [
+        "普通请求切 4× 轻量",
+        "仅占 1.6 节点容量"
+      ],
+      "metric": "40% 流量",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "L4 API 溢出",
+      "lines": [
+        "峰值转外部多商 API",
+        "KV>82% 拒流防雪崩"
+      ],
+      "metric": "20% 流量",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "触发摘除",
+    "热备逼近 75%",
+    "轻量池满载"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "type": "bars",
+  "title": "4 TiB 检查点 RPO=30 分需 24.4 Gbps 专线",
+  "subtitle": "4 TiB（35,184.4 Gbit）单次全量检查点跨区异步复制所需专线带宽；对比理想净速率与 80% WAN 有效效率",
+  "source": "来源：本篇 calc/20.py（1 TiB = 2^40 B，1 Gbps = 10^9 bit/s）",
+  "unit": " Gbps",
+  "series": [
+    {
+      "name": "理想净吞吐",
+      "tone": "base"
+    },
+    {
+      "name": "80% 效率预算带宽",
+      "tone": "main"
+    }
+  ],
+  "rows": [
+    {
+      "label": "RPO 15 分",
+      "values": [
+        39.09,
+        48.87
+      ]
+    },
+    {
+      "label": "RPO 30 分",
+      "values": [
+        19.55,
+        24.43
+      ]
+    },
+    {
+      "label": "RPO 60 分",
+      "values": [
+        9.77,
+        12.22
+      ]
+    },
+    {
+      "label": "RPO 2 小时",
+      "values": [
+        4.89,
+        6.11
+      ]
+    },
+    {
+      "label": "RPO 4 小时",
+      "values": [
+        2.44,
+        3.05
+      ]
+    }
+  ]
+}

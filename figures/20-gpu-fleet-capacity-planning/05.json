@@ -1,0 +1,72 @@
+{
+  "type": "graph",
+  "title": "单区失联后弹性缩容续训可挽回 33.1 等效机时",
+  "subtitle": "1,024 GPU 训练遇单区中断 72 小时；相比干等整集群重建，备区 512 GPU 弹性续训先止血",
+  "source": "来源：本篇 calc/20.py、PyTorch torchrun 文档与 DiLoCo 论文（示意算例）",
+  "stages": [
+    {
+      "name": "主区训练",
+      "nodes": [
+        {
+          "id": "primary",
+          "title": "主区 1,024 GPU",
+          "sub": "$4,096 / 小时",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "检查点落盘",
+      "nodes": [
+        {
+          "id": "dcp",
+          "title": "异步 DCP 落盘",
+          "sub": "4 TiB 切片",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "跨区复制",
+      "nodes": [
+        {
+          "id": "wan",
+          "title": "跨区对象复制",
+          "sub": "RPO 30 分 / 24.4G",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "恢复路径",
+      "nodes": [
+        {
+          "id": "wait",
+          "title": "刚性 Gang 干等",
+          "sub": "72h 空转 -$29.5万",
+          "tone": "risk"
+        },
+        {
+          "id": "elastic",
+          "title": "512 卡弹性续训",
+          "sub": "挽回 33.1h / $13.6万",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "diloco",
+          "title": "DiLoCo 跨区岛",
+          "sub": "500 步同步 0.75G",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "primary", "to": "dcp" },
+    { "from": "dcp", "to": "wan" },
+    { "from": "wan", "to": "wait" },
+    { "from": "wan", "to": "elastic" },
+    { "from": "primary", "to": "diloco" }
+  ]
+}
