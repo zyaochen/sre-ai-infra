@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">用 3D 通信域交集与窗口中位数破除同步屏障反转假象</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单卡慢导致其余健康卡通信等待拉长，联合入障时刻与 TP×PP×DP 交集直指真凶</text>
+<text x="144" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">异常表象</text>
+<text x="448" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">步内评分</text>
+<text x="752" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">三维交集</text>
+<text x="1056" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">硬件核验</text>
+<polyline points="252,201.2 297.5,201.2 297.5,222.4 330,222.4" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,216.4 340,222.4 330,228.4" fill="#8F959E"/>
+<polyline points="252,286.2 288.5,286.2 288.5,222.4 330,222.4" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,216.4 340,222.4 330,228.4" fill="#8F959E"/>
+<polyline points="252,286.2 288.5,286.2 288.5,307.4 330,307.4" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,301.4 340,307.4 330,313.4" fill="#8F959E"/>
+<polyline points="556,222.4 634,222.4" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,216.4 644,222.4 634,228.4" fill="#8F959E"/>
+<polyline points="556,307.4 634,307.4" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,301.4 644,307.4 634,313.4" fill="#8F959E"/>
+<polyline points="860,222.4 901,222.4 901,264.9 938,264.9" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,258.9 948,264.9 938,270.9" fill="#8F959E"/>
+<polyline points="860,307.4 901,307.4 901,264.9 938,264.9" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,258.9 948,264.9 938,270.9" fill="#8F959E"/>
+<rect x="40" y="168.7" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="196.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">健康卡通信慢</text>
+<text x="144" y="216.4" font-size="12" fill="#646A73" text-anchor="middle">先入障空等，wait 拉长</text>
+<rect x="40" y="253.7" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="281.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">真慢卡零等待</text>
+<text x="144" y="301.4" font-size="12" fill="#646A73" text-anchor="middle">迟到入障，compute 偏长</text>
+<rect x="344" y="189.9" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="217.8" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">相对中位数比</text>
+<text x="448" y="237.6" font-size="12" fill="#646A73" text-anchor="middle">最快中位数 / 本卡中位数</text>
+<rect x="344" y="274.9" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="302.8" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">个体历史比</text>
+<text x="448" y="322.6" font-size="12" fill="#646A73" text-anchor="middle">本卡最佳 / 当前窗口</text>
+<rect x="648" y="189.9" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="217.8" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TP 机内域异常</text>
+<text x="752" y="237.6" font-size="12" fill="#646A73" text-anchor="middle">同机 8 卡通信受阻</text>
+<rect x="648" y="274.9" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="302.8" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">PP / DP 域交集</text>
+<text x="752" y="322.6" font-size="12" fill="#646A73" text-anchor="middle">2,048 节点缩至唯一交点</text>
+<rect x="952" y="232.4" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="260.3" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">关联 DCGM 证据</text>
+<text x="1056" y="280.1" font-size="12" fill="#646A73" text-anchor="middle">查 112/202/237/238 摘除</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA NVRx、Mycroft 与 MegaScale 定位范式</text>
+</svg>

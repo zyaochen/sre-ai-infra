@@ -1,0 +1,90 @@
+{
+  "type": "layers",
+  "title": "掉队节点与静默损坏需四层防线拦截才能守住 Goodput",
+  "subtitle": "从训练语义到硬件遥测的纵深防御架构，上层护语义，下层断扩散",
+  "source": "来源：Meta Llama 3、NVIDIA NVRx/DCGM 与本文防线模型",
+  "layers": [
+    {
+      "name": "语义与回滚",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Loss / 梯度范数门禁",
+          "sub": "NaN 与激活 L2 突刺拦截"
+        },
+        {
+          "label": "单步重算与回滚",
+          "sub": "异常即退回干净检查点"
+        },
+        {
+          "label": "自动摘除坏机",
+          "sub": "阻断带病节点二次污染"
+        }
+      ]
+    },
+    {
+      "name": "步内与通信",
+      "tone": "base",
+      "items": [
+        {
+          "label": "NVRx 窗口评分",
+          "sub": "相对/个体中位数 < 0.75"
+        },
+        {
+          "label": "3D 通信域交集",
+          "sub": "TP×PP×DP 锁定慢节点"
+        },
+        {
+          "label": "Flight Recorder",
+          "sub": "对齐入障极差与通信依赖"
+        }
+      ]
+    },
+    {
+      "name": "在线轻量巡检",
+      "tone": "good",
+      "items": [
+        {
+          "label": "落盘前 1 秒探针",
+          "sub": "确定性 GEMM 仅耗 0.056%"
+        },
+        {
+          "label": "自适应 V-ABFT",
+          "sub": "高发集群按方差设阈值"
+        },
+        {
+          "label": "离线双跑复核",
+          "sub": "隔离节点 XLA 确定性比对"
+        }
+      ]
+    },
+    {
+      "name": "硬件遥测隔离",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "时钟与 PCIe 字段",
+          "sub": "DCGM 112 / 202 / 237 / 238"
+        },
+        {
+          "label": "ECC 与行重映射",
+          "sub": "DCGM 311 / 395 持续监控"
+        },
+        {
+          "label": "致命 Xid 隔离",
+          "sub": "Xid 48 / 64 / 94 / 95 摘除"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "跨层闭环",
+    "tone": "base",
+    "items": [
+      "分钟级慢卡摘除",
+      "落盘前干净门禁",
+      "全周期 Goodput 对账"
+    ]
+  },
+  "arrows": true
+}

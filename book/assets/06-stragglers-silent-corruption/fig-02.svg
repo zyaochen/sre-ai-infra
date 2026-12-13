@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">万卡同步屏障把 5% 重尾抖动放大到 26.7% 的 P99 膨胀</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">N 卡独立步时最大值 M_N 的 P99 相对单卡均值（2.00 s）膨胀比例（%）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">P99 步时膨胀 (%)</text>
+<line x1="72.4" y1="452" x2="941.7" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="941.7" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="302" x2="941.7" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="227" x2="941.7" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="72.4" y1="152" x2="941.7" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">64</text>
+<text x="246.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">512</text>
+<text x="420.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">1,024</text>
+<text x="594" y="474" font-size="12" fill="#646A73" text-anchor="middle">4,096</text>
+<text x="767.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">10,000</text>
+<text x="941.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">16,384</text>
+<text x="507" y="498" font-size="12" fill="#646A73" text-anchor="middle">同步训练规模 N（GPU 卡数）</text>
+<polyline points="72.4,384.5 246.3,374.8 420.1,371.8 594,366.5 767.8,362.8 941.7,360.9" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="384.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="246.3" cy="374.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="420.1" cy="371.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="594" cy="366.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="767.8" cy="362.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="941.7" cy="360.9" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,378.5 246.3,366.9 420.1,363.5 594,356.4 767.8,351.9 941.7,349.6" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="378.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="368.5" font-size="12" fill="#245BDB" font-weight="bold">19.6%</text>
+<circle cx="246.3" cy="366.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="246.3" y="354.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">22.7%</text>
+<circle cx="420.1" cy="363.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="420.1" y="351.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">23.6%</text>
+<circle cx="594" cy="356.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="594" y="344.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">25.5%</text>
+<circle cx="767.8" cy="351.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="767.8" y="339.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">26.7%</text>
+<circle cx="941.7" cy="349.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,292.6 246.3,264.5 420.1,255.9 594,238.2 767.8,227.4 941.7,221.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="292.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="312.6" font-size="12" fill="#D83931" font-weight="bold">42.5%</text>
+<circle cx="246.3" cy="264.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="246.3" y="252.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">50%</text>
+<circle cx="420.1" cy="255.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="420.1" y="243.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">52.3%</text>
+<circle cx="594" cy="238.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="594" y="226.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">57%</text>
+<circle cx="767.8" cy="227.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="767.8" y="215.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">59.9%</text>
+<circle cx="941.7" cy="221.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="953.7" y="222.8" font-size="13" fill="#D83931" font-weight="bold">对数正态 CV=10% P99</text>
+<text x="953.7" y="238.8" font-size="12" fill="#D83931">61.4%</text>
+<text x="953.7" y="350.6" font-size="13" fill="#245BDB" font-weight="bold">对数正态 CV=5% P99</text>
+<text x="953.7" y="366.6" font-size="12" fill="#245BDB">27.3%</text>
+<text x="953.7" y="388.1" font-size="13" fill="#646A73" font-weight="bold">正态 CV=5% P99</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/06.py 精确次序统计量 F^{-1}(0.99^{1/N})</text>
+</svg>

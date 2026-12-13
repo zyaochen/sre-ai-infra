@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">掉队节点与静默损坏需四层防线拦截才能守住 Goodput</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从训练语义到硬件遥测的纵深防御架构，上层护语义，下层断扩散</text>
+<rect x="40" y="128" width="916.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">语义与回滚</text>
+<rect x="217.6" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="334.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Loss / 梯度范数门禁</text>
+<text x="334.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">NaN 与激活 L2 突刺拦截</text>
+<rect x="462.7" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="579.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">单步重算与回滚</text>
+<text x="579.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">异常即退回干净检查点</text>
+<rect x="707.8" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="824.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">自动摘除坏机</text>
+<text x="824.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">阻断带病节点二次污染</text>
+<polyline points="498.4,219 498.4,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.4,231 498.4,241 504.4,231" fill="#8F959E"/>
+<rect x="40" y="244" width="916.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#646A73" font-weight="bold">步内与通信</text>
+<rect x="217.6" y="260" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="334.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">NVRx 窗口评分</text>
+<text x="334.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">相对/个体中位数 ＜ 0.75</text>
+<rect x="462.7" y="260" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="579.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">3D 通信域交集</text>
+<text x="579.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">TP×PP×DP 锁定慢节点</text>
+<rect x="707.8" y="260" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="824.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Flight Recorder</text>
+<text x="824.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">对齐入障极差与通信依赖</text>
+<polyline points="498.4,335 498.4,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.4,347 498.4,357 504.4,347" fill="#8F959E"/>
+<rect x="40" y="360" width="916.8" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#2EA121" font-weight="bold">在线轻量巡检</text>
+<rect x="217.6" y="376" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="334.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">落盘前 1 秒探针</text>
+<text x="334.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">确定性 GEMM 仅耗 0.056%</text>
+<rect x="462.7" y="376" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="579.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">自适应 V-ABFT</text>
+<text x="579.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">高发集群按方差设阈值</text>
+<rect x="707.8" y="376" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="824.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">离线双跑复核</text>
+<text x="824.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">隔离节点 XLA 确定性比对</text>
+<polyline points="498.4,451 498.4,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.4,463 498.4,473 504.4,463" fill="#8F959E"/>
+<rect x="40" y="476" width="916.8" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#D46B08" font-weight="bold">硬件遥测隔离</text>
+<rect x="217.6" y="492" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="334.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">时钟与 PCIe 字段</text>
+<text x="334.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">DCGM 112 / 202 / 237 / 238</text>
+<rect x="462.7" y="492" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="579.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">ECC 与行重映射</text>
+<text x="579.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">DCGM 311 / 395 持续监控</text>
+<rect x="707.8" y="492" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="824.3" y="515" font-size="14" fill="#1F2329" text-anchor="middle">致命 Xid 隔离</text>
+<text x="824.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">Xid 48 / 64 / 94 / 95 摘除</text>
+<rect x="968.8" y="128" width="191.2" height="436" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1064.4" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">跨层闭环</text>
+<rect x="984.8" y="184" width="159.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1064.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">分钟级慢卡摘除</text>
+<rect x="984.8" y="238" width="159.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1064.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">落盘前干净门禁</text>
+<rect x="984.8" y="292" width="159.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1064.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">全周期 Goodput 对账</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Meta Llama 3、NVIDIA NVRx/DCGM 与本文防线模型</text>
+</svg>

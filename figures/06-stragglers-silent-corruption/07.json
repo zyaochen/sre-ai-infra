@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "99% 的 GPU 静默损坏不触发 NaN，经 AllReduce 污染全群权重",
+  "subtitle": "硬件静默错误绕过 ECC/Xid 监控、跨副本扩散并污染检查点的五阶段链路",
+  "source": "来源：Tung et al. (2026)、Ma et al. (2025) 与 Meta Llama 3",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "物理缺陷触发",
+      "lines": [
+        "制造逃逸或硅老化",
+        "绕过 ECC 与 Xid 告警"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "算子微小漂移",
+      "lines": [
+        "仅 1.01% 为 NaN/±INF",
+        "单比特翻转 < 40%"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "AllReduce 扩散",
+      "lines": [
+        "坏梯度经 DP 规约",
+        "瞬间注入全部副本"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "潜伏 K 步爆发",
+      "lines": [
+        "Loss Spike 或权重偏移",
+        "激活 L2 范数失控"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "检查点被污染",
+      "lines": [
+        "若 K 跨过落盘周期",
+        "需跨多个快照回滚"
+      ],
+      "tone": "main"
+    }
+  ],
+  "labels": [
+    "无报错",
+    "潜入梯度",
+    "全群同步",
+    "延后显现"
+  ]
+}

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">99% 的 GPU 静默损坏不触发 NaN，经 AllReduce 污染全群权重</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">硬件静默错误绕过 ECC/Xid 监控、跨副本扩散并污染检查点的五阶段链路</text>
+<rect x="40" y="143.2" width="164.1" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="180.1" cy="169.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="180.1" y="173.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">物理缺陷</text>
+<text x="60" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">触发</text>
+<text x="60" y="241.1" font-size="14" fill="#646A73">制造逃逸或硅老化</text>
+<text x="60" y="263.1" font-size="14" fill="#646A73">绕过 ECC 与 Xid</text>
+<text x="60" y="285.1" font-size="14" fill="#646A73">告警</text>
+<rect x="279" y="143.2" width="164.1" height="190" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="419.1" cy="169.2" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="419.1" y="173.7" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="299" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">算子微小</text>
+<text x="299" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">漂移</text>
+<text x="299" y="241.1" font-size="14" fill="#646A73">仅 1.01% 为</text>
+<text x="299" y="263.1" font-size="14" fill="#646A73">NaN/±INF</text>
+<text x="299" y="285.1" font-size="14" fill="#646A73">单比特翻转 ＜</text>
+<text x="299" y="307.1" font-size="14" fill="#646A73">40%</text>
+<rect x="518" y="143.2" width="164.1" height="190" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="658" cy="169.2" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="658" y="173.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="538" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">AllRedu</text>
+<text x="538" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">ce 扩散</text>
+<text x="538" y="241.1" font-size="14" fill="#646A73">坏梯度经 DP 规约</text>
+<text x="538" y="263.1" font-size="14" fill="#646A73">瞬间注入全部副本</text>
+<rect x="756.9" y="143.2" width="164.1" height="190" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="897" cy="169.2" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="897" y="173.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="776.9" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">潜伏 K</text>
+<text x="776.9" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">步爆发</text>
+<text x="776.9" y="241.1" font-size="14" fill="#646A73">Loss Spike 或权</text>
+<text x="776.9" y="263.1" font-size="14" fill="#646A73">重偏移</text>
+<text x="776.9" y="285.1" font-size="14" fill="#646A73">激活 L2 范数失控</text>
+<rect x="995.9" y="143.2" width="164.1" height="190" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="169.2" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="1136" y="173.7" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">5</text>
+<text x="1015.9" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">检查点被</text>
+<text x="1015.9" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">污染</text>
+<text x="1015.9" y="241.1" font-size="14" fill="#646A73">若 K 跨过落盘</text>
+<text x="1015.9" y="263.1" font-size="14" fill="#646A73">周期</text>
+<text x="1015.9" y="285.1" font-size="14" fill="#646A73">需跨多个快照回滚</text>
+<polyline points="210.1,238.2 263,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="263,232.2 273,238.2 263,244.2" fill="#8F959E"/>
+<text x="241.5" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">无报错</text>
+<polyline points="449.1,238.2 502,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="502,232.2 512,238.2 502,244.2" fill="#8F959E"/>
+<text x="480.5" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">潜入梯度</text>
+<polyline points="688,238.2 740.9,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="740.9,232.2 750.9,238.2 740.9,244.2" fill="#8F959E"/>
+<text x="719.5" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">全群同步</text>
+<polyline points="927,238.2 979.9,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="979.9,232.2 989.9,238.2 979.9,244.2" fill="#8F959E"/>
+<text x="958.5" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">延后显现</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Tung et al. (2026)、Ma et al. (2025) 与 Meta Llama 3</text>
+</svg>

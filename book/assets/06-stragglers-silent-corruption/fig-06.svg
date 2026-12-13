@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">把慢卡定位从 24 小时压到 3 分钟，单次损耗降 99.8%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10,000 卡集群存在 1 张 +25% 慢卡时，不同排查耗时对应的累计浪费 GPU·h（对数轴）</text>
+<text x="199.4" y="159.7" font-size="14" fill="#1F2329" text-anchor="end">在线自动摘除 (3 min)</text>
+<rect x="213.4" y="140.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="140.8" width="55" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="276.4" y="159.3" font-size="13" fill="#2EA121" font-weight="bold">100 GPU·h</text>
+<text x="370.2" y="159.3" font-size="13" fill="#646A73">· NVRx / Mycroft</text>
+<text x="199.4" y="201.7" font-size="14" fill="#1F2329" text-anchor="end">通信域二分 (14 min)</text>
+<rect x="213.4" y="182.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="182.8" width="212.9" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="434.3" y="201.3" font-size="13" fill="#245BDB" font-weight="bold">467 GPU·h</text>
+<text x="528.1" y="201.3" font-size="13" fill="#646A73">· 7 轮二分定位</text>
+<text x="199.4" y="243.7" font-size="14" fill="#1F2329" text-anchor="end">人工离线排查 (90 min)</text>
+<rect x="213.4" y="224.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="224.8" width="403.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="624.9" y="243.3" font-size="13" fill="#D46B08" font-weight="bold">3,000 GPU·h</text>
+<text x="733.9" y="243.3" font-size="13" fill="#646A73">· 停训 nccl-tests</text>
+<text x="199.4" y="285.7" font-size="14" fill="#1F2329" text-anchor="end">跨班次漏报 (8 h)</text>
+<rect x="213.4" y="266.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="266.8" width="575" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="796.4" y="285.3" font-size="13" fill="#D83931" font-weight="bold">16,000 GPU·h</text>
+<text x="915.4" y="285.3" font-size="13" fill="#646A73">· 告警被抖动淹没</text>
+<text x="199.4" y="327.7" font-size="14" fill="#1F2329" text-anchor="end">全天带病跑 (24 h)</text>
+<rect x="213.4" y="308.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="308.8" width="687.6" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="909" y="327.3" font-size="13" fill="#D83931" font-weight="bold">48,000 GPU·h</text>
+<text x="1027.9" y="327.3" font-size="13" fill="#646A73">· 日损 20% 算力</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/06.py 慢卡定位耗时算例</text>
+</svg>

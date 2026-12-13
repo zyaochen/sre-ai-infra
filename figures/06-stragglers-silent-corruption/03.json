@@ -1,0 +1,51 @@
+{
+  "type": "bars",
+  "title": "万卡集群仅 1 张慢卡，每天就能烧掉 4.0 万至 14.4 万卡时",
+  "subtitle": "10,000 卡同步训练（基准步时 2.00 s）下，单卡不同退化情形的日浪费 GPU·h",
+  "source": "来源：calc/06.py 单慢卡木桶放大算例",
+  "unit": " GPU·h/d",
+  "rows": [
+    {
+      "label": "单卡步时慢 5%",
+      "value": 11429,
+      "tone": "base",
+      "note": "空转 4.76%"
+    },
+    {
+      "label": "单卡步时慢 10%",
+      "value": 21818,
+      "tone": "base",
+      "note": "空转 9.09%"
+    },
+    {
+      "label": "单卡步时慢 20%",
+      "value": 40000,
+      "tone": "contrast",
+      "note": "等效 1,667 卡空转"
+    },
+    {
+      "label": "单卡频率降 25%",
+      "value": 45405,
+      "tone": "contrast",
+      "note": "计算段 1.333×"
+    },
+    {
+      "label": "单卡步时慢 25%",
+      "value": 48000,
+      "tone": "main",
+      "note": "等效 2,000 卡空转"
+    },
+    {
+      "label": "单卡步时慢 50%",
+      "value": 80000,
+      "tone": "risk",
+      "note": "空转 33.33%"
+    },
+    {
+      "label": "PCIe Gen3x8 退化",
+      "value": 144000,
+      "tone": "risk",
+      "note": "通信段 6×，空转 60%"
+    }
+  ]
+}

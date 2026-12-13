@@ -1,0 +1,40 @@
+{
+  "type": "bars",
+  "title": "把慢卡定位从 24 小时压到 3 分钟，单次损耗降 99.8%",
+  "subtitle": "10,000 卡集群存在 1 张 +25% 慢卡时，不同排查耗时对应的累计浪费 GPU·h（对数轴）",
+  "source": "来源：calc/06.py 慢卡定位耗时算例",
+  "unit": " GPU·h",
+  "log": true,
+  "rows": [
+    {
+      "label": "在线自动摘除 (3 min)",
+      "value": 100,
+      "tone": "good",
+      "note": "NVRx / Mycroft"
+    },
+    {
+      "label": "通信域二分 (14 min)",
+      "value": 467,
+      "tone": "main",
+      "note": "7 轮二分定位"
+    },
+    {
+      "label": "人工离线排查 (90 min)",
+      "value": 3000,
+      "tone": "contrast",
+      "note": "停训 nccl-tests"
+    },
+    {
+      "label": "跨班次漏报 (8 h)",
+      "value": 16000,
+      "tone": "risk",
+      "note": "告警被抖动淹没"
+    },
+    {
+      "label": "全天带病跑 (24 h)",
+      "value": 48000,
+      "tone": "risk",
+      "note": "日损 20% 算力"
+    }
+  ]
+}

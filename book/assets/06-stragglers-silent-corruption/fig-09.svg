@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">落盘前轻量探针仅花 0.056% 算力，远低于全时 7% ABFT</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">16,384 卡集群（K=2,000 步潜伏、30 min 检查点）下五类 SDC 拦截策略的日均总算力代价</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="214" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">拦截策略</text>
+<text x="386.8" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">常态税</text>
+<text x="479.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">基准日损 (0.111/天)</text>
+<text x="724.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">高发日损 (1.0/天)</text>
+<text x="965.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">工程定位</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">被动等 Loss Spike</text>
+<text x="386.8" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">0.000%</text>
+<text x="479.8" y="197.9" font-size="14" fill="#1F2329">0.707% (2,781 h)</text>
+<text x="724.1" y="197.9" font-size="14" fill="#1F2329">6.366% (25,031 h)</text>
+<text x="965.2" y="197.9" font-size="14" fill="#1F2329">仅作兜底门禁</text>
+<text x="58" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">落盘前 1 秒探针 (I=900)</text>
+<text x="386.8" y="239.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">0.056%</text>
+<text x="479.8" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">0.326% (1,280 h)</text>
+<text x="724.1" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">2.486% (9,776 h)</text>
+<text x="965.2" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">生产默认推荐</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">高频 100 步探针</text>
+<text x="386.8" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">0.500%</text>
+<text x="479.8" y="281.9" font-size="14" fill="#1F2329">0.683% (2,684 h)</text>
+<text x="724.1" y="281.9" font-size="14" fill="#1F2329">2.144% (8,429 h)</text>
+<text x="965.2" y="281.9" font-size="14" fill="#1F2329">高发/老化机群</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">全时 7% ABFT</text>
+<text x="386.8" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">7.000%</text>
+<text x="479.8" y="323.9" font-size="14" fill="#1F2329">7.036% (27,665 h)</text>
+<text x="724.1" y="323.9" font-size="14" fill="#1F2329">7.320% (28,785 h)</text>
+<text x="965.2" y="323.9" font-size="14" fill="#1F2329">极高故障/核心层</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">全时双跑复算</text>
+<text x="386.8" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">50.00%</text>
+<text x="479.8" y="365.9" font-size="14" fill="#1F2329">50.01%</text>
+<text x="724.1" y="365.9" font-size="14" fill="#1F2329">50.07%</text>
+<text x="965.2" y="365.9" font-size="14" fill="#1F2329">仅限离线定界</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：calc/06.py、ATTNChecker (2024) 与 Meta Llama 3 实测率</text>
+</svg>

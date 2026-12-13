@@ -1,0 +1,63 @@
+{
+  "type": "line",
+  "title": "增大微批能把健康 Bubble 压到 5.2%，却压不掉慢卡的 23.0%",
+  "subtitle": "P=8 级 1F1B 流水线（t_f=10 ms, t_b=20 ms），单 Stage 降速下其余 7 级健康卡空闲率",
+  "source": "来源：calc/06.py 离散事件 1F1B 流水线仿真（对齐 Megatron-LM）",
+  "x": {
+    "labels": [
+      "M=16",
+      "M=32",
+      "M=64",
+      "M=128"
+    ],
+    "title": "每步微批数 M（流水线级数 P=8）"
+  },
+  "y": {
+    "title": "健康 Stage 空闲率 (%)",
+    "min": 0,
+    "max": 52,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "健康基线 (P-1)/(M+P-1)",
+      "values": [
+        30.4,
+        18.0,
+        9.9,
+        5.2
+      ],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "单 Stage 慢 25%",
+      "values": [
+        39.1,
+        30.8,
+        25.8,
+        23.0
+      ],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "单 Stage 慢 50%",
+      "values": [
+        45.8,
+        40.2,
+        37.0,
+        35.2
+      ],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 1,
+      "index": 3,
+      "text": "M=128 仍多出 +17.8 pp 气泡"
+    }
+  ]
+}

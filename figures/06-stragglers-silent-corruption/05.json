@@ -1,0 +1,100 @@
+{
+  "type": "graph",
+  "title": "用 3D 通信域交集与窗口中位数破除同步屏障反转假象",
+  "subtitle": "单卡慢导致其余健康卡通信等待拉长，联合入障时刻与 TP×PP×DP 交集直指真凶",
+  "source": "来源：NVIDIA NVRx、Mycroft 与 MegaScale 定位范式",
+  "stages": [
+    {
+      "name": "异常表象",
+      "nodes": [
+        {
+          "id": "h1",
+          "title": "健康卡通信慢",
+          "sub": "先入障空等，wait 拉长",
+          "tone": "base"
+        },
+        {
+          "id": "s1",
+          "title": "真慢卡零等待",
+          "sub": "迟到入障，compute 偏长",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "步内评分",
+      "nodes": [
+        {
+          "id": "m1",
+          "title": "相对中位数比",
+          "sub": "最快中位数 / 本卡中位数",
+          "tone": "main"
+        },
+        {
+          "id": "m2",
+          "title": "个体历史比",
+          "sub": "本卡最佳 / 当前窗口",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "三维交集",
+      "nodes": [
+        {
+          "id": "d1",
+          "title": "TP 机内域异常",
+          "sub": "同机 8 卡通信受阻",
+          "tone": "base"
+        },
+        {
+          "id": "d2",
+          "title": "PP / DP 域交集",
+          "sub": "2,048 节点缩至唯一交点",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "硬件核验",
+      "nodes": [
+        {
+          "id": "v1",
+          "title": "关联 DCGM 证据",
+          "sub": "查 112/202/237/238 摘除",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "h1",
+      "to": "m1"
+    },
+    {
+      "from": "s1",
+      "to": "m1"
+    },
+    {
+      "from": "s1",
+      "to": "m2"
+    },
+    {
+      "from": "m1",
+      "to": "d1"
+    },
+    {
+      "from": "m2",
+      "to": "d2"
+    },
+    {
+      "from": "d1",
+      "to": "v1"
+    },
+    {
+      "from": "d2",
+      "to": "v1"
+    }
+  ]
+}

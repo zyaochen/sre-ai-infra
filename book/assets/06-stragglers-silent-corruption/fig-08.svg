@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">巡检间隔存在 U 型谷底，落盘前 1 秒校验压降 54% 损耗</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">16,384 卡集群（单步 2 s、探针 1 s、检出率 85%、被动潜伏 K=2,000 步）日均总算力损耗率</text>
+<text x="40" y="140" font-size="12" fill="#646A73">期望总算力损耗率 (%)</text>
+<line x1="65.2" y1="452" x2="884.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="55.2" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="65.2" y1="352" x2="884.1" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="356" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="65.2" y1="252" x2="884.1" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="256" font-size="12" fill="#646A73" text-anchor="end">4</text>
+<line x1="65.2" y1="152" x2="884.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="156" font-size="12" fill="#646A73" text-anchor="end">6</text>
+<text x="65.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<text x="156.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="247.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">200</text>
+<text x="338.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="429.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">450</text>
+<text x="520.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">600</text>
+<text x="611.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">900</text>
+<text x="702.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">1,200</text>
+<text x="793.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">1,800</text>
+<text x="884.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">3,600</text>
+<text x="474.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">在线轻量巡检间隔 I（训练步数；900 步 = 30 min）</text>
+<polyline points="65.2,393 156.2,418 247.2,430 338.2,433.5 429.2,435.5 520.2,436 611.2,435.5 702.1,434.5 793.1,432 884.1,423" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="65.2" cy="393" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="156.2" cy="418" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="247.2" cy="430" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="338.2" cy="433.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="429.2" cy="435.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="520.2" cy="436" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="611.2" cy="435.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="702.1" cy="434.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="793.1" cy="432" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="884.1" cy="423" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,362 156.2,386 247.2,396 338.2,397.5 429.2,396.5 520.2,394.5 611.2,388.5 702.1,381.5 793.1,367.5 884.1,324" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="65.2" cy="362" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="156.2" cy="386" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="247.2" cy="396" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="338.2" cy="397.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="429.2" cy="396.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="520.2" cy="394.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="611.2" cy="388.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="702.1" cy="381.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="793.1" cy="367.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="884.1" cy="324" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,322.5 156.2,345 247.2,352.5 338.2,351.5 429.2,347 520.2,341 611.2,327.5 702.1,313.5 793.1,285 884.1,197" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="65.2" cy="322.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="156.2" cy="345" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="247.2" cy="352.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="338.2" cy="351.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="429.2" cy="347" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="520.2" cy="341" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="611.2" cy="327.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="702.1" cy="313.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="793.1" cy="285" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="884.1" cy="197" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="896.1" y="201.5" font-size="13" fill="#D83931" font-weight="bold">高发缺陷 (1.00/天)</text>
+<text x="896.1" y="328.5" font-size="13" fill="#245BDB" font-weight="bold">老化机群 (0.50/天)</text>
+<text x="896.1" y="427.5" font-size="13" fill="#2EA121" font-weight="bold">Llama 3 基准 (0.111/天)</text>
+<text x="611.2" y="423.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">落盘前对齐 I=900: 0.33%</text>
+<text x="247.2" y="374.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">高发谷底 I*=225: 1.99%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/06.py SDC 巡检间隔扫描（基准率取自 Meta Llama 3）</text>
+</svg>
