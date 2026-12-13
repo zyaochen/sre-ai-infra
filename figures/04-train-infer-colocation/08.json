@@ -1,0 +1,48 @@
+{
+  "type": "bars",
+  "title": "60 ms 后台不可抢占算子把在线 ITL 从 26.2 推到 99.2 ms",
+  "subtitle": "4×H100 跑 Llama 3.1 70B TP=4（64 并发 4K Decode 基线 26.2 ms）叠加 HBM 争抢与后台 Kernel 阻塞",
+  "source": "来源：本文 calc/04.py colocation_interference_bounds() 输出",
+  "unit": " ms",
+  "rows": [
+    {
+      "label": "独占卡纯在线推理基线",
+      "value": 26.2,
+      "tone": "good"
+    },
+    {
+      "label": "MPS 70/30 + 15% HBM 争抢",
+      "value": 30.5,
+      "tone": "base",
+      "note": "1.16×"
+    },
+    {
+      "label": "MPS 70/30 + 35% HBM 争抢",
+      "value": 39.2,
+      "tone": "base",
+      "note": "1.50×"
+    },
+    {
+      "label": "无切分混部 + 15 ms 后台 GEMM",
+      "value": 49.3,
+      "tone": "contrast",
+      "note": "1.88×"
+    },
+    {
+      "label": "无切分混部 + 30 ms 后台 GEMM",
+      "value": 69.2,
+      "tone": "risk",
+      "note": "2.64×"
+    },
+    {
+      "label": "无切分混部 + 60 ms 后台大算子",
+      "value": 99.2,
+      "tone": "risk",
+      "note": "3.79×"
+    }
+  ],
+  "ref": {
+    "value": 50.0,
+    "label": "交互 ITL 红线 50 ms"
+  }
+}

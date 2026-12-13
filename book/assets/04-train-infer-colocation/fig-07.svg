@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 518" width="1200" height="518">
+<rect x="0" y="0" width="1200" height="518" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">整节点翻转是训推混部主解，同卡切分仅作轻量填缝</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">四种 GPU 隔离方案在带宽、故障域、代价与适用范围上的对比；✓ = 推荐主解</text>
+<rect x="40" y="128" width="262" height="326" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="52" y="127" width="238" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 整节点翻转</text>
+<rect x="90" y="181" width="111" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="145.5" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">大规模主力推荐</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">按潮汐整机切换</text>
+<line x1="60" y1="276" x2="282" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">带宽</text>
+<text x="282" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">物理独占零争抢</text>
+<line x1="60" y1="324" x2="282" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">故障域</text>
+<text x="282" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">节点级独立隔离</text>
+<line x1="60" y1="362" x2="282" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">代价</text>
+<text x="282" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">30.5 s 热切缓冲</text>
+<line x1="60" y1="400" x2="282" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">适用</text>
+<text x="282" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">70B+ 推理/训练</text>
+<rect x="326" y="128" width="262" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="357" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="357" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="376" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ 硬件 MIG</text>
+<rect x="376" y="181" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="425.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">小模型强隔离</text>
+<text x="376" y="223.6" font-size="13" fill="#646A73">最多 7 实例切分</text>
+<line x1="346" y1="276" x2="568" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="310" font-size="14" fill="#646A73">带宽</text>
+<text x="568" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">独立显存与 L2</text>
+<line x1="346" y1="324" x2="568" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="348" font-size="14" fill="#646A73">故障域</text>
+<text x="568" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">硬件隔离不连坐</text>
+<line x1="346" y1="362" x2="568" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="386" font-size="14" fill="#646A73">代价</text>
+<text x="568" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无跨片 NVLink</text>
+<line x1="346" y1="400" x2="568" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="424" font-size="14" fill="#646A73">适用</text>
+<text x="568" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">小模型与轻量评测</text>
+<rect x="612" y="128" width="262" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="662" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ MPS /</text>
+<text x="662" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Green</text>
+<rect x="662" y="212" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="717.5" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">共享带宽与连坐</text>
+<text x="662" y="254.6" font-size="13" fill="#646A73">SM 与显存限额</text>
+<line x1="632" y1="276" x2="854" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="310" font-size="14" fill="#646A73">带宽</text>
+<rect x="685.9" y="295" width="168.1" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="846" y="310" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">L2/HBM 共享争抢</text>
+<line x1="632" y1="324" x2="854" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="348" font-size="14" fill="#646A73">故障域</text>
+<rect x="707.1" y="333" width="146.9" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="846" y="348" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">Xid 31 牵连全卡</text>
+<line x1="632" y1="362" x2="854" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="386" font-size="14" fill="#646A73">代价</text>
+<text x="854" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">ITL 涨 16%–50%</text>
+<line x1="632" y1="400" x2="854" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="424" font-size="14" fill="#646A73">适用</text>
+<text x="854" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">同信任域短批任务</text>
+<rect x="898" y="128" width="262" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="929" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="929" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">④</text>
+<text x="948" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 算子级调度</text>
+<rect x="948" y="181" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="1003.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">框架侵入成本高</text>
+<text x="948" y="223.6" font-size="13" fill="#646A73">Orion / Tally</text>
+<line x1="918" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="310" font-size="14" fill="#646A73">带宽</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">尾延迟 7.2%–15%</text>
+<line x1="918" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="348" font-size="14" fill="#646A73">故障域</text>
+<text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">软件层无硬隔离</text>
+<line x1="918" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="386" font-size="14" fill="#646A73">代价</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">需拦截 CUDA API</text>
+<line x1="918" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="424" font-size="14" fill="#646A73">适用</text>
+<text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">自研统一运行时</text>
+<text x="40" y="494" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA 文档与 Orion / Tally / AntMan 论文</text>
+</svg>

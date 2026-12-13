@@ -1,0 +1,59 @@
+{
+  "type": "line",
+  "title": "128 卡同步作业盲跑 Spot 在 4 小时回收期会反亏 50.6%",
+  "subtitle": "有效训练时间比（ETTR）随单节点 Spot MTBF 变化；对比 8 卡单机与 128 卡 16 机同步训练",
+  "source": "来源：本文 calc/04.py spot_ettr_and_breakeven() 输出",
+  "x": {
+    "labels": [
+      "4h",
+      "8h",
+      "12h",
+      "24h",
+      "48h",
+      "72h"
+    ],
+    "title": "单节点 Spot 中断 MTBF（小时）"
+  },
+  "y": {
+    "title": "有效训练时间比 ETTR",
+    "unit": "%",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "单机 8 卡 · 120s 优雅落盘",
+      "values": [93.7, 95.2, 95.7, 96.2, 96.4, 96.5],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "16 机 128 卡 · 120s 优雅落盘",
+      "values": [62.9, 75.9, 81.4, 87.9, 91.5, 92.8],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "8 机 64 卡 · 30m 盲跑定期存",
+      "values": [43.5, 64.2, 72.9, 82.6, 87.8, 89.6],
+      "tone": "contrast"
+    },
+    {
+      "name": "16 机 128 卡 · 30m 盲跑定期存",
+      "values": [19.0, 43.3, 56.3, 72.6, 82.2, 85.7],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 3,
+      "index": 0,
+      "text": "19.0%：3 折 Spot 反亏"
+    },
+    {
+      "series": 1,
+      "index": 0,
+      "text": "优雅落盘回升至 62.9%"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 500" width="1200" height="500">
+<rect x="0" y="0" width="1200" height="500" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">峰谷比越高潮汐收益越大，缓冲提到 25% 会少释放 159.5 卡</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">256 台 8×H100 集群（峰值 204 台）在不同峰谷比与预留缓冲下的等效独立训练 GPU 数</text>
+<text x="273.9" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 5.0:1 · 缓冲 10%</text>
+<rect x="287.9" y="128" width="872.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="287.9" y="128" width="646" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="941.9" y="146.5" font-size="13" fill="#646A73">834.7 卡</text>
+<text x="273.9" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 5.0:1 · 缓冲 15%</text>
+<rect x="287.9" y="170" width="872.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="287.9" y="170" width="606" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="901.8" y="188.5" font-size="13" fill="#646A73">782.9 卡</text>
+<text x="273.9" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 3.6:1 · 缓冲 10%</text>
+<rect x="287.9" y="212" width="872.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="287.9" y="212" width="600.6" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="896.5" y="230.5" font-size="13" fill="#646A73">776 卡</text>
+<text x="273.9" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 3.6:1 · 缓冲 15%（基准）</text>
+<rect x="287.9" y="254" width="872.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="287.9" y="254" width="560.5" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="856.4" y="272.5" font-size="13" fill="#245BDB" font-weight="bold">724.2 卡</text>
+<text x="927.8" y="272.5" font-size="13" fill="#646A73">· 净占比 35.4%</text>
+<text x="273.9" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 3.6:1 · 缓冲 25%</text>
+<rect x="287.9" y="296" width="872.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="287.9" y="296" width="477.2" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="773" y="314.5" font-size="13" fill="#D46B08" font-weight="bold">616.5 卡</text>
+<text x="844.5" y="314.5" font-size="13" fill="#646A73">· 比 10% 少 159.5 卡</text>
+<text x="273.9" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 2.0:1 · 缓冲 15%</text>
+<rect x="287.9" y="338" width="872.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="287.9" y="338" width="425.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="721.2" y="356.5" font-size="13" fill="#646A73">549.6 卡</text>
+<text x="273.9" y="398.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 2.0:1 · 缓冲 25%</text>
+<rect x="287.9" y="380" width="872.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="287.9" y="380" width="332" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="627.9" y="398.5" font-size="13" fill="#646A73">429 卡</text>
+<line x1="848.4" y1="122" x2="848.4" y2="294" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="848.4" y1="326" x2="848.4" y2="414" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="848.4" y="432" font-size="12" fill="#646A73" text-anchor="middle">基准 724.2 卡</text>
+<text x="40" y="476" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/04.py 敏感性扫描输出</text>
+</svg>

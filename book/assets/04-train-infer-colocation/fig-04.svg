@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三大云 Spot 通知仅 30 到 120 秒，160 GiB 落盘需百 G 网卡</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">云厂商官方 Spot 中断窗口与 8 卡节点 160 GiB 完整优化器状态落盘可行性对照</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="271.9" y="135.4" width="193.3" height="210" fill="#F0FBEF"/>
+<rect x="271.9" y="135.4" width="193.3" height="43" fill="#E4FAE1"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="271.9" y1="135.4" x2="271.9" y2="345.4" stroke="#8EE085" stroke-width="1"/>
+<line x1="465.2" y1="135.4" x2="465.2" y2="345.4" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">云平台</text>
+<text x="289.9" y="161.4" font-size="14" fill="#2EA121" font-weight="bold">中断通知窗口</text>
+<text x="483.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">提前预警信号</text>
+<text x="692.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">交付通道</text>
+<text x="917.3" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">160 GiB 25G 落盘 (55.0 s)</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">AWS EC2 Spot</text>
+<text x="289.9" y="204.3" font-size="14" fill="#2EA121" font-weight="bold">2 分钟（120 s）</text>
+<text x="483.2" y="204.3" font-size="14" fill="#1F2329">Rebalance 建议</text>
+<text x="692.4" y="204.3" font-size="14" fill="#1F2329">EventBridge / IMDS</text>
+<text x="917.3" y="204.3" font-size="14" fill="#2EA121" font-weight="bold">可行（余 65 s）</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">GCP Spot VM（默认）</text>
+<text x="289.9" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">30 秒（ACPI G2）</text>
+<text x="483.2" y="246.3" font-size="14" fill="#1F2329">无默认提前量</text>
+<text x="692.4" y="246.3" font-size="14" fill="#1F2329">Metadata / 关机脚本</text>
+<text x="917.3" y="246.3" font-size="14" fill="#D83931" font-weight="bold">超时失败</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">GCP Spot VM（扩展）</text>
+<text x="289.9" y="288.3" font-size="14" fill="#2EA121" font-weight="bold">120 秒 + 30 秒</text>
+<text x="483.2" y="288.3" font-size="14" fill="#1F2329">Metadata 置 TRUE</text>
+<text x="692.4" y="288.3" font-size="14" fill="#1F2329">Metadata 轮询</text>
+<text x="917.3" y="288.3" font-size="14" fill="#2EA121" font-weight="bold">可行（余 65 s）</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">Azure Spot VM</text>
+<text x="289.9" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">30 秒（尽力而为）</text>
+<text x="483.2" y="330.3" font-size="14" fill="#1F2329">Spot Plus 预览</text>
+<text x="692.4" y="330.3" font-size="14" fill="#1F2329">Scheduled Events</text>
+<text x="917.3" y="330.3" font-size="14" fill="#D83931" font-weight="bold">超时失败</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：AWS / GCP / Azure 官方文档与 calc/04.py</text>
+</svg>

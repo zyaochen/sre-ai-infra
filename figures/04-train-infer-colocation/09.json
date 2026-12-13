@@ -1,0 +1,71 @@
+{
+  "type": "sequence",
+  "title": "2 分钟 Spot 窗口遇 PDB 阻塞，已销毁节点卡死 16 分钟",
+  "subtitle": "Karpenter Issue #3562 实录：EC2 回收后 PDB 拦截驱逐，Finalizer 阻止节点对象清理",
+  "source": "来源：aws/karpenter-provider-aws Issue #3562 公开事件日志",
+  "actors": [
+    "EC2 控制面",
+    {
+      "name": "Karpenter",
+      "sub": "中断与终结器",
+      "tone": "risk"
+    },
+    {
+      "name": "API Server",
+      "sub": "PDB 校验"
+    },
+    {
+      "name": "云节点控制器",
+      "sub": "生命周期清理"
+    }
+  ],
+  "messages": [
+    {
+      "from": "EC2 控制面",
+      "to": "Karpenter",
+      "text": "T-22m: Rebalance 建议"
+    },
+    {
+      "from": "EC2 控制面",
+      "to": "Karpenter",
+      "text": "T-19m: Spot 2 分钟中断通知"
+    },
+    {
+      "from": "Karpenter",
+      "to": "API Server",
+      "text": "Cordon 并请求 Eviction 驱逐"
+    },
+    {
+      "from": "API Server",
+      "to": "Karpenter",
+      "text": "PDB 阻塞驱逐 (FailedInflightCheck)",
+      "reply": true
+    },
+    {
+      "from": "EC2 控制面",
+      "to": "Karpenter",
+      "text": "T-17m: 实例强制终止 (NodeNotReady)"
+    },
+    {
+      "from": "云节点控制器",
+      "to": "API Server",
+      "text": "16 分钟内 145 次 DeletingNode"
+    },
+    {
+      "from": "API Server",
+      "to": "云节点控制器",
+      "text": "Finalizer 未释放，节点滞留僵尸态",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "2 分钟中断窗口内排空受阻"
+    },
+    {
+      "at": 4,
+      "label": "EC2 销毁后滞留僵尸态"
+    }
+  ]
+}

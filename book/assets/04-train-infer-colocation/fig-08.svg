@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 458" width="1200" height="458">
+<rect x="0" y="0" width="1200" height="458" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">60 ms 后台不可抢占算子把在线 ITL 从 26.2 推到 99.2 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">4×H100 跑 Llama 3.1 70B TP=4（64 并发 4K Decode 基线 26.2 ms）叠加 HBM 争抢与后台 Kernel 阻塞</text>
+<text x="268.8" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">独占卡纯在线推理基线</text>
+<rect x="282.8" y="128" width="877.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="282.8" y="128" width="194.4" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="485.2" y="146.5" font-size="13" fill="#2EA121" font-weight="bold">26.2 ms</text>
+<text x="268.8" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">MPS 70/30 + 15% HBM 争抢</text>
+<rect x="282.8" y="170" width="877.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="282.8" y="170" width="226.3" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="517.2" y="188.5" font-size="13" fill="#646A73">30.5 ms</text>
+<text x="574.8" y="188.5" font-size="13" fill="#646A73">· 1.16×</text>
+<text x="268.8" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">MPS 70/30 + 35% HBM 争抢</text>
+<rect x="282.8" y="212" width="877.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="282.8" y="212" width="290.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="581.7" y="230.5" font-size="13" fill="#646A73">39.2 ms</text>
+<text x="639.3" y="230.5" font-size="13" fill="#646A73">· 1.50×</text>
+<text x="268.8" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">无切分混部 + 15 ms 后台 GEMM</text>
+<rect x="282.8" y="254" width="877.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="282.8" y="254" width="365.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="656.7" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">49.3 ms</text>
+<text x="728.2" y="272.5" font-size="13" fill="#646A73">· 1.88×</text>
+<text x="268.8" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">无切分混部 + 30 ms 后台 GEMM</text>
+<rect x="282.8" y="296" width="877.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="282.8" y="296" width="513.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="804.3" y="314.5" font-size="13" fill="#D83931" font-weight="bold">69.2 ms</text>
+<text x="875.9" y="314.5" font-size="13" fill="#646A73">· 2.64×</text>
+<text x="268.8" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">无切分混部 + 60 ms 后台大算子</text>
+<rect x="282.8" y="338" width="877.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="282.8" y="338" width="736.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1027" y="356.5" font-size="13" fill="#D83931" font-weight="bold">99.2 ms</text>
+<text x="1098.5" y="356.5" font-size="13" fill="#646A73">· 3.79×</text>
+<line x1="653.9" y1="122" x2="653.9" y2="210" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="653.9" y1="242" x2="653.9" y2="252" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="653.9" y1="284" x2="653.9" y2="372" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="653.9" y="390" font-size="12" fill="#646A73" text-anchor="middle">交互 ITL 红线 50 ms</text>
+<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/04.py colocation_interference_bounds() 输出</text>
+</svg>

@@ -1,0 +1,115 @@
+{
+  "type": "timeline",
+  "title": "热路径把早高峰节点抢回耗时从 178.2 秒压到 30.5 秒",
+  "subtitle": "8×H100 节点从离线训练紧急翻转回 Llama 3.1 70B（131.42 GiB）在线推理的分阶段时间预算",
+  "source": "来源：本文 calc/04.py node_role_flip_budget() 输出",
+  "axis": {
+    "min": 0,
+    "max": 185,
+    "ticks": [0, 30, 60, 90, 120, 150, 180],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "冷路径抢回",
+      "spans": [
+        {
+          "start": 0,
+          "end": 90.0,
+          "text": "同步写远端 Ckpt 90s",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 90.0,
+          "end": 98.0,
+          "text": "清理",
+          "tone": "base"
+        },
+        {
+          "start": 98.0,
+          "end": 143.2,
+          "text": "25G 拉权重 45.2s",
+          "tone": "contrast"
+        },
+        {
+          "start": 143.2,
+          "end": 168.2,
+          "text": "Graph 25s",
+          "tone": "base"
+        },
+        {
+          "start": 168.2,
+          "end": 178.2,
+          "text": "预热",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "热路径抢回",
+      "spans": [
+        {
+          "start": 0,
+          "end": 10.0,
+          "text": "快驱 10s",
+          "tone": "good"
+        },
+        {
+          "start": 10.0,
+          "end": 14.0,
+          "text": "清",
+          "tone": "base"
+        },
+        {
+          "start": 14.0,
+          "end": 17.5,
+          "text": "3.5s",
+          "tone": "main"
+        },
+        {
+          "start": 17.5,
+          "end": 27.5,
+          "text": "Graph 10s",
+          "tone": "good"
+        },
+        {
+          "start": 27.5,
+          "end": 30.5,
+          "text": "热",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 30.5,
+      "label": "热切就绪 30.5s",
+      "tone": "good"
+    },
+    {
+      "at": 178.2,
+      "label": "冷切就绪 178.2s",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "同步落盘阻塞",
+      "tone": "risk"
+    },
+    {
+      "label": "远程权重拉取",
+      "tone": "contrast"
+    },
+    {
+      "label": "PCIe 本地直载",
+      "tone": "main"
+    },
+    {
+      "label": "热切各阶段",
+      "tone": "good"
+    }
+  ]
+}

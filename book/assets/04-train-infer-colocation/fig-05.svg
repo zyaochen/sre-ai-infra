@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">128 卡同步作业盲跑 Spot 在 4 小时回收期会反亏 50.6%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">有效训练时间比（ETTR）随单节点 Spot MTBF 变化；对比 8 卡单机与 128 卡 16 机同步训练</text>
+<text x="40" y="140" font-size="12" fill="#646A73">有效训练时间比 ETTR（%）</text>
+<line x1="79.6" y1="452" x2="857.7" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="857.7" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="857.7" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="857.7" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="857.7" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="857.7" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">4h</text>
+<text x="235.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">8h</text>
+<text x="390.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">12h</text>
+<text x="546.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">24h</text>
+<text x="702.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">48h</text>
+<text x="857.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">72h</text>
+<text x="468.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">单节点 Spot 中断 MTBF（小时）</text>
+<polyline points="79.6,170.9 235.2,166.4 390.8,164.9 546.5,163.4 702.1,162.8 857.7,162.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="170.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="160.9" font-size="12" fill="#2EA121" font-weight="bold">93.7%</text>
+<circle cx="235.2" cy="166.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="235.2" y="188.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">95.2%</text>
+<circle cx="390.8" cy="164.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="390.8" y="186.9" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">95.7%</text>
+<circle cx="546.5" cy="163.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="702.1" cy="162.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="857.7" cy="162.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,263.3 235.2,224.3 390.8,207.8 546.5,188.3 702.1,177.5 857.7,173.6" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="263.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="283.3" font-size="12" fill="#245BDB" font-weight="bold">62.9%</text>
+<circle cx="235.2" cy="224.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="235.2" y="212.3" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">75.9%</text>
+<circle cx="390.8" cy="207.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="382.8" y="227.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">81.4%</text>
+<circle cx="546.5" cy="188.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="554.5" y="178.3" font-size="12" fill="#245BDB" font-weight="bold">87.9%</text>
+<circle cx="702.1" cy="177.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="857.7" cy="173.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,321.5 235.2,259.4 390.8,233.3 546.5,204.2 702.1,188.6 857.7,183.2" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="321.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="235.2" cy="259.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="390.8" cy="233.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="546.5" cy="204.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="702.1" cy="188.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="857.7" cy="183.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,395 235.2,322.1 390.8,283.1 546.5,234.2 702.1,205.4 857.7,194.9" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="395" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="415" font-size="12" fill="#D83931" font-weight="bold">19%</text>
+<circle cx="235.2" cy="322.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="243.2" y="342.1" font-size="12" fill="#D83931" font-weight="bold">43.3%</text>
+<circle cx="390.8" cy="283.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="390.8" y="305.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">56.3%</text>
+<circle cx="546.5" cy="234.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="546.5" y="256.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">72.6%</text>
+<circle cx="702.1" cy="205.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="702.1" y="227.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">82.2%</text>
+<circle cx="857.7" cy="194.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="869.7" y="163.5" font-size="13" fill="#2EA121" font-weight="bold">单机 8 卡 · 120s 优雅落盘</text>
+<text x="869.7" y="179.5" font-size="12" fill="#2EA121">96.5%</text>
+<text x="869.7" y="197.5" font-size="13" fill="#245BDB" font-weight="bold">16 机 128 卡 · 120s 优雅落盘</text>
+<text x="869.7" y="213.5" font-size="12" fill="#245BDB">92.8%</text>
+<text x="869.7" y="235" font-size="13" fill="#D46B08" font-weight="bold">8 机 64 卡 · 30m 盲跑定期存</text>
+<text x="869.7" y="265.5" font-size="13" fill="#D83931" font-weight="bold">16 机 128 卡 · 30m 盲跑定期存</text>
+<text x="869.7" y="281.5" font-size="12" fill="#D83931">85.7%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/04.py spot_ettr_and_breakeven() 输出</text>
+</svg>

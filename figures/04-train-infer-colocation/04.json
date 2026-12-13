@@ -1,0 +1,56 @@
+{
+  "type": "table",
+  "title": "三大云 Spot 通知仅 30 到 120 秒，160 GiB 落盘需百 G 网卡",
+  "subtitle": "云厂商官方 Spot 中断窗口与 8 卡节点 160 GiB 完整优化器状态落盘可行性对照",
+  "source": "来源：AWS / GCP / Azure 官方文档与 calc/04.py",
+  "columns": [
+    "云平台",
+    "中断通知窗口",
+    "提前预警信号",
+    "交付通道",
+    "160 GiB 25G 落盘 (55.0 s)"
+  ],
+  "rows": [
+    [
+      "AWS EC2 Spot",
+      "2 分钟（120 s）",
+      "Rebalance 建议",
+      "EventBridge / IMDS",
+      {
+        "text": "可行（余 65 s）",
+        "tone": "good"
+      }
+    ],
+    [
+      "GCP Spot VM（默认）",
+      "30 秒（ACPI G2）",
+      "无默认提前量",
+      "Metadata / 关机脚本",
+      {
+        "text": "超时失败",
+        "tone": "risk"
+      }
+    ],
+    [
+      "GCP Spot VM（扩展）",
+      "120 秒 + 30 秒",
+      "Metadata 置 TRUE",
+      "Metadata 轮询",
+      {
+        "text": "可行（余 65 s）",
+        "tone": "good"
+      }
+    ],
+    [
+      "Azure Spot VM",
+      "30 秒（尽力而为）",
+      "Spot Plus 预览",
+      "Scheduled Events",
+      {
+        "text": "超时失败",
+        "tone": "risk"
+      }
+    ]
+  ],
+  "highlight_col": 1
+}

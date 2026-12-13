@@ -1,0 +1,97 @@
+{
+  "type": "layers",
+  "title": "潮汐弹性与训推混部有四层隔离边界，越向下干扰耦合越硬",
+  "subtitle": "自上而下隔离粒度递减、共享硬件面递增；红色模块对应最难控制的干扰与连坐域",
+  "source": "来源：NVIDIA MPS/Green Contexts 文档与本文第 1–4 章拆解",
+  "layers": [
+    {
+      "name": "集群节点池",
+      "note": "整节点翻转",
+      "tone": "good",
+      "items": [
+        {
+          "label": "推理常驻池",
+          "sub": "承接日间双峰"
+        },
+        {
+          "label": "潮汐借出池",
+          "sub": "夜间转离线训练"
+        },
+        {
+          "label": "Spot 弹性池",
+          "sub": "30–120 s 通知撤离"
+        }
+      ]
+    },
+    {
+      "name": "节点切换层",
+      "note": "时间隔离",
+      "tone": "main",
+      "items": [
+        {
+          "label": "网关排空",
+          "sub": "45–90 s 消化长尾"
+        },
+        {
+          "label": "本地权重缓存",
+          "sub": "PCIe Gen5 3.5 s 载入"
+        },
+        {
+          "label": "热切恢复",
+          "sub": "30.5 s 抢回推理"
+        }
+      ]
+    },
+    {
+      "name": "同节点互联",
+      "note": "多卡共享",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "PCIe 根复合体",
+          "sub": "50 GB/s 带宽争抢"
+        },
+        {
+          "label": "NUMA 与主机内存",
+          "sub": "DataLoader 占带宽"
+        },
+        {
+          "label": "NIC 与 RDMA",
+          "sub": "检查点挤占网络"
+        }
+      ]
+    },
+    {
+      "name": "同卡微架构",
+      "note": "硬边界",
+      "tone": "base",
+      "items": [
+        {
+          "label": "HBM 显存上限",
+          "sub": "70B TP=4 仅余 11.15 GiB"
+        },
+        {
+          "label": "SM 与 HBM 带宽",
+          "sub": "大算子阻塞 ITL",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "MPS 故障域",
+          "sub": "Xid 31 牵连全卡",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "控制闭环",
+    "items": [
+      "水位预测",
+      "中断监听",
+      "ITL 护栏"
+    ],
+    "tone": "base"
+  }
+}

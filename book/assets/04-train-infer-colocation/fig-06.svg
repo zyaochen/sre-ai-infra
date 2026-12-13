@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">热路径把早高峰节点抢回耗时从 178.2 秒压到 30.5 秒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">8×H100 节点从离线训练紧急翻转回 Llama 3.1 70B（131.42 GiB）在线推理的分阶段时间预算</text>
+<rect x="40" y="145.8" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="62" y="157.8" font-size="13" fill="#646A73">同步落盘阻塞</text>
+<rect x="176.7" y="145.8" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="198.7" y="157.8" font-size="13" fill="#646A73">远程权重拉取</text>
+<rect x="313.4" y="145.8" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="335.4" y="157.8" font-size="13" fill="#646A73">PCIe 本地直载</text>
+<rect x="455.5" y="145.8" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="477.5" y="157.8" font-size="13" fill="#646A73">热切各阶段</text>
+<line x1="300.3" y1="202.8" x2="300.3" y2="294.8" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="300.3" y="196.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">热切就绪 30.5s</text>
+<line x1="1066" y1="202.8" x2="1066" y2="294.8" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1066" y="196.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">冷切就绪 178.2s</text>
+<text x="128.2" y="230.8" font-size="14" fill="#1F2329" text-anchor="end">冷路径抢回</text>
+<rect x="143.2" y="208.8" width="464.6" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="375.5" y="230.3" font-size="13" fill="#D83931" text-anchor="middle">同步写远端 Ckpt 90s</text>
+<rect x="609.8" y="208.8" width="39.5" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="629.5" y="230.3" font-size="12" fill="#646A73" text-anchor="middle">清理</text>
+<rect x="651.3" y="208.8" width="232.3" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="767.4" y="230.3" font-size="13" fill="#D46B08" text-anchor="middle">25G 拉权重 45.2s</text>
+<rect x="885.6" y="208.8" width="127.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="949.4" y="230.3" font-size="13" fill="#646A73" text-anchor="middle">Graph 25s</text>
+<rect x="1015.2" y="208.8" width="49.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="1040.1" y="230.3" font-size="13" fill="#646A73" text-anchor="middle">预热</text>
+<text x="128.2" y="274.8" font-size="14" fill="#1F2329" text-anchor="end">热路径抢回</text>
+<rect x="143.2" y="252.8" width="49.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<rect x="195" y="252.8" width="18.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="215.8" y="252.8" width="16.1" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<rect x="233.9" y="252.8" width="49.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<rect x="285.8" y="252.8" width="13.6" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<polyline points="142.2,304.8 1119.3,304.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,298.8 1129.3,304.8 1119.3,310.8" fill="#8F959E"/>
+<line x1="142.2" y1="300.8" x2="142.2" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="142.2" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="297.7" y1="300.8" x2="297.7" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="297.7" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="453.3" y1="300.8" x2="453.3" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="453.3" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<line x1="608.8" y1="300.8" x2="608.8" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="608.8" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">90</text>
+<line x1="764.3" y1="300.8" x2="764.3" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="764.3" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<line x1="919.8" y1="300.8" x2="919.8" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="919.8" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">150</text>
+<line x1="1075.4" y1="300.8" x2="1075.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1075.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<text x="1137.3" y="309.3" font-size="12" fill="#646A73">s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/04.py node_role_flip_budget() 输出</text>
+</svg>
