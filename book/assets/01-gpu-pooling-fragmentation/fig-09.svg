@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按租户隔离边界与作业规模选定 GPU 池化路线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先用分池与装箱守住整机 8 卡容量，再在零散池内按安全与延迟要求选型切分技术</text>
+<rect x="40" y="199" width="195.2" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="137.6" y="223.9" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">GPU 池化与调度决策</text>
+<text x="137.6" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">先分整机池与零散池</text>
+<polyline points="235.2,228.5 297.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="297.3,157.5 297.3,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="297.3,157.5 359.5,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="359.5" y="137.5" width="175.3" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="447.1" y="162.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">多卡训练 / 大模型</text>
+<polyline points="534.8,157.5 596.9,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="596.9,157.5 659,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="659" y="128" width="189.7" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="753.9" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">整卡专属池</text>
+<text x="753.9" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">独立子池 + MostAllocated</text>
+<polyline points="297.3,299.5 359.5,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="359.5" y="279.5" width="175.3" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="447.1" y="304.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单卡内多任务共享</text>
+<polyline points="534.8,299.5 596.9,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="596.9,228.5 596.9,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="596.9,228.5 659,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="659" y="208.5" width="189.7" height="40" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="753.9" y="233.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">跨租户 / 严 SLA</text>
+<polyline points="848.8,228.5 910.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="910.9,228.5 973,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="973" y="199" width="187" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1066.5" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">MIG 硬件切片</text>
+<text x="1066.5" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">4g+3g 或 2×3g 控折损</text>
+<polyline points="596.9,299.5 659,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="659" y="279.5" width="189.7" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="753.9" y="304.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">同租户 / 低占空比</text>
+<polyline points="848.8,299.5 910.9,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="910.9,299.5 973,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="973" y="270" width="187" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="1066.5" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">有界 CUDA MPS</text>
+<text x="1066.5" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">限显存/线程，控 4–6 副本</text>
+<polyline points="596.9,370.5 659,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="659" y="350.5" width="189.7" height="40" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="753.9" y="375.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">研发 / Notebook</text>
+<polyline points="848.8,370.5 910.9,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="910.9,370.5 973,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="973" y="341" width="187" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1066.5" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">Time-Slicing</text>
+<text x="1066.5" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">禁入核心 SLA 生产池</text>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA 共享指南、Alibaba PAI FGD 论文与本文治理原则</text>
+</svg>

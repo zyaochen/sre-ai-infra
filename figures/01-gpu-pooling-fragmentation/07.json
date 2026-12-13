@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "37.5% 分配率下 Spread 让 320 空卡拼不出 1 个 8 卡作业",
+  "subtitle": "64 节点 × 8 卡（512 卡）放入 64×1 卡 + 64×2 卡（共 192 卡）后的剩余整机 8 卡作业容量",
+  "source": "来源：calc/01.py 静态装箱算例（1,000 次蒙特卡洛均值）",
+  "unit": " 个",
+  "ref": {"value": 40, "label": "理论上限 40 个 (320 空卡)"},
+  "rows": [
+    {"label": "Bin-packing (MostAllocated)", "value": 40, "tone": "good", "note": "F8 = 0.0% · 0 卡搁浅"},
+    {"label": "Random (千次均值)", "value": 8.3, "tone": "contrast", "note": "F8 = 79.3% · 253.8 卡搁浅"},
+    {"label": "Spread (LeastAllocated)", "value": 0, "tone": "risk", "note": "F8 = 100.0% · 320 卡全搁浅"}
+  ]
+}

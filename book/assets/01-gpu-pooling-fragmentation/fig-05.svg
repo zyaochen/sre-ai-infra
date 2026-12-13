@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">低占空比下 MPS 较时间片压低 3.9–4.6 倍突发延迟</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单卡 H100 80GB 共享 N 个小推理副本的突发 P99 延迟（示意模型：单副本 8.0 ms / 20% SM）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">突发 P99 延迟（ms）</text>
+<line x1="79.6" y1="452" x2="856.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="856.8" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">25</text>
+<line x1="79.6" y1="332" x2="856.8" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="272" x2="856.8" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">75</text>
+<line x1="79.6" y1="212" x2="856.8" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="152" x2="856.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">125</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="209.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="338.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="468.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="597.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="727.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="856.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="468.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">同卡并发推理副本数 N</text>
+<polyline points="79.6,432.8 209.1,409.3 338.7,366.1 468.2,322.9 597.7,279.7 727.3,236.5 856.8,193.3" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="432.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="209.1" cy="409.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="201.1" y="399.3" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">17.8ms</text>
+<circle cx="338.7" cy="366.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="346.7" y="386.1" font-size="12" fill="#D83931" font-weight="bold">35.8ms</text>
+<circle cx="468.2" cy="322.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="476.2" y="342.9" font-size="12" fill="#D83931" font-weight="bold">53.8ms</text>
+<circle cx="597.7" cy="279.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="605.7" y="299.7" font-size="12" fill="#D83931" font-weight="bold">71.8ms</text>
+<circle cx="727.3" cy="236.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="735.3" y="256.5" font-size="12" fill="#D83931" font-weight="bold">89.8ms</text>
+<circle cx="856.8" cy="193.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,432.8 209.1,431.6 338.7,430.2 468.2,423.9 597.7,412.4 727.3,399.4 856.8,385.3" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="432.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="209.1" cy="431.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="217.1" y="421.6" font-size="12" fill="#245BDB" font-weight="bold">8.5ms</text>
+<circle cx="338.7" cy="430.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="338.7" y="418.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">9.1ms</text>
+<circle cx="468.2" cy="423.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="468.2" y="411.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">11.7ms</text>
+<circle cx="597.7" cy="412.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="597.7" y="400.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">16.5ms</text>
+<circle cx="727.3" cy="399.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="727.3" y="387.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">21.9ms</text>
+<circle cx="856.8" cy="385.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="868.8" y="194.3" font-size="13" fill="#D83931" font-weight="bold">Time-Slicing (q=2ms, cs=0.25ms)</text>
+<text x="868.8" y="210.3" font-size="12" fill="#D83931">107.8ms</text>
+<text x="868.8" y="386.3" font-size="13" fill="#245BDB" font-weight="bold">CUDA MPS (空间并发 + L2 竞争)</text>
+<text x="868.8" y="402.3" font-size="12" fill="#245BDB">27.8ms</text>
+<text x="468.2" y="445.9" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">N=6 吞吐峰值 514 req/s</text>
+<text x="848.8" y="183.3" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">N=12 占 76.2 GiB，再增 OOM</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/01.py 示意延迟模型（非实机基准）</text>
+</svg>

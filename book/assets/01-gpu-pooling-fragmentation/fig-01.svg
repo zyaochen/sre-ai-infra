@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">算力池化决定四层隔离边界与碎片上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">越靠上层共享越灵活、跨租户故障隔离越弱，碎片在调度层与切片层叠加放大</text>
+<rect x="40" y="128" width="922.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">集群调度层</text>
+<rect x="196" y="144" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="285.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MostAllocated 装箱</text>
+<text x="285.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">压缩零散空洞</text>
+<rect x="386.6" y="144" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="475.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">FGD 碎片梯度下降</text>
+<text x="475.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">控多维资源搁浅</text>
+<rect x="577.2" y="144" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="666.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">DRA ResourceClaim</text>
+<text x="666.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">结构化属性过滤</text>
+<rect x="767.8" y="144" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="857.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">大训与零散分池</text>
+<text x="857.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">守住整机 8 卡槽</text>
+<polyline points="501.2,219 501.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,231 501.2,241 507.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="922.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#646A73" font-weight="bold">共享切分层</text>
+<rect x="196" y="260" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">整卡独占</text>
+<text x="285.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">零共享 · 满带宽</text>
+<rect x="386.6" y="260" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="475.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">MIG 硬件切片</text>
+<text x="475.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">7×8 硬切 · 故障隔断</text>
+<rect x="577.2" y="260" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="666.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">CUDA MPS</text>
+<text x="666.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">空间并发 · 共享上下文</text>
+<rect x="767.8" y="260" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="857.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Time-Slicing</text>
+<text x="857.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">时间片轮转 · 零显存隔离</text>
+<polyline points="501.2,335 501.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,347 501.2,357 507.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="922.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#646A73" font-weight="bold">节点运行时</text>
+<rect x="196" y="376" width="189.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="290.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">nvidia-mig-manager</text>
+<text x="290.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">标签驱动切分</text>
+<rect x="397.8" y="376" width="196.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="496" y="399" font-size="14" fill="#1F2329" text-anchor="middle">mps-control-daemon</text>
+<text x="496" y="419" font-size="12" fill="#646A73" text-anchor="middle">代理客户端上下文</text>
+<rect x="606.3" y="376" width="177.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="694.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Device Plugin / CDI</text>
+<text x="694.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">挂载设备与限制</text>
+<rect x="795.4" y="376" width="151" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="870.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">NVML 健康探针</text>
+<text x="870.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">捕获 Xid 94 / 95</text>
+<polyline points="501.2,451 501.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,463 501.2,473 507.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="922.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#646A73" font-weight="bold">物理硬件层</text>
+<rect x="196" y="492" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.3" y="515" font-size="14" fill="#1F2329" text-anchor="middle">7 个 SM 切片</text>
+<text x="285.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">算力按 1/7 划分</text>
+<rect x="386.6" y="492" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="475.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">8 个 HBM 切片</text>
+<text x="475.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">显存/带宽按 1/8 划分</text>
+<rect x="577.2" y="492" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="666.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">L2 与拷贝引擎</text>
+<text x="666.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">MIG 独立带宽 QoS</text>
+<rect x="767.8" y="492" width="178.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="857.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">NVLink / PCIe</text>
+<text x="857.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">整机互联拓扑域</text>
+<rect x="974.4" y="128" width="185.6" height="436" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1067.2" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">关键观测量</text>
+<rect x="990.4" y="184" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1067.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">分配率与 F8 碎片率</text>
+<rect x="990.4" y="238" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1067.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">SM 有效占空比</text>
+<rect x="990.4" y="292" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1067.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">Xid 94 / 95 隔离态</text>
+<rect x="990.4" y="346" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1067.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">上下文显存静态开销</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA MIG / MPS 文档、Kubernetes DRA 文档与本文架构拆解</text>
+</svg>

@@ -1,0 +1,15 @@
+{
+  "type": "table",
+  "title": "四种 GPU 池化路线在隔离与弹性间不可兼得",
+  "subtitle": "基于 A100 / H100 80GB 与 NVIDIA GPU Operator 官方机制对照",
+  "source": "来源：NVIDIA MIG User Guide、MPS 文档与 GPU Operator 文档",
+  "columns": ["池化模式", "算力调度", "显存与带宽隔离", "故障隔离域", "重配成本", "典型负载"],
+  "highlight_row": 1,
+  "tone": "main",
+  "rows": [
+    ["整卡独占", "100% 独占", "物理独占", "单卡硬件级", "无需切分", "多卡训练 / 大模型推理"],
+    ["MIG 硬件切片", "1/7 SM 硬分", "1/8 HBM+L2 硬隔", "单实例 (Xid 94)", "需清空整卡任务", "跨租户推理 / 严 SLA"],
+    ["CUDA MPS", "空间并发上限", "软配额 · 共控制器", "整卡 (FAULT 连坐)", "重启代理进程", "同租户低占空比推理"],
+    ["Time-Slicing", "时间片轮转", "无隔离 · 共显存池", "整卡 (OOM/Xid 传染)", "改 ConfigMap 生效", "研发调试 / Notebook"]
+  ]
+}

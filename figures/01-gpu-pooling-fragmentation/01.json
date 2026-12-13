@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "算力池化决定四层隔离边界与碎片上限",
+  "subtitle": "越靠上层共享越灵活、跨租户故障隔离越弱，碎片在调度层与切片层叠加放大",
+  "source": "来源：NVIDIA MIG / MPS 文档、Kubernetes DRA 文档与本文架构拆解",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "集群调度层",
+      "tone": "main",
+      "items": [
+        {"label": "MostAllocated 装箱", "sub": "压缩零散空洞"},
+        {"label": "FGD 碎片梯度下降", "sub": "控多维资源搁浅"},
+        {"label": "DRA ResourceClaim", "sub": "结构化属性过滤"},
+        {"label": "大训与零散分池", "sub": "守住整机 8 卡槽"}
+      ]
+    },
+    {
+      "name": "共享切分层",
+      "tone": "base",
+      "items": [
+        {"label": "整卡独占", "sub": "零共享 · 满带宽"},
+        {"label": "MIG 硬件切片", "sub": "7×8 硬切 · 故障隔断"},
+        {"label": "CUDA MPS", "sub": "空间并发 · 共享上下文"},
+        {"label": "Time-Slicing", "sub": "时间片轮转 · 零显存隔离"}
+      ]
+    },
+    {
+      "name": "节点运行时",
+      "tone": "base",
+      "items": [
+        {"label": "nvidia-mig-manager", "sub": "标签驱动切分"},
+        {"label": "mps-control-daemon", "sub": "代理客户端上下文"},
+        {"label": "Device Plugin / CDI", "sub": "挂载设备与限制"},
+        {"label": "NVML 健康探针", "sub": "捕获 Xid 94 / 95"}
+      ]
+    },
+    {
+      "name": "物理硬件层",
+      "tone": "base",
+      "items": [
+        {"label": "7 个 SM 切片", "sub": "算力按 1/7 划分"},
+        {"label": "8 个 HBM 切片", "sub": "显存/带宽按 1/8 划分"},
+        {"label": "L2 与拷贝引擎", "sub": "MIG 独立带宽 QoS"},
+        {"label": "NVLink / PCIe", "sub": "整机互联拓扑域"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "关键观测量",
+    "tone": "contrast",
+    "items": [
+      "分配率与 F8 碎片率",
+      "SM 有效占空比",
+      "Xid 94 / 95 隔离态",
+      "上下文显存静态开销"
+    ]
+  }
+}

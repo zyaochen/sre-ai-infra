@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "故障域决定共享卡能否承载跨租户在线业务",
+  "subtitle": "单 Pod 触发非法访存、ECC 错误或显存溢出时的波及边界与恢复路径",
+  "source": "来源：NVIDIA Xid Catalog (94/95)、MPS Architecture 与 GPU Operator 文档",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✓",
+      "title": "MIG 硬件切片",
+      "subtitle": "独立 SM / HBM / L2 路径",
+      "primary": true,
+      "tone": "main",
+      "verdict": "生产多租户首选",
+      "rows": [
+        ["OOM 影响", "仅杀本实例进程"],
+        ["Xid 94 错", "隔断至单 GI，邻居无感"],
+        ["Xid 95 错", "排空同卡 GI 后重置卡"],
+        ["主要代价", "7×8 几何折损 · 静态切"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "!",
+      "title": "CUDA MPS",
+      "subtitle": "共享代理与 CUDA 上下文",
+      "tone": "base",
+      "verdict": "仅限同租户合作服务",
+      "rows": [
+        ["OOM 影响", "按配额拦截单客户端"],
+        ["致命异常", "同卡客户端同时报错"],
+        ["恢复路径", "FAULT 态拒新连待全退"],
+        ["主要代价", "与 MIG 互斥 · 限 60"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✗",
+      "title": "Time-Slicing",
+      "subtitle": "驱动层时间片轮转复用",
+      "tone": "base",
+      "verdict": "仅限开发测试与 Notebook",
+      "rows": [
+        ["OOM 影响", "任一超额牵连全卡 OOM"],
+        ["致命异常", "同卡副本共故障域崩"],
+        ["恢复路径", "切上下文冲 L2 抖尾延"],
+        ["主要代价", "零隔离 · 不保算力比"]
+      ]
+    }
+  ]
+}

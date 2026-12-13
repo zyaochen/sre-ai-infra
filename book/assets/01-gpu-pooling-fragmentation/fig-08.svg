@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">零散占比仅 12.5% 时 Spread 已将 8 卡容量清零</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">64 节点 × 8 卡（512 卡）随零散 1/2 卡占比上升，三种装箱策略的剩余整机 8 卡作业数</text>
+<text x="40" y="140" font-size="12" fill="#646A73">剩余可调度 8 卡作业数（个）</text>
+<line x1="72.4" y1="452" x2="900.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="900.4" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="302" x2="900.4" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="227" x2="900.4" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="72.4" y1="152" x2="900.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">0%</text>
+<text x="190.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">6.2%</text>
+<text x="309" y="474" font-size="12" fill="#646A73" text-anchor="middle">12.5%</text>
+<text x="427.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">25.0%</text>
+<text x="545.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">37.5%</text>
+<text x="663.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">50.0%</text>
+<text x="782.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">62.5%</text>
+<text x="900.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">75.0%</text>
+<text x="486.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">零散 1/2 卡占集群总卡数比例</text>
+<polyline points="72.4,212 190.7,227 309,242 427.3,272 545.5,302 663.8,332 782.1,362 900.4,392" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="202" font-size="12" fill="#2EA121" font-weight="bold">64个</text>
+<circle cx="190.7" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="190.7" y="215" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">60个</text>
+<circle cx="309" cy="242" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="309" y="230" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">56个</text>
+<circle cx="427.3" cy="272" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="427.3" y="260" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">48个</text>
+<circle cx="545.5" cy="302" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="545.5" y="290" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">40个</text>
+<circle cx="663.8" cy="332" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="663.8" y="320" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">32个</text>
+<circle cx="782.1" cy="362" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="782.1" y="350" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">24个</text>
+<circle cx="900.4" cy="392" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,212 190.7,307.2 309,364.6 427.3,390.9 545.5,420.9 663.8,437.4 782.1,445.2 900.4,449.8" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="212" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="190.7" cy="307.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="309" cy="364.6" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="427.3" cy="390.9" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="545.5" cy="420.9" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="663.8" cy="437.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="782.1" cy="445.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="900.4" cy="449.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,212 190.7,332 309,452 427.3,452 545.5,452 663.8,452 782.1,452 900.4,452" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="190.7" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="182.7" y="352" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">32个</text>
+<circle cx="309" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="317" y="442" font-size="12" fill="#D83931" font-weight="bold">0个</text>
+<circle cx="427.3" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="427.3" y="440" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0个</text>
+<circle cx="545.5" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="545.5" y="440" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0个</text>
+<circle cx="663.8" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="782.1" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="900.4" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="912.4" y="393" font-size="13" fill="#2EA121" font-weight="bold">Bin-packing (MostAllocated)</text>
+<text x="912.4" y="409" font-size="12" fill="#2EA121">16个</text>
+<text x="912.4" y="454.2" font-size="13" fill="#646A73" font-weight="bold">Random (千次均值)</text>
+<text x="912.4" y="484.8" font-size="13" fill="#D83931" font-weight="bold">Spread (LeastAllocated)</text>
+<text x="912.4" y="500.8" font-size="12" fill="#D83931">0个</text>
+<text x="537.5" y="322" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="end">37.5% 分配仍保 40 个整机</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/01.py 静态装箱扫描（Random 取 1,000 次均值）</text>
+</svg>

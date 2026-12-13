@@ -1,0 +1,58 @@
+{
+  "type": "tree",
+  "title": "按租户隔离边界与作业规模选定 GPU 池化路线",
+  "subtitle": "先用分池与装箱守住整机 8 卡容量，再在零散池内按安全与延迟要求选型切分技术",
+  "source": "来源：NVIDIA 共享指南、Alibaba PAI FGD 论文与本文治理原则",
+  "root": {
+    "label": "GPU 池化与调度决策",
+    "sub": "先分整机池与零散池",
+    "children": [
+      {
+        "label": "多卡训练 / 大模型",
+        "tone": "main",
+        "children": [
+          {
+            "label": "整卡专属池",
+            "sub": "独立子池 + MostAllocated"
+          }
+        ]
+      },
+      {
+        "label": "单卡内多任务共享",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "跨租户 / 严 SLA",
+            "tone": "good",
+            "children": [
+              {
+                "label": "MIG 硬件切片",
+                "sub": "4g+3g 或 2×3g 控折损"
+              }
+            ]
+          },
+          {
+            "label": "同租户 / 低占空比",
+            "tone": "main",
+            "children": [
+              {
+                "label": "有界 CUDA MPS",
+                "sub": "限显存/线程，控 4–6 副本"
+              }
+            ]
+          },
+          {
+            "label": "研发 / Notebook",
+            "tone": "risk",
+            "children": [
+              {
+                "label": "Time-Slicing",
+                "sub": "禁入核心 SLA 生产池"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
