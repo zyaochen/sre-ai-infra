@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">扩到 64 副本时，轮询命中跌至 1.56% 而前缀路由升至 100%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每副本 70% KV 预算存 39 个 8K 前缀（Llama 3.1 70B BF16）；轮询制造 N 倍重复缓存，前缀路由线性扩展总池</text>
+<text x="40" y="140" font-size="12" fill="#646A73">前缀缓存命中率（%）</text>
+<line x1="79.6" y1="452" x2="864.9" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="864.9" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="864.9" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="864.9" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="864.9" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="864.9" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="210.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="341.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="472.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="603.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="734" y="474" font-size="12" fill="#646A73" text-anchor="middle">32</text>
+<text x="864.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">64</text>
+<text x="472.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">推理集群副本数 N</text>
+<polyline points="79.6,296 210.5,270.8 341.4,245.5 472.3,220.1 603.1,194.7 734,169.3 864.9,152" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="296" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="210.5" cy="270.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="341.4" cy="245.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="472.3" cy="220.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="603.1" cy="194.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="734" cy="169.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="864.9" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,296 210.5,296 341.4,296 472.3,296 603.1,296 734,296 864.9,296" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="296" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="210.5" cy="296" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="341.4" cy="296" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="472.3" cy="296" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="603.1" cy="296" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="734" cy="296" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="864.9" cy="296" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,152 210.5,302 341.4,377 472.3,414.5 603.1,433.2 734,442.6 864.9,447.3" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="210.5" cy="302" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="341.4" cy="377" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="472.3" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="603.1" cy="433.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="734" cy="442.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="864.9" cy="447.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="876.9" y="156.5" font-size="13" fill="#245BDB" font-weight="bold">前缀感知路由 (Zipf K=2000)</text>
+<text x="876.9" y="300.5" font-size="13" fill="#D46B08" font-weight="bold">无状态轮询 (Zipf K=2000)</text>
+<text x="876.9" y="451.8" font-size="13" fill="#D83931" font-weight="bold">无状态轮询 (均匀工作集 1/N)</text>
+<text x="611.1" y="214.7" font-size="13" fill="#245BDB" font-weight="bold">N=16 达 85.76%</text>
+<text x="611.1" y="423.2" font-size="13" fill="#D83931" font-weight="bold">N=16 跌至 6.25%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/11.py（单副本 39×8K 前缀，Zipf alpha=1.0 与均匀工作集）</text>
+</svg>

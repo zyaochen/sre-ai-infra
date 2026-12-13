@@ -1,0 +1,65 @@
+{
+  "type": "tree",
+  "title": "前缀复用线上故障多为静默错误，崩溃告警往往全程静默",
+  "subtitle": "归纳自 vLLM、SGLang、LMCache 公开缺陷报告与热键路由仿真：多数返回 HTTP 200 却污染输出或丢弃命中",
+  "root": {
+    "label": "前缀复用与卸载静默失效",
+    "sub": "无崩溃但输出错乱或 TTFT 退化",
+    "tone": "base",
+    "children": [
+      {
+        "label": "哈希键隔离失效",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "未加源标签碰撞",
+            "sub": "vLLM #51899：salt 与 LoRA 同哈希"
+          },
+          {
+            "label": "同名重载复用旧 KV",
+            "sub": "vLLM #59335：缺路径标识"
+          }
+        ]
+      },
+      {
+        "label": "命中路径数值缺陷",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "FP8 缩放因子漏传",
+            "sub": "SGLang #24198：首请对次请乱码"
+          }
+        ]
+      },
+      {
+        "label": "多级卸载暂存失压",
+        "tone": "extra",
+        "children": [
+          {
+            "label": "L1 近满静默回退重算",
+            "sub": "LMCache #7340：l1_alloc_failed"
+          },
+          {
+            "label": "并发写入静默丢块",
+            "sub": "512K 负载 5 次中 3 次残缺"
+          }
+        ]
+      },
+      {
+        "label": "路由倾斜与羊群效应",
+        "tone": "main",
+        "children": [
+          {
+            "label": "纯哈希单副本队爆",
+            "sub": "40% 热键致 83.9s P99"
+          },
+          {
+            "label": "遥测滞后集中打爆",
+            "sub": "1.5s 滞后致 5.8s P99"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：vLLM #51899/#59335、SGLang #24198、LMCache #7340 与 calc/11.py"
+}

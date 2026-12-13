@@ -1,0 +1,39 @@
+{
+  "type": "bars",
+  "title": "8K 共享前缀让 Prefill 提速 15.9 倍，1 个变动 Token 即打回原形",
+  "subtitle": "4×H100 TP=4 跑 Llama 3.1 70B BF16（有效算力 1,978 TFLOPS）单次/单轮均值 Prefill 耗时对比",
+  "unit": " ms",
+  "rows": [
+    {
+      "label": "8K+512 冷未命中全量重算",
+      "value": 671.1,
+      "tone": "base",
+      "note": "100% 重算 8,704 tok"
+    },
+    {
+      "label": "位置 16 插入时间戳 (1 tok 错位)",
+      "value": 670.0,
+      "tone": "risk",
+      "note": "仅复用 16 tok (0.20%)"
+    },
+    {
+      "label": "10 轮对话无缓存 (单轮均值)",
+      "value": 273.4,
+      "tone": "contrast",
+      "note": "10 轮共 2,733.6 ms"
+    },
+    {
+      "label": "8K 命中 (仅算 512 后缀)",
+      "value": 42.3,
+      "tone": "good",
+      "note": "提速 15.88x"
+    },
+    {
+      "label": "10 轮对话命中 (单轮均值)",
+      "value": 37.7,
+      "tone": "main",
+      "note": "10 轮共 377.0 ms"
+    }
+  ],
+  "source": "来源：calc/11.py（对齐 AI-09 Llama 3.1 70B BF16 4×H100 算力口径）"
+}

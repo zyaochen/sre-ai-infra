@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">8K 共享前缀让 Prefill 提速 15.9 倍，1 个变动 Token 即打回原形</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">4×H100 TP=4 跑 Llama 3.1 70B BF16（有效算力 1,978 TFLOPS）单次/单轮均值 Prefill 耗时对比</text>
+<text x="262.2" y="159.7" font-size="14" fill="#1F2329" text-anchor="end">8K+512 冷未命中全量重算</text>
+<rect x="276.2" y="140.8" width="883.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.2" y="140.8" width="629.2" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="913.5" y="159.3" font-size="13" fill="#646A73">671.1 ms</text>
+<text x="978.9" y="159.3" font-size="13" fill="#646A73">· 100% 重算 8,704 tok</text>
+<text x="262.2" y="201.7" font-size="14" fill="#1F2329" text-anchor="end">位置 16 插入时间戳 (1 tok 错位)</text>
+<rect x="276.2" y="182.8" width="883.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.2" y="182.8" width="628.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="912.4" y="201.3" font-size="13" fill="#D83931" font-weight="bold">670 ms</text>
+<text x="978.7" y="201.3" font-size="13" fill="#646A73">· 仅复用 16 tok (0.20%)</text>
+<text x="262.2" y="243.7" font-size="14" fill="#1F2329" text-anchor="end">10 轮对话无缓存 (单轮均值)</text>
+<rect x="276.2" y="224.8" width="883.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.2" y="224.8" width="256.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="540.6" y="243.3" font-size="13" fill="#D46B08" font-weight="bold">273.4 ms</text>
+<text x="622" y="243.3" font-size="13" fill="#646A73">· 10 轮共 2,733.6 ms</text>
+<text x="262.2" y="285.7" font-size="14" fill="#1F2329" text-anchor="end">8K 命中 (仅算 512 后缀)</text>
+<rect x="276.2" y="266.8" width="883.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.2" y="266.8" width="39.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="323.9" y="285.3" font-size="13" fill="#2EA121" font-weight="bold">42.3 ms</text>
+<text x="395.4" y="285.3" font-size="13" fill="#646A73">· 提速 15.88x</text>
+<text x="262.2" y="327.7" font-size="14" fill="#1F2329" text-anchor="end">10 轮对话命中 (单轮均值)</text>
+<rect x="276.2" y="308.8" width="883.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.2" y="308.8" width="35.3" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="319.6" y="327.3" font-size="13" fill="#245BDB" font-weight="bold">37.7 ms</text>
+<text x="391.1" y="327.3" font-size="13" fill="#646A73">· 10 轮共 377.0 ms</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/11.py（对齐 AI-09 Llama 3.1 70B BF16 4×H100 算力口径）</text>
+</svg>

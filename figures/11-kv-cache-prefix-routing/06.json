@@ -1,0 +1,90 @@
+{
+  "type": "line",
+  "title": "MoE FP8 需 29.9 GB/s 才跑赢重算，70B 长文仅需 2.07 GB/s",
+  "subtitle": "不同模型与前缀长度下的拉取 vs 重算带宽盈亏线（低于曲线时从远端拉 KV 反而慢于直接重算 Prefill）",
+  "x": {
+    "labels": [
+      "2K",
+      "4K",
+      "8K",
+      "16K",
+      "32K",
+      "64K",
+      "128K"
+    ],
+    "title": "前缀长度 S (tokens)"
+  },
+  "y": {
+    "title": "盈亏平衡有效带宽",
+    "min": 0,
+    "max": 34,
+    "unit": " GB/s"
+  },
+  "series": [
+    {
+      "name": "MoE-16B 激活 FP8 (BF16 KV)",
+      "values": [
+        31.12,
+        29.91,
+        27.77,
+        24.28,
+        19.4,
+        13.84,
+        8.8
+      ],
+      "tone": "risk"
+    },
+    {
+      "name": "Llama 3.1 70B BF16 (TP=4)",
+      "values": [
+        4.51,
+        4.42,
+        4.27,
+        3.99,
+        3.52,
+        2.86,
+        2.07
+      ],
+      "tone": "main"
+    },
+    {
+      "name": "Llama 3.1 8B BF16 (TP=1)",
+      "values": [
+        3.91,
+        3.78,
+        3.56,
+        3.18,
+        2.63,
+        1.95,
+        1.29
+      ],
+      "tone": "contrast"
+    },
+    {
+      "name": "Llama 3.1 70B FP8 KV (TP=4)",
+      "values": [
+        2.25,
+        2.21,
+        2.13,
+        1.99,
+        1.76,
+        1.43,
+        1.04
+      ],
+      "tone": "good"
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 1,
+      "text": "4K 需 29.91 GB/s"
+    },
+    {
+      "series": 1,
+      "index": 6,
+      "text": "128K 降至 2.07 GB/s"
+    }
+  ],
+  "source": "来源：calc/11.py（4×H100 有效 1,978 TFLOPS BF16 / 3,958 TFLOPS FP8）"
+}

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">前缀复用把 KV 从单卡瞬时状态变成四层分级路由系统</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从集群路由到底层存储介质，容量逐层放大而有效带宽逐层收窄（4×H100 Llama 3.1 70B BF16 基准）</text>
+<rect x="40" y="128" width="933.1" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">集群路由层</text>
+<rect x="261.7" y="144" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="432.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">前缀感知路由</text>
+<text x="432.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">llm-d EPP / 近似哈希 / 精确 KVEvents</text>
+<rect x="615.4" y="144" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="786.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">热键护栏</text>
+<text x="786.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">有界负载 c=1.25–2.00 与实时队列打分</text>
+<polyline points="506.5,219 506.5,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="500.5,231 506.5,241 512.5,231" fill="#8F959E"/>
+<rect x="40" y="244" width="933.1" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#2EA121" font-weight="bold">L1 GPU HBM</text>
+<rect x="261.7" y="260" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="432.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">RadixAttention / APC</text>
+<text x="432.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">4×H100 净余 140.58 GiB（460,663 tok）</text>
+<rect x="615.4" y="260" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="786.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">零拷贝原地复用</text>
+<text x="786.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">有效带宽 9,380 GB/s，8K 命中 42.3 ms</text>
+<polyline points="506.5,335 506.5,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="500.5,347 506.5,357 512.5,347" fill="#8F959E"/>
+<rect x="40" y="360" width="933.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#646A73" font-weight="bold">L2 主机 DRAM</text>
+<rect x="261.7" y="376" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="432.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">PCIe Gen5 / Gen4 DMA</text>
+<text x="432.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">4 卡聚合 128 / 64 GB/s，4K 拉取 11.0–21.5 ms</text>
+<rect x="615.4" y="376" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="786.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">异步流水预取</text>
+<text x="786.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">HiCache L2 / LMCache L1 暂存与逐层重叠</text>
+<polyline points="506.5,451 506.5,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="500.5,463 506.5,473 512.5,463" fill="#8F959E"/>
+<rect x="40" y="476" width="933.1" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#D46B08" font-weight="bold">L2.5 本地 NVMe</text>
+<rect x="261.7" y="492" width="695.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="609.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">RAID-0 vs 单盘</text>
+<text x="609.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">4 盘 18 GB/s 稳赢，单盘 5.0 GB/s 紧贴盈亏线</text>
+<polyline points="506.5,567 506.5,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="500.5,579 506.5,589 512.5,579" fill="#8F959E"/>
+<rect x="40" y="592" width="933.1" height="88" rx="12" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="642.3" font-size="18" fill="#6425D0" font-weight="bold">L3 分布式池</text>
+<rect x="261.7" y="608" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="layer-chip"/>
+<text x="432.6" y="631" font-size="14" fill="#1F2329" text-anchor="middle">Mooncake / LMCache L2</text>
+<text x="432.6" y="651" font-size="12" fill="#646A73" text-anchor="middle">400GbE RDMA 40 GB/s（4K 35.1 ms）</text>
+<rect x="615.4" y="608" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="786.2" y="631" font-size="14" fill="#1F2329" text-anchor="middle">低速链路禁区</text>
+<text x="786.2" y="651" font-size="12" fill="#646A73" text-anchor="middle">25GbE TCP / 8 路 100GbE 争抢慢于直接重算</text>
+<rect x="985.1" y="128" width="174.9" height="552" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1072.5" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">跨层守恒量</text>
+<rect x="1001.1" y="184" width="142.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1072.5" y="211" font-size="14" fill="#1F2329" text-anchor="middle">单 tok KV 320 KiB</text>
+<rect x="1001.1" y="238" width="142.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1072.5" y="265" font-size="14" fill="#1F2329" text-anchor="middle">盈亏线 4.42 GB/s</text>
+<rect x="1001.1" y="292" width="142.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1072.5" y="319" font-size="14" fill="#1F2329" text-anchor="middle">哈希隔离防污染</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：SGLang HiCache、LMCache、Mooncake 与 calc/11.py</text>
+</svg>

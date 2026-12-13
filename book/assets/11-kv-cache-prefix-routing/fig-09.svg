@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 677" width="1200" height="677">
+<rect x="0" y="0" width="1200" height="677" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">前缀复用线上故障多为静默错误，崩溃告警往往全程静默</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">归纳自 vLLM、SGLang、LMCache 公开缺陷报告与热键路由仿真：多数返回 HTTP 200 却污染输出或丢弃命中</text>
+<rect x="109.6" y="341" width="220.8" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="220" y="365.9" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">前缀复用与卸载静默失效</text>
+<text x="220" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">无崩溃但输出错乱或 TTFT 退化</text>
+<polyline points="330.4,370.5 410.4,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.4,193 410.4,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.4,193 490.4,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.4" y="173" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="590.4" y="197.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">哈希键隔离失效</text>
+<polyline points="690.4,193 770.4,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.4,157.5 770.4,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.4,157.5 850.4,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.4" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">未加源标签碰撞</text>
+<text x="970.4" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">vLLM #51899：salt 与 LoRA 同哈希</text>
+<polyline points="770.4,228.5 850.4,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.4" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">同名重载复用旧 KV</text>
+<text x="970.4" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">vLLM #59335：缺路径标识</text>
+<polyline points="410.4,299.5 490.4,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.4" y="279.5" width="200" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="590.4" y="304.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">命中路径数值缺陷</text>
+<polyline points="690.4,299.5 770.4,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.4,299.5 850.4,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.4" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">FP8 缩放因子漏传</text>
+<text x="970.4" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">SGLang #24198：首请对次请乱码</text>
+<polyline points="410.4,406 490.4,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.4" y="386" width="200" height="40" rx="8" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1" data-role="node"/>
+<text x="590.4" y="410.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">多级卸载暂存失压</text>
+<polyline points="690.4,406 770.4,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.4,370.5 770.4,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.4,370.5 850.4,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.4" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="node"/>
+<text x="970.4" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">L1 近满静默回退重算</text>
+<text x="970.4" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">LMCache #7340：l1_alloc_failed</text>
+<polyline points="770.4,441.5 850.4,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.4" y="412" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="node"/>
+<text x="970.4" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">并发写入静默丢块</text>
+<text x="970.4" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">512K 负载 5 次中 3 次残缺</text>
+<polyline points="410.4,548 490.4,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.4" y="528" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="590.4" y="552.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">路由倾斜与羊群效应</text>
+<polyline points="690.4,548 770.4,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.4,512.5 770.4,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="770.4,512.5 850.4,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.4" y="483" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="970.4" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">纯哈希单副本队爆</text>
+<text x="970.4" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">40% 热键致 83.9s P99</text>
+<polyline points="770.4,583.5 850.4,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="850.4" y="554" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="970.4" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">遥测滞后集中打爆</text>
+<text x="970.4" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">1.5s 滞后致 5.8s P99</text>
+<text x="40" y="653" font-size="12" fill="#646A73" data-role="source">来源：vLLM #51899/#59335、SGLang #24198、LMCache #7340 与 calc/11.py</text>
+</svg>

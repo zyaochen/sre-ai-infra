@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">MoE FP8 需 29.9 GB/s 才跑赢重算，70B 长文仅需 2.07 GB/s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">不同模型与前缀长度下的拉取 vs 重算带宽盈亏线（低于曲线时从远端拉 KV 反而慢于直接重算 Prefill）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">盈亏平衡有效带宽（GB/s）</text>
+<line x1="72.4" y1="452" x2="806.9" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="806.9" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="302" x2="806.9" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="227" x2="806.9" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="152" x2="806.9" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">2K</text>
+<text x="194.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">4K</text>
+<text x="317.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">8K</text>
+<text x="439.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">16K</text>
+<text x="562.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">32K</text>
+<text x="684.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">64K</text>
+<text x="806.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">128K</text>
+<text x="439.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">前缀长度 S (tokens)</text>
+<polyline points="72.4,218.6 194.8,227.7 317.2,243.7 439.7,269.9 562.1,306.5 684.5,348.2 806.9,386" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="218.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="194.8" cy="227.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="317.2" cy="243.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="439.7" cy="269.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="562.1" cy="306.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="684.5" cy="348.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="806.9" cy="386" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,418.2 194.8,418.9 317.2,420 439.7,422.1 562.1,425.6 684.5,430.6 806.9,436.5" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="418.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="194.8" cy="418.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="317.2" cy="420" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="439.7" cy="422.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="562.1" cy="425.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="684.5" cy="430.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="806.9" cy="436.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,422.7 194.8,423.6 317.2,425.3 439.7,428.1 562.1,432.3 684.5,437.4 806.9,442.3" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="422.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="194.8" cy="423.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="317.2" cy="425.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="439.7" cy="428.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="562.1" cy="432.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="684.5" cy="437.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="806.9" cy="442.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,435.1 194.8,435.4 317.2,436 439.7,437.1 562.1,438.8 684.5,441.3 806.9,444.2" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="435.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="194.8" cy="435.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="317.2" cy="436" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="439.7" cy="437.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="562.1" cy="438.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="684.5" cy="441.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="806.9" cy="444.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="818.9" y="390.5" font-size="13" fill="#D83931" font-weight="bold">MoE-16B 激活 FP8 (BF16 KV)</text>
+<text x="818.9" y="441" font-size="13" fill="#245BDB" font-weight="bold">Llama 3.1 70B BF16 (TP=4)</text>
+<text x="818.9" y="461" font-size="13" fill="#D46B08" font-weight="bold">Llama 3.1 8B BF16 (TP=1)</text>
+<text x="818.9" y="481" font-size="13" fill="#2EA121" font-weight="bold">Llama 3.1 70B FP8 KV (TP=4)</text>
+<text x="194.8" y="215.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4K 需 29.91 GB/s</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/11.py（4×H100 有效 1,978 TFLOPS BF16 / 3,958 TFLOPS FP8）</text>
+</svg>

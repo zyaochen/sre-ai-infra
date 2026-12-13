@@ -1,0 +1,50 @@
+{
+  "type": "bars",
+  "title": "纯哈希把热副本 P99 推到 83.9 秒，有界负载将其压回 2 秒",
+  "subtitle": "N=16 副本、32 req/s、单热前缀占 40% 流量下的 TTFT P99 对比（横轴为对数坐标 log10）",
+  "unit": " ms",
+  "log": true,
+  "ref": {
+    "value": 2000,
+    "label": "TTFT SLO 2,000 ms"
+  },
+  "rows": [
+    {
+      "label": "纯前缀哈希 (无负载上界)",
+      "value": 83866,
+      "tone": "risk",
+      "note": "Goodput 56.1% / 热副本 100% 满载"
+    },
+    {
+      "label": "EPP 复合评分 (1.5s 遥测滞后)",
+      "value": 5835,
+      "tone": "contrast",
+      "note": "Goodput 89.0% / 羊群效应"
+    },
+    {
+      "label": "无状态轮询 (Round-Robin)",
+      "value": 2494,
+      "tone": "base",
+      "note": "Goodput 97.0% / 命中仅 45.2%"
+    },
+    {
+      "label": "有界负载哈希 (c=1.25)",
+      "value": 2065,
+      "tone": "main",
+      "note": "Goodput 98.7% / 命中 76.1%"
+    },
+    {
+      "label": "有界负载哈希 (c=2.00)",
+      "value": 1824,
+      "tone": "good",
+      "note": "Goodput 99.3% / 命中 88.6%"
+    },
+    {
+      "label": "EPP 复合评分 (实时信号)",
+      "value": 1144,
+      "tone": "good",
+      "note": "Goodput 100.0% / 命中 95.2%"
+    }
+  ],
+  "source": "来源：calc/11.py 离散事件仿真（3,057 条稳态请求，SLO TTFT ≤ 2.0 s）"
+}

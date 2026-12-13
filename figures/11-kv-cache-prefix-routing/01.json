@@ -1,0 +1,91 @@
+{
+  "type": "layers",
+  "title": "前缀复用把 KV 从单卡瞬时状态变成四层分级路由系统",
+  "subtitle": "从集群路由到底层存储介质，容量逐层放大而有效带宽逐层收窄（4×H100 Llama 3.1 70B BF16 基准）",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "集群路由层",
+      "tone": "main",
+      "items": [
+        {
+          "label": "前缀感知路由",
+          "sub": "llm-d EPP / 近似哈希 / 精确 KVEvents",
+          "tone": "main"
+        },
+        {
+          "label": "热键护栏",
+          "sub": "有界负载 c=1.25–2.00 与实时队列打分",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "L1 GPU HBM",
+      "tone": "good",
+      "items": [
+        {
+          "label": "RadixAttention / APC",
+          "sub": "4×H100 净余 140.58 GiB（460,663 tok）",
+          "tone": "good"
+        },
+        {
+          "label": "零拷贝原地复用",
+          "sub": "有效带宽 9,380 GB/s，8K 命中 42.3 ms",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "L2 主机 DRAM",
+      "tone": "base",
+      "items": [
+        {
+          "label": "PCIe Gen5 / Gen4 DMA",
+          "sub": "4 卡聚合 128 / 64 GB/s，4K 拉取 11.0–21.5 ms"
+        },
+        {
+          "label": "异步流水预取",
+          "sub": "HiCache L2 / LMCache L1 暂存与逐层重叠"
+        }
+      ]
+    },
+    {
+      "name": "L2.5 本地 NVMe",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "RAID-0 vs 单盘",
+          "sub": "4 盘 18 GB/s 稳赢，单盘 5.0 GB/s 紧贴盈亏线",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "L3 分布式池",
+      "tone": "extra",
+      "items": [
+        {
+          "label": "Mooncake / LMCache L2",
+          "sub": "400GbE RDMA 40 GB/s（4K 35.1 ms）",
+          "tone": "extra"
+        },
+        {
+          "label": "低速链路禁区",
+          "sub": "25GbE TCP / 8 路 100GbE 争抢慢于直接重算",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "跨层守恒量",
+    "tone": "base",
+    "items": [
+      "单 tok KV 320 KiB",
+      "盈亏线 4.42 GB/s",
+      "哈希隔离防污染"
+    ]
+  },
+  "source": "来源：SGLang HiCache、LMCache、Mooncake 与 calc/11.py"
+}

@@ -1,0 +1,90 @@
+{
+  "type": "graph",
+  "title": "近似哈希零依赖低延迟，精确事件索引消除驱逐漂移",
+  "subtitle": "Kubernetes GAIE / llm-d Router（EPP）的两种前缀感知控制面数据路径",
+  "stages": [
+    {
+      "name": "请求入口",
+      "nodes": [
+        {
+          "id": "req",
+          "title": "推理网关请求",
+          "sub": "Prompt + LoRA + Salt",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "前缀定位信号",
+      "nodes": [
+        {
+          "id": "approx",
+          "title": "近似滚动哈希",
+          "sub": "64 tok 估算块 + 内存 LRU",
+          "tone": "contrast"
+        },
+        {
+          "id": "precise",
+          "title": "精确 KV 索引器",
+          "sub": "真实 Token + ZMQ 事件",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "EPP 决策层",
+      "nodes": [
+        {
+          "id": "epp",
+          "title": "过滤与复合打分",
+          "sub": "前缀亲和 + 队列 + KV 水位",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "推理副本池",
+      "nodes": [
+        {
+          "id": "pods",
+          "title": "vLLM / SGLang 池",
+          "sub": "执行推理并上报指标",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "req",
+      "to": "approx",
+      "label": "轻量"
+    },
+    {
+      "from": "req",
+      "to": "precise",
+      "label": "精确"
+    },
+    {
+      "from": "approx",
+      "to": "epp"
+    },
+    {
+      "from": "precise",
+      "to": "epp"
+    },
+    {
+      "from": "epp",
+      "to": "pods",
+      "label": "目标 Pod"
+    },
+    {
+      "from": "pods",
+      "to": "precise",
+      "label": "ZMQ KVEvents",
+      "dashed": true
+    }
+  ],
+  "source": "来源：Kubernetes Gateway API Inference Extension 与 llm-d Router 架构文档"
+}

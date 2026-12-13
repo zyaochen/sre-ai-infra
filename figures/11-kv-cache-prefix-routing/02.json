@@ -1,0 +1,74 @@
+{
+  "type": "compare",
+  "title": "基数树按变长前缀分裂，链式哈希按固定满块复用",
+  "subtitle": "单节点两种主流前缀缓存数据结构对比：底层均复用非连续分页物理显存，元数据组织与失效边界不同",
+  "cards": [
+    {
+      "id": "①",
+      "title": "SGLang RadixAttention",
+      "subtitle": "压缩前缀树（Radix Tree）",
+      "tone": "base",
+      "verdict": "变长分支共享与树状 Agent 优先",
+      "rows": [
+        [
+          "索引结构",
+          "压缩前缀树（边存 Token 序列）"
+        ],
+        [
+          "匹配粒度",
+          "任意最长公共前缀，支持中途分裂"
+        ],
+        [
+          "物理映射",
+          "非连续分页显存（单 Token 页粒度）"
+        ],
+        [
+          "淘汰策略",
+          "LRU 逐叶裁剪，优先保高频公共根"
+        ],
+        [
+          "多级扩展",
+          "HiRadixTree 统一管理 L1/L2/L3"
+        ],
+        [
+          "典型故障面",
+          "分裂路径漏传 FP8 scale、编码器误启用"
+        ]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "vLLM Automatic Prefix Caching",
+      "subtitle": "链式哈希块表（Hash Table）",
+      "tone": "base",
+      "verdict": "通用高并发与跨实例外部 KV 共享",
+      "rows": [
+        [
+          "索引结构",
+          "全局哈希表：hash(父哈希, 块 Token, 元数据)"
+        ],
+        [
+          "匹配粒度",
+          "仅缓存固定满块（默认 16 Token/块）"
+        ],
+        [
+          "物理映射",
+          "直接复用 PagedAttention 物理块表"
+        ],
+        [
+          "淘汰策略",
+          "引用计数置零入空闲队列，头部 LRU 淘汰"
+        ],
+        [
+          "多级扩展",
+          "KV Connector 对接 LMCache / Mooncake"
+        ],
+        [
+          "典型故障面",
+          "1 Token 错位全废、extra_keys 命名碰撞"
+        ]
+      ]
+    }
+  ],
+  "source": "来源：Zheng et al. (NeurIPS '24)、vLLM APC Design Docs 与 SGLang HiCache Docs"
+}
