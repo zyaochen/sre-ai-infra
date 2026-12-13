@@ -1,0 +1,75 @@
+{
+  "type": "sequence",
+  "title": "断点续读漏存 epoch 计数或共享 RNG 会导致静默样本漂移",
+  "subtitle": "故障重启时有状态 DataLoader 的恢复时序；红色标出社区已复现的典型状态缺口",
+  "source": "来源：TorchData 文档与 accelerate#4195 / data#1555 / data#1561",
+  "actors": [
+    {
+      "name": "训练主进程",
+      "sub": "Rank 0..N"
+    },
+    {
+      "name": "StatefulDL",
+      "sub": "游标聚合",
+      "tone": "risk"
+    },
+    {
+      "name": "Sampler",
+      "sub": "排列与种子",
+      "tone": "risk"
+    },
+    {
+      "name": "Worker 池",
+      "sub": "预取队列"
+    }
+  ],
+  "messages": [
+    {
+      "from": "训练主进程",
+      "to": "StatefulDL",
+      "text": "state_dict() 随权重原子落盘"
+    },
+    {
+      "from": "StatefulDL",
+      "to": "Worker 池",
+      "text": "汇总已交付批次与各 Worker 游标"
+    },
+    {
+      "from": "Worker 池",
+      "to": "StatefulDL",
+      "text": "丢弃未消费预取残留",
+      "reply": true
+    },
+    {
+      "from": "训练主进程",
+      "to": "StatefulDL",
+      "text": "重启后 load_state_dict()"
+    },
+    {
+      "from": "StatefulDL",
+      "to": "Sampler",
+      "text": "缺口1：漏传 epoch 致回放首轮排列"
+    },
+    {
+      "from": "Sampler",
+      "to": "Worker 池",
+      "text": "缺口2：共享 Generator 改写后续序列"
+    },
+    {
+      "from": "StatefulDL",
+      "to": "训练主进程",
+      "text": "缺口3：未迭代即重存丢失已读位置",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "检查点保存"
+    },
+    {
+      "at": 3,
+      "label": "重启恢复与三类缺口"
+    }
+  ]
+}

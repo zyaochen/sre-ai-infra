@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">浅预取队列在 3% 限流抖动下仍吃掉 6.8 个百分点 MFU</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基线 MFU 48.0%、GPU 步时 1.20 s；左图口径为有界预取队列深度 Q=0 至 32（含 3% 4.0 s 限流退避）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">有效 MFU（%）</text>
+<line x1="72.4" y1="452" x2="920.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="352" x2="920.8" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="356" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="252" x2="920.8" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="256" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="152" x2="920.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">Q=0</text>
+<text x="242.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">Q=2</text>
+<text x="411.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">Q=4</text>
+<text x="581.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">Q=8</text>
+<text x="751.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">Q=16</text>
+<text x="920.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">Q=32</text>
+<text x="496.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">预取队列深度 Q（批次数）</text>
+<polygon points="72.4,412 242.1,240 411.8,212 581.4,194 751.1,183 920.8,178 920.8,452 72.4,452" fill="#E1EAFF" fill-opacity="0.6"/>
+<polyline points="72.4,412 242.1,240 411.8,212 581.4,194 751.1,183 920.8,178" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="412" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="432" font-size="12" fill="#245BDB" font-weight="bold">24%</text>
+<circle cx="242.1" cy="240" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="242.1" y="228" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">41.2%</text>
+<circle cx="411.8" cy="212" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="411.8" y="200" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">44%</text>
+<circle cx="581.4" cy="194" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="581.4" y="216" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">45.8%</text>
+<circle cx="751.1" cy="183" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="751.1" y="205" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">46.9%</text>
+<circle cx="920.8" cy="178" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,172 242.1,172 411.8,172 581.4,172 751.1,172 920.8,172" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="172" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="242.1" cy="172" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="411.8" cy="172" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="581.4" cy="172" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="751.1" cy="172" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="920.8" cy="172" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="932.8" y="176.5" font-size="13" fill="#2EA121" font-weight="bold">无等待理想基线</text>
+<text x="932.8" y="207" font-size="13" fill="#245BDB" font-weight="bold">含 3% 4s 限流抖动实测 MFU</text>
+<text x="932.8" y="223" font-size="12" fill="#245BDB">47.4%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/08.py 20,000 步离散事件仿真（seed=42）</text>
+</svg>

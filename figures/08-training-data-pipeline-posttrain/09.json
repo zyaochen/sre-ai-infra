@@ -1,0 +1,102 @@
+{
+  "type": "compare",
+  "title": "重尾长推理下异步解耦消气泡，共置重分片适合中等同步步",
+  "subtitle": "三种主流后训练集群编排架构的权重同步、长尾气泡与运维复杂度对比",
+  "source": "来源：HybridFlow (EuroSys '25)、OpenRLHF、Kimi k1.5 与 AReaL 论文",
+  "cards": [
+    {
+      "title": "共置休眠重分片",
+      "subtitle": "3D-HybridEngine + Sleep",
+      "id": "①",
+      "icon": "○",
+      "tone": "base",
+      "verdict": "中小规模 / 强 On-Policy",
+      "rows": [
+        [
+          "同步",
+          {
+            "v": "0.74 s（NVLink）",
+            "tone": "good"
+          }
+        ],
+        [
+          "气泡",
+          {
+            "v": "高（70%–87%）",
+            "tone": "risk"
+          }
+        ],
+        [
+          "显存",
+          "须 L2 分步唤醒"
+        ],
+        [
+          "代表",
+          "veRL / HybridFlow"
+        ]
+      ]
+    },
+    {
+      "title": "分离部署 + 截断",
+      "subtitle": "独立池 + Partial Rollout",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐：长 CoT 稳态起点",
+      "rows": [
+        [
+          "同步",
+          "3.15 s（RDMA）"
+        ],
+        [
+          "气泡",
+          {
+            "v": "2K–4K 提速 2.2–3.5×",
+            "tone": "good"
+          }
+        ],
+        [
+          "显存",
+          "物理隔离零冲突"
+        ],
+        [
+          "代表",
+          "OpenRLHF / k1.5"
+        ]
+      ]
+    },
+    {
+      "title": "全异步流式解耦",
+      "subtitle": "非阻塞生成 + 陈旧度控",
+      "id": "③",
+      "icon": "○",
+      "tone": "base",
+      "verdict": "超长 CoT / 极致吞吐",
+      "rows": [
+        [
+          "同步",
+          "在途热更新"
+        ],
+        [
+          "气泡",
+          {
+            "v": "趋零（最高 2.77×）",
+            "tone": "good"
+          }
+        ],
+        [
+          "代价",
+          {
+            "v": "控 η 改离策略",
+            "tone": "contrast"
+          }
+        ],
+        [
+          "代表",
+          "AReaL / AsyncRL"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "type": "timeline",
+  "title": "同步屏障让 63 条轨迹干等 1 条长尾，截断续跑把气泡压半",
+  "subtitle": "单步 N=64 条 LogNormal(σ=1.0) Rollout 在同步模式与 2,048 Token 截断模式下的生成时间线对比",
+  "source": "来源：Kimi k1.5 §2.6.2 与 calc/08.py 算例",
+  "axis": {
+    "min": 0,
+    "max": 12000,
+    "ticks": [
+      0,
+      2048,
+      4096,
+      8192,
+      11715
+    ],
+    "unit": "tok"
+  },
+  "lanes": [
+    {
+      "label": "同步·中位轨",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1037,
+          "text": "生成",
+          "tone": "good"
+        },
+        {
+          "start": 1037,
+          "end": 11715,
+          "text": "空等最长轨（83.3% 气泡）",
+          "tone": "risk",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "同步·P90 轨",
+      "spans": [
+        {
+          "start": 0,
+          "end": 3690,
+          "text": "生成 3.7K",
+          "tone": "good"
+        },
+        {
+          "start": 3690,
+          "end": 11715,
+          "text": "空等",
+          "tone": "risk",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "同步·最长轨",
+      "spans": [
+        {
+          "start": 0,
+          "end": 11715,
+          "text": "关键路径 11,715 tok",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "截断·本轮",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2048,
+          "text": "预算 2K",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "截断·下轮",
+      "spans": [
+        {
+          "start": 2048,
+          "end": 4096,
+          "text": "从缓存续跑",
+          "tone": "contrast"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 2048,
+      "label": "截断同步点",
+      "tone": "main"
+    },
+    {
+      "at": 11715,
+      "label": "全同步屏障",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "有效生成",
+      "tone": "good"
+    },
+    {
+      "label": "同步空转气泡",
+      "tone": "risk",
+      "style": "dashed"
+    },
+    {
+      "label": "Partial Rollout 预算段",
+      "tone": "main"
+    }
+  ]
+}

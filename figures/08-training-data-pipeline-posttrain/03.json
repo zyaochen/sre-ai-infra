@@ -1,0 +1,30 @@
+{
+  "type": "bars",
+  "title": "128 KiB 随机小文件请求率超 S3 单前缀基准 3.1 倍",
+  "subtitle": "640 卡训练（聚合带宽仅 4.47 GB/s）下不同对象粒度的每秒 GET 请求数；虚线为 S3 单前缀基准",
+  "source": "来源：AWS S3 性能文档与 calc/08.py 算例",
+  "unit": " req/s",
+  "rows": [
+    {
+      "label": "128 KiB 原始小文件",
+      "value": 34133.3,
+      "tone": "risk",
+      "note": "超单前缀 3.1×"
+    },
+    {
+      "label": "4 MiB 中等分片（32 样本）",
+      "value": 1066.7,
+      "tone": "base"
+    },
+    {
+      "label": "64 MiB 顺序分片（512 样本）",
+      "value": 66.7,
+      "tone": "good",
+      "note": "压低 512×"
+    }
+  ],
+  "ref": {
+    "value": 11000,
+    "label": "S3 单前缀 11,000 GET/s"
+  }
+}

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 510" width="1200" height="510">
+<rect x="0" y="0" width="1200" height="510" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同步屏障让 63 条轨迹干等 1 条长尾，截断续跑把气泡压半</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单步 N=64 条 LogNormal(σ=1.0) Rollout 在同步模式与 2,048 Token 截断模式下的生成时间线对比</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">有效生成</text>
+<rect x="149.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="171.1" y="141" font-size="13" fill="#646A73">同步空转气泡</text>
+<rect x="285.8" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="307.8" y="141" font-size="13" fill="#646A73">Partial Rollout 预算段</text>
+<line x1="311.5" y1="186" x2="311.5" y2="410" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="311.5" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">截断同步点</text>
+<line x1="1065.6" y1="186" x2="1065.6" y2="410" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1065.6" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">全同步屏障</text>
+<text x="137.7" y="214" font-size="14" fill="#1F2329" text-anchor="end">同步·中位轨</text>
+<rect x="152.7" y="192" width="78.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="192.2" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">生成</text>
+<rect x="233.6" y="192" width="831" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="649.1" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">空等最长轨（83.3% 气泡）</text>
+<text x="137.7" y="258" font-size="14" fill="#1F2329" text-anchor="end">同步·P90 轨</text>
+<rect x="152.7" y="236" width="285.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="295.6" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">生成 3.7K</text>
+<rect x="440.6" y="236" width="624" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="752.6" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">空等</text>
+<text x="137.7" y="302" font-size="14" fill="#1F2329" text-anchor="end">同步·最长轨</text>
+<rect x="152.7" y="280" width="911.9" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="608.7" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">关键路径 11,715 tok</text>
+<text x="137.7" y="346" font-size="14" fill="#1F2329" text-anchor="end">截断·本轮</text>
+<rect x="152.7" y="324" width="157.8" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<text x="231.6" y="345.5" font-size="13" fill="#245BDB" text-anchor="middle">预算 2K</text>
+<text x="137.7" y="390" font-size="14" fill="#1F2329" text-anchor="end">截断·下轮</text>
+<rect x="312.5" y="368" width="157.8" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="391.4" y="389.5" font-size="13" fill="#D46B08" text-anchor="middle">从缓存续跑</text>
+<polyline points="151.7,420 1105.8,420" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1105.8,414 1115.8,420 1105.8,426" fill="#8F959E"/>
+<line x1="151.7" y1="416" x2="151.7" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="151.7" y="440" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="311.5" y1="416" x2="311.5" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="311.5" y="440" font-size="12" fill="#646A73" text-anchor="middle">2,048</text>
+<line x1="471.2" y1="416" x2="471.2" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="471.2" y="440" font-size="12" fill="#646A73" text-anchor="middle">4,096</text>
+<line x1="790.8" y1="416" x2="790.8" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="790.8" y="440" font-size="12" fill="#646A73" text-anchor="middle">8,192</text>
+<line x1="1065.6" y1="416" x2="1065.6" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1065.6" y="440" font-size="12" fill="#646A73" text-anchor="middle">11,715</text>
+<text x="1123.8" y="424.5" font-size="12" fill="#646A73">tok</text>
+<text x="40" y="486" font-size="12" fill="#646A73" data-role="source">来源：Kimi k1.5 §2.6.2 与 calc/08.py 算例</text>
+</svg>

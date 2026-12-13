@@ -1,0 +1,93 @@
+{
+  "type": "compare",
+  "title": "弹性扩缩容需依赖算术分片，单靠本地游标无法跨卡数续训",
+  "subtitle": "三种主流训练数据供给方案的核心取舍；蓝色标出百卡弹性集群的推荐起点",
+  "source": "来源：TorchData、MosaicML Streaming 与 Ray Data 官方文档",
+  "cards": [
+    {
+      "title": "StatefulDataLoader",
+      "subtitle": "PyTorch 原生即插替换",
+      "id": "①",
+      "icon": "○",
+      "tone": "base",
+      "verdict": "固定拓扑轻量续读",
+      "rows": [
+        [
+          "改卡数",
+          {
+            "v": "不跨 Rank 重分",
+            "tone": "risk"
+          }
+        ],
+        [
+          "续读",
+          "默认快进遍历"
+        ],
+        [
+          "约束",
+          "Worker 数须一致"
+        ],
+        [
+          "场景",
+          "固定规模 SFT"
+        ]
+      ]
+    },
+    {
+      "title": "StreamingDataset",
+      "subtitle": "MDS 分片 + 弹性确定性",
+      "id": "②",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐：预训练与弹性续训",
+      "rows": [
+        [
+          "改卡数",
+          {
+            "v": "24→16 卡一致",
+            "tone": "good"
+          }
+        ],
+        [
+          "续读",
+          "轻量 JSON 直跳"
+        ],
+        [
+          "缓存",
+          "分片流 + LRU"
+        ],
+        [
+          "场景",
+          "百卡至万卡集群"
+        ]
+      ]
+    },
+    {
+      "title": "Ray Data",
+      "subtitle": "CPU/GPU 解耦 + 背压",
+      "id": "③",
+      "icon": "○",
+      "tone": "base",
+      "verdict": "异构预处理与多模态",
+      "rows": [
+        [
+          "改卡数",
+          "读写池独立伸缩"
+        ],
+        [
+          "背压",
+          "1–128 MiB 块限流"
+        ],
+        [
+          "风险",
+          "物化触发落盘"
+        ],
+        [
+          "场景",
+          "多模态 / RL 流"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "type": "graph",
+  "title": "训练数据与后训练编排在四个节点拖垮集群有效算力",
+  "subtitle": "从对象存储到策略更新的端到端路径；红色标出最易引发停顿或漂移的四个关卡",
+  "source": "来源：本篇第 1–4 章机制拆解与 calc/08.py",
+  "stages": [
+    {
+      "name": "存储与加载",
+      "nodes": [
+        {
+          "id": "s3",
+          "title": "对象存储读取",
+          "sub": "随机小文件 503 限流",
+          "tone": "risk"
+        },
+        {
+          "id": "dl",
+          "title": "预取与有状态游标",
+          "sub": "浅队列饥饿 · 续读漂移",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "在线生成",
+      "nodes": [
+        {
+          "id": "rollout",
+          "title": "推理引擎 Rollout",
+          "sub": "重尾长轨迹拖垮 83% 槽位",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "打分与校验",
+      "nodes": [
+        {
+          "id": "rm",
+          "title": "奖励模型与代码沙箱",
+          "sub": "规则 Verifier · 异步执行",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "更新与同步",
+      "nodes": [
+        {
+          "id": "train",
+          "title": "策略训练引擎",
+          "sub": "FSDP / Megatron 更新",
+          "tone": "main"
+        },
+        {
+          "id": "sync",
+          "title": "权重回传推理引擎",
+          "sub": "S3 中转 26.8s vs NVLink 0.7s",
+          "tone": "contrast"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "s3",
+      "to": "dl"
+    },
+    {
+      "from": "dl",
+      "to": "rollout"
+    },
+    {
+      "from": "dl",
+      "to": "train"
+    },
+    {
+      "from": "rollout",
+      "to": "rm"
+    },
+    {
+      "from": "rm",
+      "to": "train"
+    },
+    {
+      "from": "train",
+      "to": "sync"
+    },
+    {
+      "from": "sync",
+      "to": "rollout",
+      "label": "同步"
+    }
+  ]
+}

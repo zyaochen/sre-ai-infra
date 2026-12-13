@@ -1,0 +1,50 @@
+{
+  "type": "bars",
+  "title": "64 条重尾 Rollout 同步等待吞掉 70% 至 87% 生成算力",
+  "subtitle": "中位数统一 1,024 Token、上限 32,768 Token，10,000 次蒙特卡洛测得同步生成阶段 GPU 空转占比",
+  "source": "来源：calc/08.py rollout_straggler_sim（seed=2026）",
+  "unit": "%",
+  "rows": [
+    {
+      "label": "LogNormal σ=0.6 (N=64, 4.24×)",
+      "value": 69.9,
+      "tone": "base"
+    },
+    {
+      "label": "Pareto α=2.5 (N=64, 5.77×)",
+      "value": 72.9,
+      "tone": "base"
+    },
+    {
+      "label": "Pareto α=2.0 (N=64, 9.14×)",
+      "value": 79.5,
+      "tone": "contrast"
+    },
+    {
+      "label": "LogNormal σ=1.0 (N=64, 11.50×)",
+      "value": 83.3,
+      "tone": "risk",
+      "note": "典型 CoT"
+    },
+    {
+      "label": "Pareto α=1.5 (N=64, 15.83×)",
+      "value": 85.8,
+      "tone": "risk"
+    },
+    {
+      "label": "LogNormal σ=1.2 (N=64, 17.85×)",
+      "value": 86.8,
+      "tone": "risk"
+    },
+    {
+      "label": "LogNormal σ=1.0 (N=256, 17.75×)",
+      "value": 89.6,
+      "tone": "risk",
+      "note": "跨节点放大"
+    }
+  ],
+  "ref": {
+    "value": 41.7,
+    "label": "2K Partial Rollout 压至 41.7%"
+  }
+}
