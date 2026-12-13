@@ -1,0 +1,67 @@
+{
+  "type": "compare",
+  "title": "扩散模型步数固定且无 KV 增长，文本连续批在此失效",
+  "subtitle": "自回归 LLM 与扩散模型（DiT）在计算、显存、批处理与连接契约上的五项根本差异",
+  "source": "来源：Peebles & Xie (ICCV '23)、Ho & Salimans (2022) 与 calc/17.py",
+  "cards": [
+    {
+      "title": "自回归 LLM 推理",
+      "subtitle": "Decode 受 HBM 带宽约束",
+      "id": "①",
+      "tone": "base",
+      "verdict": "适合连续批与流式 SSE",
+      "rows": [
+        [
+          "迭代步数",
+          "事前未知（遇 EOS 停止）"
+        ],
+        [
+          "显存形态",
+          "KV Cache 随步数线性增长"
+        ],
+        [
+          "单步瓶颈",
+          "Decode 带宽受限，需攒批"
+        ],
+        [
+          "批处理策略",
+          "迭代级 Continuous Batching"
+        ],
+        [
+          "连接契约",
+          "同步 HTTP + SSE 流式首字"
+        ]
+      ]
+    },
+    {
+      "title": "扩散模型 DiT 推理",
+      "subtitle": "单步即触顶 Tensor Core",
+      "id": "②",
+      "primary": true,
+      "tone": "main",
+      "verdict": "需异步队列与并行拆图",
+      "rows": [
+        [
+          "迭代步数",
+          "固定 20–50 步（15–90 s）"
+        ],
+        [
+          "显存形态",
+          "定长潜变量；CFG 批翻倍"
+        ],
+        [
+          "单步瓶颈",
+          "B=1 已算力受限，4 批慢 4×"
+        ],
+        [
+          "批处理策略",
+          "CFG/序列并行（xDiT/USP）"
+        ],
+        [
+          "连接契约",
+          "HTTP 202 队列 + 步级回调"
+        ]
+      ]
+    }
+  ]
+}

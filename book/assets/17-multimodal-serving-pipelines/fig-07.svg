@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三级异构流水线按 2:18:3 配比，把 H100 完整留给 DiT 主干</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">目标 1.20 req/s（安全利用率 ≤ 80%）；按各阶段计算特征隔离卡型，并在每级施加在途上限背压</text>
+<rect x="40" y="128" width="948" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">接入与队列</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">HTTP 202</text>
+<rect x="201.8" y="144" width="248.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.2" y="169" font-size="14" fill="#1F2329" text-anchor="middle">Fast / Relax 双队列</text>
+<rect x="462.6" y="144" width="248.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="586.9" y="169" font-size="14" fill="#1F2329" text-anchor="middle">取消队列排空</text>
+<rect x="723.3" y="144" width="248.7" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="847.6" y="169" font-size="14" fill="#1F2329" text-anchor="middle">步级进度 SSE</text>
+<rect x="40" y="212" width="948" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="252.8" font-size="18" fill="#646A73" font-weight="bold">阶段 1 编码</text>
+<text x="60" y="274.2" font-size="12" fill="#646A73">2×L4 / CPU</text>
+<rect x="201.8" y="228" width="379.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="391.4" y="251" font-size="14" fill="#1F2329" text-anchor="middle">媒体预处理</text>
+<text x="391.4" y="271" font-size="12" fill="#646A73" text-anchor="middle">0.25 s/单</text>
+<rect x="592.9" y="228" width="379.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="782.5" y="251" font-size="14" fill="#1F2329" text-anchor="middle">T5 / CLIP 编码</text>
+<text x="782.5" y="271" font-size="12" fill="#646A73" text-anchor="middle">8.0 req/s</text>
+<rect x="40" y="312" width="948" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="352.8" font-size="18" fill="#245BDB" font-weight="bold">阶段 2 主干</text>
+<text x="60" y="374.2" font-size="12" fill="#646A73">18×H100</text>
+<rect x="201.8" y="328" width="248.7" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="326.2" y="351" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DiT 30 步去噪</text>
+<text x="326.2" y="371" font-size="12" fill="#646A73" text-anchor="middle">12.0 s/单</text>
+<rect x="462.6" y="328" width="248.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="586.9" y="351" font-size="14" fill="#1F2329" text-anchor="middle">CFG / USP 并行</text>
+<text x="586.9" y="371" font-size="12" fill="#646A73" text-anchor="middle">1.50 req/s</text>
+<rect x="723.3" y="328" width="248.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="847.6" y="351" font-size="14" fill="#1F2329" text-anchor="middle">近似噪声缓存</text>
+<text x="847.6" y="371" font-size="12" fill="#646A73" text-anchor="middle">NIRVANA</text>
+<rect x="40" y="412" width="948" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="452.8" font-size="18" fill="#2EA121" font-weight="bold">阶段 3 解码</text>
+<text x="60" y="474.2" font-size="12" fill="#646A73">3×L4</text>
+<rect x="201.8" y="428" width="248.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="326.2" y="451" font-size="14" fill="#1F2329" text-anchor="middle">VAE 像素解码</text>
+<text x="326.2" y="471" font-size="12" fill="#646A73" text-anchor="middle">1.50 s/单</text>
+<rect x="462.6" y="428" width="248.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="586.9" y="451" font-size="14" fill="#1F2329" text-anchor="middle">转码与对象存储</text>
+<text x="586.9" y="471" font-size="12" fill="#646A73" text-anchor="middle">2.00 req/s</text>
+<rect x="723.3" y="428" width="248.7" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="847.6" y="451" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">在途上限 8</text>
+<text x="847.6" y="471" font-size="12" fill="#646A73" text-anchor="middle">防内存溢出</text>
+<rect x="1000" y="128" width="160" height="372" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1080" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">背压与观测</text>
+<rect x="1016" y="184" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1080" y="211" font-size="14" fill="#1F2329" text-anchor="middle">队列深度</text>
+<rect x="1016" y="238" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1080" y="265" font-size="14" fill="#1F2329" text-anchor="middle">在途上限</text>
+<rect x="1016" y="292" width="128" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1080" y="319" font-size="14" fill="#1F2329" text-anchor="middle">步骤心跳</text>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：calc/17.py 三级流水线算例与 Triton Ensemble 文档</text>
+</svg>

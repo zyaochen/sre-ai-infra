@@ -1,0 +1,62 @@
+{
+  "type": "bars",
+  "title": "4K 截图把 200 字提示撑到 10,749 词，限像素可压回 1,422 词",
+  "subtitle": "Qwen2-VL-72B（28×28 步长、200 字文本）不同分辨率总输入 Token 数；红色为未限像素膨胀，绿色为治理后",
+  "source": "来源：Qwen2-VL preprocessor_config.json 与 calc/17.py",
+  "unit": " tok",
+  "rows": [
+    {
+      "label": "纯文本基线 (0 图)",
+      "value": 200,
+      "tone": "base"
+    },
+    {
+      "label": "缩略图 224×224",
+      "value": 264,
+      "tone": "base"
+    },
+    {
+      "label": "网页标准 672×672",
+      "value": 776,
+      "tone": "base"
+    },
+    {
+      "label": "4K 限 1M 像素",
+      "value": 1422,
+      "tone": "good",
+      "note": "7.1×"
+    },
+    {
+      "label": "高清 1080p",
+      "value": 2891,
+      "tone": "contrast"
+    },
+    {
+      "label": "32 帧视频 EVS 50%",
+      "value": 4808,
+      "tone": "good",
+      "note": "剪枝减半"
+    },
+    {
+      "label": "32 帧视频原帧",
+      "value": 9416,
+      "tone": "contrast"
+    },
+    {
+      "label": "4K 截图 3840×2160",
+      "value": 10749,
+      "tone": "risk",
+      "note": "53.7×"
+    },
+    {
+      "label": "4K 上限 3584×3584",
+      "value": 16584,
+      "tone": "risk",
+      "note": "82.9×"
+    }
+  ],
+  "ref": {
+    "value": 4096,
+    "label": "常见 4K 上下文预算"
+  }
+}

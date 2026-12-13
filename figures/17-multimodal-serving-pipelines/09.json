@@ -1,0 +1,36 @@
+{
+  "type": "cycle",
+  "title": "超时不断连与未排空中止形成僵尸算力环，入口背压才能斩断",
+  "subtitle": "扩散推理同步过载与中止竞态的恶性循环；绿色为破环控制点",
+  "source": "来源：calc/17.py 仿真与 vllm-omni #11852",
+  "center": "0.55 req/s 时 89.1% 算力作废",
+  "steps": [
+    {
+      "title": "队列拉长超时",
+      "sub": "等待 + 15 s 越过 30 s 网关超时",
+      "tone": "base"
+    },
+    {
+      "title": "未排空中止",
+      "sub": "已取消请求仍被派发至执行器",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "僵尸 GPU 满载",
+      "sub": "H100 跑完 30 步无人消费的去噪",
+      "tone": "risk"
+    },
+    {
+      "title": "重试叠加积压",
+      "sub": "客户端重发把排队推至 89.5 s",
+      "tone": "contrast"
+    },
+    {
+      "title": "异步与中止排空",
+      "sub": "HTTP 202 + 派发前清 abort 队列",
+      "tone": "good",
+      "emph": true
+    }
+  ]
+}

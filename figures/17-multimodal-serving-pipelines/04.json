@@ -1,0 +1,81 @@
+{
+  "type": "sequence",
+  "title": "EPD 拆分加共享编码缓存，把 512 张复用图编码压到零次",
+  "subtitle": "vLLM 编码器分离请求路径；文本请求直连 PD，复用图像凭内容哈希绕过重复 ViT 编码",
+  "source": "来源：vLLM Encoder Disaggregation 博客（2025-12 / 2026-11）",
+  "actors": [
+    "客户端",
+    {
+      "name": "EPD 代理",
+      "sub": "提取哈希 · 路由"
+    },
+    {
+      "name": "编码池 E",
+      "sub": "纯 ViT 实例",
+      "tone": "main"
+    },
+    {
+      "name": "EC 缓存",
+      "sub": "Mooncake / NIXL",
+      "tone": "good"
+    },
+    {
+      "name": "LLM 池 PD",
+      "sub": "Prefill · Decode"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端",
+      "to": "EPD 代理",
+      "text": "图文请求（含媒体 URI）"
+    },
+    {
+      "from": "EPD 代理",
+      "to": "EC 缓存",
+      "text": "按 mm_hash 查复用"
+    },
+    {
+      "from": "EPD 代理",
+      "to": "编码池 E",
+      "text": "未命中：下发媒体编码"
+    },
+    {
+      "from": "编码池 E",
+      "to": "EC 缓存",
+      "text": "写入视觉嵌入张量"
+    },
+    {
+      "from": "编码池 E",
+      "to": "EPD 代理",
+      "text": "返回完成信号与元数据",
+      "reply": true
+    },
+    {
+      "from": "EPD 代理",
+      "to": "LLM 池 PD",
+      "text": "仅转发元数据（免二次解码）"
+    },
+    {
+      "from": "LLM 池 PD",
+      "to": "EC 缓存",
+      "text": "RDMA/TCP 拉取嵌入"
+    },
+    {
+      "from": "LLM 池 PD",
+      "to": "客户端",
+      "text": "流式返回生成文本",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "编码与缓存复用"
+    },
+    {
+      "at": 5,
+      "label": "元数据透传与语言生成"
+    }
+  ]
+}

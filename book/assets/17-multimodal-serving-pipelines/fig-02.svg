@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 584" width="1200" height="584">
+<rect x="0" y="0" width="1200" height="584" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">4K 截图把 200 字提示撑到 10,749 词，限像素可压回 1,422 词</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Qwen2-VL-72B（28×28 步长、200 字文本）不同分辨率总输入 Token 数；红色为未限像素膨胀，绿色为治理后</text>
+<text x="183.1" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">纯文本基线 (0 图)</text>
+<rect x="197.1" y="128" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="128" width="9.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="214.6" y="146.5" font-size="13" fill="#646A73">200 tok</text>
+<text x="183.1" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">缩略图 224×224</text>
+<rect x="197.1" y="170" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="170" width="12.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="217.6" y="188.5" font-size="13" fill="#646A73">264 tok</text>
+<text x="183.1" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">网页标准 672×672</text>
+<rect x="197.1" y="212" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="212" width="36.5" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="241.7" y="230.5" font-size="13" fill="#646A73">776 tok</text>
+<text x="183.1" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">4K 限 1M 像素</text>
+<rect x="197.1" y="254" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="254" width="66.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="272.1" y="272.5" font-size="13" fill="#2EA121" font-weight="bold">1,422 tok</text>
+<text x="355.7" y="272.5" font-size="13" fill="#646A73">· 7.1×</text>
+<text x="183.1" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">高清 1080p</text>
+<rect x="197.1" y="296" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="296" width="136" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="341.2" y="314.5" font-size="13" fill="#D46B08" font-weight="bold">2,891 tok</text>
+<text x="183.1" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">32 帧视频 EVS 50%</text>
+<rect x="197.1" y="338" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="338" width="226.2" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="431.4" y="356.5" font-size="13" fill="#2EA121" font-weight="bold">4,808 tok</text>
+<text x="515" y="356.5" font-size="13" fill="#646A73">· 剪枝减半</text>
+<text x="183.1" y="398.9" font-size="14" fill="#1F2329" text-anchor="end">32 帧视频原帧</text>
+<rect x="197.1" y="380" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="380" width="443.1" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="648.2" y="398.5" font-size="13" fill="#D46B08" font-weight="bold">9,416 tok</text>
+<text x="183.1" y="440.9" font-size="14" fill="#1F2329" text-anchor="end">4K 截图 3840×2160</text>
+<rect x="197.1" y="422" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="422" width="505.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="710.9" y="440.5" font-size="13" fill="#D83931" font-weight="bold">10,749 tok</text>
+<text x="804.4" y="440.5" font-size="13" fill="#646A73">· 53.7×</text>
+<text x="183.1" y="482.9" font-size="14" fill="#1F2329" text-anchor="end">4K 上限 3584×3584</text>
+<rect x="197.1" y="464" width="962.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="197.1" y="464" width="780.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="985.5" y="482.5" font-size="13" fill="#D83931" font-weight="bold">16,584 tok</text>
+<text x="1079" y="482.5" font-size="13" fill="#646A73">· 82.9×</text>
+<line x1="389.9" y1="122" x2="389.9" y2="252" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="389.9" y1="284" x2="389.9" y2="294" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="389.9" y1="326" x2="389.9" y2="498" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="389.9" y="516" font-size="12" fill="#646A73" text-anchor="middle">常见 4K 上下文预算</text>
+<text x="40" y="560" font-size="12" fill="#646A73" data-role="source">来源：Qwen2-VL preprocessor_config.json 与 calc/17.py</text>
+</svg>

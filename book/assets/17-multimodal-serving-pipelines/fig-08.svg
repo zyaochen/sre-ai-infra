@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">阶段 3 欠配把整条流水线锁死在 0.67 req/s，按 2:18:3 省 9% 成本</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">目标吞吐 1.20 req/s；红色为失衡配比 2:18:1（32 GiB 缓冲 2–16 分钟即 OOM），绿色为最优配比 2:18:3</text>
+<rect x="219.7" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="237.7" y="141" font-size="13" fill="#646A73">失衡配比 2:18:1</text>
+<rect x="366.2" y="130" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="384.2" y="141" font-size="13" fill="#646A73">最优配比 2:18:3 (66.90 USD/hr)</text>
+<text x="205.7" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">阶段 1 编码 (2×L4)</text>
+<rect x="219.7" y="160" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="160" width="833.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1060.8" y="174.5" font-size="13" fill="#646A73">8 req/s</text>
+<rect x="219.7" y="184" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="184" width="833.1" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1060.8" y="198.5" font-size="13" fill="#646A73">8 req/s</text>
+<text x="205.7" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">阶段 2 DiT (18×H100)</text>
+<rect x="219.7" y="224" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="224" width="156.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="383.9" y="238.5" font-size="13" fill="#646A73">1.5 req/s</text>
+<rect x="219.7" y="248" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="248" width="156.2" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="383.9" y="262.5" font-size="13" fill="#646A73">1.5 req/s</text>
+<text x="205.7" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">阶段 3 VAE (1 vs 3×L4)</text>
+<rect x="219.7" y="288" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="288" width="69.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="297.5" y="302.5" font-size="13" fill="#646A73">0.67 req/s</text>
+<rect x="219.7" y="312" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="312" width="208.3" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="436" y="326.5" font-size="13" fill="#646A73">2 req/s</text>
+<text x="205.7" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">整链有效容量 min</text>
+<rect x="219.7" y="352" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="352" width="69.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="297.5" y="366.5" font-size="13" fill="#646A73">0.67 req/s</text>
+<rect x="219.7" y="376" width="940.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="219.7" y="376" width="156.2" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="383.9" y="390.5" font-size="13" fill="#646A73">1.5 req/s</text>
+<line x1="344.7" y1="154" x2="344.7" y2="286" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="344.7" y1="310" x2="344.7" y2="350" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="344.7" y1="374" x2="344.7" y2="402" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="344.7" y="420" font-size="12" fill="#646A73" text-anchor="middle">目标 1.20 req/s</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：calc/17.py 三级流水线瓶颈与成本对比</text>
+</svg>

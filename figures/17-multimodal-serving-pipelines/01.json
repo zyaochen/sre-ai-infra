@@ -1,0 +1,102 @@
+{
+  "type": "graph",
+  "title": "多模态与扩散推理把前端解码、编码器和后处理变成新瓶颈",
+  "subtitle": "上路为视觉语言模型（EPD），下路为扩散生成模型；红框为脱离纯文本假设后新增的过载点",
+  "source": "来源：vLLM EPD 架构、xDiT 与 NVIDIA Triton 文档",
+  "stages": [
+    {
+      "name": "入口",
+      "nodes": [
+        {
+          "id": "gw",
+          "title": "网关与队列",
+          "sub": "像素限额 · 异步 202",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "预处理",
+      "nodes": [
+        {
+          "id": "cpu_dec",
+          "title": "媒体下载解码",
+          "sub": "CPU/NVDEC 背压",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "id": "txt_enc",
+          "title": "文本编码器",
+          "sub": "T5/CLIP 0.25 s",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "编码与去噪",
+      "nodes": [
+        {
+          "id": "vit",
+          "title": "视觉编码 E",
+          "sub": "动态切块 O(P²)",
+          "tone": "risk"
+        },
+        {
+          "id": "dit",
+          "title": "DiT 去噪主干",
+          "sub": "CFG×2 · 30–50 步",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "生成与后处理",
+      "nodes": [
+        {
+          "id": "llm",
+          "title": "LLM 池 P/D",
+          "sub": "KV Cache 复用",
+          "tone": "good"
+        },
+        {
+          "id": "vae",
+          "title": "VAE 与转码",
+          "sub": "1.5 s · 限在途",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "gw",
+      "to": "cpu_dec",
+      "label": "多模态"
+    },
+    {
+      "from": "gw",
+      "to": "txt_enc",
+      "label": "扩散"
+    },
+    {
+      "from": "cpu_dec",
+      "to": "vit"
+    },
+    {
+      "from": "vit",
+      "to": "llm",
+      "label": "EC 传输"
+    },
+    {
+      "from": "txt_enc",
+      "to": "dit"
+    },
+    {
+      "from": "dit",
+      "to": "vae",
+      "label": "潜变量"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "type": "layers",
+  "title": "三级异构流水线按 2:18:3 配比，把 H100 完整留给 DiT 主干",
+  "subtitle": "目标 1.20 req/s（安全利用率 ≤ 80%）；按各阶段计算特征隔离卡型，并在每级施加在途上限背压",
+  "source": "来源：calc/17.py 三级流水线算例与 Triton Ensemble 文档",
+  "layers": [
+    {
+      "name": "接入与队列",
+      "note": "HTTP 202",
+      "tone": "base",
+      "items": [
+        "Fast / Relax 双队列",
+        "取消队列排空",
+        "步级进度 SSE"
+      ]
+    },
+    {
+      "name": "阶段 1 编码",
+      "note": "2×L4 / CPU",
+      "tone": "base",
+      "items": [
+        {
+          "label": "媒体预处理",
+          "sub": "0.25 s/单"
+        },
+        {
+          "label": "T5 / CLIP 编码",
+          "sub": "8.0 req/s"
+        }
+      ]
+    },
+    {
+      "name": "阶段 2 主干",
+      "note": "18×H100",
+      "tone": "main",
+      "items": [
+        {
+          "label": "DiT 30 步去噪",
+          "sub": "12.0 s/单",
+          "emph": true
+        },
+        {
+          "label": "CFG / USP 并行",
+          "sub": "1.50 req/s"
+        },
+        {
+          "label": "近似噪声缓存",
+          "sub": "NIRVANA"
+        }
+      ]
+    },
+    {
+      "name": "阶段 3 解码",
+      "note": "3×L4",
+      "tone": "good",
+      "items": [
+        {
+          "label": "VAE 像素解码",
+          "sub": "1.50 s/单"
+        },
+        {
+          "label": "转码与对象存储",
+          "sub": "2.00 req/s"
+        },
+        {
+          "label": "在途上限 8",
+          "sub": "防内存溢出",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "背压与观测",
+    "items": [
+      "队列深度",
+      "在途上限",
+      "步骤心跳"
+    ],
+    "tone": "contrast"
+  }
+}
