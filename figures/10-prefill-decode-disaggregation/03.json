@@ -1,0 +1,91 @@
+{
+  "type": "compare",
+  "title": "三代调度各守象限：短提示留合设，极严双 SLO 选分离",
+  "subtitle": "Llama 3.1 70B 在线集群三种部署范式的约束边界对比",
+  "source": "来源：DistServe、Sarathi-Serve、NVIDIA Dynamo 文档与本文 calc/10.py",
+  "cards": [
+    {
+      "title": "无分块合设",
+      "subtitle": "整段 Prefill 抢占批步",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "长提示停顿",
+      "rows": [
+        [
+          "8K 单步 ITL",
+          {
+            "v": "635.8 ms",
+            "tone": "risk"
+          }
+        ],
+        [
+          "16K 极严 SLO",
+          {
+            "v": "0 Goodput",
+            "tone": "risk"
+          }
+        ],
+        [
+          "跨节点网络",
+          "仅业务 RPC"
+        ],
+        [
+          "适用场景",
+          "离线批处理"
+        ]
+      ]
+    },
+    {
+      "title": "Chunked Prefill 合设",
+      "subtitle": "单引擎统一预算混批",
+      "id": "②",
+      "icon": "✓",
+      "verdict": "中宽松/短提示首选",
+      "rows": [
+        [
+          "8K (c=1024) ITL",
+          "82.7 ms"
+        ],
+        [
+          "256/256 8 卡吞吐",
+          "25.18 req/s"
+        ],
+        [
+          "跨节点网络",
+          "无需 KV 传输"
+        ],
+        [
+          "边界瓶颈",
+          "极严 ITL 下分块过碎"
+        ]
+      ]
+    },
+    {
+      "title": "PD 分离部署",
+      "subtitle": "P/D 独立池 + RDMA 搬运",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "严苛 SLO/异构/MoE",
+      "rows": [
+        [
+          "16K 极严 SLO",
+          "32.7 tok/s/GPU (2.22×)"
+        ],
+        [
+          "异构降本 (H200 D)",
+          "-35.4% 单百万输出"
+        ],
+        [
+          "跨节点网络",
+          "需 400G RDMA / NVLink"
+        ],
+        [
+          "新增风险",
+          "配比漂移与传输故障"
+        ]
+      ]
+    }
+  ]
+}

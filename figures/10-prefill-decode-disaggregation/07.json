@@ -1,0 +1,70 @@
+{
+  "type": "sequence",
+  "title": "异步 RDMA 写无法撤回，早释放槽位触发跨请求覆写",
+  "subtitle": "Push 模式（SGLang/Mooncake）中止竞态与 Deferred KVCache Release 修复对比",
+  "source": "来源：LMSYS 2026-10-26 安全披露（PR #27372 / #35049 / #41023）",
+  "actors": [
+    "PD 路由器",
+    {
+      "name": "Prefill 节点",
+      "sub": "Mooncake 发送队列"
+    },
+    {
+      "name": "RDMA NIC",
+      "sub": "单边 WRITE 在途",
+      "tone": "risk"
+    },
+    {
+      "name": "Decode 节点",
+      "sub": "KV 槽位分配器"
+    }
+  ],
+  "messages": [
+    {
+      "from": "PD 路由器",
+      "to": "Decode 节点",
+      "text": "请求 A 断连 / 触发 Abort"
+    },
+    {
+      "from": "Decode 节点",
+      "to": "Prefill 节点",
+      "text": "发 ABORT 通知排空队列"
+    },
+    {
+      "from": "Prefill 节点",
+      "to": "RDMA NIC",
+      "text": "已投递 WR 无法撤回"
+    },
+    {
+      "from": "Decode 节点",
+      "to": "Decode 节点",
+      "text": "旧版：立即释放槽位给请求 B"
+    },
+    {
+      "from": "RDMA NIC",
+      "to": "Decode 节点",
+      "text": "迟到 WRITE 覆写 B 的 KV（静默污染）"
+    },
+    {
+      "from": "Prefill 节点",
+      "to": "Decode 节点",
+      "text": "新版：排空后回 ABORT_ACK（或 30 s 兜底）",
+      "reply": true
+    },
+    {
+      "from": "Decode 节点",
+      "to": "Decode 节点",
+      "text": "收到全量 ACK 后才归还隔离槽位"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "中止与在途写竞态"
+    },
+    {
+      "at": 5,
+      "label": "Deferred Release 排空闭环"
+    }
+  ]
+}

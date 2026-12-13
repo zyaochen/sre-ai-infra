@@ -1,0 +1,57 @@
+{
+  "type": "bars",
+  "title": "极严双 SLO 下 PD 分离把单卡吞吐拉高到 2.22 倍",
+  "subtitle": "64×H100 跑 Llama 3.1 70B（16K 输入 / 1K 输出），单位：输出 tok/s/GPU；无分块合设为 0",
+  "source": "来源：本文 calc/10.py（基于 DistServe 与 Sarathi-Serve 机制建模）",
+  "unit": " tok/s",
+  "rows": [
+    {
+      "label": "极严 SLO · 合设分块",
+      "value": 14.7,
+      "tone": "base",
+      "note": "c=256, B=2"
+    },
+    {
+      "label": "极严 SLO · PD 分离",
+      "value": 32.7,
+      "tone": "main",
+      "note": "2.22× (6P8:2D8)"
+    },
+    {
+      "label": "严苛 SLO · 合设分块",
+      "value": 38.3,
+      "tone": "base",
+      "note": "c=384, B=4"
+    },
+    {
+      "label": "严苛 SLO · PD 分离",
+      "value": 39.8,
+      "tone": "main",
+      "note": "1.04× 拐点"
+    },
+    {
+      "label": "中等 SLO · 合设分块",
+      "value": 75.6,
+      "tone": "base",
+      "note": "权重读搭便车"
+    },
+    {
+      "label": "中等 SLO · PD 分离",
+      "value": 65.9,
+      "tone": "contrast",
+      "note": "0.87×"
+    },
+    {
+      "label": "宽松 SLO · 合设分块",
+      "value": 114.3,
+      "tone": "good",
+      "note": "合设更优"
+    },
+    {
+      "label": "宽松 SLO · PD 分离",
+      "value": 90.0,
+      "tone": "contrast",
+      "note": "0.79×"
+    }
+  ]
+}

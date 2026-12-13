@@ -1,0 +1,59 @@
+{
+  "type": "tree",
+  "title": "按传输超时、池水位与配比漂移三条分支定位 PD 故障",
+  "subtitle": "值班收到 PD 集群 TTFT/ITL 超标或吞吐下降时的排障分流树",
+  "source": "来源：vLLM / SGLang / Dynamo 公开文档与本文第 5–6 章 Runbook",
+  "root": {
+    "label": "PD 集群告警",
+    "sub": "TTFT / ITL / 吞吐异常",
+    "tone": "main",
+    "children": [
+      {
+        "label": "传输层异常",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "Incast / PFC",
+            "sub": "xfer>200ms 降扇入"
+          },
+          {
+            "label": "KV 租约过期",
+            "sub": "查 kv_expired 调大租约"
+          },
+          {
+            "label": "等待态泄漏",
+            "sub": "设 D 端超时防 HBM 枯竭"
+          }
+        ]
+      },
+      {
+        "label": "配比漂移",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "P 满 D 空",
+            "sub": "输入变长 · 划 Flex 转 P"
+          },
+          {
+            "label": "D 满 P 空",
+            "sub": "思维链拉长 · 划 Flex 转 D"
+          }
+        ]
+      },
+      {
+        "label": "跨池故障",
+        "children": [
+          {
+            "label": "RDMA 断链",
+            "sub": "vLLM 切回本地合设兜底"
+          },
+          {
+            "label": "隔离竞态",
+            "sub": "启用 Deferred Release"
+          }
+        ]
+      }
+    ]
+  }
+}

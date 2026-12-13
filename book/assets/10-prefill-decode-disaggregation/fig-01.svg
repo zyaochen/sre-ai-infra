@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">PD 分离把算力、带宽与 KV 传输拆成三条控制环</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下为请求编排、异构计算池与高速传输底座；右侧为可观测与护栏闭环</text>
+<rect x="40" y="128" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">路由编排</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">控制面</text>
+<rect x="174.4" y="144" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="167" font-size="14" fill="#1F2329" text-anchor="middle">PD 路由器</text>
+<text x="305" y="187" font-size="12" fill="#646A73" text-anchor="middle">配对与超时取消</text>
+<rect x="447.6" y="144" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">配比规划器</text>
+<text x="578.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">P:D 动态伸缩</text>
+<rect x="720.8" y="144" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">KV 感知路由</text>
+<text x="851.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">前缀命中优先</text>
+<rect x="40" y="228" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">计算分离</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">双池隔离</text>
+<rect x="174.4" y="244" width="261.2" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="305" y="267" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prefill 池</text>
+<text x="305" y="287" font-size="12" fill="#646A73" text-anchor="middle">算力导向 · 守 TTFT</text>
+<rect x="447.6" y="244" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="267" font-size="14" fill="#1F2329" text-anchor="middle">Flex 弹性池</text>
+<text x="578.2" y="287" font-size="12" fill="#646A73" text-anchor="middle">吸收负载比漂移</text>
+<rect x="720.8" y="244" width="261.2" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="851.4" y="267" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Decode 池</text>
+<text x="851.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">带宽与显存导向 · 守 ITL</text>
+<rect x="40" y="328" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">传输引擎</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">数据面</text>
+<rect x="174.4" y="344" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="367" font-size="14" fill="#1F2329" text-anchor="middle">NIXL / Mooncake</text>
+<text x="305" y="387" font-size="12" fill="#646A73" text-anchor="middle">Pull 或 Push 异步搬运</text>
+<rect x="447.6" y="344" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="367" font-size="14" fill="#1F2329" text-anchor="middle">布局转置</text>
+<text x="578.2" y="387" font-size="12" fill="#646A73" text-anchor="middle">异构 TP 重排</text>
+<rect x="720.8" y="344" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="367" font-size="14" fill="#1F2329" text-anchor="middle">租约与延迟释放</text>
+<text x="851.4" y="387" font-size="12" fill="#646A73" text-anchor="middle">防槽位竞争与泄漏</text>
+<rect x="40" y="428" width="958" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="460.8" font-size="18" fill="#646A73" font-weight="bold">硬件互联</text>
+<text x="60" y="482.2" font-size="12" fill="#646A73">物理底座</text>
+<rect x="174.4" y="444" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="469" font-size="14" fill="#1F2329" text-anchor="middle">NVLink 域</text>
+<rect x="447.6" y="444" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="469" font-size="14" fill="#1F2329" text-anchor="middle">400G RoCEv2 / IB</text>
+<rect x="720.8" y="444" width="261.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="469" font-size="14" fill="#1F2329" text-anchor="middle">异构 H100 / H200 / A100</text>
+<rect x="1010" y="128" width="150" height="372" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="side"/>
+<text x="1085" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">SLO 护栏</text>
+<rect x="1026" y="184" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="211" font-size="14" fill="#1F2329" text-anchor="middle">TTFT / ITL</text>
+<rect x="1026" y="238" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="265" font-size="14" fill="#1F2329" text-anchor="middle">传输耗时</text>
+<rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">池水位差</text>
+<rect x="1026" y="346" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="373" font-size="14" fill="#1F2329" text-anchor="middle">回合设降级</text>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：DistServe、Splitwise、Mooncake 与 NVIDIA Dynamo 公开架构综合</text>
+</svg>

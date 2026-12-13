@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">H100 Prefill 配 H200 Decode 把单百万输出成本压低 35.4%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1:2 推理思考负载（2K/4K，TPOT≤40 ms，Llama 3.1 70B BF16），费率按示意云价核算</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="214" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">P / D 卡型与 TP 组合</text>
+<text x="402.4" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">D 净余 KV</text>
+<text x="492.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">D 并发 (步时)</text>
+<text x="728" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">D 吞吐/卡</text>
+<text x="831.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">USD/1M 输出</text>
+<text x="1082.4" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Wh/1M 输出</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">同构 H100(TP4) + H100(TP4)</text>
+<text x="402.4" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">140.58 GiB</text>
+<text x="492.2" y="197.9" font-size="14" fill="#1F2329">92 (30.2 ms)</text>
+<text x="728" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">761.4 tok/s</text>
+<text x="831.1" y="197.9" font-size="14" fill="#1F2329">$1.040 (基线)</text>
+<text x="1082.4" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">291.2 Wh</text>
+<text x="58" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">异构 H100(TP4) + H200(TP4)</text>
+<text x="402.4" y="239.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">360.18 GiB</text>
+<text x="492.2" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">236 (36.1 ms)</text>
+<text x="728" y="239.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">1,635.8 tok/s</text>
+<text x="831.1" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">$0.671 (-35.4%)</text>
+<text x="1082.4" y="239.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">154.7 Wh</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">异构 H100(TP4) + H200(TP2)</text>
+<text x="402.4" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">114.38 GiB</text>
+<text x="492.2" y="281.9" font-size="14" fill="#1F2329">75 (37.5 ms)</text>
+<text x="728" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">1,000.6 tok/s</text>
+<text x="831.1" y="281.9" font-size="14" fill="#1F2329">$1.016 (-2.3%)</text>
+<text x="1082.4" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">230.1 Wh</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">异构 H100(TP4) + A100(TP4)</text>
+<text x="402.4" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">140.58 GiB</text>
+<text x="492.2" y="323.9" font-size="14" fill="#1F2329">56 (39.9 ms)</text>
+<text x="728" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">351.0 tok/s</text>
+<text x="831.1" y="323.9" font-size="14" fill="#D83931" font-weight="bold">$1.236 (+18.8%)</text>
+<text x="1082.4" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">352.4 Wh</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">异构 H100(TP4) + A100(TP8)</text>
+<text x="402.4" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">412.58 GiB</text>
+<text x="492.2" y="365.9" font-size="14" fill="#1F2329">213 (39.9 ms)</text>
+<text x="728" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">667.4 tok/s</text>
+<text x="831.1" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">$0.711 (-31.7%)</text>
+<text x="1082.4" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">202.3 Wh</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA H100/H200/A100 官方规格与本文 calc/10.py</text>
+</svg>

@@ -1,0 +1,89 @@
+{
+  "type": "layers",
+  "title": "PD 分离把算力、带宽与 KV 传输拆成三条控制环",
+  "subtitle": "自上而下为请求编排、异构计算池与高速传输底座；右侧为可观测与护栏闭环",
+  "source": "来源：DistServe、Splitwise、Mooncake 与 NVIDIA Dynamo 公开架构综合",
+  "layers": [
+    {
+      "name": "路由编排",
+      "note": "控制面",
+      "tone": "base",
+      "items": [
+        {
+          "label": "PD 路由器",
+          "sub": "配对与超时取消"
+        },
+        {
+          "label": "配比规划器",
+          "sub": "P:D 动态伸缩"
+        },
+        {
+          "label": "KV 感知路由",
+          "sub": "前缀命中优先"
+        }
+      ]
+    },
+    {
+      "name": "计算分离",
+      "note": "双池隔离",
+      "items": [
+        {
+          "label": "Prefill 池",
+          "sub": "算力导向 · 守 TTFT",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "Flex 弹性池",
+          "sub": "吸收负载比漂移",
+          "tone": "contrast"
+        },
+        {
+          "label": "Decode 池",
+          "sub": "带宽与显存导向 · 守 ITL",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "传输引擎",
+      "note": "数据面",
+      "items": [
+        {
+          "label": "NIXL / Mooncake",
+          "sub": "Pull 或 Push 异步搬运"
+        },
+        {
+          "label": "布局转置",
+          "sub": "异构 TP 重排"
+        },
+        {
+          "label": "租约与延迟释放",
+          "sub": "防槽位竞争与泄漏",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "硬件互联",
+      "note": "物理底座",
+      "tone": "base",
+      "items": [
+        "NVLink 域",
+        "400G RoCEv2 / IB",
+        "异构 H100 / H200 / A100"
+      ]
+    }
+  ],
+  "side": {
+    "title": "SLO 护栏",
+    "items": [
+      "TTFT / ITL",
+      "传输耗时",
+      "池水位差",
+      "回合设降级"
+    ],
+    "tone": "good"
+  }
+}

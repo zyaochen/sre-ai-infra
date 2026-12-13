@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "从 16:1 摘要到 1:2 思考，Prefill 占比从 54.7% 跌到 12.3%",
+  "subtitle": "64×H100（16×TP4，TPOT≤35 ms，82% KV 水位）四类业务最优 Prefill 卡数占比",
+  "source": "来源：本文 calc/10.py（Llama 3.1 70B BF16）",
+  "unit": "%",
+  "rows": [
+    {
+      "label": "16:1 长文档摘要 (16K/1K)",
+      "value": 54.7,
+      "tone": "main",
+      "note": "9P:7D · 5.01 req/s"
+    },
+    {
+      "label": "4:1 典型 RAG (4K/1K)",
+      "value": 50.1,
+      "tone": "main",
+      "note": "8P:8D · 20.96 req/s"
+    },
+    {
+      "label": "1:1 均衡对话 (2K/2K)",
+      "value": 27.2,
+      "tone": "base",
+      "note": "4P:12D · 21.21 req/s"
+    },
+    {
+      "label": "1:2 推理思考 (2K/4K)",
+      "value": 12.3,
+      "tone": "contrast",
+      "note": "2P:14D · 10.41 req/s"
+    }
+  ],
+  "ref": {
+    "value": 50,
+    "label": "对半拆分 50%"
+  }
+}

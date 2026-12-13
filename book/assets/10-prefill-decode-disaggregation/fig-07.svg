@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 693" width="1200" height="693">
+<rect x="0" y="0" width="1200" height="693" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">异步 RDMA 写无法撤回，早释放槽位触发跨请求覆写</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Push 模式（SGLang/Mooncake）中止竞态与 Deferred KVCache Release 修复对比</text>
+<line x1="180" y1="186" x2="180" y2="629" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">PD 路由器</text>
+<line x1="460" y1="186" x2="460" y2="629" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prefill 节点</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">Mooncake 发送队列</text>
+<line x1="740" y1="186" x2="740" y2="629" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">RDMA NIC</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">单边 WRITE 在途</text>
+<line x1="1020" y1="186" x2="1020" y2="629" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Decode 节点</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">KV 槽位分配器</text>
+<rect x="40" y="204" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="101.9" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">中止与在途写竞态</text>
+<line x1="171.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">请求 A 断连 / 触发 Abort</text>
+<polyline points="180,263 1008,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,257 1018,263 1008,269" fill="#8F959E"/>
+<text x="1010" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">发 ABORT 通知排空队列</text>
+<polyline points="1020,304 472,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,298 462,304 472,310" fill="#8F959E"/>
+<text x="470" y="336.6" font-size="13" fill="#1F2329">已投递 WR 无法撤回</text>
+<polyline points="460,345 728,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,339 738,345 728,351" fill="#8F959E"/>
+<text x="1010" y="377.6" font-size="13" fill="#1F2329" text-anchor="end">旧版：立即释放槽位给请求 B</text>
+<polyline points="1020,386 994,386 994,404 1006,404" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,398 1016,404 1006,410" fill="#8F959E"/>
+<text x="750" y="444.6" font-size="13" fill="#1F2329">迟到 WRITE 覆写 B 的 KV（静默污染）</text>
+<polyline points="740,453 1008,453" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,447 1018,453 1008,459" fill="#8F959E"/>
+<rect x="40" y="469" width="180.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="130.4" y="485.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">Deferred Release 排空闭环</text>
+<line x1="228.9" y1="481" x2="1160" y2="481" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="519.5" font-size="13" fill="#1F2329">新版：排空后回 ABORT_ACK（或 30 s</text>
+<text x="470" y="539.5" font-size="13" fill="#1F2329">兜底）</text>
+<polyline points="460,548 1008,548" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,542 1018,548 1008,554" fill="#8F959E"/>
+<text x="1010" y="580.5" font-size="13" fill="#1F2329" text-anchor="end">收到全量 ACK 后才归还隔离槽位</text>
+<polyline points="1020,589 994,589 994,607 1006,607" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,601 1016,607 1006,613" fill="#8F959E"/>
+<text x="40" y="669" font-size="12" fill="#646A73" data-role="source">来源：LMSYS 2026-10-26 安全披露（PR #27372 / #35049 / #41023）</text>
+</svg>
