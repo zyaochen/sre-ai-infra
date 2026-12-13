@@ -1,0 +1,121 @@
+{
+  "type": "graph",
+  "title": "并发/KV 槽位与成本加权 Token 桶串联，把显存和预算一起守住",
+  "subtitle": "两道门禁各管一类物理瓶颈；高饱和时结合 Criticality 优先弃载 Sheddable 流量",
+  "source": "来源：Kubernetes Gateway API Inference Extension PR #805 与本文双门禁架构",
+  "stages": [
+    {
+      "name": "请求分类",
+      "nodes": [
+        {
+          "id": "crit",
+          "title": "Critical 交互",
+          "sub": "在线问答 / 补全",
+          "tone": "main"
+        },
+        {
+          "id": "shed",
+          "title": "Sheddable 离线",
+          "sub": "批量总结 / 评测",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "门禁一：配额",
+      "nodes": [
+        {
+          "id": "itpm",
+          "title": "ITPM 桶",
+          "sub": "未缓存输入 + 上下文",
+          "tone": "contrast"
+        },
+        {
+          "id": "otpm",
+          "title": "OTPM 预测桶",
+          "sub": "4× 加权预扣 + 结算",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "门禁二：容量",
+      "nodes": [
+        {
+          "id": "conc",
+          "title": "并发 / KV 门禁",
+          "sub": "在途 <=40 且 KV<82%",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "shed429",
+          "title": "快速 429 弃载",
+          "sub": "附 Retry-After",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "推理集群",
+      "nodes": [
+        {
+          "id": "epp",
+          "title": "EPP 路由选点",
+          "sub": "按 KV 与队列深度",
+          "tone": "good"
+        },
+        {
+          "id": "vllm",
+          "title": "推理实例池",
+          "sub": "回传 usage 与饱和度",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "crit",
+      "to": "itpm"
+    },
+    {
+      "from": "shed",
+      "to": "otpm"
+    },
+    {
+      "from": "itpm",
+      "to": "conc"
+    },
+    {
+      "from": "otpm",
+      "to": "conc"
+    },
+    {
+      "from": "conc",
+      "to": "epp",
+      "label": "双检通过"
+    },
+    {
+      "from": "conc",
+      "to": "shed429",
+      "label": "饱和/超额"
+    },
+    {
+      "from": "epp",
+      "to": "vllm"
+    },
+    {
+      "from": "vllm",
+      "to": "otpm",
+      "label": "流尾结算",
+      "dashed": true
+    },
+    {
+      "from": "vllm",
+      "to": "conc",
+      "label": "KV/队列信号",
+      "dashed": true
+    }
+  ]
+}

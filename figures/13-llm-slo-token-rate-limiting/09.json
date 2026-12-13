@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "按计量时机与信号维度定位 AI 网关四类限流失效模式",
+  "subtitle": "横轴为计量相对推理完成的时机，纵轴为资源贴合度（低=RPM/max_tokens，高=ITPM/OTPM+KV）",
+  "source": "来源：Anthropic 2026-04 复盘、LiteLLM #41610/#34732、Agent Router 与 Kong 文档",
+  "x": {
+    "label": "计量时机",
+    "low": "事后结算 / 滞后",
+    "high": "入口预扣 + 结算"
+  },
+  "y": {
+    "label": "资源贴合度",
+    "low": "粗粒度",
+    "high": "细粒度"
+  },
+  "quadrants": [
+    {
+      "title": "事后透支与流式漏计",
+      "tone": "contrast",
+      "items": [
+        "2× 突发透支 38.8%（23,297 tok）",
+        "LiteLLM #41610 流式回调空值",
+        "LiteLLM #34732 并发绕过预算"
+      ]
+    },
+    {
+      "title": "目标态：双门禁 + 缓存感知",
+      "tone": "good",
+      "highlight": true,
+      "items": [
+        "预测预扣 + 流尾退补（透支 <=2.9%）",
+        "并发/KV 槽位防在途冲顶（0 透支）",
+        "监控 Prefix 命中防缓存失效雪崩"
+      ]
+    },
+    {
+      "title": "纯 RPM 失明与事后失控",
+      "tone": "risk",
+      "items": [
+        "2% 百 K 文档令算力过载 8.48×",
+        "4K 思维链令 KV 放大 8.58×",
+        "无 429 拦截直至下游 OOM 抢占"
+      ]
+    },
+    {
+      "title": "max_tokens 假性额度饥饿",
+      "tone": "contrast",
+      "items": [
+        "4,096 预扣虚占 78.4% 在途额度",
+        "30k 桶误拒 23.7%、吞吐损 25.0%",
+        "大 max_tokens 客户端无故吃 429"
+      ]
+    }
+  ]
+}

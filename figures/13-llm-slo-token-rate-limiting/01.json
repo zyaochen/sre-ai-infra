@@ -1,0 +1,107 @@
+{
+  "type": "layers",
+  "title": "流式体验、加权配额与并发双桶构成四层网关治理栈",
+  "subtitle": "上层定义用户体验与预算，中层在入口拦截过载，底层回传实时显存与队列信号",
+  "source": "来源：Google SRE Workbook、Gateway API Inference Extension 与本文设计",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "体验 SLI 层",
+      "tone": "main",
+      "items": [
+        {
+          "label": "TTFT 首字延迟",
+          "sub": "排队 + Prefill"
+        },
+        {
+          "label": "TPOT / ITL P99",
+          "sub": "流畅度与停顿"
+        },
+        {
+          "label": "Stream Abort",
+          "sub": "端到端断流率"
+        },
+        {
+          "label": "Goodput 联合达标",
+          "sub": "四维全过才计好"
+        }
+      ]
+    },
+    {
+      "name": "预算配额层",
+      "tone": "base",
+      "items": [
+        {
+          "label": "联合错误预算",
+          "sub": "Boole 上界 <=1.00%"
+        },
+        {
+          "label": "MWMBR 告警",
+          "sub": "14.4x/6x/3x/1x"
+        },
+        {
+          "label": "成本加权配额",
+          "sub": "ITPM + 4x OTPM"
+        },
+        {
+          "label": "缓存豁免口径",
+          "sub": "仅计未命中输入"
+        }
+      ]
+    },
+    {
+      "name": "双桶准入层",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "两阶段 Token 桶",
+          "sub": "预测预扣 + 流尾结算"
+        },
+        {
+          "label": "并发与 KV 槽位",
+          "sub": "封顶在途防显存爆"
+        },
+        {
+          "label": "VTC 公平调度",
+          "sub": "防长流饿死短问答"
+        },
+        {
+          "label": "优先级弃载",
+          "sub": "Critical / Sheddable"
+        }
+      ]
+    },
+    {
+      "name": "推理信号层",
+      "tone": "good",
+      "items": [
+        {
+          "label": "KV 水位指标",
+          "sub": "kv_cache_usage_perc"
+        },
+        {
+          "label": "等待队列深度",
+          "sub": "num_requests_waiting"
+        },
+        {
+          "label": "抢占速率信号",
+          "sub": "num_preemptions"
+        },
+        {
+          "label": "EPP 实时饱和度",
+          "sub": "ext-proc 准入反馈"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "跨层闭环",
+    "tone": "base",
+    "items": [
+      "单次流式 Trace",
+      "429 + Retry-After",
+      "零透支且低误拒",
+      "按租户隔离爆炸半径"
+    ]
+  }
+}

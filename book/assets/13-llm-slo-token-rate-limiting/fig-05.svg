@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 883" width="1200" height="883">
+<rect x="0" y="0" width="1200" height="883" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">双阶段 Token 桶靠预测预扣与流尾退补同时压低透支和虚占</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Redis Lua 原子执行预扣与结算；客户端中途断流或网关崩溃由租约 TTL 自动回收</text>
+<line x1="180" y1="186" x2="180" y2="819" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Client</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">流式调用方</text>
+<line x1="460" y1="186" x2="460" y2="819" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Gateway</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">AI 模型网关</text>
+<line x1="740" y1="186" x2="740" y2="819" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">Redis</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">Lua 令牌桶</text>
+<line x1="1020" y1="186" x2="1020" y2="819" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">Inference</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">vLLM / SGLang</text>
+<rect x="40" y="204" width="218.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="149.3" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：准入预扣（Pre-deduct）</text>
+<line x1="266.6" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">POST /chat (stream=true,</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">max_tokens=4096)</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="470" y="315.6" font-size="13" fill="#1F2329">计算输入 token 并预测输出 R=700</text>
+<polyline points="460,324 486,324 486,342 474,342" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="474,336 464,342 474,348" fill="#8F959E"/>
+<text x="470" y="382.6" font-size="13" fill="#1F2329">Lua: 校验并发＜=40 并原子预扣 I + 700</text>
+<text x="470" y="402.6" font-size="13" fill="#1F2329">(TTL=120s)</text>
+<polyline points="460,411 728,411" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,405 738,411 728,417" fill="#8F959E"/>
+<text x="730" y="443.6" font-size="13" fill="#1F2329" text-anchor="end">OK（余量不足则直接 429 +</text>
+<text x="730" y="463.6" font-size="13" fill="#1F2329" text-anchor="end">Retry-After）</text>
+<polyline points="740,472 472,472" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,466 462,472 472,478" fill="#8F959E"/>
+<rect x="40" y="488" width="187.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="133.7" y="504.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：流式透传与实时观测</text>
+<line x1="235.4" y1="500" x2="1160" y2="500" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="538.5" font-size="13" fill="#1F2329">转发请求并附带</text>
+<text x="470" y="558.5" font-size="13" fill="#1F2329">stream_options.include_usage</text>
+<polyline points="460,567 1008,567" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,561 1018,567 1008,573" fill="#8F959E"/>
+<text x="1010" y="599.5" font-size="13" fill="#1F2329" text-anchor="end">SSE Token 流 + 尾帧 usage(out=320)</text>
+<polyline points="1020,608 472,608" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,602 462,608 472,614" fill="#8F959E"/>
+<text x="450" y="640.5" font-size="13" fill="#1F2329" text-anchor="end">逐帧透传 SSE 与响应头余量</text>
+<polyline points="460,649 192,649" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,643 182,649 192,655" fill="#8F959E"/>
+<rect x="40" y="665" width="269" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="174.5" y="681.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段三：流尾结算或异常兜底（Reconcile）</text>
+<line x1="317" y1="677" x2="1160" y2="677" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="715.5" font-size="13" fill="#1F2329">Lua Reconcile: 退还 700-320=380</text>
+<text x="470" y="735.5" font-size="13" fill="#1F2329">tok，释放并发槽</text>
+<polyline points="460,744 728,744" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,738 738,744 728,750" fill="#8F959E"/>
+<text x="470" y="776.5" font-size="13" fill="#1F2329">若中途断流: 按已收帧数估实耗退还余量</text>
+<text x="470" y="796.5" font-size="13" fill="#1F2329">（超时则 TTL 回收）</text>
+<polyline points="460,805 728,805" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,799 738,805 728,811" fill="#8F959E"/>
+<text x="40" y="859" font-size="12" fill="#646A73" data-role="source">来源：本文双阶段令牌桶设计及 LiteLLM PR #54311 机制</text>
+</svg>

@@ -1,0 +1,148 @@
+{
+  "type": "timeline",
+  "title": "总耗时都是 11.4 秒，A 流畅而 C 卡死、D 反复停顿",
+  "subtitle": "流式 SLO 口径：TTFT <= 1.5 s、TPOT <= 50 ms、ITL P99 <= 150 ms（B 总长 40.58 s 截断示意）",
+  "source": "来源：本文算例 calc/13.py（算例 1）",
+  "axis": {
+    "min": 0,
+    "max": 16,
+    "ticks": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16
+    ],
+    "unit": "s"
+  },
+  "markers": [
+    {
+      "at": 1.5,
+      "label": "TTFT SLO 1.5s",
+      "tone": "main"
+    },
+    {
+      "at": 15.0,
+      "label": "旧 E2EL 15s",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "正常等待 / 吐字",
+      "tone": "base"
+    },
+    {
+      "label": "流式 Goodput 达标",
+      "tone": "good"
+    },
+    {
+      "label": "首字卡死 / 停顿越界",
+      "tone": "risk"
+    }
+  ],
+  "lanes": [
+    {
+      "label": "A 正常 500 tok",
+      "spans": [
+        {
+          "start": 0.0,
+          "end": 0.45,
+          "text": "0.45s",
+          "tone": "base"
+        },
+        {
+          "start": 0.45,
+          "end": 11.43,
+          "text": "TPOT 22ms / ITL P99 35ms (达标)",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "B 超长 2000 tok",
+      "spans": [
+        {
+          "start": 0.0,
+          "end": 0.6,
+          "text": "0.6s",
+          "tone": "base"
+        },
+        {
+          "start": 0.6,
+          "end": 16.0,
+          "text": "TPOT 20ms 延续至 40.58s (旧口径误判)",
+          "tone": "good",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "C 首字卡死 60 tok",
+      "spans": [
+        {
+          "start": 0.0,
+          "end": 10.2,
+          "text": "TTFT 10.20s 白屏故障",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 10.2,
+          "end": 11.38,
+          "text": "60 tok",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "D 间歇停顿 250 tok",
+      "spans": [
+        {
+          "start": 0.0,
+          "end": 0.5,
+          "text": "0.5s",
+          "tone": "base"
+        },
+        {
+          "start": 0.5,
+          "end": 2.8,
+          "tone": "base"
+        },
+        {
+          "start": 2.8,
+          "end": 4.3,
+          "text": "停1.5s",
+          "tone": "risk"
+        },
+        {
+          "start": 4.3,
+          "end": 6.6,
+          "tone": "base"
+        },
+        {
+          "start": 6.6,
+          "end": 8.1,
+          "text": "停1.5s",
+          "tone": "risk"
+        },
+        {
+          "start": 8.1,
+          "end": 9.96,
+          "tone": "base"
+        },
+        {
+          "start": 9.96,
+          "end": 11.46,
+          "text": "ITL 1.5s",
+          "tone": "risk"
+        }
+      ]
+    }
+  ]
+}

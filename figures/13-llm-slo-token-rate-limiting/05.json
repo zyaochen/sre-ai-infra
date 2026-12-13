@@ -1,0 +1,91 @@
+{
+  "type": "sequence",
+  "title": "双阶段 Token 桶靠预测预扣与流尾退补同时压低透支和虚占",
+  "subtitle": "Redis Lua 原子执行预扣与结算；客户端中途断流或网关崩溃由租约 TTL 自动回收",
+  "source": "来源：本文双阶段令牌桶设计及 LiteLLM PR #54311 机制",
+  "actors": [
+    {
+      "name": "Client",
+      "sub": "流式调用方"
+    },
+    {
+      "name": "Gateway",
+      "sub": "AI 模型网关",
+      "tone": "main"
+    },
+    {
+      "name": "Redis",
+      "sub": "Lua 令牌桶",
+      "tone": "contrast"
+    },
+    {
+      "name": "Inference",
+      "sub": "vLLM / SGLang",
+      "tone": "good"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段一：准入预扣（Pre-deduct）"
+    },
+    {
+      "at": 4,
+      "label": "阶段二：流式透传与实时观测"
+    },
+    {
+      "at": 7,
+      "label": "阶段三：流尾结算或异常兜底（Reconcile）"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Client",
+      "to": "Gateway",
+      "text": "POST /chat (stream=true, max_tokens=4096)"
+    },
+    {
+      "from": "Gateway",
+      "to": "Gateway",
+      "text": "计算输入 token 并预测输出 R=700"
+    },
+    {
+      "from": "Gateway",
+      "to": "Redis",
+      "text": "Lua: 校验并发<=40 并原子预扣 I + 700 (TTL=120s)"
+    },
+    {
+      "from": "Redis",
+      "to": "Gateway",
+      "text": "OK（余量不足则直接 429 + Retry-After）",
+      "reply": true
+    },
+    {
+      "from": "Gateway",
+      "to": "Inference",
+      "text": "转发请求并附带 stream_options.include_usage"
+    },
+    {
+      "from": "Inference",
+      "to": "Gateway",
+      "text": "SSE Token 流 + 尾帧 usage(out=320)",
+      "reply": true
+    },
+    {
+      "from": "Gateway",
+      "to": "Client",
+      "text": "逐帧透传 SSE 与响应头余量",
+      "reply": true
+    },
+    {
+      "from": "Gateway",
+      "to": "Redis",
+      "text": "Lua Reconcile: 退还 700-320=380 tok，释放并发槽"
+    },
+    {
+      "from": "Gateway",
+      "to": "Redis",
+      "text": "若中途断流: 按已收帧数估实耗退还余量（超时则 TTL 回收）"
+    }
+  ]
+}

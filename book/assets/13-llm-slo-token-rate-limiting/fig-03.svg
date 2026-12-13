@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 658" width="1200" height="658">
+<rect x="0" y="0" width="1200" height="658" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">300 RPM 纹丝不动，掺入 2% 百 K 文档即令算力过载 8.48 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">4×H100 Llama 3.1 70B BF16 相对纯短问答基线（512 in / 256 out）的负载倍数（对数轴）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">RPM 失明：</text>
+<text x="161.5" y="155.9" font-size="14" fill="#1F2329">S3 仅每分钟 6 条 100K 请求，Prefill 需求已达单节点 155.6%；S5 未加权 TPM 仅 1.57×，KV 却放大 8.58×。</text>
+<rect x="221.5" y="200" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="239.5" y="211" font-size="13" fill="#646A73">Prefill 算力倍数</text>
+<rect x="371.7" y="200" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="389.7" y="211" font-size="13" fill="#646A73">KV 显存面积倍数</text>
+<text x="207.5" y="256.9" font-size="14" fill="#1F2329" text-anchor="end">S0 纯短问答 (512/256)</text>
+<rect x="221.5" y="230" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="230" width="69.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="298.6" y="244.5" font-size="13" fill="#646A73">1×</text>
+<rect x="221.5" y="254" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="254" width="69.1" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="298.6" y="268.5" font-size="13" fill="#646A73">1×</text>
+<text x="207.5" y="320.9" font-size="14" fill="#1F2329" text-anchor="end">S5 含 10% 4K 长思维链</text>
+<rect x="221.5" y="294" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="294" width="87.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="316.8" y="308.5" font-size="13" fill="#646A73">1.1×</text>
+<rect x="221.5" y="318" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="318" width="480.1" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="709.6" y="332.5" font-size="13" fill="#646A73">8.58×</text>
+<text x="207.5" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">S1 含 10% 8K RAG</text>
+<rect x="221.5" y="358" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="358" width="252.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="482" y="372.5" font-size="13" fill="#646A73">2.61×</text>
+<rect x="221.5" y="382" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="382" width="310.8" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="540.3" y="396.5" font-size="13" fill="#646A73">3.54×</text>
+<text x="207.5" y="448.9" font-size="14" fill="#1F2329" text-anchor="end">S2 含 5% 32K 总结</text>
+<rect x="221.5" y="422" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="422" width="380.6" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="610.1" y="436.5" font-size="13" fill="#646A73">5.1×</text>
+<rect x="221.5" y="446" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="446" width="533.4" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="762.9" y="460.5" font-size="13" fill="#646A73">11.34×</text>
+<text x="207.5" y="512.9" font-size="14" fill="#1F2329" text-anchor="end">S3 含 2% 100K 文档</text>
+<rect x="221.5" y="486" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="486" width="477.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="707.3" y="500.5" font-size="13" fill="#646A73">8.48×</text>
+<rect x="221.5" y="510" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="510" width="567.2" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="796.7" y="524.5" font-size="13" fill="#646A73">13.53×</text>
+<text x="207.5" y="576.9" font-size="14" fill="#1F2329" text-anchor="end">S4 含 10% 100K 文档</text>
+<rect x="221.5" y="550" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="550" width="766.7" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="996.2" y="564.5" font-size="13" fill="#646A73">38.4×</text>
+<rect x="221.5" y="574" width="938.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.5" y="574" width="863.4" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1092.9" y="588.5" font-size="13" fill="#646A73">63.67×</text>
+<text x="40" y="634" font-size="12" fill="#646A73" data-role="source">来源：本文算例 calc/13.py（算例 2，纯 RPM 限流 100% 放行）</text>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">99.0% 联合流式 Goodput SLO 下的四档 MWMBR 告警阈值</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">四维子预算合计 ＜= 1.00%（断流 0.10% + TTFT 0.40% + ITL 0.40% + 截断 0.10%）；30 天窗口 = 720 小时</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="172" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="172" x2="1159" y2="172" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">告警档位</text>
+<text x="323.4" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">烧毁率</text>
+<text x="400.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">长/短窗口</text>
+<text x="555.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">单次耗预算</text>
+<text x="777" y="155" font-size="14" fill="#1F2329" font-weight="bold">99.0% 触发阈值</text>
+<text x="987.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">99.5% 触发阈值</text>
+<text x="58" y="197.9" font-size="14" fill="#D83931" font-weight="bold">严重快烧 (Page)</text>
+<text x="323.4" y="197.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">14.4×</text>
+<text x="400.9" y="197.9" font-size="14" fill="#D83931" font-weight="bold">1 h / 5 m</text>
+<text x="555.8" y="197.9" font-size="14" fill="#D83931" font-weight="bold">2.0% (50 h 烧光)</text>
+<text x="777" y="197.9" font-size="14" fill="#D83931" font-weight="bold">14.40%</text>
+<text x="987.2" y="197.9" font-size="14" fill="#D83931" font-weight="bold">7.20%</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">中速快烧 (Page)</text>
+<text x="323.4" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">6.0×</text>
+<text x="400.9" y="239.9" font-size="14" fill="#1F2329">6 h / 30 m</text>
+<text x="555.8" y="239.9" font-size="14" fill="#1F2329">5.0% (120 h 烧光)</text>
+<text x="777" y="239.9" font-size="14" fill="#D46B08" font-weight="bold">6.00%</text>
+<text x="987.2" y="239.9" font-size="14" fill="#1F2329">3.00%</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">次缓消耗 (Ticket)</text>
+<text x="323.4" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">3.0×</text>
+<text x="400.9" y="281.9" font-size="14" fill="#1F2329">24 h / 2 h</text>
+<text x="555.8" y="281.9" font-size="14" fill="#1F2329">10.0% (240 h 烧光)</text>
+<text x="777" y="281.9" font-size="14" fill="#1F2329">3.00%</text>
+<text x="987.2" y="281.9" font-size="14" fill="#1F2329">1.50%</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">慢速侵蚀 (Ticket)</text>
+<text x="323.4" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">1.0×</text>
+<text x="400.9" y="323.9" font-size="14" fill="#1F2329">3 d / 6 h</text>
+<text x="555.8" y="323.9" font-size="14" fill="#1F2329">10.0% (720 h 烧光)</text>
+<text x="777" y="323.9" font-size="14" fill="#1F2329">1.00%</text>
+<text x="987.2" y="323.9" font-size="14" fill="#1F2329">0.50%</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">误区对照：4×0.40%</text>
+<text x="323.4" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">1.6×</text>
+<text x="400.9" y="365.9" font-size="14" fill="#1F2329">稳态即越界</text>
+<text x="555.8" y="365.9" font-size="14" fill="#1F2329">18.8 天耗尽预算</text>
+<text x="777" y="365.9" font-size="14" fill="#D83931" font-weight="bold">Boole 上界 1.60%</text>
+<text x="987.2" y="365.9" font-size="14" fill="#1F2329">不可用</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook 第 5 章与本文算例 calc/13.py（算例 4）</text>
+</svg>

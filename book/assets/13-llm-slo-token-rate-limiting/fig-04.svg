@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 616" width="1200" height="616">
+<rect x="0" y="0" width="1200" height="616" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四类主流平台在预扣、缓存与流式计费上各有盲区</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按官方公开文档核对（2026 年 12 月），自建网关需组合其长处而非照搬单一模式</text>
+<rect x="40" y="128" width="262" height="424" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="52" y="127" width="238" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">Anthropic API</text>
+<rect x="90" y="181" width="202.2" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="191.1" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">实时 OTPM，不罚 max_tokens</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">令牌桶 + 缓存豁免</text>
+<line x1="60" y1="276" x2="282" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="64" cy="303" r="3" fill="#646A73"/>
+<text x="84" y="307.9" font-size="14" fill="#1F2329" data-role="card-body">RPM / ITPM / OTPM</text>
+<text x="84" y="329.9" font-size="14" fill="#1F2329" data-role="card-body">独立</text>
+<circle cx="64" cy="353" r="3" fill="#646A73"/>
+<text x="84" y="357.9" font-size="14" fill="#1F2329" data-role="card-body">ITPM 入口估调，</text>
+<text x="84" y="379.9" font-size="14" fill="#1F2329" data-role="card-body">OTPM 实时扣</text>
+<circle cx="64" cy="403" r="3" fill="#646A73"/>
+<text x="84" y="407.9" font-size="14" fill="#1F2329" data-role="card-body">max_tokens 不计</text>
+<text x="84" y="429.9" font-size="14" fill="#1F2329" data-role="card-body">OTPM 预扣</text>
+<circle cx="64" cy="453" r="3" fill="#646A73"/>
+<text x="84" y="457.9" font-size="14" fill="#1F2329" data-role="card-body">cache_read 豁免 ITPM</text>
+<circle cx="64" cy="481" r="3" fill="#646A73"/>
+<text x="84" y="485.9" font-size="14" fill="#1F2329" data-role="card-body">突增触发子分钟 /</text>
+<text x="84" y="507.9" font-size="14" fill="#1F2329" data-role="card-body">Ramp 429</text>
+<rect x="326" y="128" width="262" height="424" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="357" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="357" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="376" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">OpenAI API</text>
+<rect x="376" y="181" width="178.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="465.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">大 max_tokens 易提前 429</text>
+<text x="376" y="223.6" font-size="13" fill="#646A73">滚动窗口 + 预留上限</text>
+<line x1="346" y1="276" x2="568" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="350" cy="303" r="3" fill="#646A73"/>
+<text x="370" y="307.9" font-size="14" fill="#1F2329" data-role="card-body">RPM / RPD / TPM</text>
+<text x="370" y="329.9" font-size="14" fill="#1F2329" data-role="card-body">/ TPD</text>
+<circle cx="350" cy="353" r="3" fill="#646A73"/>
+<text x="370" y="357.9" font-size="14" fill="#1F2329" data-role="card-body">入口按预估整体扣减</text>
+<text x="370" y="379.9" font-size="14" fill="#1F2329" data-role="card-body">TPM</text>
+<circle cx="350" cy="403" r="3" fill="#646A73"/>
+<text x="370" y="407.9" font-size="14" fill="#1F2329" data-role="card-body">取 max(输入估,</text>
+<text x="370" y="429.9" font-size="14" fill="#1F2329" data-role="card-body">max_tokens)</text>
+<circle cx="350" cy="453" r="3" fill="#646A73"/>
+<text x="370" y="457.9" font-size="14" fill="#1F2329" data-role="card-body">隐藏推理 Token 计入</text>
+<text x="370" y="479.9" font-size="14" fill="#1F2329" data-role="card-body">TPM</text>
+<circle cx="350" cy="503" r="3" fill="#646A73"/>
+<text x="370" y="507.9" font-size="14" fill="#1F2329" data-role="card-body">过 1M ITPM 控</text>
+<text x="370" y="529.9" font-size="14" fill="#1F2329" data-role="card-body">50%/15m 爬坡</text>
+<rect x="612" y="128" width="262" height="424" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="662" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Agent Router</text>
+<text x="662" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">/ Kong</text>
+<rect x="662" y="212" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="743" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">零虚占，但并发流必透支</text>
+<text x="662" y="254.6" font-size="13" fill="#646A73">响应后置扣减</text>
+<line x1="632" y1="276" x2="854" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="636" cy="303" r="3" fill="#646A73"/>
+<text x="656" y="307.9" font-size="14" fill="#1F2329" data-role="card-body">CEL 成本 / prompt /</text>
+<text x="656" y="329.9" font-size="14" fill="#1F2329" data-role="card-body">completion</text>
+<circle cx="636" cy="353" r="3" fill="#646A73"/>
+<text x="656" y="357.9" font-size="14" fill="#1F2329" data-role="card-body">入场 cost=0，流尾解</text>
+<text x="656" y="379.9" font-size="14" fill="#1F2329" data-role="card-body">析 usage</text>
+<circle cx="636" cy="403" r="3" fill="#646A73"/>
+<text x="656" y="407.9" font-size="14" fill="#1F2329" data-role="card-body">支持提取</text>
+<text x="656" y="429.9" font-size="14" fill="#1F2329" data-role="card-body">CachedInputToken</text>
+<circle cx="636" cy="453" r="3" fill="#646A73"/>
+<text x="656" y="457.9" font-size="14" fill="#1F2329" data-role="card-body">不中断已放行的在途流</text>
+<circle cx="636" cy="481" r="3" fill="#646A73"/>
+<text x="656" y="485.9" font-size="14" fill="#1F2329" data-role="card-body">超限仅在下一请求返</text>
+<text x="656" y="507.9" font-size="14" fill="#1F2329" data-role="card-body">回 429</text>
+<rect x="898" y="128" width="262" height="424" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="929" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="929" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">④</text>
+<text x="948" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">LiteLLM</text>
+<text x="948" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Proxy</text>
+<rect x="948" y="212" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="1029" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">需防流式回调漏计与漂移</text>
+<text x="948" y="254.6" font-size="13" fill="#646A73">预扣 + 流尾结算</text>
+<line x1="918" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="922" cy="303" r="3" fill="#646A73"/>
+<text x="942" y="307.9" font-size="14" fill="#1F2329" data-role="card-body">RPM / TPM / ITPM /</text>
+<text x="942" y="329.9" font-size="14" fill="#1F2329" data-role="card-body">OTPM / 并发</text>
+<circle cx="922" cy="353" r="3" fill="#646A73"/>
+<text x="942" y="357.9" font-size="14" fill="#1F2329" data-role="card-body">入场预留，流尾按实耗</text>
+<text x="942" y="379.9" font-size="14" fill="#1F2329" data-role="card-body">退补</text>
+<circle cx="922" cy="403" r="3" fill="#646A73"/>
+<text x="942" y="407.9" font-size="14" fill="#1F2329" data-role="card-body">有 max_tokens 按之，</text>
+<text x="942" y="429.9" font-size="14" fill="#1F2329" data-role="card-body">否则用估计</text>
+<circle cx="922" cy="453" r="3" fill="#646A73"/>
+<text x="942" y="457.9" font-size="14" fill="#1F2329" data-role="card-body">PR #54311 支持独立</text>
+<text x="942" y="479.9" font-size="14" fill="#1F2329" data-role="card-body">ITPM/OTPM</text>
+<circle cx="922" cy="503" r="3" fill="#646A73"/>
+<text x="942" y="507.9" font-size="14" fill="#1F2329" data-role="card-body">历史 Issue 暴露流式回</text>
+<text x="942" y="529.9" font-size="14" fill="#1F2329" data-role="card-body">调漏计</text>
+<text x="40" y="592" font-size="12" fill="#646A73" data-role="source">来源：OpenAI、Anthropic、Agent Router、Kong、LiteLLM 官方文档与 PR</text>
+</svg>

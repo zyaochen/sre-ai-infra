@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">流式体验、加权配额与并发双桶构成四层网关治理栈</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">上层定义用户体验与预算，中层在入口拦截过载，底层回传实时显存与队列信号</text>
+<rect x="40" y="128" width="922.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">体验 SLI 层</text>
+<rect x="204.9" y="144" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="293.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TTFT 首字延迟</text>
+<text x="293.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">排队 + Prefill</text>
+<rect x="393.3" y="144" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="481.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TPOT / ITL P99</text>
+<text x="481.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">流畅度与停顿</text>
+<rect x="581.7" y="144" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="669.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Stream Abort</text>
+<text x="669.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">端到端断流率</text>
+<rect x="770.1" y="144" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="858.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Goodput 联合达标</text>
+<text x="858.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">四维全过才计好</text>
+<polyline points="501.2,219 501.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,231 501.2,241 507.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="922.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#646A73" font-weight="bold">预算配额层</text>
+<rect x="204.9" y="260" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="293.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">联合错误预算</text>
+<text x="293.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">Boole 上界 ＜=1.00%</text>
+<rect x="393.3" y="260" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="481.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">MWMBR 告警</text>
+<text x="481.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">14.4x/6x/3x/1x</text>
+<rect x="581.7" y="260" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">成本加权配额</text>
+<text x="669.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">ITPM + 4x OTPM</text>
+<rect x="770.1" y="260" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="858.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">缓存豁免口径</text>
+<text x="858.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">仅计未命中输入</text>
+<polyline points="501.2,335 501.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,347 501.2,357 507.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="922.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#D46B08" font-weight="bold">双桶准入层</text>
+<rect x="204.9" y="376" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="293.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">两阶段 Token 桶</text>
+<text x="293.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">预测预扣 + 流尾结算</text>
+<rect x="393.3" y="376" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="481.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">并发与 KV 槽位</text>
+<text x="481.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">封顶在途防显存爆</text>
+<rect x="581.7" y="376" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="669.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">VTC 公平调度</text>
+<text x="669.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">防长流饿死短问答</text>
+<rect x="770.1" y="376" width="176.4" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="858.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">优先级弃载</text>
+<text x="858.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">Critical / Sheddable</text>
+<polyline points="501.2,451 501.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,463 501.2,473 507.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="922.4" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#2EA121" font-weight="bold">推理信号层</text>
+<rect x="204.9" y="492" width="184.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="297" y="515" font-size="14" fill="#1F2329" text-anchor="middle">KV 水位指标</text>
+<text x="297" y="535" font-size="12" fill="#646A73" text-anchor="middle">kv_cache_usage_perc</text>
+<rect x="401.1" y="492" width="194.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="498.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">等待队列深度</text>
+<text x="498.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">num_requests_waiting</text>
+<rect x="607.8" y="492" width="163.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="689.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">抢占速率信号</text>
+<text x="689.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">num_preemptions</text>
+<rect x="783.1" y="492" width="163.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="864.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">EPP 实时饱和度</text>
+<text x="864.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">ext-proc 准入反馈</text>
+<rect x="974.4" y="128" width="185.6" height="436" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1067.2" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">跨层闭环</text>
+<rect x="990.4" y="184" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1067.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">单次流式 Trace</text>
+<rect x="990.4" y="238" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1067.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">429 + Retry-After</text>
+<rect x="990.4" y="292" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1067.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">零透支且低误拒</text>
+<rect x="990.4" y="346" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1067.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">按租户隔离爆炸半径</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook、Gateway API Inference Extension 与本文设计</text>
+</svg>

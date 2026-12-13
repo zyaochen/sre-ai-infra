@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 546.6" width="1200" height="546.6">
+<rect x="0" y="0" width="1200" height="546.6" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">并发/KV 槽位与成本加权 Token 桶串联，把显存和预算一起守住</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">两道门禁各管一类物理瓶颈；高饱和时结合 Criticality 优先弃载 Sheddable 流量</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">请求分类</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">门禁一：配额</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">门禁二：容量</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">推理集群</text>
+<polyline points="252,190.5 330,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,184.5 340,190.5 330,196.5" fill="#8F959E"/>
+<polyline points="252,311.5 330,311.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,305.5 340,311.5 330,317.5" fill="#8F959E"/>
+<polyline points="556,190.5 597,190.5 597,251 634,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,245 644,251 634,257" fill="#8F959E"/>
+<polyline points="556,311.5 597,311.5 597,251 634,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,245 644,251 634,257" fill="#8F959E"/>
+<polyline points="860,251 938,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,245 948,251 938,257" fill="#8F959E"/>
+<polyline points="1018.6,408.5 1018.6,430.6 789.4,430.6 789.4,297.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="783.4,297.5 789.4,287.5 795.4,297.5" fill="#8F959E"/>
+<polyline points="1001.9,408.5 1001.9,454.6 485.4,454.6 485.4,358" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="479.4,358 485.4,348 491.4,358" fill="#8F959E"/>
+<polyline points="752,287.5 752,325.6" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="746,325.6 752,335.6 758,325.6" fill="#8F959E"/>
+<polyline points="1056,287.5 1056,325.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1050,325.5 1056,335.5 1062,325.5" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="144" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Critical 交互</text>
+<text x="144" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">在线问答 / 补全</text>
+<rect x="40" y="279" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Sheddable 离线</text>
+<text x="144" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">批量总结 / 评测</text>
+<rect x="344" y="158" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ITPM 桶</text>
+<text x="448" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">未缓存输入 + 上下文</text>
+<rect x="344" y="279" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OTPM 预测桶</text>
+<text x="448" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">4× 加权预扣 + 结算</text>
+<rect x="648" y="218.5" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="752" y="246.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">并发 / KV 门禁</text>
+<text x="752" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">在途 ＜=40 且 KV＜82%</text>
+<rect x="648" y="339.6" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="367.5" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">快速 429 弃载</text>
+<text x="752" y="387.3" font-size="12" fill="#646A73" text-anchor="middle">附 Retry-After</text>
+<rect x="952" y="218.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="246.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">EPP 路由选点</text>
+<text x="1056" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">按 KV 与队列深度</text>
+<rect x="952" y="339.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">推理实例池</text>
+<text x="1056" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">回传 usage 与饱和度</text>
+<text x="899" y="242" font-size="12" fill="#646A73" text-anchor="middle">双检通过</text>
+<text x="744" y="310.5" font-size="12" fill="#646A73" text-anchor="end">饱和/超额</text>
+<text x="743.7" y="445.6" font-size="12" fill="#646A73" text-anchor="middle">流尾结算</text>
+<text x="904" y="421.6" font-size="12" fill="#646A73" text-anchor="middle">KV/队列信号</text>
+<text x="40" y="522.6" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Gateway API Inference Extension PR #805 与本文双门禁架构</text>
+</svg>

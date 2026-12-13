@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按计量时机与信号维度定位 AI 网关四类限流失效模式</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴为计量相对推理完成的时机，纵轴为资源贴合度（低=RPM/max_tokens，高=ITPM/OTPM+KV）</text>
+<rect x="128.9" y="152" width="509.5" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="148.9" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">事后透支与流式漏计</text>
+<circle cx="152.9" cy="221" r="3" fill="#FF8800"/>
+<text x="164.9" y="225.9" font-size="14" fill="#1F2329">2× 突发透支 38.8%（23,297 tok）</text>
+<circle cx="152.9" cy="243" r="3" fill="#FF8800"/>
+<text x="164.9" y="247.9" font-size="14" fill="#1F2329">LiteLLM #41610 流式回调空值</text>
+<circle cx="152.9" cy="265" r="3" fill="#FF8800"/>
+<text x="164.9" y="269.9" font-size="14" fill="#1F2329">LiteLLM #34732 并发绕过预算</text>
+<rect x="650.4" y="152" width="509.5" height="150" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="quadrant"/>
+<text x="670.4" y="192.3" font-size="18" fill="#2EA121" font-weight="bold">目标态：双门禁 + 缓存感知</text>
+<circle cx="674.4" cy="221" r="3" fill="#34C724"/>
+<text x="686.4" y="225.9" font-size="14" fill="#1F2329">预测预扣 + 流尾退补（透支 ＜=2.9%）</text>
+<circle cx="674.4" cy="243" r="3" fill="#34C724"/>
+<text x="686.4" y="247.9" font-size="14" fill="#1F2329">并发/KV 槽位防在途冲顶（0 透支）</text>
+<circle cx="674.4" cy="265" r="3" fill="#34C724"/>
+<text x="686.4" y="269.9" font-size="14" fill="#1F2329">监控 Prefix 命中防缓存失效雪崩</text>
+<rect x="128.9" y="314" width="509.5" height="150" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="quadrant"/>
+<text x="148.9" y="354.3" font-size="18" fill="#D83931" font-weight="bold">纯 RPM 失明与事后失控</text>
+<circle cx="152.9" cy="383" r="3" fill="#F54A45"/>
+<text x="164.9" y="387.9" font-size="14" fill="#1F2329">2% 百 K 文档令算力过载 8.48×</text>
+<circle cx="152.9" cy="405" r="3" fill="#F54A45"/>
+<text x="164.9" y="409.9" font-size="14" fill="#1F2329">4K 思维链令 KV 放大 8.58×</text>
+<circle cx="152.9" cy="427" r="3" fill="#F54A45"/>
+<text x="164.9" y="431.9" font-size="14" fill="#1F2329">无 429 拦截直至下游 OOM 抢占</text>
+<rect x="650.4" y="314" width="509.5" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="670.4" y="354.3" font-size="18" fill="#D46B08" font-weight="bold">max_tokens 假性额度饥饿</text>
+<circle cx="674.4" cy="383" r="3" fill="#FF8800"/>
+<text x="686.4" y="387.9" font-size="14" fill="#1F2329">4,096 预扣虚占 78.4% 在途额度</text>
+<circle cx="674.4" cy="405" r="3" fill="#FF8800"/>
+<text x="686.4" y="409.9" font-size="14" fill="#1F2329">30k 桶误拒 23.7%、吞吐损 25.0%</text>
+<circle cx="674.4" cy="427" r="3" fill="#FF8800"/>
+<text x="686.4" y="431.9" font-size="14" fill="#1F2329">大 max_tokens 客户端无故吃 429</text>
+<polyline points="106.9,464 106.9,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="100.9,162 106.9,152 112.9,162" fill="#8F959E"/>
+<text x="106.9" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">资源贴合度</text>
+<text x="96.9" y="176" font-size="13" fill="#646A73" text-anchor="end">细粒度</text>
+<text x="96.9" y="456" font-size="13" fill="#646A73" text-anchor="end">粗粒度</text>
+<polyline points="128.9,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="128.9" y="506" font-size="13" fill="#646A73">事后结算 / 滞后</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">入口预扣 + 结算</text>
+<text x="644.4" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">计量时机</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：Anthropic 2026-04 复盘、LiteLLM #41610/#34732、Agent Router 与 Kong 文档</text>
+</svg>

@@ -1,0 +1,65 @@
+{
+  "type": "compare",
+  "title": "四类主流平台在预扣、缓存与流式计费上各有盲区",
+  "subtitle": "按官方公开文档核对（2026 年 12 月），自建网关需组合其长处而非照搬单一模式",
+  "source": "来源：OpenAI、Anthropic、Agent Router、Kong、LiteLLM 官方文档与 PR",
+  "cards": [
+    {
+      "id": "①",
+      "title": "Anthropic API",
+      "subtitle": "令牌桶 + 缓存豁免",
+      "tone": "main",
+      "primary": true,
+      "verdict": "实时 OTPM，不罚 max_tokens",
+      "points": [
+        "RPM / ITPM / OTPM 独立",
+        "ITPM 入口估调，OTPM 实时扣",
+        "max_tokens 不计 OTPM 预扣",
+        "cache_read 豁免 ITPM",
+        "突增触发子分钟 / Ramp 429"
+      ]
+    },
+    {
+      "id": "②",
+      "title": "OpenAI API",
+      "subtitle": "滚动窗口 + 预留上限",
+      "tone": "base",
+      "verdict": "大 max_tokens 易提前 429",
+      "points": [
+        "RPM / RPD / TPM / TPD",
+        "入口按预估整体扣减 TPM",
+        "取 max(输入估, max_tokens)",
+        "隐藏推理 Token 计入 TPM",
+        "过 1M ITPM 控 50%/15m 爬坡"
+      ]
+    },
+    {
+      "id": "③",
+      "title": "Agent Router / Kong",
+      "subtitle": "响应后置扣减",
+      "tone": "base",
+      "verdict": "零虚占，但并发流必透支",
+      "points": [
+        "CEL 成本 / prompt / completion",
+        "入场 cost=0，流尾解析 usage",
+        "支持提取 CachedInputToken",
+        "不中断已放行的在途流",
+        "超限仅在下一请求返回 429"
+      ]
+    },
+    {
+      "id": "④",
+      "title": "LiteLLM Proxy",
+      "subtitle": "预扣 + 流尾结算",
+      "tone": "base",
+      "verdict": "需防流式回调漏计与漂移",
+      "points": [
+        "RPM / TPM / ITPM / OTPM / 并发",
+        "入场预留，流尾按实耗退补",
+        "有 max_tokens 按之，否则用估计",
+        "PR #54311 支持独立 ITPM/OTPM",
+        "历史 Issue 暴露流式回调漏计"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "type": "bars",
+  "title": "300 RPM 纹丝不动，掺入 2% 百 K 文档即令算力过载 8.48 倍",
+  "subtitle": "4×H100 Llama 3.1 70B BF16 相对纯短问答基线（512 in / 256 out）的负载倍数（对数轴）",
+  "source": "来源：本文算例 calc/13.py（算例 2，纯 RPM 限流 100% 放行）",
+  "log": true,
+  "unit": "×",
+  "series": [
+    {
+      "name": "Prefill 算力倍数",
+      "tone": "main"
+    },
+    {
+      "name": "KV 显存面积倍数",
+      "tone": "contrast"
+    }
+  ],
+  "rows": [
+    {
+      "label": "S0 纯短问答 (512/256)",
+      "values": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "label": "S5 含 10% 4K 长思维链",
+      "values": [
+        1.1,
+        8.58
+      ]
+    },
+    {
+      "label": "S1 含 10% 8K RAG",
+      "values": [
+        2.61,
+        3.54
+      ]
+    },
+    {
+      "label": "S2 含 5% 32K 总结",
+      "values": [
+        5.1,
+        11.34
+      ]
+    },
+    {
+      "label": "S3 含 2% 100K 文档",
+      "values": [
+        8.48,
+        13.53
+      ]
+    },
+    {
+      "label": "S4 含 10% 100K 文档",
+      "values": [
+        38.4,
+        63.67
+      ]
+    }
+  ],
+  "callout": {
+    "label": "RPM 失明",
+    "text": "S3 仅每分钟 6 条 100K 请求，Prefill 需求已达单节点 155.6%；S5 未加权 TPM 仅 1.57×，KV 却放大 8.58×。",
+    "tone": "risk"
+  }
+}

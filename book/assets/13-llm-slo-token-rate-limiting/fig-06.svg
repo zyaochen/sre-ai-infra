@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 494" width="1200" height="494">
+<rect x="0" y="0" width="1200" height="494" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按 max_tokens 预扣在 30k 桶下损失 25.0% 吞吐，预测预扣零误拒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">OTPM 120,000 tok/min、额定高载 4.2 req/s（需求 94.3%）、300 s 稳态仿真下的配额利用率对比</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">吞吐损失：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">三档桶容下 max_tokens 粗预扣误拒率达 23.7% / 8.6% / 1.3%，相对预测预扣损失 25.0% / 9.7% / 2.1% 吞吐。</text>
+<rect x="228.6" y="200" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="246.6" y="211" font-size="13" fill="#646A73">max_tokens=4096 预扣</text>
+<rect x="426.5" y="200" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="444.5" y="211" font-size="13" fill="#646A73">预测 700 tok 预扣+结算</text>
+<text x="214.6" y="256.9" font-size="14" fill="#1F2329" text-anchor="end">桶容 30,000 (15 s 突发)</text>
+<rect x="228.6" y="230" width="931.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="228.6" y="230" width="644.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="881.4" y="244.5" font-size="13" fill="#646A73">70.7%</text>
+<rect x="228.6" y="254" width="931.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="228.6" y="254" width="860" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1096.7" y="268.5" font-size="13" fill="#646A73">94.3%</text>
+<text x="214.6" y="320.9" font-size="14" fill="#1F2329" text-anchor="end">桶容 60,000 (30 s 突发)</text>
+<rect x="228.6" y="294" width="931.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="228.6" y="294" width="777" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1013.7" y="308.5" font-size="13" fill="#646A73">85.2%</text>
+<rect x="228.6" y="318" width="931.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="228.6" y="318" width="860" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1096.7" y="332.5" font-size="13" fill="#646A73">94.3%</text>
+<text x="214.6" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">桶容 120,000 (60 s 突发)</text>
+<rect x="228.6" y="358" width="931.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="228.6" y="358" width="841.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1078.4" y="372.5" font-size="13" fill="#646A73">92.3%</text>
+<rect x="228.6" y="382" width="931.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="228.6" y="382" width="860" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1096.7" y="396.5" font-size="13" fill="#646A73">94.3%</text>
+<line x1="1088.7" y1="224" x2="1088.7" y2="356" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="1088.7" y1="380" x2="1088.7" y2="408" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1088.7" y="426" font-size="12" fill="#646A73" text-anchor="middle">实际到达需求 94.3%</text>
+<text x="40" y="470" font-size="12" fill="#646A73" data-role="source">来源：本文算例 calc/13.py（算例 3，seed=42）</text>
+</svg>
