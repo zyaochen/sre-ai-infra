@@ -1,0 +1,49 @@
+{
+  "type": "flow",
+  "title": "机内加速用流式加载与缓存复用，把 194.1 s 压到 48.1 s",
+  "subtitle": "对照默认 Safetensors + 冷编译（64.1 s + 130.0 s）与并行流式 + 缓存复用（10.1 s + 38.0 s）",
+  "source": "来源：vLLM / Run:ai Model Streamer / FastSafetensors 文档与 calc/12.py",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "解耦挂载",
+      "lines": ["本地 NVMe 或", "OCI 镜像卷直挂"],
+      "metric": "0 s 落盘",
+      "tone": "base"
+    },
+    {
+      "title": "流式 H2D",
+      "lines": ["Run:ai Streamer 或", "FastSafetensors GDS"],
+      "metric": "10.1 s",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "缓存复用",
+      "lines": ["只读挂载持久化", "torch_compile_cache"],
+      "metric": "8.0 s",
+      "tone": "good"
+    },
+    {
+      "title": "裁剪图捕获",
+      "lines": ["收窄捕获档位", "避开全量 67 档"],
+      "metric": "15.0 s",
+      "tone": "good"
+    },
+    {
+      "title": "引擎预热",
+      "lines": ["进程与插件启动", "KV 显存池初始化"],
+      "metric": "15.0 s",
+      "tone": "base"
+    },
+    {
+      "title": "就绪接流",
+      "lines": ["Startup Probe 通过", "注册 InferencePool"],
+      "metric": "共 48.1 s",
+      "tone": "main"
+    }
+  ],
+  "labels": ["零拷贝", "TP=4 切分", "哈希对齐", "裁剪档位", "探针放行"]
+}

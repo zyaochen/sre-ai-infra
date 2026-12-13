@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">机内加速用流式加载与缓存复用，把 194.1 s 压到 48.1 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对照默认 Safetensors + 冷编译（64.1 s + 130.0 s）与并行流式 + 缓存复用（10.1 s + 38.0 s）</text>
+<rect x="40" y="128" width="317.3" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="333.3" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="333.3" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">解耦挂载</text>
+<text x="60" y="205.1" font-size="26" fill="#646A73" font-weight="bold">0 s 落盘</text>
+<text x="60" y="237.9" font-size="14" fill="#646A73">本地 NVMe 或</text>
+<text x="60" y="259.9" font-size="14" fill="#646A73">OCI 镜像卷直挂</text>
+<rect x="441.3" y="128" width="317.3" height="158" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="734.7" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="734.7" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="461.3" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">流式 H2D</text>
+<text x="461.3" y="205.1" font-size="26" fill="#245BDB" font-weight="bold">10.1 s</text>
+<text x="461.3" y="237.9" font-size="14" fill="#646A73">Run:ai Streamer 或</text>
+<text x="461.3" y="259.9" font-size="14" fill="#646A73">FastSafetensors GDS</text>
+<rect x="842.7" y="128" width="317.3" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">3</text>
+<text x="862.7" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">缓存复用</text>
+<text x="862.7" y="205.1" font-size="26" fill="#2EA121" font-weight="bold">8.0 s</text>
+<text x="862.7" y="237.9" font-size="14" fill="#646A73">只读挂载持久化</text>
+<text x="862.7" y="259.9" font-size="14" fill="#646A73">torch_compile_cache</text>
+<rect x="40" y="342" width="317.3" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="333.3" cy="368" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="333.3" y="372.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="60" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">裁剪图捕获</text>
+<text x="60" y="419.1" font-size="26" fill="#2EA121" font-weight="bold">15.0 s</text>
+<text x="60" y="451.9" font-size="14" fill="#646A73">收窄捕获档位</text>
+<text x="60" y="473.9" font-size="14" fill="#646A73">避开全量 67 档</text>
+<rect x="441.3" y="342" width="317.3" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="734.7" cy="368" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="734.7" y="372.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">5</text>
+<text x="461.3" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">引擎预热</text>
+<text x="461.3" y="419.1" font-size="26" fill="#646A73" font-weight="bold">15.0 s</text>
+<text x="461.3" y="451.9" font-size="14" fill="#646A73">进程与插件启动</text>
+<text x="461.3" y="473.9" font-size="14" fill="#646A73">KV 显存池初始化</text>
+<rect x="842.7" y="342" width="317.3" height="158" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="368" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="1136" y="372.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">6</text>
+<text x="862.7" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">就绪接流</text>
+<text x="862.7" y="419.1" font-size="26" fill="#245BDB" font-weight="bold">共 48.1 s</text>
+<text x="862.7" y="451.9" font-size="14" fill="#646A73">Startup Probe 通过</text>
+<text x="862.7" y="473.9" font-size="14" fill="#646A73">注册 InferencePool</text>
+<polyline points="363.3,207 425.3,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="425.3,201 435.3,207 425.3,213" fill="#8F959E"/>
+<text x="399.3" y="198" font-size="12" fill="#646A73" text-anchor="middle">零拷贝</text>
+<polyline points="764.7,207 826.7,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="826.7,201 836.7,207 826.7,213" fill="#8F959E"/>
+<text x="800.7" y="198" font-size="12" fill="#646A73" text-anchor="middle">TP=4 切分</text>
+<polyline points="1001.3,290 1001.3,314 198.7,314 198.7,328" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192.7,328 198.7,338 204.7,328" fill="#8F959E"/>
+<text x="600" y="306" font-size="12" fill="#646A73" text-anchor="middle">哈希对齐</text>
+<polyline points="363.3,421 425.3,421" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="425.3,415 435.3,421 425.3,427" fill="#8F959E"/>
+<text x="399.3" y="412" font-size="12" fill="#646A73" text-anchor="middle">裁剪档位</text>
+<polyline points="764.7,421 826.7,421" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="826.7,415 836.7,421 826.7,427" fill="#8F959E"/>
+<text x="800.7" y="412" font-size="12" fill="#646A73" text-anchor="middle">探针放行</text>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：vLLM / Run:ai Model Streamer / FastSafetensors 文档与 calc/12.py</text>
+</svg>

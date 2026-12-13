@@ -1,0 +1,58 @@
+{
+  "type": "layers",
+  "title": "推理弹性闭环由四层衔接，任一层拖慢都吃掉热池余量",
+  "subtitle": "从控制信号触发到 GPU 实例就绪，冷启动耗时决定所需预留热池比例",
+  "source": "来源：本文架构综合（KServe / Gateway API Inference Extension / ServerlessLLM）",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "信号控制层",
+      "note": "早于队列触发",
+      "tone": "main",
+      "items": [
+        { "label": "KV 水位信号", "sub": "65% 触发提前量", "tone": "main", "emph": true },
+        { "label": "等待队列深度", "sub": "防饱和期盲区" },
+        { "label": "TTFT 滑窗", "sub": "SLO 验收闭环" },
+        { "label": "KEDA / Ray", "sub": "事件驱动扩缩" }
+      ]
+    },
+    {
+      "name": "热池调度层",
+      "note": "抹平启动滞后",
+      "items": [
+        { "label": "Warm Pool", "sub": "按增速与耗时算" },
+        { "label": "局部性调度", "sub": "亲和已有缓存节点" },
+        { "label": "InferencePool", "sub": "EPP 实时感知路由" }
+      ]
+    },
+    {
+      "name": "分发缓存层",
+      "note": "百 GB 权重卸载",
+      "items": [
+        { "label": "SOCI 并行拉取", "sub": "多流分块解压" },
+        { "label": "P2P/RDMA 网格", "sub": "Dragonfly / Kraken" },
+        { "label": "本地 NVMe 缓存", "sub": "LocalModelCache" },
+        { "label": "OCI 镜像卷", "sub": "镜像与权重解耦" }
+      ]
+    },
+    {
+      "name": "运行时预热",
+      "note": "机内加载路径",
+      "items": [
+        { "label": "流式 H2D 加载", "sub": "Run:ai / FastSafetensors" },
+        { "label": "编译缓存复用", "sub": "torch_compile_cache" },
+        { "label": "CUDA Graph", "sub": "裁剪档位或唤醒" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "耗时对照",
+    "items": [
+      "T1: 543.2 s",
+      "T4: 71.2 s",
+      "T5: 55.1 s",
+      "T6: 17.0 s"
+    ],
+    "tone": "good"
+  }
+}

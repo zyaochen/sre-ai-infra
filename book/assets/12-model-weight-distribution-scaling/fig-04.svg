@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 525" width="1200" height="525">
+<rect x="0" y="0" width="1200" height="525" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四条镜像与权重分发路线在扩容并发与运维成本上分化</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">面向 18 GB 容器镜像与 141.11 GB 70B 权重，按集群规模与模型变动频次选型</text>
+<rect x="40" y="128" width="262" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">OCI 源站直拉</text>
+<rect x="90" y="181" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="132.8" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">仅限小规模</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">overlayfs + S3</text>
+<line x1="60" y1="245" x2="282" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">改动量</text>
+<text x="282" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">零改动</text>
+<line x1="60" y1="293" x2="282" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">镜像</text>
+<text x="282" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">88.0 s</text>
+<line x1="60" y1="331" x2="282" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">16 副本</text>
+<text x="282" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">451.5 s</text>
+<line x1="60" y1="369" x2="282" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">源站出口</text>
+<text x="282" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2.26 TB</text>
+<line x1="60" y1="407" x2="282" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="431" font-size="14" fill="#646A73">主要短板</text>
+<text x="282" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">并发惊群</text>
+<rect x="326" y="128" width="262" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="357" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="357" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="376" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">SOCI 并行+流式</text>
+<rect x="376" y="181" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="425.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">多模型中规模</text>
+<text x="376" y="223.6" font-size="13" fill="#646A73">parallel + 25G S3</text>
+<line x1="346" y1="245" x2="568" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="279" font-size="14" fill="#646A73">改动量</text>
+<text x="568" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">插件+流式</text>
+<line x1="346" y1="293" x2="568" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="317" font-size="14" fill="#646A73">镜像</text>
+<text x="568" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">22.2 s</text>
+<line x1="346" y1="331" x2="568" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="355" font-size="14" fill="#646A73">单副本</text>
+<text x="568" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">60.4 s</text>
+<line x1="346" y1="369" x2="568" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="393" font-size="14" fill="#646A73">源站出口</text>
+<text x="568" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">线性增长</text>
+<line x1="346" y1="407" x2="568" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="431" font-size="14" fill="#646A73">主要短板</text>
+<text x="568" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">受源带宽限</text>
+<rect x="612" y="128" width="262" height="333" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="238" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">P2P 网格分发</text>
+<rect x="662" y="181" width="111" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="717.5" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">大规模弹性主力</text>
+<text x="662" y="223.6" font-size="13" fill="#646A73">Dragonfly / Kraken</text>
+<line x1="632" y1="245" x2="854" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="279" font-size="14" fill="#646A73">改动量</text>
+<text x="854" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Daemon+调度</text>
+<line x1="632" y1="293" x2="854" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="317" font-size="14" fill="#646A73">镜像</text>
+<text x="854" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2.0 s</text>
+<line x1="632" y1="331" x2="854" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="355" font-size="14" fill="#646A73">16 副本</text>
+<text x="854" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">21.3 s</text>
+<line x1="632" y1="369" x2="854" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="393" font-size="14" fill="#646A73">源站出口</text>
+<text x="854" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0.14 TB</text>
+<line x1="632" y1="407" x2="854" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="431" font-size="14" fill="#646A73">主要短板</text>
+<text x="854" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">需维种子池</text>
+<rect x="898" y="128" width="262" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="929" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="929" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">④</text>
+<text x="948" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">本地 NVMe 缓存</text>
+<rect x="948" y="181" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="997.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">热点主力模型</text>
+<text x="948" y="223.6" font-size="13" fill="#646A73">LocalModelCache</text>
+<line x1="918" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="279" font-size="14" fill="#646A73">改动量</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">本地盘+CRD</text>
+<line x1="918" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="317" font-size="14" fill="#646A73">镜像</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2.0 s</text>
+<line x1="918" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="355" font-size="14" fill="#646A73">单副本</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">10.1 s</text>
+<line x1="918" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="393" font-size="14" fill="#646A73">源站出口</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">预热拉 1 次</text>
+<line x1="918" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="431" font-size="14" fill="#646A73">主要短板</text>
+<text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">受盘容限制</text>
+<text x="40" y="501" font-size="12" fill="#646A73" data-role="source">来源：AWS SOCI / stargz / Dragonfly / KServe 官方文档与 calc/12.py</text>
+</svg>

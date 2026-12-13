@@ -1,0 +1,48 @@
+{
+  "type": "line",
+  "title": "并发扩容到 32 副本，源站直拉拖至 903.1 s 而 P2P 稳在 22.6 s",
+  "subtitle": "40 Gbps 共享源站（5.0 GB/s 有效）vs 100 Gbps 集群内 P2P 网格，单副本 141.11 GB",
+  "source": "来源：calc/12.py（70B 权重并发扩容惊群算例）",
+  "x": {
+    "labels": ["K=1", "K=4", "K=8", "K=16", "K=32"],
+    "title": "同时触发扩容的副本数 K"
+  },
+  "y": {
+    "title": "权重分发完成耗时",
+    "min": 0,
+    "max": 950,
+    "unit": "s"
+  },
+  "series": [
+    {
+      "name": "源站直拉 (40 Gbps 共享上限)",
+      "values": [141.1, 141.1, 225.8, 451.5, 903.1],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "P2P 冷源首拉 (单种 10G + 100G 互传)",
+      "values": [141.1, 141.8, 142.2, 142.5, 142.9],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "P2P 集群热种 (100G 网格互传)",
+      "values": [16.1, 18.7, 20.0, 21.3, 22.6],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 4,
+      "text": "源站出口 4.52 TB，单副本退化至 0.16 GB/s"
+    },
+    {
+      "series": 2,
+      "index": 3,
+      "text": "16 副本 21.3 s，省 93.75% 源站出口"
+    }
+  ]
+}

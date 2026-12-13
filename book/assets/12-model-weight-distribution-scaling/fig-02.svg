@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 458" width="1200" height="458">
+<rect x="0" y="0" width="1200" height="458" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">70B 冷启动从 543.2 s 压到 17.0 s，降幅达 31.9 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Llama 3.1 70B BF16（141.11 GB / 131.42 GiB，TP=4 于 4×H100）六档端到端耗时对比</text>
+<text x="237.9" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">T1 冷节点+10G S3+无缓存</text>
+<rect x="251.9" y="128" width="908.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="251.9" y="128" width="678.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="938.4" y="146.5" font-size="13" fill="#D83931" font-weight="bold">543.2 s</text>
+<text x="1003.5" y="146.5" font-size="13" fill="#646A73">· 9.05 min</text>
+<text x="237.9" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">T2 热节点+10G S3+无缓存</text>
+<rect x="251.9" y="170" width="908.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="251.9" y="170" width="534.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="794.7" y="188.5" font-size="13" fill="#D83931" font-weight="bold">428.2 s</text>
+<text x="859.8" y="188.5" font-size="13" fill="#646A73">· 7.14 min</text>
+<text x="237.9" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">T3 SOCI并行+25G流式+缓存</text>
+<rect x="251.9" y="212" width="908.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="251.9" y="212" width="156.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="416.8" y="230.5" font-size="13" fill="#D46B08" font-weight="bold">125.6 s</text>
+<text x="481.9" y="230.5" font-size="13" fill="#646A73">· 2.09 min</text>
+<text x="237.9" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">T4 预拉+100G P2P+缓存</text>
+<rect x="251.9" y="254" width="908.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="251.9" y="254" width="88.9" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="348.8" y="272.5" font-size="13" fill="#245BDB" font-weight="bold">71.2 s</text>
+<text x="404" y="272.5" font-size="13" fill="#646A73">· 1.19 min，快 7.63×</text>
+<text x="237.9" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">T5 预拉+本地NVMe+缓存</text>
+<rect x="251.9" y="296" width="908.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="251.9" y="296" width="68.8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="328.7" y="314.5" font-size="13" fill="#2EA121" font-weight="bold">55.1 s</text>
+<text x="383.9" y="314.5" font-size="13" fill="#646A73">· 0.92 min，快 9.86×</text>
+<text x="237.9" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">T6 预拉+DRAM驻留+唤醒</text>
+<rect x="251.9" y="338" width="908.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="251.9" y="338" width="21.2" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="281.1" y="356.5" font-size="13" fill="#2EA121" font-weight="bold">17 s</text>
+<text x="321.1" y="356.5" font-size="13" fill="#646A73">· 0.28 min，快 31.90×</text>
+<line x1="326.8" y1="122" x2="326.8" y2="294" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="326.8" y1="326" x2="326.8" y2="336" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="326.8" y1="368" x2="326.8" y2="372" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="326.8" y="390" font-size="12" fill="#646A73" text-anchor="middle">1 分钟弹性目标线</text>
+<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：calc/12.py（70B BF16 示意带宽算例）</text>
+</svg>

@@ -1,0 +1,65 @@
+{
+  "type": "compare",
+  "title": "四条镜像与权重分发路线在扩容并发与运维成本上分化",
+  "subtitle": "面向 18 GB 容器镜像与 141.11 GB 70B 权重，按集群规模与模型变动频次选型",
+  "source": "来源：AWS SOCI / stargz / Dragonfly / KServe 官方文档与 calc/12.py",
+  "cards": [
+    {
+      "id": "①",
+      "title": "OCI 源站直拉",
+      "subtitle": "overlayfs + S3",
+      "tone": "base",
+      "verdict": "仅限小规模",
+      "rows": [
+        ["改动量", "零改动"],
+        ["镜像", "88.0 s"],
+        ["16 副本", "451.5 s"],
+        ["源站出口", "2.26 TB"],
+        ["主要短板", "并发惊群"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "SOCI 并行+流式",
+      "subtitle": "parallel + 25G S3",
+      "tone": "base",
+      "verdict": "多模型中规模",
+      "rows": [
+        ["改动量", "插件+流式"],
+        ["镜像", "22.2 s"],
+        ["单副本", "60.4 s"],
+        ["源站出口", "线性增长"],
+        ["主要短板", "受源带宽限"]
+      ]
+    },
+    {
+      "id": "③",
+      "title": "P2P 网格分发",
+      "subtitle": "Dragonfly / Kraken",
+      "tone": "main",
+      "primary": true,
+      "verdict": "大规模弹性主力",
+      "rows": [
+        ["改动量", "Daemon+调度"],
+        ["镜像", "2.0 s"],
+        ["16 副本", "21.3 s"],
+        ["源站出口", "0.14 TB"],
+        ["主要短板", "需维种子池"]
+      ]
+    },
+    {
+      "id": "④",
+      "title": "本地 NVMe 缓存",
+      "subtitle": "LocalModelCache",
+      "tone": "base",
+      "verdict": "热点主力模型",
+      "rows": [
+        ["改动量", "本地盘+CRD"],
+        ["镜像", "2.0 s"],
+        ["单副本", "10.1 s"],
+        ["源站出口", "预热拉 1 次"],
+        ["主要短板", "受盘容限制"]
+      ]
+    }
+  ]
+}

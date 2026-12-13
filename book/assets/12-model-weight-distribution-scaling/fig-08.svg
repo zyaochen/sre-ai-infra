@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">KV 水位比队列早 75 s 触发，叠加 16.7% 热池实现 TTFT 零破线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">32→74 req/s 五分钟爬坡（T_boot=71.2 s，初始 12 副本；热池组 14 副本），SLO 线 2.0 s</text>
+<text x="40" y="140" font-size="12" fill="#646A73">估算 TTFT（s）</text>
+<line x1="72.4" y1="452" x2="806.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="806.6" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="302" x2="806.6" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="227" x2="806.6" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="152" x2="806.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">0s</text>
+<text x="177.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">60s</text>
+<text x="282.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">120s</text>
+<text x="387.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">180s</text>
+<text x="492" y="474" font-size="12" fill="#646A73" text-anchor="middle">240s</text>
+<text x="596.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">300s</text>
+<text x="701.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">360s</text>
+<text x="806.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">420s</text>
+<text x="439.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">仿真时刻（60–360 s 流量线性爬坡）</text>
+<polyline points="72.4,447.9 177.3,447.9 282.2,447.7 387.1,430.2 492,216.7 596.8,448 701.7,448.1 806.6,448" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="447.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="437.9" font-size="12" fill="#D83931" font-weight="bold">0.54s</text>
+<circle cx="177.3" cy="447.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="177.3" y="435.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.54s</text>
+<circle cx="282.2" cy="447.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="282.2" y="435.7" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.57s</text>
+<circle cx="387.1" cy="430.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="379.1" y="420.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">2.91s</text>
+<circle cx="492" cy="216.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="492" y="204.7" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">31.37s</text>
+<circle cx="596.8" cy="448" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="604.8" y="438" font-size="12" fill="#D83931" font-weight="bold">0.53s</text>
+<circle cx="701.7" cy="448.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="701.7" y="436.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.52s</text>
+<circle cx="806.6" cy="448" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,447.9 177.3,447.9 282.2,447.7 387.1,447.4 492,398.6 596.8,447.5 701.7,448 806.6,448" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="447.9" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="177.3" cy="447.9" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="282.2" cy="447.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="387.1" cy="447.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="492" cy="398.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="492" y="386.6" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">7.12s</text>
+<circle cx="596.8" cy="447.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="701.7" cy="448" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="806.6" cy="448" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,448.1 177.3,448.1 282.2,447.9 387.1,447.6 492,447.4 596.8,447.5 701.7,447.6 806.6,447.7" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="448.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="177.3" cy="448.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="282.2" cy="447.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="387.1" cy="447.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="492" cy="447.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="596.8" cy="447.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="701.7" cy="447.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="806.6" cy="447.7" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="818.6" y="452.2" font-size="13" fill="#2EA121" font-weight="bold">双信号 + 16.7% 热池 (14 副本)</text>
+<text x="818.6" y="482.7" font-size="13" fill="#D83931" font-weight="bold">仅等待队列 (waiting＞=2, 12 副本)</text>
+<text x="818.6" y="498.7" font-size="12" fill="#D83931">0.53s</text>
+<text x="818.6" y="516.7" font-size="13" fill="#D46B08" font-weight="bold">双信号 (KV＞=65% 或 waiting＞=2, 12 副本)</text>
+<text x="818.6" y="532.7" font-size="12" fill="#D46B08">0.53s</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/12.py（闭环扩缩信号仿真）</text>
+</svg>

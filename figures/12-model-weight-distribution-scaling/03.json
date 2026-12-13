@@ -1,0 +1,57 @@
+{
+  "type": "timeline",
+  "title": "冷启动五阶段串行叠加，权重与编译占去逾七成时间",
+  "subtitle": "Llama 3.1 70B BF16（141.11 GB）T1 裸拉（543.2 s）与 T4 P2P+缓存（71.2 s）逐段对照",
+  "source": "来源：calc/12.py（4×H100 TP=4 示意算例）",
+  "axis": {
+    "min": 0,
+    "max": 560,
+    "ticks": [0, 100, 200, 300, 400, 500, 560],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "T1 冷节点裸拉",
+      "spans": [
+        { "start": 0, "end": 120.0, "text": "节点 120s", "tone": "base" },
+        { "start": 120.0, "end": 208.0, "text": "镜像 88s", "tone": "base" },
+        { "start": 208.0, "end": 349.1, "text": "10G权重 141.1s", "tone": "risk", "emph": true },
+        { "start": 349.1, "end": 413.2, "text": "HBM 64.1s", "tone": "base" },
+        { "start": 413.2, "end": 543.2, "text": "编译+图 130s", "tone": "risk" }
+      ]
+    },
+    {
+      "label": "T3 SOCI+25G流式",
+      "spans": [
+        { "start": 0, "end": 27.2, "text": "节+镜", "tone": "base" },
+        { "start": 27.2, "end": 87.6, "text": "流式 60.4s", "tone": "main" },
+        { "start": 87.6, "end": 125.6, "text": "预热 38s", "tone": "base" }
+      ]
+    },
+    {
+      "label": "T4 P2P+编译缓存",
+      "spans": [
+        { "start": 0, "end": 7.0, "tone": "base" },
+        { "start": 7.0, "end": 33.2, "text": "P2P", "tone": "main" },
+        { "start": 33.2, "end": 71.2, "text": "38s", "tone": "good" }
+      ]
+    },
+    {
+      "label": "T5 本地NVMe缓存",
+      "spans": [
+        { "start": 0, "end": 17.1, "tone": "base" },
+        { "start": 17.1, "end": 55.1, "text": "38s", "tone": "good" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 71.2, "label": "T4 71.2s", "tone": "main" },
+    { "at": 543.2, "label": "T1 543.2s", "tone": "risk" }
+  ],
+  "legend": [
+    { "label": "常规阶段（节点/镜像/加载）", "tone": "base" },
+    { "label": "流式与 P2P 加速段", "tone": "main" },
+    { "label": "关键长尾瓶颈段", "tone": "risk" },
+    { "label": "命中缓存预热段", "tone": "good" }
+  ]
+}

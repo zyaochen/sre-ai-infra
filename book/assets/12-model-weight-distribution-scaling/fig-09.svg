@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">推理扩容慢按五段耗时分流，先剥离节点与存储再查编译缓存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对照 Pod Event 时间戳与 vLLM 启动日志，定位占总冷启动超 30% 的主导段</text>
+<rect x="116.1" y="376.5" width="207.7" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="220" y="401.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">扩容到 Ready 超 90 s</text>
+<text x="220" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">拆解 Pod 事件与引擎日志</text>
+<polyline points="323.9,406 403.9,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="403.9,193 403.9,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="403.9,193 483.9,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.9" y="163.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="583.9" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Pending 超 15 s</text>
+<text x="583.9" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">节点未就绪</text>
+<polyline points="683.9,193 763.9,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,157.5 763.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,157.5 843.9,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">GPU 节点冷开</text>
+<text x="963.9" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">补 Warm Pool 或预留占位 Pod</text>
+<polyline points="763.9,228.5 843.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">拓扑/配额阻塞</text>
+<text x="963.9" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">查 Kueue 与本地缓存亲和冲突</text>
+<polyline points="403.9,335 483.9,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.9" y="305.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="583.9" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Pulling 超 30 s</text>
+<text x="583.9" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">镜像或权重阻塞</text>
+<polyline points="683.9,335 763.9,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,299.5 763.9,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,299.5 843.9,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">源站限流惊群</text>
+<text x="963.9" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">切 SOCI 并行或 Dragonfly P2P</text>
+<polyline points="763.9,370.5 843.9,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">InitContainer 重下载</text>
+<text x="963.9" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">禁用 storageInitializer 改流式</text>
+<polyline points="403.9,477 483.9,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.9" y="447.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="583.9" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">HBM 加载超 20 s</text>
+<text x="583.9" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">机内 I/O 退化</text>
+<polyline points="683.9,477 763.9,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,441.5 763.9,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,441.5 843.9,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="412" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">NFS/Lustre 随机 mmap</text>
+<text x="963.9" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">切 runai_streamer 或 fastsafetensors</text>
+<polyline points="763.9,512.5 843.9,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="483" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">未命中本地 NVMe</text>
+<text x="963.9" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">检查 LocalModelCache 节点标签</text>
+<polyline points="403.9,619 483.9,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.9" y="589.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="583.9" y="614.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">Init Engine 超 45 s</text>
+<text x="583.9" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">编译与图捕获</text>
+<polyline points="683.9,619 763.9,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,583.5 763.9,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="763.9,583.5 843.9,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="554" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">缓存目录哈希漂移</text>
+<text x="963.9" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">查动态字段污染 additional_config</text>
+<polyline points="763.9,654.5 843.9,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="843.9" y="625" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="963.9" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">P2P 自检 / 67 档图</text>
+<text x="963.9" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">配 SKIP_P2P_CHECK 并裁剪档位</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：vLLM #19824 / #20264、Dynamo #10695 与本文 Runbook</text>
+</svg>

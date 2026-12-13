@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "推理扩容慢按五段耗时分流，先剥离节点与存储再查编译缓存",
+  "subtitle": "对照 Pod Event 时间戳与 vLLM 启动日志，定位占总冷启动超 30% 的主导段",
+  "source": "来源：vLLM #19824 / #20264、Dynamo #10695 与本文 Runbook",
+  "root": {
+    "label": "扩容到 Ready 超 90 s",
+    "sub": "拆解 Pod 事件与引擎日志",
+    "children": [
+      {
+        "label": "Pending 超 15 s",
+        "sub": "节点未就绪",
+        "tone": "contrast",
+        "children": [
+          { "label": "GPU 节点冷开", "sub": "补 Warm Pool 或预留占位 Pod" },
+          { "label": "拓扑/配额阻塞", "sub": "查 Kueue 与本地缓存亲和冲突" }
+        ]
+      },
+      {
+        "label": "Pulling 超 30 s",
+        "sub": "镜像或权重阻塞",
+        "tone": "risk",
+        "children": [
+          { "label": "源站限流惊群", "sub": "切 SOCI 并行或 Dragonfly P2P" },
+          { "label": "InitContainer 重下载", "sub": "禁用 storageInitializer 改流式" }
+        ]
+      },
+      {
+        "label": "HBM 加载超 20 s",
+        "sub": "机内 I/O 退化",
+        "tone": "contrast",
+        "children": [
+          { "label": "NFS/Lustre 随机 mmap", "sub": "切 runai_streamer 或 fastsafetensors" },
+          { "label": "未命中本地 NVMe", "sub": "检查 LocalModelCache 节点标签" }
+        ]
+      },
+      {
+        "label": "Init Engine 超 45 s",
+        "sub": "编译与图捕获",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          { "label": "缓存目录哈希漂移", "sub": "查动态字段污染 additional_config" },
+          { "label": "P2P 自检 / 67 档图", "sub": "配 SKIP_P2P_CHECK 并裁剪档位" }
+        ]
+      }
+    ]
+  }
+}

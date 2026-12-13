@@ -1,0 +1,19 @@
+{
+  "type": "bars",
+  "title": "70B 冷启动从 543.2 s 压到 17.0 s，降幅达 31.9 倍",
+  "subtitle": "Llama 3.1 70B BF16（141.11 GB / 131.42 GiB，TP=4 于 4×H100）六档端到端耗时对比",
+  "source": "来源：calc/12.py（70B BF16 示意带宽算例）",
+  "unit": " s",
+  "ref": {
+    "value": 60,
+    "label": "1 分钟弹性目标线"
+  },
+  "rows": [
+    { "label": "T1 冷节点+10G S3+无缓存", "value": 543.2, "tone": "risk", "note": "9.05 min" },
+    { "label": "T2 热节点+10G S3+无缓存", "value": 428.2, "tone": "risk", "note": "7.14 min" },
+    { "label": "T3 SOCI并行+25G流式+缓存", "value": 125.6, "tone": "contrast", "note": "2.09 min" },
+    { "label": "T4 预拉+100G P2P+缓存", "value": 71.2, "tone": "main", "note": "1.19 min，快 7.63×" },
+    { "label": "T5 预拉+本地NVMe+缓存", "value": 55.1, "tone": "good", "note": "0.92 min，快 9.86×" },
+    { "label": "T6 预拉+DRAM驻留+唤醒", "value": 17.0, "tone": "good", "note": "0.28 min，快 31.90×" }
+  ]
+}
