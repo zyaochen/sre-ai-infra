@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">落盘耗时逼近故障间隔，有效进度跌到 15.86%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">MTBI=20 min（R=0 纯检查点上限）下，随同步写 δ 增大，一阶近似显著高估真实 ETTR</text>
+<text x="40" y="140" font-size="12" fill="#646A73">最高可达 ETTR（%）</text>
+<line x1="79.6" y1="452" x2="969.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="969.2" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="969.2" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="969.2" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="969.2" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="969.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">2s</text>
+<text x="190.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">30s</text>
+<text x="302" y="474" font-size="12" fill="#646A73" text-anchor="middle">60s</text>
+<text x="413.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">120s</text>
+<text x="524.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">240s</text>
+<text x="635.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">400s</text>
+<text x="746.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">600s</text>
+<text x="858" y="474" font-size="12" fill="#646A73" text-anchor="middle">900s</text>
+<text x="969.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1200s</text>
+<text x="524.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">同步检查点阻塞耗时 δ（MTBI = 1,200 s）</text>
+<polygon points="79.6,169 190.8,214.2 302,237.1 413.2,267 524.4,304 635.6,335.3 746.8,361.5 858,387.3 969.2,404.4 969.2,452 79.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,168.6 190.8,209.3 302,228.3 413.2,251.6 524.4,278.8 635.6,300.7 746.8,318.7 858,336.6 969.2,349.1" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="168.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="190.8" cy="209.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="302" cy="228.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="413.2" cy="251.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="524.4" cy="278.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="635.6" cy="300.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="746.8" cy="318.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="858" cy="336.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="969.2" cy="349.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,169 190.8,214.2 302,237.1 413.2,267 524.4,304 635.6,335.3 746.8,361.5 858,387.3 969.2,404.4" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="169" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="159" font-size="12" fill="#D83931" font-weight="bold">94.34%</text>
+<circle cx="190.8" cy="214.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="190.8" y="236.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">79.27%</text>
+<circle cx="302" cy="237.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="294" y="257.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">71.62%</text>
+<circle cx="413.2" cy="267" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="405.2" y="287" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">61.68%</text>
+<circle cx="524.4" cy="304" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="516.4" y="324" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">49.32%</text>
+<circle cx="635.6" cy="335.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="635.6" y="357.3" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">38.89%</text>
+<circle cx="746.8" cy="361.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="746.8" y="383.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">30.17%</text>
+<circle cx="858" cy="387.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="858" y="409.3" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">21.56%</text>
+<circle cx="969.2" cy="404.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="981.2" y="353.6" font-size="13" fill="#D46B08" font-weight="bold">一阶近似估计</text>
+<text x="981.2" y="405.4" font-size="13" fill="#D83931" font-weight="bold">精确最优 ETTR</text>
+<text x="981.2" y="421.4" font-size="12" fill="#D83931">15.86%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Young (1974)、Daly (2006) 与本文 calc/07.py 算例 1C</text>
+</svg>

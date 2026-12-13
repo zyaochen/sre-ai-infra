@@ -1,0 +1,68 @@
+{
+  "type": "layers",
+  "title": "分层检查点把高频暂存与远端兜底拆成三条独立路径",
+  "subtitle": "自上而下延迟递升、持久性递强；单机故障优先命中前两层，避免打穿共享存储",
+  "source": "来源：GEMINI (SOSP '23)、Google GKE MTC、NVIDIA NVRx 文档",
+  "layers": [
+    {
+      "name": "训练态",
+      "note": "GPU HBM",
+      "tone": "base",
+      "items": [
+        "模型权重",
+        "优化器状态",
+        "DataLoader 游标"
+      ]
+    },
+    {
+      "name": "Tier-1",
+      "note": "本机内存/NVMe",
+      "items": [
+        {
+          "label": "Pinned DRAM 暂存",
+          "sub": "D2H 0.78–2 s",
+          "emph": true,
+          "tone": "main"
+        },
+        {
+          "label": "本地 Ramdisk/NVMe",
+          "sub": "消除存储写阻塞"
+        }
+      ]
+    },
+    {
+      "name": "Tier-2",
+      "note": "集群对等复制",
+      "items": [
+        {
+          "label": "Peer 内存副本",
+          "sub": "r=2 单机故障 100% 命中",
+          "tone": "good"
+        },
+        {
+          "label": "RDMA 交错调度",
+          "sub": "零干扰训练通信"
+        }
+      ]
+    },
+    {
+      "name": "Tier-3",
+      "note": "远端持久化",
+      "tone": "base",
+      "items": [
+        "并行 FS / 对象存储",
+        "粗粒度周期备份",
+        "灾难兜底与归档"
+      ]
+    }
+  ],
+  "side": {
+    "title": "编排控制面",
+    "items": [
+      "DCP 分片计划",
+      "原子提交标记",
+      "拓扑重切分"
+    ],
+    "tone": "contrast"
+  }
+}

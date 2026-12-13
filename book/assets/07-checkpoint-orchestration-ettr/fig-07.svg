@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 539" width="1200" height="539">
+<rect x="0" y="0" width="1200" height="539" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单副本读加四跳 RDMA 广播，避免千节点打垮元数据</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1,024 节点（DP=16 副本 × 64 节点）重启时用高速织网替代共享存储重复拉取</text>
+<line x1="180" y1="186" x2="180" y2="475" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">作业控制器</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">选定最新有效版</text>
+<line x1="460" y1="186" x2="460" y2="475" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">共享存储</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">200 GB/s 标称</text>
+<line x1="740" y1="186" x2="740" y2="475" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">DP 组 0</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">64 节点主读组</text>
+<line x1="1020" y1="186" x2="1020" y2="475" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DP 组 1–15</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">960 节点从属组</text>
+<rect x="40" y="204" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="108.2" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：单副本读取</text>
+<line x1="184.5" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">校验 LKG 标记并下发主读任务</text>
+<polyline points="180,263 728,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,257 738,263 728,269" fill="#8F959E"/>
+<text x="730" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">仅读 1 份 4 TiB（降载 16×）</text>
+<polyline points="740,304 472,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,298 462,304 472,310" fill="#8F959E"/>
+<text x="470" y="336.6" font-size="13" fill="#1F2329">流式返回分片（27.5 s，η=0.80）</text>
+<polyline points="460,345 728,345" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="728,339 738,345 728,351" fill="#8F959E"/>
+<rect x="40" y="361" width="149.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="114.6" y="377.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：集群高速广播</text>
+<line x1="197.2" y1="373" x2="1160" y2="373" stroke="#EFF0F1" stroke-width="1"/>
+<text x="750" y="411.6" font-size="13" fill="#1F2329">4 跳 400G RDMA 流水线广播（3.2 s）</text>
+<polyline points="740,420 1008,420" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,414 1018,420 1008,426" fill="#8F959E"/>
+<text x="1010" y="452.6" font-size="13" fill="#1F2329" text-anchor="end">全部 1,024 节点加载就绪，屏障复训</text>
+<polyline points="1020,461 192,461" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,455 182,461 192,467" fill="#8F959E"/>
+<text x="40" y="515" font-size="12" fill="#646A73" data-role="source">来源：MegaScale (NSDI '24 §4.4)、Orbax 文档与本文算例 2</text>
+</svg>

@@ -1,0 +1,100 @@
+{
+  "type": "timeline",
+  "title": "两阶段异步把停顿压到 2 秒，进程隔离消除 GIL 拖慢",
+  "subtitle": "单次检查点窗口（0–150 s）内 GPU 训练与存储落盘的重叠关系对比",
+  "source": "来源：CheckFreq (FAST '21)、PyTorch DCP (2025) 与本文算例",
+  "axis": {
+    "min": 0,
+    "max": 150,
+    "ticks": [0, 30, 60, 90, 120, 150],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "同步直写",
+      "spans": [
+        {
+          "start": 0,
+          "end": 120,
+          "text": "GPU 阻塞落盘 120 s",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 120,
+          "end": 150,
+          "text": "恢复训练",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "线程异步",
+      "spans": [
+        {
+          "start": 0,
+          "end": 6,
+          "text": "D2H",
+          "tone": "contrast"
+        },
+        {
+          "start": 6,
+          "end": 126,
+          "text": "带 GIL 拖慢训练（后台 120 s）",
+          "tone": "contrast",
+          "dashed": true
+        },
+        {
+          "start": 126,
+          "end": 150,
+          "text": "满速",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "进程异步",
+      "spans": [
+        {
+          "start": 0,
+          "end": 6,
+          "text": "D2H",
+          "tone": "main"
+        },
+        {
+          "start": 6,
+          "end": 150,
+          "text": "满速训练（独立进程 67 s 落盘）",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 73,
+      "label": "Cached Plan 落盘完成",
+      "tone": "main"
+    },
+    {
+      "at": 120,
+      "label": "同步停顿结束",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "GPU 满速训练",
+      "tone": "good"
+    },
+    {
+      "label": "GIL 争抢降速",
+      "tone": "contrast",
+      "style": "dashed"
+    },
+    {
+      "label": "GPU 阻塞停顿",
+      "tone": "risk"
+    }
+  ]
+}

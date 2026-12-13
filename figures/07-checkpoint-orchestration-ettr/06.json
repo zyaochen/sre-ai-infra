@@ -1,0 +1,50 @@
+{
+  "type": "bars",
+  "title": "单副本读加树状广播把 703.7 秒读风暴压到 30.7 秒",
+  "subtitle": "1,024 节点重启加载 4 TiB 检查点的纯读取耗时对比（不含 120 s 固定初始化）",
+  "source": "来源：本文 calc/07.py 算例 2",
+  "unit": " s",
+  "rows": [
+    {
+      "label": "DP=16 直读 200 GB/s（η=0.50 风暴）",
+      "value": 703.7,
+      "tone": "risk"
+    },
+    {
+      "label": "DP=16 直读 200 GB/s（满带宽）",
+      "value": 351.8,
+      "tone": "contrast"
+    },
+    {
+      "label": "DP=16 直读 1 TB/s（η=0.50 风暴）",
+      "value": 140.7,
+      "tone": "base"
+    },
+    {
+      "label": "全分片唯一读 200 GB/s（η=0.35）",
+      "value": 62.8,
+      "tone": "base"
+    },
+    {
+      "label": "单副本读 + 树广播（200 GB/s）",
+      "value": 30.7,
+      "tone": "main",
+      "note": "降 95.6%"
+    },
+    {
+      "label": "单副本读 + 树广播（1 TB/s）",
+      "value": 8.7,
+      "tone": "main"
+    },
+    {
+      "label": "Tier-2 对等内存热恢复",
+      "value": 2.7,
+      "tone": "good",
+      "note": "热恢复"
+    }
+  ],
+  "ref": {
+    "value": 60,
+    "label": "分钟级红线 60 s"
+  }
+}
