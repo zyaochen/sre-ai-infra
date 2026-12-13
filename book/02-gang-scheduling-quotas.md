@@ -10,9 +10,9 @@
 
 - **缺乏 Gang 原子约束，多节点训练在随机到达下大概率互锁空转**：Microsoft 多租户集群轨迹与 Tiresias 表明，DNN 训练依赖全有或全无模型，缺一颗 Worker 即卡死在集合通信握手[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)[[4]](https://www.usenix.org/conference/nsdi19/presentation/gu)。6 节点（48 卡）跑两个 4 节点（32 卡）作业，随机逐 Pod 绑定死锁概率 57.14%；32 节点跑两个 20 节点作业升至 99.67%。48 卡被 3+3 锁死后，2 / 6 / 24 小时超时分别空烧 96.0 / 288.0 / 1,152.0 GPU·h；改用 Gang 串行，4 小时交付 128.0 GPU·h（66.67%），余下 2 节点（16 卡）可回填释放 64.0 GPU·h。
 - **配额准入层与底层原子放置层职责分离，生产上常组合使用**：Kueue 治理 `ClusterQueue` / `CohortTree` 配额、借用与 Fair Sharing[[10]](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)[[11]](https://kueue.sigs.k8s.io/docs/concepts/cohort/)，其 `waitForPodsReady` 默认按 30 分钟超时回滚；Volcano 与 Kubernetes v1.37 Beta 原生 WAS（KEP-4671，`GenericWorkload` 默认关闭）在绑定周期内校验原子 `PodGroup` 放置[[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)[[8]](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)[[18]](https://volcano.sh/en/docs/podgroup/)。
-- **Cohort 借用可挖出 +20.00% 毛红利，但高频强杀会把净 Goodput 打穿硬隔离**：24 节点（192 卡、4,608.0 GPU·h/日）三租户潮汐池中，硬隔离交付 3,840.0 GPU·h（83.33%），Cohort 借用将毛占用推至 4,608.0 GPU·h（+768.0 GPU·h）。60 min 检查点周期与 4 min 重启下，单次 32 卡强杀损 18.13 GPU·h，48 次/日损 870.40 GPU·h，净 Goodput 跌到 3,737.6 GPU·h（81.11%，反低硬隔离 2.67%）；90 s（1.5 min）SIGTERM 优雅落盘单次仅损 3.73 GPU·h，48 次/日守住 4,428.8 GPU·h（96.11%）。
+- **Cohort 借用可挖出 +20.00% 毛红利，但高频强杀会把净 Goodput 打穿硬隔离**：24 节点（192 卡、4,608.0 GPU·h/日）三租户潮汐池中，硬隔离交付 3,840.0 GPU·h（83.33%），Cohort 借用将毛占用推至 4,608.0 GPU·h（+768.0 GPU·h）。60 min 检查点周期与 4 min 重启下，单次 32 卡强杀损 18.13 GPU·h，48 次/日损 870.40 GPU·h，净 Goodput 跌到 3,737.6 GPU·h（81.11%，反低硬隔离 2.67%）；90 s（1.5 min）SIGTERM 优雅落盘单次仅损 2.93 GPU·h，48 次/日守住 4,467.2 GPU·h（96.94%）。
 - **单维 GPU 配额会在混合负载下锁死 87.50% 的 GPU，加权 DRF 将装填率拉至 85.94%**：Alibaba 6,000+ GPU 集群研究指出 CPU 易成为异构集群隐性瓶颈[[3]](https://www.usenix.org/conference/nsdi22/presentation/weng)。在 64 GPU / 512 CPU / 4,096 GiB RAM / 64 RDMA NIC 混合池中，单维 GPU 配额让 ETL 租户仅占 8 卡（12.50%）便吃光 512 核 CPU，锁死 56 张 GPU；静态三等分仅用出 40.62% GPU（26/64 卡）。引入 NSDI 2011 DRF[[1]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)后，等权（1:1:1）达 75.00% GPU（48/64 卡）与 100.00% RAM，加权 DRF（2:1:1）达 85.94% GPU（55/64 卡）。
-- **优雅等待受规模比 $`R = G_p / G_v`$ 强约束，且公平调度在多卡型与节点修复下有已知退化**：优雅落盘盈亏上限 $`t_{\text{save}}^* = (T_{\text{ckpt}}/2)/(1+R)`$——60 min 周期下，128 卡抢 8 卡（$`R=16\times`$）时上限仅 105.9 s（约 106 s）。Kueue Issue #16666 与 #14543 暴露多 Flavor 与 `fillBackWorkloads` 引发的无限抢占循环[[19]](https://github.com/kubernetes-sigs/kueue/issues/14543)[[20]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Volcano Issue #5805 揭示节点修复后 `drf` 将残缺 Gang 压在 0 份额新任务之后、且默认 `proportion` 忽略 `Queue.Spec.Deserved`[[21]](https://github.com/volcano-sh/volcano/issues/5805)。
+- **优雅等待受规模比 $`R = G_p / G_v`$ 强约束，且公平调度在多卡型与节点修复下有已知退化**：优雅落盘盈亏上限 $`t_{\text{save}}^* = \min(1, 1/R)\cdot(T_{\text{ckpt}}/2)`$——60 min 周期下，128 卡抢 8 卡（$`R=16\times`$）时上限仅 112.5 s。Kueue Issue #16666 与 #14543 暴露多 Flavor 与 `fillBackWorkloads` 引发的无限抢占循环[[19]](https://github.com/kubernetes-sigs/kueue/issues/14543)[[20]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Volcano Issue #5805 揭示节点修复后 `drf` 将残缺 Gang 压在 0 份额新任务之后、且默认 `proportion` 忽略 `Queue.Spec.Deserved`[[21]](https://github.com/volcano-sh/volcano/issues/5805)。
 
 本篇处于全书「算力与拓扑」维度的集群编排中枢，并串联其余三维度：算力与拓扑承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片算术，推进到跨节点原子配额（下游网络拓扑见 [AI-03](./03-topology-aware-placement.md)，节点调度见 [SYS-14](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)）；时延与显存覆盖排队等待与 CPU/RAM/RDMA 协同；正确性与韧性聚焦死锁规避、防震荡（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)）与维护自愈；效能与经济性以扣除重算损耗的 Goodput 衡量借用收益，衔接 [AI-07](./07-checkpoint-orchestration-ettr.md) 检查点编排。
 
@@ -31,7 +31,7 @@
 
 多节点分布式训练把原本独立的容器捆成强同步计算图，而原生 Kubernetes 调度器逐个评估单 Pod 的节点可行性。把强同步训练直接交给逐 Pod 调度器，会以高概率在多作业并发时触发资源死锁。
 
-### 1.1 为什么逐 Pod 调度在分布式训练中必然诱发死锁
+### 1.1 为什么逐 Pod 调度在分布式训练中极易诱发死锁
 
 Jeon 等人（USENIX ATC '19）分析 Microsoft 生产多租户 GPU 集群两个月轨迹后指出，DNN 训练与传统大数据作业有两处差异：GPU 难以按细粒度跨用户共享，且框架要求 Gang Scheduling，使作业在调度期缺乏弹性、在运行期对局部失败敏感[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)。Tiresias（NSDI '19）与 Alibaba PAI 6,000+ GPU 集群研究（NSDI '22）均证实了同样的全有或全无模型[[3]](https://www.usenix.org/conference/nsdi22/presentation/weng)[[4]](https://www.usenix.org/conference/nsdi19/presentation/gu)。
 
@@ -122,36 +122,36 @@ Volcano `Queue` 提供近似三元组：`guarantee`（绝对预留，$`\le`$ `de
 每次额度归队回收都要驱逐一个借卡运行的 4 节点（32 卡）作业。设被抢占卡数 $`G_v = 32`$、抢占者卡数 $`G_p = 32`$、常规检查点周期 $`T_{\text{ckpt}} = 60\text{ min}`$、重启开销（排队重放 + NCCL 建链 + 加载检查点）$`t_{\text{restart}} = 4.0\text{ min}`$。均匀随机时刻强杀平均丢弃 $`T_{\text{lost}} = T_{\text{ckpt}}/2 = 30.0\text{ min}`$ 未落盘进度：
 
 - **强杀单次损耗**：$`L_{\text{hard}} = 32 \times (30.0 + 4.0)/60 = 18.13\text{ GPU}\cdot\text{h}`$。
-- **优雅检查点单次损耗**：SIGTERM 触发 $`t_{\text{save}} = 1.5\text{ min}`$（90 s）落盘（零进度丢失），抢占者等待 1.5 min，受害者恢复耗 4.0 min：
-  $$L_{\text{grace}} = \frac{32 \times 1.5 + 32 \times (1.5 + 4.0)}{60} = 3.73\text{ GPU}\cdot\text{h}$$
+- **优雅检查点单次损耗**：SIGTERM 触发 $`t_{\text{save}} = 1.5\text{ min}`$（90 s）落盘（零进度丢失），该 1.5 min 内被争用的 32 卡忙于落盘（抢占者待这同一批 32 卡释放，不重复计卡），受害者后续恢复耗 4.0 min：
+  $$L_{\text{grace}} = \frac{\max(32, 32) \times 1.5 + 32 \times 4.0}{60} = 2.93\text{ GPU}\cdot\text{h}$$
 
 线上除 4 次/日潮汐切换外，高频短实验与高优插入常将日抢占推升至 12、24 乃至 48 次/日。`python3 calc/02.py` 扫描结果如下：
 
 | 日抢占次数 | 强杀损耗 (GPU·h) | 强杀净 Goodput (GPU·h) | 强杀占比 (vs 硬隔离) | 优雅损耗 (GPU·h) | 优雅净 Goodput (GPU·h) | 优雅占比 (vs 硬隔离) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 4 次/日 | 72.53 | 4,535.47 | 98.43% (+18.11%) | 14.93 | 4,593.07 | 99.68% (+19.61%) |
-| 12 次/日 | 217.60 | 4,390.40 | 95.28% (+14.33%) | 44.80 | 4,563.20 | 99.03% (+18.83%) |
-| 24 次/日 | 435.20 | 4,172.80 | 90.56% (+8.67%) | 89.60 | 4,518.40 | 98.06% (+17.67%) |
-| 48 次/日 | 870.40 | 3,737.60 | 81.11% (-2.67%) | 179.20 | 4,428.80 | 96.11% (+15.33%) |
+| 4 次/日 | 72.53 | 4,535.47 | 98.43% (+18.11%) | 11.73 | 4,596.27 | 99.75% (+19.69%) |
+| 12 次/日 | 217.60 | 4,390.40 | 95.28% (+14.33%) | 35.20 | 4,572.80 | 99.24% (+19.08%) |
+| 24 次/日 | 435.20 | 4,172.80 | 90.56% (+8.67%) | 70.40 | 4,537.60 | 98.47% (+18.17%) |
+| 48 次/日 | 870.40 | 3,737.60 | 81.11% (-2.67%) | 140.80 | 4,467.20 | 96.94% (+16.33%) |
 
-这揭示了共享池的利用率陷阱：强杀达 48 次/日（每小时 2 次）时，870.40 GPU·h 的回滚损耗彻底吃穿 +768.0 GPU·h 毛红利，净 Goodput 滑落至 3,737.6 GPU·h（81.11%），反而比硬隔离（3,840.0 GPU·h，83.33%）倒挂 -2.67%；12 次/日下强杀净产出为 4,390.4 GPU·h（95.28%，约 95.3%）。接入 90 s 优雅落盘后，4 / 12 / 48 次/日分别保住 4,593.1 GPU·h（99.7%）、4,563.2 GPU·h（99.0%）与 4,428.8 GPU·h（96.1%）。
+这揭示了共享池的利用率陷阱：强杀达 48 次/日（每小时 2 次）时，870.40 GPU·h 的回滚损耗彻底吃穿 +768.0 GPU·h 毛红利，净 Goodput 滑落至 3,737.6 GPU·h（81.11%），反而比硬隔离（3,840.0 GPU·h，83.33%）倒挂 -2.67%；12 次/日下强杀净产出为 4,390.4 GPU·h（95.28%，约 95.3%）。接入 90 s 优雅落盘后，4 / 12 / 48 次/日分别保住 4,596.3 GPU·h（99.7%）、4,572.8 GPU·h（99.2%）与 4,467.2 GPU·h（96.9%）。
 
-![强杀 48 次让借用跌穿硬隔离，优雅检查点保住 96.1%](assets/02-gang-scheduling-quotas/fig-05.svg)
+![强杀 48 次让借用跌穿硬隔离，优雅检查点保住 96.9%](assets/02-gang-scheduling-quotas/fig-05.svg)
 
 固定 12 次/日抢占对检查点周期做敏感性扫描，差异更加悬殊：
 
 | 检查点周期 $`T_{\text{ckpt}}`$ | 强杀单次损耗 (GPU·h) | 强杀 12 次损耗 (GPU·h) | 强杀净 Goodput (GPU·h) | 优雅 12 次损耗 (GPU·h) | 优雅净 Goodput (GPU·h) |
 |---:|---:|---:|---:|---:|---:|
-| 15 min | 6.13 | 73.60 | 4,534.40 | 44.80 | 4,563.20 |
-| 30 min | 10.13 | 121.60 | 4,486.40 | 44.80 | 4,563.20 |
-| 60 min | 18.13 | 217.60 | 4,390.40 | 44.80 | 4,563.20 |
-| 120 min | 34.13 | 409.60 | 4,198.40 | 44.80 | 4,563.20 |
+| 15 min | 6.13 | 73.60 | 4,534.40 | 35.20 | 4,572.80 |
+| 30 min | 10.13 | 121.60 | 4,486.40 | 35.20 | 4,572.80 |
+| 60 min | 18.13 | 217.60 | 4,390.40 | 35.20 | 4,572.80 |
+| 120 min | 34.13 | 409.60 | 4,198.40 | 35.20 | 4,572.80 |
 
-当常规检查点周期放宽到 120 min 以减缓存储压力时，强杀单次损耗跳至 34.13 GPU·h，12 次抢占即烧掉 409.60 GPU·h；SIGTERM 优雅落盘则将抢占损耗与常规检查点周期完全解耦，恒定在 44.80 GPU·h（异步落盘管线见 [AI-07](./07-checkpoint-orchestration-ettr.md)）。
+当常规检查点周期放宽到 120 min 以减缓存储压力时，强杀单次损耗跳至 34.13 GPU·h，12 次抢占即烧掉 409.60 GPU·h；SIGTERM 优雅落盘则将抢占损耗与常规检查点周期完全解耦，恒定在 35.20 GPU·h（异步落盘管线见 [AI-07](./07-checkpoint-orchestration-ettr.md)）。
 
 ## 第 3 章 · 多维资源公平性：Dominant Resource Fairness 与两套实现分歧
 
-AI 集群的争用不止于 GPU 单维。稠密预训练吃 GPU 与 RDMA NIC，多模态 ETL 吃宿主 CPU，CPU-Offload 精调吃主机大内存。单按 GPU 切配额，必然在其余维度上制造隐性饥饿。
+AI 集群的争用不止于 GPU 单维。稠密预训练吃 GPU 与 RDMA NIC，多模态 ETL 吃宿主 CPU，CPU-Offload 精调吃主机大内存。在异构混合负载下，单按 GPU 切配额极易在其余维度上制造隐性饥饿。
 
 ### 3.1 为什么按单维 GPU 配额会在混合 AI 集群中触发隐性饥饿
 
@@ -195,7 +195,7 @@ $$s_i = \max_{r \in \{1,\dots,m\}} \frac{u_{i,r}}{C_r}, \qquad s_i^{(w)} = \frac
 
 Kueue 与 Volcano 虽同源 NSDI 2011 DRF 思想，但作用域与分母不同，直接决定抢占行为：
 
-1. **Kueue Fair Sharing（DRS，仅算超额借用区）**：Kueue 区分面向 `LocalQueue` 历史用量的 Admission Fair Sharing 与面向 `ClusterQueue` / `CohortTree` 的 Preemption-based Fair Sharing[[12]](https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/)。后者以超额借用量除以 Cohort 可借总量再除以权重得出 DRS（`kueue_cluster_queue_weighted_share`[[15]](https://kueue.sigs.k8s.io/docs/reference/metrics/)）。未超 `nominalQuota` 时 `DRS = 0`，`nextTarget` 将其从跨队列抢占候选中剪除，守住保底额度；准入排序自底向上优先低 DRS 队列。抢占提供 Classic、Fair Sharing 及 v0.20 Alpha Configurable Preemptions（`PreemptionConfig` / `PreemptionLimit`）[[13]](https://kueue.sigs.k8s.io/docs/concepts/preemption/)。Kueue 文档给出了单层 Cohort 两作业不互抢的反证法，同时注明其依赖「准入抬高 DRS、抢占压低 DRS」假设且尚未证明层级 Cohort 抢占链无环——这正是第 5.1 节死循环的根源。
+1. **Kueue Fair Sharing（DRS，仅算超额借用区）**：Kueue 区分面向 `LocalQueue` 历史用量的 Admission Fair Sharing 与面向 `ClusterQueue` / `CohortTree` 的 Preemption-based Fair Sharing[[12]](https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/)。后者以超额借用量除以 Cohort 可借总量再除以权重得出 DRS（`kueue_cluster_queue_weighted_share`[[15]](https://kueue.sigs.k8s.io/docs/reference/metrics/)）。未超 `nominalQuota` 时 `DRS = 0`，`nextTarget` 将其从跨队列抢占候选中剪除，守住保底额度；准入排序自底向上优先低 DRS 队列。抢占提供 Classic、Fair Sharing 及 Configurable Preemptions（v0.20 引入 Alpha `PreemptionConfig`，v0.21 增补 Alpha `PreemptionLimit`）[[13]](https://kueue.sigs.k8s.io/docs/concepts/preemption/)。Kueue 文档给出了单层 Cohort 两作业不互抢的反证法，同时注明其依赖「准入抬高 DRS、抢占压低 DRS」假设且尚未证明层级 Cohort 抢占链无环——这正是第 5.1 节死循环的根源。
 2. **Volcano `drf` 插件（全局已占份额）**：Volcano `drf` 作用于集群内单个 Job / `PodGroup`，分子为已分配全部资源、分母为集群总容量，默认不区分额定区与借用区（队列保底另交 `proportion` 或 `capacity` 插件）。`allocate` 按已占份额升序遍历，0 份额新作业恒排在已持有部分卡的残缺 Gang 前面，详见第 5.2 节 Issue #5805。
 
 ![Kueue DRS 仅算超额借用区，Volcano DRF 算全局已占份额](assets/02-gang-scheduling-quotas/fig-07.svg)
@@ -214,36 +214,36 @@ Kueue 抢占时先在受害 `Workload` 的 `.status.conditions` 写入 `type: Ev
 
 ### 4.2 优雅等待的盈亏边界算术：$`t_{\text{save}}^*`$ 公式与规模比陷阱
 
-设抢占者需 $`G_p`$ 卡、受害者持 $`G_v`$ 卡、平均未落盘进度 $`T_{\text{lost}} = T_{\text{ckpt}}/2`$、重启耗时 $`t_{\text{restart}}`$、优雅落盘耗时 $`t_{\text{save}}`$。强杀与优雅等待的全集群 GPU 秒损耗分别为：
+设抢占者需 $`G_p`$ 卡、受害者持 $`G_v`$ 卡、平均未落盘进度 $`T_{\text{lost}} = T_{\text{ckpt}}/2`$、重启耗时 $`t_{\text{restart}}`$、优雅落盘耗时 $`t_{\text{save}}`$。在最坏 Gang 预留情形下，落盘期 $`t_{\text{save}}`$ 内受害者占 $`G_v`$ 卡刷盘，若 $`G_p > G_v`$ 则抢占者另有 $`G_p - G_v`$ 张已空卡干等凑整，全集群非产出物理卡总数为 $`G_v + \max(0, G_p - G_v) = \max(G_p, G_v)`$（不重复计入被争用的 $`\min(G_p, G_v)`$ 张卡）。强杀与优雅等待的全集群物理 GPU 秒损耗分别为：
 
-$$L_{\text{hard}} = G_v (T_{\text{lost}} + t_{\text{restart}}), \qquad L_{\text{grace}} = G_p t_{\text{save}} + G_v (t_{\text{save}} + t_{\text{restart}})$$
+$$L_{\text{hard}} = G_v (T_{\text{lost}} + t_{\text{restart}}), \qquad L_{\text{grace}} = \max(G_p, G_v)\, t_{\text{save}} + G_v t_{\text{restart}}$$
 
 两端消去共有的 $`G_v t_{\text{restart}}`$，令 $`L_{\text{grace}} < L_{\text{hard}}`$ 并记规模比 $`R = G_p / G_v`$，解得优雅等待净赚 GPU 秒的盈亏上限：
 
-$$t_{\text{save}}^* = \frac{G_v}{G_v + G_p} \cdot T_{\text{lost}} = \frac{1}{1 + R} \cdot \frac{T_{\text{ckpt}}}{2}$$
+$$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\left(1,\; \frac{1}{R}\right) \cdot \frac{T_{\text{ckpt}}}{2}$$
 
 `python3 calc/02.py` 给出的全梯度盈亏上限如下：
 
 | 规模比 $`R = G_p / G_v`$（卡数示例） | $`T_{\text{ckpt}} = 30\text{ min}`$ | $`T_{\text{ckpt}} = 60\text{ min}`$ | $`T_{\text{ckpt}} = 120\text{ min}`$ |
 |---|---:|---:|---:|
-| 0.25×（8 卡抢 32 卡） | 720.0 s | 1,440.0 s | 2,880.0 s |
-| 0.5×（16 卡抢 32 卡） | 600.0 s | 1,200.0 s | 2,400.0 s |
-| 1.0×（32 卡抢 32 卡） | 450.0 s | 900.0 s | 1,800.0 s |
-| 2.0×（64 卡抢 32 卡） | 300.0 s | 600.0 s | 1,200.0 s |
-| 4.0×（128 卡抢 32 卡） | 180.0 s | 360.0 s | 720.0 s |
-| 8.0×（64 卡抢 8 卡） | 100.0 s | 200.0 s | 400.0 s |
-| 16.0×（128 卡抢 8 卡） | 52.9 s | 105.9 s | 211.8 s |
+| 0.25×（8 卡抢 32 卡） | 900.0 s | 1,800.0 s | 3,600.0 s |
+| 0.5×（16 卡抢 32 卡） | 900.0 s | 1,800.0 s | 3,600.0 s |
+| 1.0×（32 卡抢 32 卡） | 900.0 s | 1,800.0 s | 3,600.0 s |
+| 2.0×（64 卡抢 32 卡） | 450.0 s | 900.0 s | 1,800.0 s |
+| 4.0×（128 卡抢 32 卡） | 225.0 s | 450.0 s | 900.0 s |
+| 8.0×（64 卡抢 8 卡） | 112.5 s | 225.0 s | 450.0 s |
+| 16.0×（128 卡抢 8 卡） | 56.25 s | 112.5 s | 225.0 s |
 
-规律一目了然：小作业回收大作业（$`R=0.25\times`$）时，60 min 周期边界宽达 1,440.0 s（24 分钟）；同规模互抢（$`1.0\times`$）为 900.0 s，90 s 优雅落盘单次净赚 14.40 GPU·h；一旦 128 卡主作业回收 8 卡小借用者（$`16.0\times`$），60 min 周期盈亏边界急剧收窄至 105.9 s（约 106 s），30 min 周期下更仅余 52.9 s。因为 128 卡每多干等 1 分钟就烧掉 128 GPU·min，而 8 卡半小时未落盘进度仅值 240 GPU·min。落地时将两件事配套推进：高借用风险队列接入本地 NVMe/内存异步检查点将同步阶段压进 30–60 s（见 [AI-07](./07-checkpoint-orchestration-ettr.md)），并按队列规模比分级设置 `terminationGracePeriodSeconds`（小卡借用池封顶 90–120 s，大卡借用池设 180–300 s）。
+规律一目了然：当 $`R \le 1.0\times`$（小作业回收大作业或同规模互抢）时，落盘期并无额外空等卡，只要 $`t_{\text{save}} < T_{\text{ckpt}}/2`$（60 min 周期下 1,800.0 s）即净赚，同规模 90 s 优雅落盘单次净赚 15.20 GPU·h；一旦 $`R > 1`$，上限按 $`1/R`$ 急剧收窄——128 卡主作业回收 8 卡小借用者（$`16.0\times`$）时，60 min 周期盈亏边界收窄至 112.5 s，30 min 周期下仅余 56.25 s。因为 128 卡每多空转 1 分钟就烧掉 128 GPU·min，而 8 卡半小时未落盘进度仅值 240 GPU·min（$`240/128 = 1.875\text{ min} = 112.5\text{ s}`$）。落地时将两件事配套推进：高借用风险队列接入本地 NVMe/内存异步检查点将同步阶段压进 30–60 s（见 [AI-07](./07-checkpoint-orchestration-ettr.md)），并按队列规模比分级设置 `terminationGracePeriodSeconds`（小卡借用池封顶 90–120 s，大卡借用池设 180–300 s）。
 
-![抢占者比受害者大 16 倍时，优雅等待边界收窄到 106 s](assets/02-gang-scheduling-quotas/fig-08.svg)
+![抢占者比受害者大 16 倍时，优雅等待边界收窄到 112.5 s](assets/02-gang-scheduling-quotas/fig-08.svg)
 
 ### 4.3 抢占级联、准入抖动与四道防震荡护栏
 
 被驱逐作业若瞬间重排回队首，极易引发连锁回收并压垮控制面（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)、[CTL-11](https://zyaochen.github.io/sre-control/11-k8s-control-plane-overload/)）。四道护栏掐断震荡：
 
 1. **指数退避重排**：在 Kueue `waitForPodsReady.requeuingStrategy` 配 `backoffBaseSeconds: 60`、`backoffMaxSeconds: 3600`、`backoffLimitCount: 5` 与 `timestamp: Eviction`，阻断坏作业反复抢占重排。
-2. **收窄跨队列借用抢占面**：借 `ClusterQueue.spec.preemption` 区分 `reclaimWithinCohort`、`withinClusterQueue` 与 `borrowWithinCohort.maxPriorityThreshold`，默认仅在额定归队时跨队列驱逐。
+2. **收窄跨队列借用抢占面**：借 `ClusterQueue.spec.preemption` 区分 `reclaimWithinCohort`、`withinClusterQueue` 与 Classic 模式专用的 `borrowWithinCohort.maxPriorityThreshold`（Kueue 三项默认值均为 `Never`，且 Fair Sharing 不支持 `borrowWithinCohort`），策略上建议仅在额定归队时跨队列驱逐。
 3. **离散优先级分层与借出封顶**：把在线推理、预训练、精调与离线评估划入离散 `WorkloadPriorityClass`，核心队列设 `lendingLimit` 防借用穿透（[PLT-11](https://zyaochen.github.io/sre-platform/11-multi-tenancy-noisy-neighbors/)）。
 4. **以抢占与驱逐速率作控制面主信号**：盯紧 `kueue_preempted_workloads_total`、`kueue_evicted_workloads_total`、`kueue_admission_cycle_preemption_skips`、`kueue_cluster_queue_weighted_share` 与 `kueue_pending_workloads`；无外部新提交而抢占率持续非零即疑似策略死循环。
 
@@ -297,7 +297,7 @@ $$t_{\text{save}}^* = \frac{G_v}{G_v + G_p} \cdot T_{\text{lost}} = \frac{1}{1 +
 
 1. **上线假象**：开放借用后错峰需求填满 24 节点，GPU 分配率跳至 100.00%（4,608.0 GPU·h），报表表面增加 768.0 GPU·h/日。
 2. **高频强杀倒挂**：自动化超参搜索与高优实验接入后，32 卡抢占频次从 4 次/日攀升至 48 次/日。30 s 宽限期截断落盘使每次驱逐退化为硬强杀（单次损 18.13 GPU·h），日损耗高达 870.40 GPU·h，集群净 Goodput 滑落至 3,737.6 GPU·h（81.11%），比硬隔离倒挂 -2.67%。
-3. **止损与根治**：先收敛跨队列非额定抢占并设冷却将频次压回 12 次/日内，再在训练镜像封装 `SIGTERM` 90 s 本地 NVMe 异步检查点，按 $`t_{\text{save}}^*`$ 曲线放宽 `terminationGracePeriodSeconds` 至 120–180 s。单次损耗降至 3.73 GPU·h，12 次/日下净 Goodput 回升到 4,563.2 GPU·h（99.03%，净增硬隔离 +18.83%），即使突发 48 次/日仍保住 4,428.8 GPU·h（96.11%）。
+3. **止损与根治**：先收敛跨队列非额定抢占并设冷却将频次压回 12 次/日内，再在训练镜像封装 `SIGTERM` 90 s 本地 NVMe 异步检查点，按 $`t_{\text{save}}^*`$ 曲线放宽 `terminationGracePeriodSeconds` 至 120–180 s。单次损耗降至 2.93 GPU·h，12 次/日下净 Goodput 回升到 4,572.8 GPU·h（99.24%，净增硬隔离 +19.08%），即使突发 48 次/日仍保住 4,467.2 GPU·h（96.94%）。
 
 ## 第 6 章 · Runbook：Gang Scheduling 与多租户配额排障清单
 
@@ -307,12 +307,12 @@ $$t_{\text{save}}^* = \frac{G_v}{G_v + G_p} \cdot T_{\text{lost}} = \frac{1}{1 +
 - [ ] **2. 校验 Kueue `waitForPodsReady` 超时与退避**：检查 `kueue-controller-manager` ConfigMap。镜像预热池若 `timeout` 仍为默认 `30m`，收紧至 `5m–10m` 并配 `backoffBaseSeconds: 60`、`backoffMaxSeconds: 3600`、`backoffLimitCount: 5`。
 - [ ] **3. 对账 Kueue 总额定配额与真实健康 GPU 数**：比对非 `Unschedulable` 且 `Ready=True` 节点的 `nvidia.com/gpu` 总数与 `sum(kueue_cluster_queue_nominal_quota{resource="nvidia.com/gpu"})`。声明配额高出健康卡数超 1 台整机（8 卡）时下调 Cohort 缓冲或隔离坏机配额。
 - [ ] **4. 核验 Kubernetes v1.37 原生 WAS 门控与 API**：核对 `kube-apiserver`、`kube-controller-manager`、`kube-scheduler` 的 `--feature-gates=GenericWorkload=true`（v1.37 Beta 默认关闭），确认清单为 `scheduling.k8s.io/v1beta1` 且 `disruptionMode` 为 `all` / `single`。
-- [ ] **5. 监测公平抢占速率与死循环信号**：PromQL 查 `sum by (cluster_queue) (increase(kueue_preempted_workloads_total[15m]))` 与 `sum by (cluster_queue, reason) (increase(kueue_evicted_workloads_total[15m]))`。单队列 15 分钟抢占超 6 次，或同 Workload 10 分钟内连续 2 次以上 `reason: Preempted`，先暂停冲突队列的 `borrowWithinCohort` / `reclaimWithinCohort` 止血并核查 Issue #16666 / #14543 补丁。
-- [ ] **6. 审计多卡型 Cohort 的跨 Flavor 误驱逐**：核对跨多 `ResourceFlavor` 的 `CohortTree` 及 `kueue_cluster_queue_weighted_share`、`kueue_cohort_weighted_share`。Kueue `v0.19.0` 及以下开启层级 Cohort + 多卡型 Fair Sharing 时，升级至含 PR #16738 的版本，或按 GPU 代际拆 Cohort。
+- [ ] **5. 监测公平抢占速率与死循环信号**：PromQL 查 `sum by (preempting_cluster_queue) (increase(kueue_preempted_workloads_total[15m]))` 与 `sum by (cluster_queue, reason) (increase(kueue_evicted_workloads_total[15m]))`。单队列 15 分钟抢占超 6 次，或同 Workload 10 分钟内连续 2 次以上 `reason: Preempted`，先暂停冲突队列的 `reclaimWithinCohort`（Classic 模式同步核查 `borrowWithinCohort`）止血并核查 Issue #16666 / #14543 补丁。
+- [ ] **6. 审计多卡型 Cohort 的跨 Flavor 误驱逐**：核对跨多 `ResourceFlavor` 的 `CohortTree` 及 `kueue_cluster_queue_weighted_share`、`kueue_cohort_weighted_share`。Kueue `v0.19.8` 及以下或 `v0.20.0–v0.20.1` 开启层级 Cohort + 多卡型 Fair Sharing 时，升级至含 PR #16738 及其回移补丁的版本（`v0.19.9+` / `v0.20.2+` / `v0.21.0+`），或按 GPU 代际拆 Cohort。
 - [ ] **7. 审计 Volcano 队列插件与 `Spec.Deserved` 生效状态**：查 `volcano-scheduler-configmap` 的 `actions` 与 `tiers`。依赖 `Queue.Spec.Deserved` 回收份额时确认启用 `capacity` 插件而非默认 `proportion`；若保留 `proportion`，需为每个扩展资源配置 `Spec.Capability` 并开启 `reclaim`。
 - [ ] **8. 为 Volcano 训练作业配置驱逐自愈策略**：核查生产 PyTorch / MPI `vcjob` 模板，确认声明 `PodEvicted → RestartJob` 策略，防止节点 `drain` 修复后残缺 Gang 被 `drf` 压在 0 份额新任务之后。
 - [ ] **9. 排查单维 GPU 配额引发的多维隐性饥饿**：PromQL 对比 GPU 节点池 CPU、RAM 与 `nvidia.com/gpu` 请求占比。GPU 低于 60% 而 CPU 或 RAM 超 90% 时，检查 `ClusterQueue` `coveredResources` 是否漏纳 `cpu`、`memory` 与 RDMA 资源，将 ETL 迁出主池或纳入四维加权 DRF。
-- [ ] **10. 按规模比 $`R`$ 校准优雅宽限期**：运行 `python3 calc/02.py` 核算最大规模比 $`R = G_p / G_v`$ 的 $`t_{\text{save}}^* = (T_{\text{ckpt}}/2)/(1+R)`$。小卡借用池（$`R \ge 8\times`$）将 `terminationGracePeriodSeconds` 封顶 90–180 s 并接入本地 NVMe 异步落盘；落盘慢于 $`t_{\text{save}}^*`$ 则缩短常规检查点或快速回滚。
+- [ ] **10. 按规模比 $`R`$ 校准优雅宽限期**：运行 `python3 calc/02.py` 核算最大规模比 $`R = G_p / G_v`$ 的 $`t_{\text{save}}^* = \min(1, 1/R)\cdot(T_{\text{ckpt}}/2)`$。小卡借用池（$`R \ge 8\times`$）将 `terminationGracePeriodSeconds` 封顶 90–180 s 并接入本地 NVMe 异步落盘；落盘慢于 $`t_{\text{save}}^*`$ 则缩短常规检查点或快速回滚。
 - [ ] **11. 监控日抢占损耗占比防 Goodput 倒挂**：汇总 `sum(increase(kueue_preempted_workloads_total[24h]))` 折算浪费卡时；超过 Cohort 借用增量卡时 30% 时，排查宽限期截断、检查点过长或高优插队过频并开启冷却窗口。
 - [ ] **12. 排查大作业队首饥饿**：PromQL 查 `histogram_quantile(0.95, sum by (le, cluster_queue) (rate(kueue_admission_wait_time_seconds_bucket[1h])))` 与 `kueue_pending_workloads{status="active"}`。16–32 节点大作业等待 P95 超 SLO 而小作业持续插队时，核查 Reservation / Preemption 留位机制，调高队列权重或划设独立 `nominalQuota` 与 `lendingLimit`。
 

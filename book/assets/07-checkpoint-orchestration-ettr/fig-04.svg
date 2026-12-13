@@ -8,8 +8,8 @@
 <text x="201.5" y="141" font-size="13" fill="#646A73">GIL 争抢降速</text>
 <rect x="314.4" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
 <text x="336.4" y="141" font-size="13" fill="#646A73">GPU 阻塞停顿</text>
-<line x1="601.3" y1="186" x2="601.3" y2="322" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="601.3" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">Cached Plan 落盘完成</text>
+<line x1="575.4" y1="186" x2="575.4" y2="322" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="575.4" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">Cached Plan 落盘完成</text>
 <line x1="906.5" y1="186" x2="906.5" y2="322" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="906.5" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">同步停顿结束</text>
 <text x="113.4" y="214" font-size="14" fill="#1F2329" text-anchor="end">同步直写</text>
@@ -18,17 +18,17 @@
 <rect x="907.5" y="192" width="192.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
 <text x="1003.9" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">恢复训练</text>
 <text x="113.4" y="258" font-size="14" fill="#1F2329" text-anchor="end">线程异步</text>
-<rect x="128.4" y="236" width="37" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
-<text x="146.8" y="257.5" font-size="12" fill="#D46B08" text-anchor="middle">D2H</text>
-<rect x="167.3" y="236" width="777.1" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
-<text x="555.9" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">带 GIL 拖慢训练（后台 120 s）</text>
-<rect x="946.5" y="236" width="153.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
-<text x="1023.4" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">满速</text>
+<rect x="128.4" y="236" width="11" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<rect x="141.3" y="236" width="777.1" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="529.9" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">带 GIL 拖慢训练（后台 120 s）</text>
+<rect x="920.5" y="236" width="179.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="1010.4" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">满速</text>
 <text x="113.4" y="302" font-size="14" fill="#1F2329" text-anchor="end">进程异步</text>
-<rect x="128.4" y="280" width="37" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
-<text x="146.8" y="301.5" font-size="12" fill="#245BDB" text-anchor="middle">D2H</text>
-<rect x="167.3" y="280" width="933" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
-<text x="633.8" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">满速训练（独立进程 67 s 落盘）</text>
+<rect x="128.4" y="280" width="11" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<rect x="141.3" y="280" width="433" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="357.9" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">独立进程 67 s 落盘（收窄波动）</text>
+<rect x="576.4" y="280" width="523.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="838.3" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">满速训练</text>
 <polyline points="127.4,332 1119.3,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="1119.3,326 1129.3,332 1119.3,338" fill="#8F959E"/>
 <line x1="127.4" y1="328" x2="127.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>

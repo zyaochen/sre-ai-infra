@@ -52,7 +52,7 @@ $$\text{FLOPs}_{\text{suffix}}(S, P) = 2 N (S - P) + 2 L H (S^2 - P^2), \qquad T
 
 路线一为 SGLang RadixAttention（压缩前缀树）。Zheng 等人在 NeurIPS 2024 提出 SGLang[[1]](https://arxiv.org/abs/2312.07104)，请求结束后不立即释放 KV 显存，而在主机侧维护一棵基数树（Radix Tree），每条边记录连续 Token 序列与非连续分页显存（单 Token 页粒度）的映射。新请求沿根节点做最长前缀匹配；若在某边中途分叉，该边原地分裂为公共父边与两条子边，实现任意变长前缀复用。显存吃紧时按 LRU 逐叶裁剪，优先保全被多路分支共享的高频根节点。配合结构化输出压缩有限状态机，SGLang 论文在 Agent 控制、多轮对话、RAG 与 few-shot 基准上测得最高 6.4 倍吞吐提升[[1]](https://arxiv.org/abs/2312.07104)。
 
-路线二为 vLLM Automatic Prefix Caching（链式哈希块表）。vLLM 直接在 PagedAttention 固定物理块（默认 16 Token/块，Llama 3.1 70B BF16 跨 TP=4 单块 5.0 MiB）上挂载全局哈希表，仅缓存满块，尾块不入表[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。第 $`i`$ 块键由前驱块哈希、本块 Token 与额外元数据链式生成：
+路线二为 vLLM Automatic Prefix Caching（链式哈希块表）。vLLM 直接在 PagedAttention 固定物理块（历史默认 16 Token/块，2026 年 11 月起上游默认调为 64 Token/块，部分后端仍偏好 16；Llama 3.1 70B BF16 跨 TP=4 时 16/64 Token 块分别占 5.0/20.0 MiB）上挂载全局哈希表，仅缓存满块，尾块不入表[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。第 $`i`$ 块键由前驱块哈希、本块 Token 与额外元数据链式生成：
 
 $$h_i = \text{Hash}\!\left(h_{i-1},\ \text{tokens}[B_i],\ \text{extra\_keys}(B_i)\right)$$
 
@@ -136,7 +136,7 @@ $$C_{\text{rep}} = \left\lfloor \frac{98.41\text{ GiB}}{2.50\text{ GiB}} \right\
 
 主流系统将 KV 缓存组织为四层介质：L1 GPU HBM3（原地零拷贝，9,380 GB/s 有效带宽）；L2 主机 DRAM（PCIe Gen4/Gen5 DMA）；L2.5 本地 NVMe SSD（常需多盘 RAID-0 或 GPUDirect Storage）；L3 跨机分布式 KV 池（RDMA 或 TCP）。
 
-USENIX ATC 2024 的 CachedAttention 提出逐层异步预取与回写流水线（算第 $`l`$ 层时经 PCIe 预载第 $`l+1`$ 层 KV）及位置编码解耦截断，在多轮对话上将 TTFT 降幅推至最高 87%、Prefill 吞吐提至最高 7.8 倍[[8]](https://arxiv.org/abs/2403.19708)。SGLang HiCache 将 GPU 显存、主机内存与分布式存储分别定为 L1、L2、L3，并明确 `--hicache-ratio` / `--hicache-size` 只扩大单机私有 L2，跨实例复用依赖 `--hicache-storage-backend` 接入的 L3[[5]](https://docs.sglang.io/docs/advanced_features/hicache_design)。Moonshot AI 与清华大学在 USENIX FAST 2025（最佳论文）发表的 Mooncake 将集群闲置 CPU、DRAM、SSD 与网卡池化为全局分布式 KVCache，在 Kimi 真实生产轨迹测试中把满足 SLO 的有效请求容量提升 59%–498%[[6]](https://www.usenix.org/conference/fast25/presentation/qin)[[7]](https://arxiv.org/abs/2407.00079)。LMCache 则作为引擎无关 KV 管理层，提供进程内（`LMCacheConnectorV1`）与独立守护进程（`LMCacheMPConnector`）两种 vLLM 接入模式，后端支持 `/dev/dax`、文件系统、原生 Redis/Valkey（RESP）、S3 与 CacheGen[[10]](https://docs.lmcache.ai/)[[11]](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)。底层 Redis/Valkey 与分布式 KV 存储引擎细节外链 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，无损 RDMA 网络见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)。
+USENIX ATC 2024 的 CachedAttention 提出逐层异步预取与回写流水线（算第 $`l`$ 层时经 PCIe 预载第 $`l+1`$ 层 KV）及位置编码解耦截断，在多轮对话上将 TTFT 降幅推至最高 87%、Prefill 吞吐提至最高 7.8 倍[[8]](https://arxiv.org/abs/2403.19708)。SGLang HiCache 将 GPU 显存、主机内存与分布式存储分别定为 L1、L2、L3，并明确 `--hicache-ratio` / `--hicache-size` 只扩大单机私有 L2，跨实例复用依赖 `--hicache-storage-backend` 接入的 L3[[5]](https://docs.sglang.io/docs/advanced_features/hicache_design)。Moonshot AI 与清华大学在 USENIX FAST 2025（最佳论文）发表的 Mooncake 将集群闲置 CPU、DRAM、SSD 与网卡池化为全局分布式 KVCache，在 Kimi 真实生产轨迹测试中把满足 SLO 的有效请求容量提升 59%–498%[[6]](https://www.usenix.org/conference/fast25/presentation/qin)[[7]](https://arxiv.org/abs/2407.00079)。LMCache 则作为引擎无关 KV 管理层，提供进程内（in-process）与独立守护进程（multiprocess）两种接入模式，后端支持 `/dev/dax`、文件系统、原生 Redis/Valkey（RESP）、S3 与 CacheGen[[10]](https://docs.lmcache.ai/)[[11]](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)。底层 Redis/Valkey 与分布式 KV 存储引擎细节外链 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，无损 RDMA 网络见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)。
 
 ### 3.2 算例 2：带宽-算力盈亏平衡公式与四类模型拐点
 
@@ -170,7 +170,7 @@ $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}
 
 将 Llama 3.1 70B BF16（4×H100 TP=4）的 4K（1.34 GB，重算 303.3 ms）、16K（5.37 GB，重算 1,346.7 ms）、32K（10.74 GB，重算 3,049.1 ms）与 128K（42.95 GB，重算 20,734.7 ms）落到九档真实存储/网络介质（含 0.5–8.0 ms 固定 RTT/I/O 开销），`python3 calc/11.py` 得出完整耗时对账：
 
-- **稳赢四档**：L1 GPU HBM3（9,380 GB/s）原地访问 4K / 32K / 128K 耗时 0.1 / 1.1 / 4.6 ms；L2 主机 DRAM 走 PCIe Gen5 x16（4 卡聚合 128 GB/s，RTT 0.5 ms）分别耗时 11.0 / 84.4 / 336.0 ms（快 27.6x–61.7x）；PCIe Gen4 x16（64 GB/s）耗时 21.5 / 168.3 / 671.6 ms（快 14.1x–30.9x）；L3 无拥塞 400GbE / NDR IB RDMA（40 GB/s，RTT 1.5 ms）耗时 35.1 / 269.9 / 1,075.2 ms（快 8.7x–19.3x）；L2.5 4×NVMe RAID-0（18 GB/s，RTT 2.0 ms）耗时 76.6 / 598.5 / 2,388.1 ms（快 4.0x–8.7x）。
+- **稳赢五档**：L1 GPU HBM3（9,380 GB/s）原地访问 4K / 32K / 128K 耗时 0.1 / 1.1 / 4.6 ms；L2 主机 DRAM 走 PCIe Gen5 x16（4 卡聚合 128 GB/s，RTT 0.5 ms）分别耗时 11.0 / 84.4 / 336.0 ms（快 27.6x–61.7x）；PCIe Gen4 x16（64 GB/s）耗时 21.5 / 168.3 / 671.6 ms（快 14.1x–30.9x）；L3 无拥塞 400GbE / NDR IB RDMA（40 GB/s，RTT 1.5 ms）耗时 35.1 / 269.9 / 1,075.2 ms（快 8.7x–19.3x）；L2.5 4×NVMe RAID-0（18 GB/s，RTT 2.0 ms）耗时 76.6 / 598.5 / 2,388.1 ms（快 4.0x–8.7x）。
 - **生死贴边档**：Llama 3.1 70B BF16 零长度渐近盈亏带宽为 $`\text{BW}_{\min}(0) = 4.59\text{ GB/s}`$。单盘 NVMe Gen4（5.0 GB/s，RTT 2.0 ms）4K / 32K / 128K 耗时 270.4 / 2,149.5 / 8,591.9 ms，在 4K 仅快 1.12 倍；一旦随机读写把吞吐拖到 3.5 GB/s，翻转长度 $`S^*`$ 即升至 33,719 Token（32.9K），32K 内反输重算。
 - **反超重算的负优化区**：25GbE TCP / Valkey（2.5 GB/s，RTT 5.0 ms）4K / 32K / 128K 分别耗时 541.9 / 4,300.0 / 17,184.9 ms，精确翻转长度 $`S^* = 90{,}227`$ Token（88.1K），88.1K 以下均慢于重算；100GbE 网卡发生 8 路并发争抢时单流有效带宽跌至 1.25 GB/s（RTT 4.0 ms），4K / 32K / 128K 耗时 1,077.7 / 8,593.9 / 34,363.7 ms（$`S^* = 287{,}965`$ Token 即 281.2K），128K 窗口内全输；10GbE TCP / S3（1.0 GB/s，RTT 8.0 ms）耗时 1,350.2 / 10,745.4 / 42,957.7 ms（$`S^* = 386{,}875`$ Token 即 377.8K），全线慢于本地重算。
 
@@ -182,11 +182,11 @@ $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}
 
 解决第 2 章的「1/N 碎裂」后，系统会立刻面临反向风险：线上前缀热度极度偏斜，官网默认入口、统一编码助手提示词或爆款 Agent 工作流常让单条热前缀占据 30%–50% 总流量。只追最长前缀匹配的纯哈希路由会把这股流量全砸向唯一归属副本。
 
-### 4.1 为什么纯一致性前缀哈希必然被热键击穿
+### 4.1 为什么纯一致性前缀哈希容易被热键击穿
 
 Mirrokni、Thorup 与 Zadimoghaddam 证明，经典一致性哈希在负载均衡上不优于随机分配，即使键值均匀，将 $`n`$ 客户端映射到 $`n`$ 服务器也会出现 $`\Theta(\log n / \log\log n)`$ 热点过载[[13]](https://arxiv.org/abs/1608.01350)。叠加单热前缀倾斜后，过载直接越过排队稳态边界。
 
-以 $`N=16`$ 副本集群承受 $`\Lambda = 32.0\text{ req/s}`$（均摊 2.0 req/s/副本）为例：8,192 前缀 + 512 提问在 4×H100 副本上冷未命中耗 Prefill 槽位 695 ms（1.44 req/s），热命中耗 115 ms（8.70 req/s）。当 1 条热前缀占 40% 流量（12.8 req/s）、余下 60%（19.2 req/s）分散在 400 个温前缀时，纯哈希把 $`12.8 + 19.2/16 = 14.0\text{ req/s}`$ 全部灌入唯一热副本，负载因子：
+以 $`N=16`$ 副本集群承受 $`\Lambda = 32.0\text{ req/s}`$（均摊 2.0 req/s/副本）为例：8,192 前缀 + 512 提问在 4×H100 副本上计入调度、批处理切换与并发 Decode 干扰后的仿真等效 Prefill 槽位占用时间为冷未命中 695 ms（1.44 req/s）、热命中 115 ms（8.70 req/s）（对应第 1 章纯算力基线 671.1 ms / 42.3 ms）。当 1 条热前缀占 40% 流量（12.8 req/s）、余下 60%（19.2 req/s）分散在 400 个温前缀时，纯哈希把 $`12.8 + 19.2/16 = 14.0\text{ req/s}`$ 全部灌入唯一热副本，负载因子：
 
 $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 
@@ -240,7 +240,7 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 ### 5.2 【公开事件·审计报告】SGLang PR #24198（2026 年 5–8 月）：RadixCache 命中切分路径漏传 FP8 KV 缩放因子致静默乱码
 
-2026 年 5 月 1 日提交、8 月 19 日合并关闭的 SGLang PR #24198（关联 Issue #19603）暴露了 FP8 KV 量化叠加 RadixCache 命中路径的静默数值损坏[[20]](https://github.com/sgl-project/sglang/pull/24198)。启用 `--kv-cache-dtype fp8_e4m3` 与 FlashInfer 后端时，RadixCache 命中会让 `forward_extend()` 将注意力切分为两段：新增后缀走 ragged 路径，已缓存前缀走 paged 路径（`prefill_wrapper_paged.forward_return_lse()`）。2025 年 4 月补传 KV 缩放因子的提交（`2695ab053`）覆盖了非 ragged paged 与 Decode 路径，却遗漏了更早提交（`99ec439da`）引入的 ragged+paged 切分路径[[20]](https://github.com/sgl-project/sglang/pull/24198)。
+2026 年 5 月 1 日提交、8 月 19 日因同项修复已于 8 月 10 日经 PR #34217 合入主干而关闭的 SGLang PR #24198（关联 Issue #19603）暴露了 FP8 KV 量化叠加 RadixCache 命中路径的静默数值损坏[[20]](https://github.com/sgl-project/sglang/pull/24198)。启用 `--kv-cache-dtype fp8_e4m3` 与 FlashInfer 后端时，RadixCache 命中会让 `forward_extend()` 将注意力切分为两段：新增后缀走 ragged 路径，已缓存前缀走 paged 路径（`prefill_wrapper_paged.forward_return_lse()`）。2025 年 4 月补传 KV 缩放因子的提交（`2695ab053`）覆盖了非 ragged paged 与 Decode 路径，却遗漏了更早提交（`99ec439da`）引入的 ragged+paged 切分路径[[20]](https://github.com/sgl-project/sglang/pull/24198)。
 
 其线上表现极具迷惑性：首条冷请求未走缓存切分分支，返回完全正确结果；任何共享前缀的次条及后续命中请求因 paged 路径缺失 `k_scale=layer.k_scale_float` 与 `v_scale=layer.v_scale_float`，读回的 FP8 KV 未还原缩放除法，零报错、零崩溃地以 HTTP 200 输出重复或错乱文本[[20]](https://github.com/sgl-project/sglang/pull/24198)。补传两个参数后，在 Qwen3.6-27B-FP8 上验证超过 182K 缓存 Token 恢复连贯输出[[20]](https://github.com/sgl-project/sglang/pull/24198)。单次冷跑评测无法发现此类命中路径缺陷，涉及 KV 量化或注意内核变更时，发布门禁（联动 [AI-15](./15-quantization-drift-eval-gates.md)）应对相同共享长前缀连发两次请求，核验冷未命中与热命中输出一致。
 
@@ -260,7 +260,7 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 以下为按机制构造的示意场景，数字为算例（取自 `calc/11.py` 第 4 章仿真）。某在线代码助手集群运行 16 个 4×H100（TP=4）Llama 3.1 70B BF16 副本，稳态流量 32.0 req/s，TTFT SLO 2.0 s。为提升 8K 系统提示命中率，入口由轮询切换为无上界纯前缀哈希。
 
 1. **触发与盲区现场**：新版统一插件令单条 8K 热前缀占比跃升至 40%（12.8 req/s），连同 1.2 req/s 温前缀全部导向归属副本 Pod-07（$`\rho = 14.0 / 8.70 = 1.61`$）。集群大盘显示命中率从 45.2% 升至 95.2%、全集群平均利用率不足 40%，但热键用户大面积超时——拉出单副本指标才看到 Pod-07 承接 43.9% 流量、利用率钉死 100.0%（Gini 0.417），TTFT P95 达 77,975 ms、P99 达 83,866 ms，Goodput 跌至 56.1%。
-2. **止损与根治**：值班先在网关开启有界溢出（$`c=1.25`$），热前缀自动扩展至 4–5 个邻近副本，最热副本占比降至 9.5%、利用率回落至 68.9%，P99 压回 2,065 ms、Goodput 恢复 98.7%；长期切至带本地在途计数的 EPP 评分器（或调优 $`c=2.00`$，命中 88.6%、P99 1,824 ms、Goodput 99.3%），并上线「单副本流量 > 2.5× 均值」一等告警。
+2. **止损与根治**：值班先在网关开启有界溢出（$`c=1.25`$），热前缀沿哈希环顺时针溢出分散至多个邻近副本（仿真中主体落在 8–10 个副本、最多触及 12 个副本），最热副本占比降至 9.5%、利用率回落至 68.9%，P99 压回 2,065 ms、Goodput 恢复 98.7%；长期切至带本地在途计数的 EPP 评分器（或调优 $`c=2.00`$，命中 88.6%、P99 1,824 ms、Goodput 99.3%），并上线「单副本流量 > 2.5× 均值」一等告警。
 
 ## 第 6 章 · Runbook：KV Cache 分级复用与 Prefix-Aware 路由排障清单
 
@@ -316,7 +316,7 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 [11] LMCache Team. Using Different Storage Backends — LMCache Documentation (2026) [https://docs.lmcache.ai/kv_cache/storage_backends/index.html](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)
 
-[12] Vikram Srivatsa, Zihao He, Reyna Abhyankar, Dongming Li, Yiying Zhang. Preble: Efficient Distributed Prompt Scheduling for LLM Serving. arXiv:2407.00023 (2024) [https://arxiv.org/abs/2407.00023](https://arxiv.org/abs/2407.00023)
+[12] Vikranth Srivatsa, Zijian He, Reyna Abhyankar, Dongming Li, Yiying Zhang. Preble: Efficient Distributed Prompt Scheduling for LLM Serving. arXiv:2407.00023 (2024) [https://arxiv.org/abs/2407.00023](https://arxiv.org/abs/2407.00023)
 
 [13] Vahab Mirrokni, Mikkel Thorup, Morteza Zadimoghaddam. Consistent Hashing with Bounded Loads. SODA '18, arXiv:1608.01350 (2018) [https://arxiv.org/abs/1608.01350](https://arxiv.org/abs/1608.01350)
 

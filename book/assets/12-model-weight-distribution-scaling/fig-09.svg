@@ -61,7 +61,7 @@
 <text x="963.9" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">查动态字段污染 additional_config</text>
 <polyline points="763.9,654.5 843.9,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="843.9" y="625" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="963.9" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">P2P 自检 / 67 档图</text>
-<text x="963.9" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">配 SKIP_P2P_CHECK 并裁剪档位</text>
+<text x="963.9" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">P2P 自检 / 51 档图</text>
+<text x="963.9" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">配 VLLM_SKIP_P2P_CHECK 并裁剪</text>
 <text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：vLLM #19824 / #20264、Dynamo #10695 与本文 Runbook</text>
 </svg>

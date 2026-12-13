@@ -1,39 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 458" width="1200" height="458">
 <rect x="0" y="0" width="1200" height="458" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">强杀 48 次让借用跌穿硬隔离，优雅检查点保住 96.1%</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">强杀 48 次让借用跌穿硬隔离，优雅检查点保住 96.9%</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">24 节点（192 卡）24 小时总容量 4,608 GPU·h；检查点周期 60 min、优雅落盘 90 s</text>
 <text x="260" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">借用 + 优雅检查点（4 次/日）</text>
 <rect x="274" y="128" width="886" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="274" y="128" width="661.3" height="28" rx="4" fill="#34C724" data-role="bar"/>
-<text x="943.3" y="146.5" font-size="13" fill="#2EA121" font-weight="bold">4593.1 GPU·h</text>
+<text x="943.3" y="146.5" font-size="13" fill="#2EA121" font-weight="bold">4596.3 GPU·h</text>
 <text x="1062.2" y="146.5" font-size="13" fill="#646A73">· 99.7%</text>
 <text x="260" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">借用 + 优雅检查点（12 次/日）</text>
 <rect x="274" y="170" width="886" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="274" y="170" width="657" height="28" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="939" y="188.5" font-size="13" fill="#245BDB" font-weight="bold">4563.2 GPU·h</text>
-<text x="1057.9" y="188.5" font-size="13" fill="#646A73">· 99.0%</text>
+<rect x="274" y="170" width="657.9" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="939.9" y="188.5" font-size="13" fill="#245BDB" font-weight="bold">4572.8 GPU·h</text>
+<text x="1058.9" y="188.5" font-size="13" fill="#646A73">· 99.2%</text>
 <text x="260" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">借用 + 优雅检查点（48 次/日）</text>
 <rect x="274" y="212" width="886" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="274" y="212" width="637.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
-<text x="919.7" y="230.5" font-size="13" fill="#646A73">4428.8 GPU·h</text>
-<text x="1014.6" y="230.5" font-size="13" fill="#646A73">· 96.1%</text>
+<rect x="274" y="212" width="642.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="924.7" y="230.5" font-size="13" fill="#646A73">4467.2 GPU·h</text>
+<text x="1019.7" y="230.5" font-size="13" fill="#646A73">· 96.9%</text>
 <text x="260" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">借用 + 强杀抢占（12 次/日）</text>
 <rect x="274" y="254" width="886" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="274" y="254" width="632.1" height="28" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="914.1" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">4390.4 GPU·h</text>
-<text x="1033.1" y="272.5" font-size="13" fill="#646A73">· 95.3%</text>
+<rect x="274" y="254" width="631.7" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="913.7" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">4390.4 GPU·h</text>
+<text x="1032.6" y="272.5" font-size="13" fill="#646A73">· 95.3%</text>
 <text x="260" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">硬隔离禁止借用（0 次/日）</text>
 <rect x="274" y="296" width="886" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="274" y="296" width="552.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
-<text x="834.9" y="314.5" font-size="13" fill="#646A73">3,840 GPU·h</text>
-<text x="922" y="314.5" font-size="13" fill="#646A73">· 83.3%</text>
+<rect x="274" y="296" width="552.5" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="834.5" y="314.5" font-size="13" fill="#646A73">3,840 GPU·h</text>
+<text x="921.6" y="314.5" font-size="13" fill="#646A73">· 83.3%</text>
 <text x="260" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">借用 + 强杀抢占（48 次/日）</text>
 <rect x="274" y="338" width="886" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="274" y="338" width="538.1" height="28" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="820.1" y="356.5" font-size="13" fill="#D83931" font-weight="bold">3737.6 GPU·h</text>
-<text x="939.1" y="356.5" font-size="13" fill="#646A73">· 81.1% 倒挂</text>
-<line x1="826.9" y1="122" x2="826.9" y2="336" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<line x1="826.9" y1="368" x2="826.9" y2="372" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="826.9" y="390" font-size="12" fill="#646A73" text-anchor="middle">硬隔离底线 3,840</text>
+<rect x="274" y="338" width="537.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="819.8" y="356.5" font-size="13" fill="#D83931" font-weight="bold">3737.6 GPU·h</text>
+<text x="938.7" y="356.5" font-size="13" fill="#646A73">· 81.1% 倒挂</text>
+<line x1="826.5" y1="122" x2="826.5" y2="336" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="826.5" y1="368" x2="826.5" y2="372" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="826.5" y="390" font-size="12" fill="#646A73" text-anchor="middle">硬隔离底线 3,840</text>
 <text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/02.py 算例 2</text>
 </svg>

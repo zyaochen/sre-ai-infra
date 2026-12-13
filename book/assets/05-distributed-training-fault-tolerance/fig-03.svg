@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
-<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 646" width="1200" height="646">
+<rect x="0" y="0" width="1200" height="646" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">默认 600 秒看门狗让故障后的万卡集群空等十倍时间</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单卡掉线后 IB 传输超时、Watchdog 判定、Flight Recorder 转储与进程中止顺序</text>
-<line x1="180" y1="186" x2="180" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="180" y1="186" x2="180" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
 <text x="180" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">故障 Rank</text>
 <text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">Xid 79 / 断链</text>
-<line x1="460" y1="186" x2="460" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="460" y1="186" x2="460" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">健康 Rank</text>
 <text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">AllReduce 阻塞</text>
-<line x1="740" y1="186" x2="740" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="740" y1="186" x2="740" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
 <text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Watchdog</text>
 <text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">监控与心跳线程</text>
-<line x1="1020" y1="186" x2="1020" y2="542" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="1020" y1="186" x2="1020" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TCPStore</text>
 <text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">侧信道协调</text>
@@ -24,23 +24,25 @@
 <text x="450" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">发起 RDMA AllReduce</text>
 <polyline points="460,263 192,263" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="192,257 182,263 192,269" fill="#8F959E"/>
-<text x="190" y="295.6" font-size="13" fill="#1F2329">IB 重试 7 次 × 4.3 s（约 30 s 报错）</text>
-<polyline points="180,304 448,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="448,298 458,304 448,310" fill="#8F959E"/>
-<rect x="40" y="320" width="149.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="114.6" y="336.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">上层看门狗与诊断转储</text>
-<line x1="197.2" y1="332" x2="1160" y2="332" stroke="#EFF0F1" stroke-width="1"/>
-<text x="470" y="370.6" font-size="13" fill="#1F2329">未收齐完成事件，持续等待</text>
-<polyline points="460,379 728,379" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="728,373 738,379 728,385" fill="#8F959E"/>
-<text x="750" y="411.6" font-size="13" fill="#1F2329">触发默认 600 s 超时（心跳兜底 480 s）</text>
-<polyline points="740,420 766,420 766,438 754,438" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="754,432 744,438 754,444" fill="#8F959E"/>
-<text x="750" y="478.6" font-size="13" fill="#1F2329">广播超时信号并触发全量 FR 转储</text>
-<polyline points="740,487 1008,487" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="1008,481 1018,487 1008,493" fill="#8F959E"/>
-<text x="1010" y="519.5" font-size="13" fill="#1F2329" text-anchor="end">落盘环形缓冲 2000 条后中止进程</text>
-<polyline points="1020,528 472,528" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="472,522 462,528 472,534" fill="#8F959E"/>
-<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA NCCL 文档与 PyTorch ProcessGroupNCCL 文档</text>
+<text x="190" y="295.6" font-size="13" fill="#1F2329">RDMA 断链约 30 s 报错（7×4.3 s）；静</text>
+<text x="190" y="315.6" font-size="13" fill="#1F2329">默停顿则无报错</text>
+<polyline points="180,324 448,324" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="448,318 458,324 448,330" fill="#8F959E"/>
+<rect x="40" y="340" width="149.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="114.6" y="356.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">上层看门狗与诊断转储</text>
+<line x1="197.2" y1="352" x2="1160" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="390.6" font-size="13" fill="#1F2329">静默停顿/脱同步无底层报错，持续空等</text>
+<text x="470" y="410.6" font-size="13" fill="#1F2329">完成事件</text>
+<polyline points="460,419 728,419" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,413 738,419 728,425" fill="#8F959E"/>
+<text x="750" y="451.6" font-size="13" fill="#1F2329">触发默认 600 s 超时（心跳兜底 480 s）</text>
+<polyline points="740,460 766,460 766,478 754,478" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="754,472 744,478 754,484" fill="#8F959E"/>
+<text x="750" y="518.5" font-size="13" fill="#1F2329">广播超时信号并触发全量 FR 转储</text>
+<polyline points="740,527 1008,527" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,521 1018,527 1008,533" fill="#8F959E"/>
+<text x="1010" y="559.5" font-size="13" fill="#1F2329" text-anchor="end">落盘环形缓冲 2000 条后中止进程</text>
+<polyline points="1020,568 472,568" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,562 462,568 472,574" fill="#8F959E"/>
+<text x="40" y="622" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA NCCL 文档与 PyTorch ProcessGroupNCCL 文档</text>
 </svg>

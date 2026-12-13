@@ -46,7 +46,7 @@
         "children": [
           {
             "label": "RDMA 断链",
-            "sub": "vLLM 切回本地合设兜底"
+            "sub": "网关切备用合设/Flex 池"
           },
           {
             "label": "隔离竞态",

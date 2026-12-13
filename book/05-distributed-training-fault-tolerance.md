@@ -2,7 +2,7 @@
 
 > **一句话**：同步分布式训练把数千至上万张 GPU 绑在同一条集合通信屏障链上，任意一张卡掉出总线、一条 InfiniBand/RoCE 链路失联或一次 CPU 分支脱同步，都会把整个 World Size 锁死在零产出空转；决定万卡有效算力上限的，是由 NCCL 看门狗与 Flight Recorder 诊断、先隔离后替换的坏节点控制面、与维修周期匹配的热备池水位以及入列前主动健康预检组成的四层容错闭环。
 >
-> 🎯 **这篇文档解决什么问题**：大规模训练集群常见四个反直觉现象。单台 8 卡节点平均 263.9 天才出一次意外故障，扩成 16,384 卡同步作业后却每 3.09 小时中断一次，连续 24 小时零中断概率仅 0.04%；InfiniBand 底层重试 30.06 秒就已报错，上层默认 600 秒的 PyTorch NCCL 看门狗却让 16,384 张健康卡继续空等 9 分钟以上，每日仅检测空等就消耗 21,188.0 GPU 小时；为 8,192 卡作业配置 2% 热备池在 7 天维修周期下缺机率高达 93.50%，有效训练时间比跌至 51.58%；一颗重启后能正常开机的间歇性 Xid 79 毒节点若跳过入列预检与隔离门禁，在 1,024 卡作业连撞 8 轮就会消耗 3,413.33 GPU 小时。
+> 🎯 **这篇文档解决什么问题**：大规模训练集群常见四个反直觉现象。单台 8 卡节点平均 263.9 天才出一次意外故障，扩成 16,384 卡同步作业后却每 3.09 小时中断一次，连续 24 小时零中断概率仅 0.04%；InfiniBand 底层重试 30.06 秒即可报 RDMA 错，但遇到不抛底层错误的 NVLink 停顿或 CPU 脱同步时，上层默认 600 秒的 PyTorch NCCL 看门狗会让 16,384 张健康卡整整空等 10 分钟，若每次中断均等满默认超时，每日仅检测空等上界就达 21,188.0 GPU 小时；为 8,192 卡作业配置 2% 热备池在 7 天维修周期下缺机率高达 93.50%，有效训练时间比跌至 51.58%；一颗重启后能正常开机的间歇性 Xid 79 毒节点若跳过入列预检与隔离门禁，在 1,024 卡作业连撞 8 轮就会消耗 3,413.33 GPU 小时。
 >
 > 使用方式：第 1 章拆解串联同步链与多规模 MTBI 算术；第 2 章解剖 NCCL 分层超时与 Flight Recorder 挂起分流；第 3 章设计节点隔离、热备池占比权衡与弹性重配置；第 4 章构建 DCGM/NCCL 主动健康预检与毒节点拦截算术；第 5 章复盘三组公开集群实践与社区缺陷加一组机制推演。值班排障直翻第 6 章。文中公开资料核对于 2026 年 12 月。
 
@@ -45,9 +45,9 @@
 
 $$\Lambda_{\text{day}}(N) = \frac{N \cdot r_f}{1000}, \qquad \text{MTBI}(N) = \frac{24}{\Lambda_{\text{day}}(N)}\text{ (小时)}, \qquad P(\text{24 h 无中断}) = e^{-\Lambda_{\text{day}}(N)}$$
 
-用 `python3 calc/05.py` 对四组公开一手单节点故障率基准复算 128 至 16,384 卡六档规模：Meta RSC-2 轻载（$`r_f = 2.340`$，年化 0.854，单机 MTTF 427.4 d）[[2]](https://arxiv.org/abs/2410.21680)、Llama 3 405B 确认硬件（54 天 2,048 节点 324 次，$`r_f = 2.930`$，年化 1.069，单机 MTTF 341.3 d）[[1]](https://arxiv.org/abs/2407.21783)、Llama 3 405B 全量意外（419 次，$`r_f = 3.789`$，年化 1.383，单机 MTTF 263.9 d）[[1]](https://arxiv.org/abs/2407.21783)、Meta RSC-1 重载（$`r_f = 6.500`$，年化 2.373，单机 MTTF 153.8 d）[[2]](https://arxiv.org/abs/2410.21680)。
+用 `python3 calc/05.py` 对四组公开一手单节点故障率基准复算 128 至 16,384 卡六档规模：Meta RSC-2 轻载（$`r_f = 2.340`$，年化 0.854，单机 MTTF 427.4 d）[[2]](https://arxiv.org/abs/2410.21680)、Llama 3 405B 硬件三类汇总（按 Table 5 汇总 GPU/Network/Host 共 324 次，含 6 次论文归为疑似硬件的 SDC，$`r_f = 2.930`$，年化 1.069，单机 MTTF 341.3 d）[[1]](https://arxiv.org/abs/2407.21783)、Llama 3 405B 全量意外（419 次，$`r_f = 3.789`$，年化 1.383，单机 MTTF 263.9 d）[[1]](https://arxiv.org/abs/2407.21783)、Meta RSC-1 重载（$`r_f = 6.500`$，年化 2.373，单机 MTTF 153.8 d）[[2]](https://arxiv.org/abs/2410.21680)。
 
-| 作业规模 (GPU / 节点) | RSC-2 (`2.34`) MTBI / 24h 存活 | Llama 3 确认硬件 (`2.93`) MTBI / 24h 存活 | Llama 3 全量意外 (`3.79`) MTBI / 日中断 / 24h 存活 | RSC-1 (`6.50`) MTBI / 日中断 / 24h 存活 |
+| 作业规模 (GPU / 节点) | RSC-2 (`2.34`) MTBI / 24h 存活 | Llama 3 硬件三类 (`2.93`) MTBI / 24h 存活 | Llama 3 全量意外 (`3.79`) MTBI / 日中断 / 24h 存活 | RSC-1 (`6.50`) MTBI / 日中断 / 24h 存活 |
 |---|---:|---:|---:|---:|
 | 128 卡 / 16 节点 | 641.03 h / 96.33% | 512.00 h / 95.42% | 395.91 h / 0.06 次 / 94.12% | 230.77 h / 0.10 次 / 90.12% |
 | 512 卡 / 64 节点 | 160.26 h / 86.09% | 128.00 h / 82.90% | 98.98 h / 0.24 次 / 78.47% | 57.69 h / 0.42 次 / 65.97% |
@@ -66,7 +66,7 @@ $$\Lambda_{\text{day}}(N) = \frac{N \cdot r_f}{1000}, \qquad \text{MTBI}(N) = \f
 
 $$\text{ETTR} \approx \frac{\text{MTBI}}{\text{MTBI} + \frac{D + W_{\text{swap}} + R_{\text{ckpt}}}{60}}$$
 
-把 16,384 卡日均 7.76 次中断代入 `calc/05.py`：若保留 PyTorch `init_process_group` 对 NCCL 的默认 600 s（10 min）看门狗超时[[6]](https://docs.pytorch.org/docs/stable/distributed.html)，每天仅检测空等就消耗 21,188.0 GPU·h；通过分层超时与心跳监控把检测压到 45 s，空等降至 1,589.1 GPU·h/天，日净省 19,598.9 GPU·h（约合 817 张满载 GPU 一整天的算力）。
+把 16,384 卡日均 7.76 次中断代入 `calc/05.py` 做最坏上界核算：若每次中断均为未抛底层错误的静默挂起并等满 PyTorch `init_process_group` 对 NCCL 的默认 600 s（10 min）看门狗超时[[6]](https://docs.pytorch.org/docs/stable/distributed.html)，每天仅检测空等上界即达 21,188.0 GPU·h；将静默检测压缩到 45 s 后降至 1,589.1 GPU·h/天，日净省上限 19,598.9 GPU·h（约合 817 张满载 GPU 一整天的算力）。
 
 ## 第 2 章 · NCCL 看门狗、超时链路与 Flight Recorder 诊断
 
@@ -207,8 +207,8 @@ torchrun \
 
 在并行拓扑边界上，纯 DDP/FSDP 改变节点数只需同步调整梯度累积步数保持 Global Batch Size 不变；3D 并行（TP × PP × DP）则需按整组 `TP × PP` 的整数倍调整 `DP` 维度，或优先用热备等量替换维持固定 World Size 避免检查点重分片。
 
-2. **Kubeflow Training Operator（现 `kubeflow/trainer`）`PyTorchJob` `elasticPolicy`**：legacy v1 `PyTorchJob` 通过 `spec.elasticPolicy`（`rdzvBackend: c10d`、`minReplicas`、`maxReplicas`、`maxRestarts` 及可选 HPA `metrics`）自动映射 `PET_*` 变量驱动 `torchrun`[[16]](https://www.kubeflow.org/docs/components/trainer/legacy-v1/user-guides/pytorch/)。但 CRD 迁移期存在真实缺陷（第 5.3 节复盘的 Issue #1947 与 PR #2320[[22]](https://github.com/kubeflow/trainer/issues/1947)[[23]](https://github.com/kubeflow/trainer/pull/2320)），上线前需用故障注入实测验证环境变量与 Webhook 校验。
-3. **Kubernetes 原生闭环 + NVIDIA Resiliency Extension（NVRx）**：千卡以上集群普遍解耦「平台级节点自愈（NPD + Taint + `podFailurePolicy` + 热备）」与「作业内快恢」。NVRx 提供区段级挂起检测与协调式作业内重启（`ft_launcher`）[[15]](https://github.com/NVIDIA/nvidia-resiliency-ext)。值得关注的是，NVRx 曾在早期提供进程内重启（`inprocess`），但在 v0.6.0 弃用并于 v0.7.0 后从上游 `main` 移除，转而推荐 `ft_launcher` 多进程作业内重启——原因在于硬件 Xid 与 ECC 污染常把原进程的 CUDA 上下文留在不可逆损坏状态，干净销毁重建进程才是稳健边界。
+2. **Kubeflow Training Operator（现 `kubeflow/trainer`，v1 API 公告于 2027-06-04 EOL）`PyTorchJob` `elasticPolicy`**：legacy v1 `PyTorchJob` 通过 `spec.elasticPolicy`（`rdzvBackend: c10d`、`minReplicas`、`maxReplicas`、`maxRestarts` 及可选 HPA `metrics`）在控制器中自动映射 `PET_*` 变量驱动 `torchrun`[[16]](https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go)。但 CRD 迁移期存在真实缺陷（第 5.3 节复盘的 Issue #1947 与 PR #2320[[22]](https://github.com/kubeflow/trainer/issues/1947)[[23]](https://github.com/kubeflow/trainer/pull/2320)），上线前需用故障注入实测验证环境变量与 Webhook 校验。
+3. **Kubernetes 原生闭环 + NVIDIA Resiliency Extension（NVRx）**：千卡以上集群普遍解耦「平台级节点自愈（NPD + Taint + `podFailurePolicy` + 热备）」与「作业内快恢」。NVRx 提供区段级挂起检测与协调式作业内重启（`ft_launcher`）[[15]](https://github.com/NVIDIA/nvidia-resiliency-ext)。值得关注的是，NVRx 曾在早期提供进程内重启（`inprocess`），但在 v0.6.0 宣布弃用、v0.7.0 保持弃用，并于 v0.7.1（2026 年 11 月，PR #453）正式移除 `nvidia_resiliency_ext.inprocess` 包，官方迁移指引统一转向基于 `ft_launcher` 的多进程作业内重启（InJob restart）[[15]](https://github.com/NVIDIA/nvidia-resiliency-ext)；从工程边界看，一旦硬件 Xid 或 ECC 异常破坏原进程 CUDA 上下文，干净销毁并重建进程也比进程内恢复更稳健。
 
 ![三种弹性编排在依赖、容错边界与扩缩粒度上各有取舍](assets/05-distributed-training-fault-tolerance/fig-07.svg)
 
@@ -230,13 +230,13 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 |---|---|---|---|---|
 | 入列前快检（Prologue） | `dcgmi diag -r 1 -j` + Xid/行重映射 + 机内短 `all_reduce_perf` | `< 2.5 s`（DCGM L1）+ 20–40 s 通信基线 | 驱动/NVML 权限、Pending Row Remap、致命 Xid、NVLink 断联 | 任一项不达标拒绝入列并打隔离污点 |
 | 失败后复检（Epilogue） | `dcgmi diag -r 2 -j` + 宿主机内 RNIC-GPU 环回 | `< 10.5 min`（4 卡 `< 2.5 min`） | PCIe 带宽退化、HBM 基础读写与带宽异常、RNIC 失配 | 隔离区跑完通过才允许回归热备池 |
-| 深度烤机（柠檬复测） | `dcgmi diag -r 3 -j` + 同 ToR 跨机 `all_reduce_perf_mpi` | `< 35 min`（4 卡 `< 10 min`） | 满载功耗/热压（`targeted_power`/`stress`）、`nvbandwidth`、约 5 min EUD | 两击致败节点需过 L3，失败直转维修 |
-| 返修/交付验收 | `dcgmi diag -r 4 -j` + AzureHPC NHC 全套检验 | `< 2.25 h`（4 卡 `< 45 min`） | 长周期 HBM `memtest`、功耗脉冲、约 20 min 扩展 EUD | 新交付与 RMA 换卡归队前全量过门禁 |
+| 深度烤机（柠檬复测） | `dcgmi diag -r 3 -j` + 同 ToR 跨机 `all_reduce_perf_mpi` | `< 35 min`（4 卡 `< 10 min`） | `diagnostic` 矩阵乘与显存校验、满载功耗/热压（`targeted_power`/`targeted_stress`）、`nvbandwidth`、`nccl_tests` | 两击致败节点需过 L3，失败直转维修 |
+| 返修/交付验收 | `dcgmi diag -r 4 -j` + AzureHPC NHC 全套检验 | `< 2.25 h`（4 卡 `< 45 min`） | 长周期 HBM `memtest`、输入功耗脉冲（`pulse` / Input EDPp） | 新交付与 RMA 换卡归队前全量过门禁 |
 
 主动预检还需补齐跨机互联与 Xid 精细分类：
 - **NCCL 带宽与环回基准**：用 `nccl-tests` 的 `all_reduce_perf` 核查 `busbw`[[12]](https://github.com/NVIDIA/nccl-tests)。MegaScale（NSDI '24）采用两段轻量自检：先跑宿主机内 RNIC 到内存/GPU 的全网格 Loopback 与 RNIC-to-RNIC 测试查 PCIe 降速，再跑机内 GPU `all-to-all` 验 NVLink，最后与同 ToR 邻居节点跑跨机 `all-reduce` 验 RDMA[[4]](https://arxiv.org/abs/2402.15627)。
-- **开源预检套件**：Microsoft AzureHPC Node Health Checks（`aznhc`）容器化封装了 `check_gpu_xid`、`check_nvsmi_healthmon`、时钟/降频、Row Remap、STREAM 内存带宽与 InfiniBand 活跃链路速度检查，支持供给期拦截与周期检查退出码 `254` 自动摘除[[20]](https://github.com/Azure/azurehpc-health-checks)。
-- **Xid 分级动作**（对照 NVIDIA 官方 Xid 目录[[14]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)）：Xid 63（可纠正错触发的行重映射成功）记录计数并排入计划维护；Xid 48 + Xid 94（收敛于单应用的不可纠正 ECC 错）重启应用并核查重映射；Xid 95（波及多应用的非收敛错误）与 Xid 64（行重映射失败）立刻隔离执行 `RESET_GPU` 并过 L3/L4，重映射耗尽即报修；Xid 79（`GPU has fallen off the bus`）立刻 Cordon + `NoExecute` 驱逐，冷重启后需通过 L3 烤机，复发直进 RMA。
+- **开源预检套件**：Microsoft AzureHPC Node Health Checks（`aznhc`）容器化封装了 `check_gpu_xid`、`check_nvsmi_healthmon`、`check_gpu_clock_throttling`、ECC/Row Remap（`check_gpu_ecc`）、STREAM 内存带宽（`check_cpu_stream`）与 InfiniBand 活跃链路检查，检查失败时返回非零退出码供编排侧拦截或摘除问题节点[[20]](https://github.com/Azure/azurehpc-health-checks)。
+- **Xid 分级动作**（对照 NVIDIA 官方 Xid 目录[[14]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)）：Xid 63（ECC 内存错误触发的行重映射/页退役事件，官方推荐动作 `RESET_GPU_DEFERRED`）记录计数并排入计划维护复位；Xid 48 + Xid 94（收敛于单应用的不可纠正 ECC 错）重启应用并核查重映射；Xid 95（波及多应用的非收敛错误）与 Xid 64（行重映射失败）立刻隔离执行 `RESET_GPU` 并过 L3/L4，重映射耗尽即报修；Xid 79（`GPU has fallen off the bus`）立刻 Cordon + `NoExecute` 驱逐，冷重启后需通过 L3 烤机，复发直进 RMA。
 
 ### 4.3 毒节点连环重启损耗与健康预检 ROI 算术
 
@@ -269,9 +269,9 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 - **来源与规模**：Ziheng Jiang 等人《MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs》（USENIX NSDI '24，arXiv:2402.15627），报告 12,288 张 GPU 上训练 175B 参数模型（55.2% MFU，较 Megatron-LM 提升 1.34×）的数周生产容错实践[[3]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)[[4]](https://arxiv.org/abs/2402.15627)。
 - **控制面闭环**：系统采用 Driver–Executor–Robust Training Daemon 架构，每节点常驻守护进程周期上报心跳。一旦 Driver 察觉进程异常或心跳超时，即挂起全部 Executor 并触发轻量自检——先执行宿主机内 RNIC-GPU/内存全网格 Loopback 与 RNIC-to-RNIC 测试，再跑机内 GPU `all-to-all` 与同 ToR 跨机 `all-reduce`[[4]](https://arxiv.org/abs/2402.15627)。锁定故障节点后，Driver 将封锁 IP 与 Pod 清单提交定制 Kubernetes 驱逐，换入通过自检的等量健康热备机，并从两阶段异步检查点（先数秒写入锁页宿主机内存，后台异步落盘 HDFS）恢复训练[[4]](https://arxiv.org/abs/2402.15627)。
-- **实测成效**：数周生产故障记录中超过 90% 的异常（含 CUDA 错误与段错误）完成自动检测、定位与恢复；平均检测加诊断耗时低于 10 分钟，15 分钟内追平崩溃前训练进度，有效训练时间率保持在 90% 以上；同时通过 CUDA Event 计时揪出约 10% 前向偏慢的计算慢宿主机并隔离[[4]](https://arxiv.org/abs/2402.15627)。
+- **实测成效**：数周生产故障记录中超过 90% 的异常（含 CUDA 错误与段错误）完成自动检测、定位与恢复；平均检测加诊断耗时低于 10 分钟，15 分钟内追平崩溃前训练进度，有效训练时间率保持在 90% 以上；同时通过 CUDA Event 计时揪出前向计算耗时偏慢约 10% 的少数计算慢宿主机（热力图显示异常主机约占 0.5%）并隔离，使 MFU 提升约 0.7%[[4]](https://arxiv.org/abs/2402.15627)。
 
-![三套公开万卡训练系统均以自动隔离加预检将 ETTR 守在 90% 以上](assets/05-distributed-training-fault-tolerance/fig-09.svg)
+![三套万卡系统均靠自动隔离压缩停训，Llama 3 与 MegaScale ETTR 超 90%](assets/05-distributed-training-fault-tolerance/fig-09.svg)
 
 ### 5.3 【公开事件·审计报告】PyTorch #126544 与 Kubeflow Trainer #1947 / #2320：看门狗绕过配置强杀与弹性策略编排缺陷
 
@@ -352,7 +352,7 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 [15] NVIDIA. NVIDIA Resiliency Extension (NVRx). GitHub Repository (2026) [https://github.com/NVIDIA/nvidia-resiliency-ext](https://github.com/NVIDIA/nvidia-resiliency-ext)
 
-[16] Kubeflow Authors. PyTorch Training (PyTorchJob) — Kubeflow Trainer Legacy v1 User Guide (2026) [https://www.kubeflow.org/docs/components/trainer/legacy-v1/user-guides/pytorch/](https://www.kubeflow.org/docs/components/trainer/legacy-v1/user-guides/pytorch/)
+[16] Kubeflow Authors. PyTorchJob v1 API (`ElasticPolicy` definition) — kubeflow/trainer `release-1.9` (`pytorch_types.go`) (2025) [https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go](https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go)
 
 [17] Kubernetes Authors. Taints and Tolerations (Taint-based Evictions) — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)
 

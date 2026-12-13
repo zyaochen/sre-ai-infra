@@ -57,7 +57,7 @@
 | INT4 AWQ + FP8 KV | 37.04 | TP=1 | 30.96 | 202,921 | 49 条 | 17.7 ms (56.4 tok/s) | $`B=32`$: 1,048 (1,048 tok/s/GPU) |
 | INT4 AWQ + FP8 KV | 37.04 | TP=2 | 98.96 | 648,566 | 158 条 | 10.6 ms (94.1 tok/s) | $`B=32`$: 1,880 (940 tok/s/GPU) |
 
-这组对账给出三条部署选型判断：第一，FP8 单卡（67.68 GiB）虽能勉强拉起进程，但净 KV 仅剩 0.32 GiB（2,083 Token），连 1 条 4K 请求都装不下；升至 TP=2 后净 KV 达 68.32 GiB（109 条 4K 并发、725 tok/s/GPU），以一半卡数持平 BF16 TP=4，与 vLLM 官方标注的 FP8 约 2× 显存节省与最高 1.6× 吞吐收益一致[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)。第二，INT4 AWQ 是唯一能在单张 80 GB H100 上真正运行 70B 在线并发的方案，留出 30.96 GiB KV（24 条 BF16 或 49 条 FP8 4K 并发）且省去跨卡 AllReduce。第三，W4A16 需借助 Marlin 等混合精度内核在寄存器反量化回 16-bit 乘加[[7]](https://arxiv.org/abs/2408.11743)，在低并发内存受限区占优，而在 H100 高并发连续批与长 Prefill 算力区，可直调 1,979 TFLOPS 原生 FP8 Tensor Core 的 W8A8-FP8 更具综合优势——这与 Kurtic 等人（ACL 2025）横跨 A6000/A100/H100 的实测结论完全一致[[6]](https://arxiv.org/abs/2411.02355)。
+这组对账给出三条部署选型判断：第一，FP8 单卡（67.68 GiB）虽能勉强拉起进程，但净 KV 仅剩 0.32 GiB（2,083 Token），连 1 条 4K 请求都装不下；升至 TP=2 后净 KV 达 68.32 GiB（109 条 4K 并发、725 tok/s/GPU），以一半卡数持平 BF16 TP=4，与 vLLM 官方标注的 FP8 约 2× 显存节省与最高 1.6× 吞吐收益一致[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)。第二，上表四档中，4-bit 权重量化（INT4 AWQ / GPTQ）是唯一能在单张 80 GB H100 上真正运行 70B 在线并发的方案，留出 30.96 GiB KV（24 条 BF16 或 49 条 FP8 4K 并发）且省去跨卡 AllReduce。第三，W4A16 需借助 Marlin 等混合精度内核在寄存器反量化回 16-bit 乘加[[7]](https://arxiv.org/abs/2408.11743)，在低并发内存受限区占优，而在 H100 高并发连续批与长 Prefill 算力区，可直调 1,979 TFLOPS 原生 FP8 Tensor Core 的 W8A8-FP8 更具综合优势——这与 Kurtic 等人（ACL 2025）横跨 A6000/A100/H100 的实测结论完全一致[[6]](https://arxiv.org/abs/2411.02355)。
 
 ![FP8 双卡持平 BF16 四卡并发，INT4 单卡可用但须控长尾](assets/15-quantization-drift-eval-gates/fig-03.svg)
 
@@ -70,7 +70,7 @@
 | FP32 | 1 / 8 / 23 | $`\approx 3.40 \times 10^{38}`$ | IEEE 754（Inf / NaN） | 累加器与缩放基准，显存最贵 |
 | BF16 | 1 / 8 / 7 | $`\approx 3.39 \times 10^{38}`$ | 与 FP32 同动态范围 | 7 bit 尾数，大小数相加易吞低位 |
 | FP16 | 1 / 5 / 10 | 65,504 | 动态范围窄 | 激活越 65,504 即上溢 Inf/NaN |
-| FP8 E4M3 | 1 / 4 / 3 | 448 | 无 Inf，仅 1 编码给 NaN | 权重/KV 主力，超 ±448 即硬截断 |
+| FP8 E4M3 | 1 / 4 / 3 | 448 | 无 Inf，仅 1 组尾数位型给 NaN（±NaN 共 2 编码） | 权重/KV 主力，超 ±448 即硬截断 |
 | FP8 E5M2 | 1 / 5 / 2 | 57,344 | IEEE 754（含 Inf / NaN） | SM80 兼容 KV，仅 2 bit 尾数噪声粗 |
 | INT8 / INT4 | 均匀整数网格 | ±127 / [-8, 7] | 依赖分组 scale 与 zero-point | 均匀刻度对极端离群值高度敏感 |
 
@@ -88,14 +88,14 @@
 # 1. 核查 quantization_config：确认 lm_head / embed_tokens 未被误量化
 python3 -c 'import json, pathlib; p = pathlib.Path("/models/Llama-3.1-70B-FP8/config.json"); print(json.dumps(json.loads(p.read_text()).get("quantization_config", {}), indent=2))'
 
-# 2. 启动 vLLM FP8 权重 + FP8 KV（混合滑窗模型追加 --kv-cache-dtype-skip-layers）
+# 2. 启动 vLLM FP8 权重 + FP8 KV（混合滑窗模型追加 --kv-cache-dtype-skip-layers sliding_window）
 vllm serve /models/Llama-3.1-70B-FP8 \
   --tensor-parallel-size 2 --gpu-memory-utilization 0.90 \
   --kv-cache-dtype fp8_e4m3 --max-model-len 32768 \
-  --kv-cache-dtype-skip-layers sliding_attention
+  --kv-cache-dtype-skip-layers sliding_window
 
 # 3. 核对启动日志实际 KV 池是否与 calc/15.py 对齐（TP=2 FP8 约 447,728 tok）
-grep -E "GPU KV cache size|kv_cache_scale|quantization" /var/log/vllm/serve.log
+grep -E "GPU KV cache size|scaling factor|quantization" /var/log/vllm/serve.log
 ```
 
 ## 第 2 章 · 非确定性复现与推理引擎升级漂移：为什么 `temperature=0` 仍会变脸
@@ -104,7 +104,7 @@ grep -E "GPU KV cache size|kv_cache_scale|quantization" /var/log/vllm/serve.log
 
 ### 2.1 浮点非结合律与批不变性缺失的因果链
 
-IEEE 754 有限尾数浮点加法不满足结合律：$`(a + b) + c \neq a + (b + c)`$。运行 `python3 calc/15.py` 对理论和恒为 0 的 8 个 FP64 数值 `[1e-10, 1e-5, 1e-2, 1.0, -1e-10, -1e-5, -1e-2, -1.0]` 执行 10,000 次随机打乱求和，即使在 53 位尾数的 FP64 下仍产生 258 种非零结果（范围 $`[-2.220 \times 10^{-16}, +2.220 \times 10^{-16}]`$）；而在 7 位尾数的 BF16 与 3 位尾数的 FP8 E4M3 下，求和顺序变化足以改写末位有效数字。
+IEEE 754 有限尾数浮点加法不满足结合律：$`(a + b) + c \neq a + (b + c)`$。运行 `python3 calc/15.py` 对理论和恒为 0 的 8 个 FP64 数值 `[1e-10, 1e-5, 1e-2, 1.0, -1e-10, -1e-5, -1e-2, -1.0]` 执行 10,000 次随机打乱求和，即使在 52 位显式尾数（53 位有效精度）的 FP64 下仍产生 258 种不同结果（其中 257 种非零，范围 $`[-2.220 \times 10^{-16}, +2.220 \times 10^{-16}]`$）；而在 7 位尾数的 BF16 与 3 位尾数的 FP8 E4M3 下，求和顺序变化足以改写末位有效数字。
 
 但为何同一张 GPU 上发两次相同请求求和顺序会变？Thinking Machines Lab（Horace He 等，2025）推翻了常见的「`atomicAdd` 线程并发竞态假说」[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)：常规前向核函数并无异步原子加，单次固定形状执行高度确定；真正根因是批不变性缺失（Lack of Batch Invariance）。在线连续批（[AI-09](./09-inference-queueing-kv-memory.md)）把同时到达的请求动态拼批，批大小 $`B`$ 随外部流量起伏，导致三大含规约操作的核函数切换切分策略[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)：
 
@@ -163,7 +163,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 1. **已知基线单样本检验（离线黄金集 / 稳定大盘）**：正态近似公式为
    $$n_{\text{norm}} = \left\lceil \left( \frac{z_{1-\alpha}\sqrt{p_0(1-p_0)} + z_{1-\beta}\sqrt{p_1(1-p_1)}}{p_1 - p_0} \right)^2 \right\rceil$$
-   得 $`n_{\text{norm}} = 477`$ 条。但因 $`n p_0 = 2.385 < 5`$，稀疏二项分布呈强右偏与离散跳跃；`calc/15.py` 精确求解 $`P(\text{Bin}(n, p_0) \ge c) \le 0.05`$ 且 $`P(\text{Bin}(n, p_1) \ge c) \ge 0.80`$，真实最小样本量为 604 条（临界错误数 $`c \ge 7`$，精确 $`\alpha = 3.41\%`$、功效 80.1%）——正态近似低估了 26.6%。若收紧为单侧 90% 功效（$`\alpha=0.05`$）、单侧 $`\alpha=0.01`$（80% 功效）或双侧 $`\alpha=0.05`$（80% 功效），正态近似分别为 739、710 与 579 条。
+   得 $`n_{\text{norm}} = 477`$ 条。但因 $`n p_0 = 2.385 < 5`$，稀疏二项分布呈强右偏与离散跳跃；`calc/15.py` 精确求解 $`P(\text{Bin}(n, p_0) \ge c) \le 0.05`$ 且 $`P(\text{Bin}(n, p_1) \ge c) \ge 0.80`$，真实最小样本量为 604 条（临界错误数 $`c \ge 7`$，精确 $`\alpha = 3.41\%`$、功效 80.1%）——正态近似低估了 21.0%（精确解比正态近似多 26.6%）。若收紧为单侧 90% 功效（$`\alpha=0.05`$）、单侧 $`\alpha=0.01`$（80% 功效）或双侧 $`\alpha=0.05`$（80% 功效），正态近似分别为 739、710 与 579 条。
 2. **线上双样本金丝雀对照（对冲昼夜流量难度波动）**：设金丝雀占比 $`f`$、对照与金丝雀样本比 $`k = (1 - f)/f`$、合并率 $`\bar{p} = (p_1 + k p_0)/(1 + k)`$，金丝雀侧与全站样本量为：
    $$n_{\text{canary}} = \left\lceil \frac{\left(z_{1-\alpha}\sqrt{\bar{p}(1-\bar{p})(1 + 1/k)} + z_{1-\beta}\sqrt{p_1(1-p_1) + p_0(1-p_0)/k}\right)^2}{(p_1 - p_0)^2} \right\rceil, \qquad N_{\text{total}} = \left\lceil \frac{n_{\text{canary}}}{f} \right\rceil$$
 
@@ -289,8 +289,8 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ### 5.3 【公开事件·审计报告】开源推理引擎量化核函数三联静默损坏（vLLM PR #34577、Issue #50881 与 TensorRT-LLM Issue #652）
 
-1. **Marlin BF16 反量化尺度下溢归零（vLLM PR #34577，2026-02）**：Marlin NVFP4 核将 FP8 尺度乘 $`2^7`$ 转为 S0E5M3 并假定非零尺度 MSB 为 1；`global_scale=1` 等小尺度打破该假定，在 `--dtype bfloat16` 下 `dequant_fp8_scales` 指数扩展误译为约 $`2^{-112}`$，致权重下溢归零吐出乱码（FP16 无影响）[[23]](https://github.com/vllm-project/vllm/pull/34577)。修复在 Python 加载端以 2 的幂预缩放并在 `global_scale` 做倒数补偿[[23]](https://github.com/vllm-project/vllm/pull/34577)。
-2. **SM80 上 FP8 KV 在 Eager 正常而 CUDA Graph 乱码（vLLM Issue #50881，2026-08）**：8×A800（SM80）跑 `MiniMax-M3-AWQ-INT4` 配 `--kv-cache-dtype fp8_e5m2` 与 1M 窗口时输出垃圾[[24]](https://github.com/vllm-project/vllm/issues/50881)。实测 E5M2 读写误差仅 4.5%；加 `--enforce-eager` 立刻连贯（5.2 tok/s），任意 CUDA Graph 即变垃圾[[24]](https://github.com/vllm-project/vllm/issues/50881)。根因是 FP8 路径落入纯 Python `MiniMaxM3SparseAttention._insert_kv` 动态分配与索引散射，图捕获损坏索引 K 缓存；补 `@eager_break_during_capture` 后 1,048,576 Token 满窗恢复正常捞针[[24]](https://github.com/vllm-project/vllm/issues/50881)。
+1. **Marlin BF16 反量化尺度下溢归零（vLLM PR #34577，2026-02 提交、2026-03 合并）**：Marlin NVFP4 核将 FP8 尺度乘 $`2^7`$ 转为 S0E5M3 并假定非零尺度 MSB 为 1；`global_scale=1` 等小尺度打破该假定，在 `--dtype bfloat16` 下 `dequant_fp8_scales` 指数扩展误译为约 $`2^{-112}`$，致权重下溢归零吐出乱码（FP16 无影响）[[23]](https://github.com/vllm-project/vllm/pull/34577)。修复在 Python 加载端以 2 的幂预缩放并在 `global_scale` 做倒数补偿[[23]](https://github.com/vllm-project/vllm/pull/34577)。
+2. **SM80 上 FP8 KV 在 Eager 正常而 CUDA Graph 乱码（vLLM Issue #50881，2026-08）**：8×A800（SM80）跑 `MiniMax-M3-AWQ-INT4` 配 `--kv-cache-dtype fp8_e5m2` 与 1M 窗口时输出垃圾[[24]](https://github.com/vllm-project/vllm/issues/50881)。实测 E5M2 读写误差仅 4.5%；加 `--enforce-eager` 立刻连贯（5.2 tok/s），任意 CUDA Graph 即变垃圾[[24]](https://github.com/vllm-project/vllm/issues/50881)。根因是 FP8 路径落入纯 Python `MiniMaxM3SparseAttention._insert_kv` 动态分配与索引散射，图捕获损坏索引 K 缓存；在社区分支补 `@eager_break_during_capture`（并配合 `reshape_and_cache_flash` 与放开 SM80 守卫）后，可容纳 1,048,576 Token 窗口、840K 提示干净预填充并在约 100K 深度恢复正常捞针（该 Issue 后于 2026-12 因不活跃自动关闭）[[24]](https://github.com/vllm-project/vllm/issues/50881)。
 3. **量化工具链默认参数差异致精度倒挂（NVIDIA TensorRT-LLM Issue #652）**：用户反馈早期 AMMO 量化 AWQ 掉点大于原版 `llm-awq`；维护者证实三处默认差异：早期误量化 `lm_head`（后禁用）、改用对称量化替代非对称、跳过裁剪[[25]](https://github.com/NVIDIA/TensorRT-LLM/issues/652)。上线门禁须认具体制品哈希与实测分数，不凭算法名免检。
 
 ### 5.4 【示意】70B 模型升级 FP8 KV 引发长尾 JSON 退化：四套门禁爆炸半径推演
@@ -309,7 +309,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 - [ ] **1. 核验 `lm_head` 保精度与净余 KV**：查 `config.json` / `hf_quant_config.json` 确认 `ignore` 含 `lm_head` 与 `embed_tokens`，以 `python3 calc/15.py` 对照启动日志 `GPU KV cache size`。净 KV 低于 `2 * max_model_len`（如 70B FP8 单卡仅余 0.32 GiB）则阻断部署并升档 TP 或改 W4A16。
 - [ ] **2. 执行 `--enforce-eager` 与 CUDA Graph 对账**：64 条探针在 `VLLM_BATCH_INVARIANT=1` 下双模式推理比对。Top-1 一致率低于 99% 或图模式乱码（第 5.3 节 #50881）即拦截镜像。
 - [ ] **3. 离线 Golden Eval 覆盖四维任务与满窗口捞针**：在 `VLLM_BATCH_INVARIANT=1` 下跑数学（GSM8K/MATH）、代码（HumanEval+/MBPP）、至少 604 条 JSON Schema 及至 `max_model_len`（128K）大海捞针。FP8 相对 BF16 数学/代码跌超 1.0pp、JSON 升超 0.3pp 或满窗捞针跌超 3.0pp 即阻断。
-- [ ] **4. 审计 Hopper FP8 KV 校准、两级累加与滑窗跳过**：H100/H200 开启 `--kv-cache-dtype fp8` 前确认 FA3 已含两级累加修复、日志无 `default kv_cache_scale=1.0`；混合滑窗模型配 `--kv-cache-dtype-skip-layers`。
+- [ ] **4. 审计 Hopper FP8 KV 校准、两级累加与滑窗跳过**：H100/H200 开启 `--kv-cache-dtype fp8` 前确认 FA3 已含两级累加修复、日志无 `Using KV cache scaling factor 1.0 for fp8_e4m3` 等未校准告警；混合滑窗模型配 `--kv-cache-dtype-skip-layers sliding_window`。
 - [ ] **5. 按四元组隔离路由池**：确认 SM80（A100/A800）、SM90（H100/H200）与 SM100（B200）按「模型 × 精度 × 引擎版本 × GPU 架构」分池，异构卡逐架构过门禁。
 - [ ] **6. 金丝雀之前跑满 100% 异步影子样本**：网关开启异步影子镜像（写工具调用禁执行副作用），按 `python3 calc/15.py` 跑满 292–604 条配对样本（2 req/s 仅 2.43–5.03 min）方放行真实金丝雀。
 - [ ] **7. 用 Wald SPRT / Beta-mSPRT 替代重复偷看**：关闭固定窗口周期性 $`z`$ 检验（16 次偷看误报 30.5%），发布控制器统一切至 Wald SPRT（$`\ln A = 2.773, \ln B = -1.558`$）或 Beta-mSPRT（$`\ln(1/\alpha) = 2.996`$）。
@@ -368,7 +368,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 [18] vLLM Authors. Reproducibility — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/reproducibility/](https://docs.vllm.ai/en/stable/usage/reproducibility/)
 
-[19] Ramesh Johari, Pete Koomen, Leonid Pekelis, David Walsh. Always Valid Inference: Continuous Monitoring of A/B Tests. Operations Research / arXiv:1512.04922 (2022) [https://arxiv.org/abs/1512.04922](https://arxiv.org/abs/1512.04922)
+[19] Ramesh Johari, Pete Koomen, Leonid Pekelis, David Walsh. Always Valid Inference: Continuous Monitoring of A/B Tests. Operations Research 70(3) (2022); 预印本（R. Johari, L. Pekelis, D. J. Walsh, Always Valid Inference: Bringing Sequential Analysis to A/B Testing）见 arXiv:1512.04922 [https://arxiv.org/abs/1512.04922](https://arxiv.org/abs/1512.04922)
 
 [20] EleutherAI. lm-evaluation-harness: A Framework for Few-Shot Evaluation of Language Models. GitHub (2026) [https://github.com/EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)
 

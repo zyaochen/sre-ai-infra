@@ -29,7 +29,7 @@
 <text x="60" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">裁剪图捕获</text>
 <text x="60" y="419.1" font-size="26" fill="#2EA121" font-weight="bold">15.0 s</text>
 <text x="60" y="451.9" font-size="14" fill="#646A73">收窄捕获档位</text>
-<text x="60" y="473.9" font-size="14" fill="#646A73">避开全量 67 档</text>
+<text x="60" y="473.9" font-size="14" fill="#646A73">避开默认 51 档</text>
 <rect x="441.3" y="342" width="317.3" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="734.7" cy="368" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="734.7" y="372.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">5</text>

@@ -224,11 +224,12 @@ def calc_checkpoint_replication_bandwidth():
 
     # DiLoCo cross-region sync reference: 500x communication reduction (arXiv:2311.08105)
     # Illustrative 70B model BF16 weights = 141.11 GB (~1,128.9 Gbit) synced every H=500 steps
-    # vs all-reduce every step; if 500 steps take 25 minutes (3 s/step), weight-delta sync = 1,128.9 / 1500 = 0.75 Gbps ideal
+    # Ring AllReduce transfers ~2x model size (2 * 1,128.9 Gbit) per sync; one-way delta is 1x (0.75 Gbps)
     diloco_model_gb = 141.11
     diloco_gbits = diloco_model_gb * 8.0
     diloco_window_s = 500 * 3.0  # 1,500 s (25 min)
-    diloco_avg_gbps = diloco_gbits / diloco_window_s
+    diloco_oneway_gbps = diloco_gbits / diloco_window_s
+    diloco_avg_gbps = (2.0 * diloco_gbits) / diloco_window_s  # same 2x ring AllReduce caliber: 1.51 Gbps
     sync_every_step_gbps = (2.0 * diloco_gbits) / 3.0  # ring all-reduce ~2x model size per 3s step
 
     return {

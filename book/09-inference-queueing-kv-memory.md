@@ -9,7 +9,7 @@
 ## 导读 · 先给结论
 
 - **重尾输出把单请求 KV 显存成本推成二次方**：Azure LLM 数据集[[7]](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)与 213 天、1,031 万条记录的 BurstGPT[[8]](https://arxiv.org/abs/2401.17644)均表明线上响应呈强重尾。32 并发静态批里，1 条 2,000 字长尾会使 64,000 个槽位仅产出 6,300 个有效 Token（浪费 90.16%）；Orca 迭代级调度（Continuous Batching）将槽位效率提升 10.16 倍[[1]](https://www.usenix.org/conference/osdi22/presentation/yu)，Anyscale 基准测得最高 23 倍吞吐提升[[16]](https://www.anyscale.com/blog/continuous-batching-llm-inference)。即便改用连续批，Llama 3.1 70B BF16（320 KiB/tok、ITL 30 ms）下输出拉长 40 倍（100 → 4,000 Token），单请求 KV 显存时间面积仍从 0.98 放大 112.6 倍至 110.76 GiB·s。
-- **Prefill 卡算力、Decode 卡带宽，不切分就会制造代际停顿**：DistServe 与 Splitwise 指出自回归推理分裂为算力密集的 Prefill（决定 TTFT）与带宽密集的 Decode（决定 TPOT/ITL）[[5]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[6]](https://arxiv.org/abs/2311.18677)。4×H100 SXM（聚合 3,956 TFLOPS、13.4 TB/s，拐点 295.2 FLOP/B）跑 Llama 3.1 70B（4K 上下文）时，Decode 满池（112 并发）算术强度仍仅 58.4 FLOP/B；此时插入 1 条 8K 整段 Prefill 会将单步耗时从 26.2 ms 推高到 635.8 ms（24.3 倍）。按 Sarathi-Serve 的 Chunked Prefill[[4]](https://www.usenix.org/conference/osdi24/presentation/agrawal)将单步预算压到 1,024，8K 提示拆成 8 步，单步降至 82.7 ms。
+- **Prefill 卡算力、Decode 卡带宽，不切分就会制造代际停顿**：DistServe 与 Splitwise 指出自回归推理分裂为算力密集的 Prefill（决定 TTFT）与带宽密集的 Decode（决定 TPOT/ITL）[[5]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[6]](https://arxiv.org/abs/2311.18677)。4×H100 SXM（聚合 3,956 TFLOPS、13.4 TB/s，拐点 295.2 FLOP/B）跑 Llama 3.1 70B（4K 上下文）时，Decode 满池（112 并发）算术强度仍仅 58.4 FLOP/B；此时插入 1 条 8K 整段 Prefill 会将单步耗时从 26.2 ms 推高到 635.8 ms（24.3 倍）。按 Sarathi-Serve 的 Chunked Prefill[[4]](https://www.usenix.org/conference/osdi24/presentation/agrawal)将单步预算压到 1,024，8K 提示拆成 8 步，单步降至 85.5 ms。
 - **PagedAttention 消除碎片后，并发上限仍被物理 KV 池锁死**：vLLM 实测连续预留会浪费 60%–80% 显存，PagedAttention 将浪费压至 4% 以下[[2]](https://arxiv.org/abs/2309.06180)[[3]](https://blog.vllm.ai/2023/06/20/vllm.html)。对 70.55B 参数（BF16 权重 131.42 GiB）的 Llama 3.1 70B[[10]](https://arxiv.org/abs/2407.21783)[[11]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)，4×H100（TP=4、利用率 0.90、每卡预留 4.00 GiB 运行时）净余总 KV 池 140.58 GiB，可存 460,663 个 BF16 Token（FP8 翻倍至 921,326），4K / 16K / 128K 硬并发上限仅为 112 / 28 / 3 条；退至 TP=2 总池仅余 4.58 GiB（15,019 Token）。
 - **vLLM V1 固定 RECOMPUTE，越过 KV 拐点后重算与重试会锁死亚稳态**：vLLM V1 较 V0 吞吐提升最高 1.7 倍[[15]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)，并固定采用 RECOMPUTE 抢占[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[21]](https://github.com/vllm-project/vllm/issues/18115)。重尾仿真越过 4.0 req/s 拐点到 5.0 req/s，无护栏实例触发 613 次抢占、重算 +145.0%、最大 ITL P99 升至 3,401.9 ms（约 3.4 s），Goodput 从 2.87 跌至 1.57 req/s；叠加 4 s 超时 1 次重试，30 秒 7.5 req/s 突发退回 3.6 req/s 后仍把实例锁在 0.57–0.87 req/s 谷底长达 180 秒，符合 OSDI 2022 亚稳态触发-维持闭环[[17]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)。
 - **KV 水位准入加有界排队提前弃载，是守住 Goodput 的最小代价**：加上 82% KV 水位封顶、`max_num_seqs=140` 与长度 3 的有界队列后，5.0 req/s 下零抢占、最大 ITL P99 稳守 75.7 ms、Goodput 保持 2.63 req/s（达标率 96.9%）；同一 30 秒突发中，189 次快速拒绝换回 0 抢占、2 次超时与 2.81 req/s 全周期 Goodput。
@@ -121,15 +121,15 @@ Sarathi-Serve 引入 Chunked Prefill 并在 vLLM V1 成为统一调度默认能�
 
 | 分块大小 chunk (tok) | 8K 拆步数 | 混批 AI (FLOP/B) | 混批实得算力 (TFLOPS) | 混批单步耗时 (ms) | 相对纯 Decode | 纯 Prefill 同块 (ms) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 512 | 16 | 372.9 | 1,889.8 | 44.8 | 1.7× | 38.7 |
-| 1,024 | 8 | 702.5 | 1,930.2 | 82.7 | 3.2× | 75.7 |
-| 2,048 | 4 | 1,360.3 | 1,953.1 | 158.6 | 6.1× | 150.9 |
-| 4,096 | 2 | 2,670.0 | 1,965.2 | 310.2 | 11.8× | 305.3 |
+| 512 | 16 | 385.0 | 1,892.4 | 46.2 | 1.8× | 38.7 |
+| 1,024 | 8 | 726.7 | 1,931.7 | 85.5 | 3.3× | 75.7 |
+| 2,048 | 4 | 1,408.6 | 1,953.9 | 164.1 | 6.3× | 150.9 |
+| 4,096 | 2 | 2,766.3 | 1,965.7 | 321.4 | 12.3× | 305.3 |
 | 8,192 (不切分) | 1 | 5,457.9 | 1,971.8 | 635.8 | 24.3× | 630.9 |
 
-仅混入 1,024 个 Prefill Token，混批算术强度就跃升到 702.5 FLOP/B、实得算力达到 1,930.2 TFLOPS（接近有效屋顶），8K 提示拆成 8 步，单步耗时从 635.8 ms 压低到 82.7 ms；若放宽到 budget=2,048，则 4 步完成，单步 158.6 ms（AI 1,360.3 FLOP/B），更适合离线批或宽松 ITL 场景。vLLM 官方文档同样指出较小的 `max_num_batched_tokens`（如 2,048）带来更佳 ITL，较大值偏向吞吐与 TTFT[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)。但分块过小（如 512 拆 16 步）会迫使后续分块反复重读前序 KV Chunk 并拉长新请求 TTFT；当业务同时苛求超长提示低 TTFT 与 30 ms 级 ITL 时，混批已触及帕累托边界，需转向 [AI-10](./10-prefill-decode-disaggregation.md) 的 PD 分离部署。
+仅混入 1,024 个 Prefill Token，混批算术强度就跃升到 726.7 FLOP/B、实得算力达到 1,931.7 TFLOPS（接近有效屋顶），8K 提示拆成 8 步，单步耗时从 635.8 ms 压低到 85.5 ms；若放宽到 budget=2,048，则 4 步完成，单步 164.1 ms（AI 1,408.6 FLOP/B），更适合离线批或宽松 ITL 场景。vLLM 官方文档同样指出较小的 `max_num_batched_tokens`（如 2,048）带来更佳 ITL，较大值偏向吞吐与 TTFT[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)。但分块过小（如 512 拆 16 步）会迫使后续分块反复重读前序 KV Chunk 并拉长新请求 TTFT；当业务同时苛求超长提示低 TTFT 与 30 ms 级 ITL 时，混批已触及帕累托边界，需转向 [AI-10](./10-prefill-decode-disaggregation.md) 的 PD 分离部署。
 
-![Chunked Prefill 把 8K 提示引发的 635.8 ms 停顿压到 82.7 ms](assets/09-inference-queueing-kv-memory/fig-05.svg)
+![Chunked Prefill 把 8K 提示引发的 635.8 ms 停顿压到 85.5 ms](assets/09-inference-queueing-kv-memory/fig-05.svg)
 
 ## 第 3 章 · PagedAttention 之后的显存动力学：KV 池容量算术与抢占代价
 
@@ -143,7 +143,7 @@ $$m_{\text{kv}} = 2 \times 80 \times 8 \times 128 \times 2\text{ B} = 327{,}680\
 
 8 组 GQA 把单 Token KV 相对经典 64 头 MHA（2,560 KiB/tok）压缩了 8 倍；开启 FP8 KV Cache（`--kv-cache-dtype fp8`）可再减半至 160 KiB/tok（精度门禁见 [AI-15](./15-quantization-drift-eval-gates.md)）。
 
-旧式连续内存预留因未知输出长度与碎片会浪费 60%–80% 显存，vLLM 提出的 PagedAttention 借用操作系统虚拟内存分页思想，以固定块（默认 16 Token/块，Llama 3.1 70B BF16 跨节点单块 5.0 MiB）按需分配并经块表映射，把显存浪费压到 4% 以下[[2]](https://arxiv.org/abs/2309.06180)[[3]](https://blog.vllm.ai/2023/06/20/vllm.html)。
+旧式连续内存预留因未知输出长度与碎片会浪费 60%–80% 显存，vLLM 提出的 PagedAttention 借用操作系统虚拟内存分页思想，以固定块（默认 16 Token/块，Llama 3.1 70B BF16 全卡聚合单块 5.0 MiB）按需分配并经块表映射，把显存浪费压到 4% 以下[[2]](https://arxiv.org/abs/2309.06180)[[3]](https://blog.vllm.ai/2023/06/20/vllm.html)。
 
 ### 3.2 TP=2 / 4 / 8 的净余 KV 池与并发天花板
 
@@ -170,7 +170,7 @@ $$m_{\text{kv}} = 2 \times 80 \times 8 \times 128 \times 2\text{ B} = 327{,}680\
 - **SWAP（换出到主机内存）**：经 PCIe 将被驱逐请求的 KV 块异步拷入锁页主机内存（`--swap-space`），恢复时拷回。单条 4K 请求在 TP=4 下每卡搬运 320 MiB，PCIe Gen5 x16 按 40 GB/s 有效带宽算往返约 16 ms，但高并发同时换出会挤爆 PCIe 并显著增加异步状态管理复杂度。
 - **RECOMPUTE（清空 KV，恢复时重新 Prefill）**：直接释放物理块零拷贝退回等待队首，恢复时把「原始提示 + 已生成 Token」拼在一起重新执行 Prefill。
 
-vLLM V1 官方文档与维护者在 Issue #18115 中确认，V1 固定采用 RECOMPUTE 且移除运行期 `--preemption-mode` 切换，因其与 Chunked Prefill 配合综合开销更低[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[15]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)[[21]](https://github.com/vllm-project/vllm/issues/18115)。但 RECOMPUTE 在持续过载时会把显存瓶颈迅速转化为算力自噬：重尾并发拉满 KV 池 → 触发 RECOMPUTE 驱逐活跃请求 → 提示与已生成字数全部重新 Prefill → 重算 Token 吞噬每步迭代预算并拖慢在途批、拉长所有请求驻留 → 外部客户端因 TTFT/ITL 超时发起重试，把二次流量灌回满池。在本文第 4 章的 5.0 req/s 仿真里，这套循环把 Prefill 重算放大到 +145.0%、ITL 推至 3.4 s（3,401.9 ms）；打破闭环的关键是在入口施加 82% KV 水位封顶加有界排队。
+vLLM V1 官方文档与维护者在 Issue #18115 中确认，V1 固定采用 RECOMPUTE 且不再支持运行期 `--preemption-mode` 切换，因为重算在 V1 架构下综合开销更低[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[21]](https://github.com/vllm-project/vllm/issues/18115)。但 RECOMPUTE 在持续过载时会把显存瓶颈迅速转化为算力自噬：重尾并发拉满 KV 池 → 触发 RECOMPUTE 驱逐活跃请求 → 提示与已生成字数全部重新 Prefill → 重算 Token 吞噬每步迭代预算并拖慢在途批、拉长所有请求驻留 → 外部客户端因 TTFT/ITL 超时发起重试，把二次流量灌回满池。在本文第 4 章的 5.0 req/s 仿真里，这套循环把 Prefill 重算放大到 +145.0%、ITL 推至 3.4 s（3,401.9 ms）；打破闭环的关键是在入口施加 82% KV 水位封顶加有界排队。
 
 ![KV 耗尽触发重算抢占，把算力耗尽并锁死在亚稳态循环](assets/09-inference-queueing-kv-memory/fig-07.svg)
 
@@ -249,7 +249,7 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 2. Prefill 仅对 1-Token 占位符执行前向计算，经 Mooncake RDMA 传完 1 页即发出传输完成信号；
 3. Decode 放行交接并在注意力计算中读取全部预留页，除第 0 页被覆写外，其余页保留了前序其他用户的 KV 状态，模型遂以 HTTP 200 返回混杂他人会话的连贯回复。
 
-时间线与修复：9 月 8 日 23:11 UTC 经 HackerOne 收到 Knostic 研究员报告；9 月 9 日 13:22 UTC 宣布安全事故并于 25 分钟内用双账号复现，14:00 UTC 将模型设为私有下线（40 分钟内止损），14:52 UTC 调整配置使 Prefill KV 池扩至约 204 万 Token（约 2× 上下文窗口），19:04 UTC 完成带引擎拒绝补丁的全量重建并复测通过，19:40 UTC 恢复公网服务[[18]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)。SGLang 上游经 PR #36988、#38704、#38935 修复分离拒绝与传输 Token 校验（v0.5.20–v0.5.22），并同步修补了 PD 异步 RDMA 未落盘即复用槽位的竞态（Deferred KV Release，详见 [AI-10](./10-prefill-decode-disaggregation.md)）[[19]](https://www.lmsys.org/blog/2026-10-26-cf-security)。上线门禁需要直接从运行中引擎日志或指标核对「实际 KV 池 ≥ `max_model_len`（建议 ≥ 2×）」，并在长上下文验收中检查输出语义正确性。
+时间线与修复：9 月 8 日 23:11 UTC 经 HackerOne 收到 Knostic 研究员报告；9 月 9 日 13:22 UTC 宣布安全事故并于 25 分钟内用双账号复现，14:00 UTC 将模型设为私有下线（40 分钟内止损），14:52 UTC 调整配置使 Prefill KV 池扩至约 204 万 Token（约 2× 上下文窗口），19:04 UTC 完成带引擎拒绝补丁的全量重建并复测通过，19:40 UTC 恢复公网服务[[18]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)。SGLang 上游在 v0.5.20–v0.5.22 中经 PR #36988、#38935 修复分离路径的拒绝准入（Cloudflare 提出的 #38704 含传输 Token 数校验，上游未合入，改为在 #39500 提供可选的 Adler-32 传输校验和），并同步修补了 PD 异步 RDMA 未落盘即复用槽位的竞态（Deferred KV Release，详见 [AI-10](./10-prefill-decode-disaggregation.md)）[[18]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)[[19]](https://www.lmsys.org/blog/2026-10-26-cf-security)。上线门禁需要直接从运行中引擎日志或指标核对「实际 KV 池 ≥ `max_model_len`（建议 ≥ 2×）」，并在长上下文验收中检查输出语义正确性。
 
 ### 5.2 【公开事件·审计报告】vLLM V1 Issue #25538 与 #18115（2025 年）：分块预填充恢复活锁与近满池吞吐断崖
 
@@ -279,11 +279,11 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 - [ ] **1. 上线前核对 KV 池容量与 `max_model_len` 对账**：从启动日志提取 `GPU KV cache size: <N> tokens` 并比对 `--max-model-len`。实际 KV 池低于 `2 * max_model_len`（尤其低于 `1 * max_model_len`，见第 5.1 节事故）则拦截发布，通过提高 TP、启用 `--kv-cache-dtype fp8`、调低 `--max-model-len` 或缩减 CUDA Graph 档位扩池后再上线。
 - [ ] **2. 校验单卡净余显存与 TP 档位**：运行 `python3 calc/09.py` 核对 `72.0 - weights/TP - runtime_overhead`（按 H100 80GB、`gpu_memory_utilization=0.90`）。单卡净余 KV 低于 15 GiB（如 70B 跑 TP=2 仅余 2.29 GiB）时不适合在线重尾服务，升档 TP 或改用量化权重。
 - [ ] **3. 监控 KV 水位预警与准入红线**：PromQL `max by (instance) (vllm:kv_cache_usage_perc)`。持续 30 s 超过 `0.80` 预警并下调网关权重；超过 `0.85` 停止派发新长上下文请求并触发弃载；触及 `0.95` 立即联动第 4 项排查抢占。
-- [ ] **4. 监控抢占速率（早于 GPU 利用率捕获崩塌）**：PromQL `sum by (instance) (rate(vllm:num_preemptions[1m]))`。正常交互集群长期为 `0`；持续 1 分钟大于 `0.05/s`（约 3 次/分）即判定越过 KV 拐点，立即下调入口并发或切走 30%–50% 流量，不要等待 GPU 利用率告警。
+- [ ] **4. 监控抢占速率（早于 GPU 利用率捕获崩塌）**：PromQL `sum by (instance) (rate(vllm:num_preemptions_total[1m]))`。正常交互集群长期为 `0`；持续 1 分钟大于 `0.05/s`（约 3 次/分）即判定越过 KV 拐点，立即下调入口并发或切走 30%–50% 流量，不要等待 GPU 利用率告警。
 - [ ] **5. 拆分 TTFT 排队耗时与纯 Prefill 计算耗时**：PromQL 对比 `histogram_quantile(0.99, sum by (le) (rate(vllm:request_queue_time_seconds_bucket[2m])))` 与 `histogram_quantile(0.99, sum by (le) (rate(vllm:request_prefill_time_seconds_bucket[2m])))`。排队耗时占 TTFT P99 超 40% 说明入口积压或 KV 池阻塞，走扩容或弃载；纯 Prefill 主导则查超长提示突增、Prefix 命中率下滑（[AI-11](./11-kv-cache-prefix-routing.md)）或过小的分块预算。
 - [ ] **6. 排查 ITL P99 突刺与代际停顿**：PromQL 对比 `vllm:inter_token_latency_seconds` 的 P99 与 P50。若 P50 稳定在 25–35 ms 而 P99 超 150 ms 且零抢占，查 `histogram_quantile(0.99, sum by (le) (rate(vllm:iteration_tokens_total_bucket[2m])))`；迭代 Token 频繁超 2,048 时将 `--max-num-batched-tokens` 下调至 `1024` 或 `2048` 压平代际停顿。
 - [ ] **7. 监测输出长度重尾漂移**：PromQL `histogram_quantile(0.95, sum by (le) (rate(vllm:request_generation_tokens_bucket[5m]))) / (sum(rate(vllm:request_generation_tokens_sum[5m])) / sum(rate(vllm:request_generation_tokens_count[5m])))`。比值超过 4.0 或 P95 较基线翻倍时，按第 1.4 节二次面积公式重算容量，并在网关对长生成租户设独立配额与 `max_tokens` 封顶（[AI-13](./13-llm-slo-token-rate-limiting.md)）。
-- [ ] **8. 解锁 RECOMPUTE 亚稳态死锁**：若单实例同时满足 `vllm:kv_cache_usage_perc > 0.95`、`rate(vllm:num_preemptions[1m]) > 0.5` 且流量回落 2 分钟仍未恢复，先在负载均衡层摘流或压至额定 QPS 的 30% 以下并临时关闭上游重试；待 `vllm:kv_cache_usage_perc < 0.60` 且连续 30 s 零抢占后，每 30 s 阶梯加 25% 恢复流量。
+- [ ] **8. 解锁 RECOMPUTE 亚稳态死锁**：若单实例同时满足 `vllm:kv_cache_usage_perc > 0.95`、`rate(vllm:num_preemptions_total[1m]) > 0.5` 且流量回落 2 分钟仍未恢复，先在负载均衡层摘流或压至额定 QPS 的 30% 以下并临时关闭上游重试；待 `vllm:kv_cache_usage_perc < 0.60` 且连续 30 s 零抢占后，每 30 s 阶梯加 25% 恢复流量。
 - [ ] **9. 收敛 `max_num_seqs` 与有界等待队列**：按 `floor(KV_pool_tokens * 0.80 / expected_peak_context_tokens)` 核定 `--max-num-seqs`（如 4×H100 70B 重尾负载取 110–140，不留默认 256+），并在前置网关将单副本 `vllm:num_requests_waiting` 封顶 3–8 条（或估算排队超 TTFT SLO 50% 即返 HTTP 429）。
 - [ ] **10. 审计 vLLM V1 废弃参数**：执行 `ps -ef | grep vllm` 或核查 Deployment YAML，清除 V1 不支持的 `--preemption-mode swap`（防止隐式回退 V0 或 `NotImplementedError`，见第 5.2 节 Issue #18115），确认未显式关闭 `--enable-chunked-prefill`。
 - [ ] **11. 避免按 GPU 算力利用率做 Decode 缩容**：核查 HPA/KEDA 规则，若仍挂在 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE < 30%` 等算力利用率上则摘除该缩容条件；改以 `vllm:kv_cache_usage_perc`（目标 65%–70%）与 `vllm:num_requests_waiting` 驱动扩缩（[AI-12](./12-model-weight-distribution-scaling.md)）。
@@ -316,9 +316,9 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 [7] Microsoft Azure. Azure LLM Inference Dataset 2023. AzurePublicDataset GitHub Repository (2024) [https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)
 
-[8] Yuxin Wang, Yuhan Chen, Zeyu Li, Xueze Kang, Zhenheng Tang, Xin He, Rui Guo, Xin Wang, Qiang Wang, Amelie Chi Zhou, Xiaowen Chu. BurstGPT: A Real-world Workload Dataset to Optimize LLM Serving Systems. arXiv:2401.17644 (2024) [https://arxiv.org/abs/2401.17644](https://arxiv.org/abs/2401.17644)
+[8] Yuxin Wang, Yuhan Chen, Zeyu Li, Xueze Kang, Yuchu Fang, Yeju Zhou, Yang Zheng, Zhenheng Tang, Xin He, Rui Guo, Xin Wang, Qiang Wang, Amelie Chi Zhou, Xiaowen Chu. BurstGPT: A Real-world Workload Dataset to Optimize LLM Serving Systems. arXiv:2401.17644 (2024, rev. 2025) [https://arxiv.org/abs/2401.17644](https://arxiv.org/abs/2401.17644)
 
-[9] Bingyang Wu, Yinmin Zhong, Zili Zhang, Gang Huang, Xuanzhe Liu, Xin Jin. Fast Distributed Inference Serving for Large Language Models (FastServe). arXiv:2305.05920 (2023) [https://arxiv.org/abs/2305.05920](https://arxiv.org/abs/2305.05920)
+[9] Bingyang Wu, Yinmin Zhong, Zili Zhang, Shengyu Liu, Fangyue Liu, Yuanhang Sun, Gang Huang, Xuanzhe Liu, Xin Jin. Fast Distributed Inference Serving for Large Language Models. arXiv:2305.05920 (2023, rev. 2024) [https://arxiv.org/abs/2305.05920](https://arxiv.org/abs/2305.05920)
 
 [10] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
@@ -334,7 +334,7 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 [16] Cade Daniel, Chen Shen, Eric Liang, Richard Liaw. How continuous batching enables 23x throughput in LLM inference while reducing p50 latency. Anyscale Blog (2023) [https://www.anyscale.com/blog/continuous-batching-llm-inference](https://www.anyscale.com/blog/continuous-batching-llm-inference)
 
-[17] Lexiang Huang, Matthew Magnusson, Abishek Bangalore Muralikrishna, Salman Estyak, Rebecca Isaacs, Abutalib Aghayev, Timothy Zhu, Aleksey Charapko. Metastable Failures in the Wild: Lessons from 22 Incidents. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/huang-lexiang](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)
+[17] Lexiang Huang, Matthew Magnusson, Abishek Bangalore Muralikrishna, Salman Estyak, Rebecca Isaacs, Abutalib Aghayev, Timothy Zhu, Aleksey Charapko. Metastable Failures in the Wild. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/huang-lexiang](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)
 
 [18] Kevin Flansburg, Michelle Chen. Cross-request KV cache exposure in the GLM-5.3 Workers AI model, and our remediation with SGLang. Cloudflare Blog (2026) [https://blog.cloudflare.com/kv-cache-exposure-remediation/](https://blog.cloudflare.com/kv-cache-exposure-remediation/)
 

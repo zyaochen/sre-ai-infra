@@ -33,6 +33,6 @@
 <text x="1056" y="332.7" font-size="12" fill="#646A73" text-anchor="middle">挽回 33.1h / $13.6万</text>
 <rect x="952" y="370" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="397.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DiLoCo 跨区岛</text>
-<text x="1056" y="417.7" font-size="12" fill="#646A73" text-anchor="middle">500 步同步 0.75G</text>
+<text x="1056" y="417.7" font-size="12" fill="#646A73" text-anchor="middle">500 步同步 1.51G</text>
 <text x="40" y="475" font-size="12" fill="#646A73" data-role="source">来源：本篇 calc/20.py、PyTorch torchrun 文档与 DiLoCo 论文（示意算例）</text>
 </svg>

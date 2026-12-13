@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
 <rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三套公开万卡训练系统均以自动隔离加预检将 ETTR 守在 90% 以上</text>
+<text x="40" y="58" font-size="26" fill="#1F2329" font-weight="bold" data-role="title">三套万卡系统均靠自动隔离压缩停训，Llama 3 与 MegaScale ETTR 超 90%</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Meta Llama 3、Meta RSC 与 MegaScale (NSDI '24) 容错控制面关键指标对账</text>
 <rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>

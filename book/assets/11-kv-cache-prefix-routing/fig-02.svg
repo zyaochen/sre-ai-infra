@@ -39,7 +39,7 @@
 <text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">全局哈希表：hash(父哈希, 块 Token, 元数据)</text>
 <line x1="632" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="317" font-size="14" fill="#646A73">匹配粒度</text>
-<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅缓存固定满块（默认 16 Token/块）</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅缓存固定满块（16 或默认 64 Token/块）</text>
 <line x1="632" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="355" font-size="14" fill="#646A73">物理映射</text>
 <text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">直接复用 PagedAttention 物理块表</text>

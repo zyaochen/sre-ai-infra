@@ -1,7 +1,7 @@
 {
  "type": "flow",
  "title": "坏节点闭环自愈要在重新排程前完成隔离，再拉热备补位",
- "subtitle": "六步训练控制面自动替换链路；虚线处避免坏机被二次抽中",
+ "subtitle": "五步训练控制面自动替换链路；重排前先完成隔离，避免坏机被二次抽中",
  "source": "来源：Kubernetes 文档、MegaScale (NSDI '24) 与本文设计",
  "numbered": true,
  "steps": [

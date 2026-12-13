@@ -1,6 +1,6 @@
 {
   "type": "compare",
-  "title": "Chunked Prefill 把 8K 提示引发的 635.8 ms 停顿压到 82.7 ms",
+  "title": "Chunked Prefill 把 8K 提示引发的 635.8 ms 停顿压到 85.5 ms",
   "subtitle": "4×H100 上 64 条活跃 4K Decode 与 1 条 8K 新提示并存；对比整段插入与不同分块预算",
   "source": "来源：Sarathi-Serve（OSDI 24）、vLLM 文档与 calc/09.py",
   "cards": [
@@ -24,9 +24,9 @@
       "icon": "△",
       "verdict": "偏吞吐与 TTFT",
       "rows": [
-        ["单步耗时", "158.6 ms"],
+        ["单步耗时", "164.1 ms"],
         ["8K 切片数", "4 步完成"],
-        ["算术强度", "1,360.3 FLOP/B"],
+        ["算术强度", "1,408.6 FLOP/B"],
         ["适用场景", "离线批量或宽松 ITL"]
       ]
     },
@@ -39,9 +39,9 @@
       "tone": "good",
       "verdict": "在线交互推荐",
       "rows": [
-        ["单步耗时", "82.7 ms"],
+        ["单步耗时", "85.5 ms"],
         ["8K 切片数", "8 步完成"],
-        ["算术强度", "702.5 FLOP/B"],
+        ["算术强度", "726.7 FLOP/B"],
         ["适用场景", "严守 ITL P99 的交互服务"]
       ]
     }

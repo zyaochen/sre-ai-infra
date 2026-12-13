@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
 <rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">浅预取队列在 3% 限流抖动下仍吃掉 6.8 个百分点 MFU</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基线 MFU 48.0%、GPU 步时 1.20 s；左图口径为有界预取队列深度 Q=0 至 32（含 3% 4.0 s 限流退避）</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基线 MFU 48.0%、GPU 步时 1.20 s；口径为有界预取队列深度 Q=0 至 32（含 3% 4.0 s 限流退避）</text>
 <text x="40" y="140" font-size="12" fill="#646A73">有效 MFU（%）</text>
 <line x1="72.4" y1="452" x2="920.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
 <text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">20</text>

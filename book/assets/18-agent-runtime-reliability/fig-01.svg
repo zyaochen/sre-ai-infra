@@ -54,6 +54,6 @@
 <rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
 <text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">单会话费用</text>
 <rect x="1026" y="346" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
-<text x="1085" y="373" font-size="14" fill="#1F2329" text-anchor="middle">僵尸容器数</text>
+<text x="1085" y="373" font-size="14" fill="#1F2329" text-anchor="middle">僵尸沙箱数</text>
 <text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：Anthropic、LangGraph、Temporal 与 Firecracker 官方文档综合</text>
 </svg>

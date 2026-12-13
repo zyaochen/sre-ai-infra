@@ -38,7 +38,7 @@ H200_BF16_DENSE_TFLOPS = 989.0      # NVIDIA H200 SXM
 H200_HBM_GB = 141.0                 # 141 GB HBM3e
 H200_HBM_BW_GBS = 4800.0            # 4.8 TB/s
 
-L40S_FP16_DENSE_TFLOPS = 366.5      # 稀疏 733 TFLOPS -> 稠密 366.5 TFLOPS
+L40S_FP16_DENSE_TFLOPS = 362.05     # 官方规格：稠密 362.05 TFLOPS | 稀疏 733 TFLOPS
 L40S_MEM_GB = 48.0                  # 48 GB GDDR6
 L40S_MEM_BW_GBS = 864.0             # 864 GB/s
 L40S_PCIE_BI_GBS = 64.0             # PCIe Gen4 x16 64 GB/s 双向

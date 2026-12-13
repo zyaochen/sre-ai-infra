@@ -45,7 +45,7 @@
 <polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="860" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
 <text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">RDMA 断链</text>
-<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">vLLM 切回本地合设兜底</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">网关切备用合设/Flex 池</text>
 <polyline points="780,583.5 860,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="860" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
 <text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">隔离竞态</text>

@@ -2,14 +2,14 @@
   "type": "table",
   "title": "FP8 双卡持平 BF16 四卡并发，INT4 单卡可用但须控长尾",
   "subtitle": "Llama 3.1 70B 在 H100 SXM（80 GB / 0.90 利用率 / 4K 上下文）上的容量与吞吐对账",
-  "columns": ["精度方案", "权重 GiB", "推荐 TP", "4K 并发上限", "B=32 吞吐/卡", "长尾风险重点"],
+  "columns": ["精度方案", "权重 GiB", "推荐 TP", "4K 并发上限", "高批吞吐/卡", "长尾风险重点"],
   "highlight_row": 1,
   "tone": "main",
   "rows": [
     ["BF16 + BF16 KV", "131.42", "TP=4", "112 条", "370 tok/s", "精度基线，成本最高"],
     ["FP8 W8A8 + FP8 KV", "67.68", "TP=2", "109 条", "725 tok/s", "Hopper 100K+ 累加漂移"],
     ["INT8 W8A8 + BF16 KV", "67.68", "TP=2", "54 条", "600 tok/s", "激活离群值须 SmoothQuant"],
-    ["INT4 AWQ + BF16 KV", "37.04", "TP=1", "24 条", "670 tok/s", "校准集偏倚与代码/数学退化"],
+    ["INT4 AWQ + BF16 KV", "37.04", "TP=1", "24 条", "670 tok/s (B=24)", "校准集偏倚与代码/数学退化"],
     ["INT4 AWQ + FP8 KV", "37.04", "TP=1", "49 条", "1,048 tok/s", "双量化叠加，须严格门禁"]
   ],
   "source": "来源：calc/15.py 示意 Roofline 与 Kurtic et al. ACL '25（arXiv:2411.02355）"

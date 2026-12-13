@@ -5,7 +5,7 @@
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
 <text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">关键结论：</text>
-<text x="148" y="155.9" font-size="14" fill="#1F2329">7×8 物理互质导致 3×2g.20gb 成为最差切分点，同时丢掉 1/7 算力与 2/8 带宽。</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">7×8 物理互质导致 3×2g.20gb 成为四档中唯一同时丢掉 1/7 算力与 2/8 带宽的切分。</text>
 <rect x="260.8" y="200" width="12" height="12" rx="3" fill="#3370FF"/>
 <text x="278.8" y="211" font-size="13" fill="#646A73">SM 利用率</text>
 <rect x="375.8" y="200" width="12" height="12" rx="3" fill="#FF8800"/>

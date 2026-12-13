@@ -22,14 +22,14 @@
     {
       "id": "②",
       "title": "OpenAI API",
-      "subtitle": "滚动窗口 + 预留上限",
+      "subtitle": "分/日多维配额 + 预留上限",
       "tone": "base",
       "verdict": "大 max_tokens 易提前 429",
       "points": [
         "RPM / RPD / TPM / TPD",
         "入口按预估整体扣减 TPM",
         "取 max(输入估, max_tokens)",
-        "隐藏推理 Token 计入 TPM",
+        "推理 Token 按输出计费控上限",
         "过 1M ITPM 控 50%/15m 爬坡"
       ]
     },
@@ -38,7 +38,7 @@
       "title": "Agent Router / Kong",
       "subtitle": "响应后置扣减",
       "tone": "base",
-      "verdict": "零虚占，但并发流必透支",
+      "verdict": "零虚占，并发突发易透支",
       "points": [
         "CEL 成本 / prompt / completion",
         "入场 cost=0，流尾解析 usage",

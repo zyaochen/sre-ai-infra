@@ -1,6 +1,6 @@
 {
  "type": "table",
- "title": "三套公开万卡训练系统均以自动隔离加预检将 ETTR 守在 90% 以上",
+ "title": "三套万卡系统均靠自动隔离压缩停训，Llama 3 与 MegaScale ETTR 超 90%",
  "subtitle": "Meta Llama 3、Meta RSC 与 MegaScale (NSDI '24) 容错控制面关键指标对账",
  "source": "来源：arXiv:2407.21783、arXiv:2410.21680 与 NSDI '24 MegaScale",
  "columns": [

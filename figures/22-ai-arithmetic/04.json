@@ -1,7 +1,7 @@
 {
   "type": "roofline",
   "title": "4×H100 拐点在 295.2 FLOP/B，Decode 停在带宽斜坡",
-  "subtitle": "Llama 3.1 70B BF16（TP=4，S_ctx=4,096）下各批大小 Decode 与 Prefill 实测工作点",
+  "subtitle": "Llama 3.1 70B BF16（TP=4，S_ctx=4,096）下各批大小 Decode 与 Prefill 实算工作点",
   "source": "来源：NVIDIA H100 规格、tools/arith.py roofline 与 calc/09.py 输出",
   "roofs": [
     {

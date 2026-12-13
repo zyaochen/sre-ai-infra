@@ -32,7 +32,7 @@
     {
       "id": "③",
       "title": "vLLM Marlin PR #34577",
-      "subtitle": "2026-02 合并修复",
+      "subtitle": "2026-03 合并修复",
       "tone": "base",
       "verdict": "反量化尺度下溢",
       "points": [

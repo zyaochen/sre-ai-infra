@@ -32,13 +32,13 @@
   {
    "from": "故障 Rank",
    "to": "健康 Rank",
-   "text": "IB 重试 7 次 × 4.3 s（约 30 s 报错）",
+   "text": "RDMA 断链约 30 s 报错（7×4.3 s）；静默停顿则无报错",
    "reply": true
   },
   {
    "from": "健康 Rank",
    "to": "Watchdog",
-   "text": "未收齐完成事件，持续等待"
+   "text": "静默停顿/脱同步无底层报错，持续空等完成事件"
   },
   {
    "from": "Watchdog",

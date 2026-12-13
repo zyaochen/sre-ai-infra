@@ -56,7 +56,7 @@
 
 时间轴揭示三条规律：第一，单点优化会被其余段锁死——换常驻热节点（T2）仍耗 428.2 s（7.14 min），其中权重（205.2 s）与编译图捕获（130.0 s）占去 78.3%，叠加并发限流即可轻松越过 10–15 分钟。第二，压到 1 分钟（60 s）目标线附近（T4 71.2 s、T5 55.1 s）后，瓶颈翻转为 38.0 s 的引擎基线、编译加载与图捕获（占比 53.4%–69.0%）。第三，跨进 20 s 以内（T6 17.0 s）无法靠冷进程实现，需保留已初始化上下文并做休眠唤醒。
 
-![冷启动五阶段串行叠加，权重与编译占去逾七成时间](assets/12-model-weight-distribution-scaling/fig-03.svg)
+![冷启动五阶段串行叠加，热节点下权重与编译占逾七成](assets/12-model-weight-distribution-scaling/fig-03.svg)
 
 排障第一步是用 Pod 事件时间戳与引擎日志对账，暴露未入日志的启动前底噪：
 
@@ -65,7 +65,7 @@ kubectl get pod "$POD" -n "$NS" -o json | jq -r '.status.conditions[] | "\(.type
 kubectl logs "$POD" -n "$NS" | grep -E "Loading weights|torch_compile_cache|Dynamo bytecode|Graph capturing|init engine"
 ```
 
-### 1.3 传统 CPU 与 GPU 算力 HPA 为何彻底失灵
+### 1.3 传统 CPU 与 GPU 算力 HPA 为何在推理池上失灵
 
 Kubernetes HPA 的标准扩缩公式为[[18]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)：
 
@@ -139,11 +139,11 @@ vllm serve s3://prod-models/meta-llama/Llama-3.1-70B-Instruct --tensor-parallel-
 
 ### 3.2 `torch.compile` 持久化缓存与缓存失效陷阱
 
-vLLM V1 默认启用 `torch.compile`[[4]](https://docs.vllm.ai/en/stable/design/torch_compile/)。Llama-70B-FP8（TP=8）冷编译中，Dynamo 字节码转换耗约 15 s、Inductor 编译耗约 70 s[[22]](https://github.com/vllm-project/vllm/issues/19824)。vLLM 会对配置因子做哈希后写入 `~/.cache/vllm/torch_compile_cache/<hash>/rank_0_0`（受 `VLLM_CACHE_ROOT` 控制）[[4]](https://docs.vllm.ai/en/stable/design/torch_compile/)。生产复用需防三类陷阱：其一，不在可写共享 PVC 上让多 Pod 并发冷写，改由发布期单副本 Job 在同型号 GPU 上离线预热后以只读卷挂载；其二，防止编排层把动态 Pod/连接 ID 注入引擎配置污染目录哈希（见第 5.2 节 Dynamo #10695[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)）；其三，异构卡型（SM80/SM90）按 GPU SKU 隔离缓存路径，避开首条请求触发 30–60 s 动态 PTX 编译[[22]](https://github.com/vllm-project/vllm/issues/19824)。
+vLLM V1 默认启用 `torch.compile`[[4]](https://docs.vllm.ai/en/stable/design/torch_compile/)。Llama-70B-FP8（TP=8）冷编译中，Dynamo 字节码转换耗约 15 s、Inductor 编译耗约 70 s[[22]](https://github.com/vllm-project/vllm/issues/19824)。vLLM 会对配置因子做哈希后写入 `~/.cache/vllm/torch_compile_cache/<hash>/rank_0_0`（受 `VLLM_CACHE_ROOT` 控制）[[4]](https://docs.vllm.ai/en/stable/design/torch_compile/)。生产复用需防三类陷阱：其一，不在可写共享 PVC 上让多 Pod 并发冷写，改由发布期单副本 Job 在同型号 GPU 上离线预热后以只读卷挂载；其二，防止编排层把动态 Pod/连接 ID 注入引擎配置污染目录哈希（见第 5.2 节 Dynamo #10695[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)）；其三，异构集群按 GPU SKU 隔离缓存路径避免架构错配重编译；另需留意 vLLM 预编译的 FlashAttention 二进制仅覆盖 SM80/SM90，在非 SM80/SM90 卡型上还会在首条请求触发 30–60 s 动态 PTX 编译[[22]](https://github.com/vllm-project/vllm/issues/19824)。
 
 ### 3.3 CUDA Graph 捕获裁剪、引擎基线与休眠唤醒
 
-权重 10.1 s 入 HBM 且编译缓存命中（8.0 s）后，仍剩三块硬耗时：TP=8 手动 P2P 自检可耗约 60 s，固定验证机型配 `VLLM_SKIP_P2P_CHECK=1` 可跳过[[22]](https://github.com/vllm-project/vllm/issues/19824)；默认 67 档 CUDA Graph 捕获在 70B 上耗 45–60 s[[22]](https://github.com/vllm-project/vllm/issues/19824)，按线上真实并发裁剪 `cudagraph_capture_sizes` 至 12–16 档可压到 15.0 s（避免用 `--enforce-eager` 牺牲稳态 ITL）；Python 导入、插件探测与子进程派生底噪约 15.0 s。全链路机内耗时由此从 194.1 s 压至 48.1 s。
+权重 10.1 s 入 HBM 且编译缓存命中（8.0 s）后，仍剩三块硬耗时：TP=8 手动 P2P 自检可耗约 60 s，固定验证机型配 `VLLM_SKIP_P2P_CHECK=1` 可跳过[[22]](https://github.com/vllm-project/vllm/issues/19824)；默认至多 51 档（512 上限按 `[1, 2, 4] + range(8, 256, 8) + range(256, 513, 16)` 生成，Blackwell 1024 上限下更多）的 CUDA Graph 捕获在 70B 上可耗约 60 s[[22]](https://github.com/vllm-project/vllm/issues/19824)（`calc/12.py` 冷基线取 45.0 s），按线上真实并发裁剪 `cudagraph_capture_sizes` 至 12–16 档可压到 15.0 s（避免用 `--enforce-eager` 牺牲稳态 ITL）；Python 导入、插件探测与子进程派生底噪约 15.0 s。全链路机内耗时由此从 194.1 s 压至 48.1 s。
 
 ![机内加速用流式加载与缓存复用，把 194.1 s 压到 48.1 s](assets/12-model-weight-distribution-scaling/fig-06.svg)
 
@@ -250,17 +250,17 @@ spec:
 
 2025 年 6 月 19 日，vLLM 维护者建立主跟踪 Issue #19824（`[Feature]: Improve startup time UX`），指出启动缓慢已成为自动扩缩与模型切换的主要痛点，迫使用户开启 `--enforce-eager` 牺牲性能[[22]](https://github.com/vllm-project/vllm/issues/19824)。Issue 披露的 Llama-70B-FP8（TP=8）实测分项为：手动 P2P 自检约 60 s（可设 `VLLM_SKIP_P2P_CHECK=1` 跳过）、热页缓存加载权重约 10 s、Dynamo 字节码转换约 15 s、`torch.compile` 约 70 s、CUDA Graph 捕获约 60 s——权重全热仍超 215 s；非 SM80/SM90 节点还会在首请求触发 30–60 s 动态 PTX 编译[[22]](https://github.com/vllm-project/vllm/issues/19824)。
 
-6 月 30 日，社区在 Issue #20264 贴出持久化 `/root/.cache/vllm/torch_compile_cache/8715b0a56a/rank_0_0` 后的 A100 Kubernetes 扩容日志（1 扩 2 副本）[[23]](https://github.com/vllm-project/vllm/issues/20264)：权重加载仅 0.69 s（总模型加载 3.4213 GiB、0.90 s），命中缓存后 Dynamo 转换仍耗 7.51 s，CUDA Graph 捕获耗 17 s（0.48 GiB），`init engine` 共计 34.11 s；但 Pod 从 `0/1` 到 `1/1` Ready 仍耗 59 s，约 25–30 s 的导入、插件扫描与子进程派生开销未出现在 `init engine` 日志里[[23]](https://github.com/vllm-project/vllm/issues/20264)。这要求预算以 K8s 端到端壁钟时间为准，并同步治理 P2P 自检与图捕获档位。
+6 月 30 日，社区在 Issue #20264 贴出持久化 `/root/.cache/vllm/torch_compile_cache/8715b0a56a/rank_0_0` 后的 A100 Kubernetes 扩容日志（1 扩 2 副本）[[23]](https://github.com/vllm-project/vllm/issues/20264)：权重加载仅 0.69 s（总模型加载 3.4213 GiB、0.90 s），命中缓存后 Dynamo 转换仍耗 7.51 s，CUDA Graph 捕获耗 17 s（0.48 GiB），`init engine` 共计 34.11 s；但 Pod 从 `0/1` 到 `1/1` Ready 仍耗 59 s，有约 25–30 s 未计入 `init engine` 日志的启动前开销[[23]](https://github.com/vllm-project/vllm/issues/20264)；`#19824` 后续社区火焰图剖析显示，这类未入引擎初始化日志的时间主要来自 Python 依赖导入与模型检查/引擎子进程派生[[22]](https://github.com/vllm-project/vllm/issues/19824)。这要求预算以 K8s 端到端壁钟时间为准，并同步治理 P2P 自检与图捕获档位。
 
 ### 5.2 【公开事件·审计报告】NVIDIA Dynamo v1.2.0 动态 Worker ID 污染 vLLM 编译缓存哈希（Issue #10695，2026 年 6 月）
 
 2026 年 6 月 13 日，用户在 NVIDIA Dynamo 提交 Issue #10695：部署 `nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.2.0` 并将 PVC 挂载至容器用户主目录 `.cache` 后，每次删除或扩容 Decode Worker 仍打印 `torch.compile took 22.56 s in total`，缩容归零后拉起耗 1–2 分钟[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。日志显示同配置前后两个 Pod（`pnt7z` 与 `xz2pl`）算出的 `torch_compile_cache` 目录哈希由 `d404ab212a` 变为 `ab867ead74`（AOT 目录亦全变），旧缓存完全未命中[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。
 
-维护者同日确认根因：v1.2.0 通过 `generate_endpoint.connection_id()` 每轮动态生成 `fpm_worker_id` 并注入 vLLM 的 `additional_config`，而 vLLM 将 `additional_config` 纳入编译缓存哈希，导致每个新 Pod 哈希恒不相同、命中率归零；上游 PR #10165（合入 `v1.3.0-dev.1` 起）将其迁至环境变量修复[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。上线前通过「连续重启两次 Pod 比对缓存目录哈希一致」即可拦截此类静默退化。
+社区贡献者同日指出首层根因：v1.2.0 通过 `generate_endpoint.connection_id()` 每轮动态生成 `fpm_worker_id` 并注入 vLLM 的 `additional_config`，而 vLLM 将 `additional_config` 纳入编译缓存哈希，导致每个新 Pod 哈希恒不相同（上游 PR #10165 于 `v1.3.0-dev.1` 起将其迁至环境变量）[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。报告者在 v1.2.0 合入该补丁后复测发现哈希仍会漂移，最终通过 `VLLM_LOGGING_LEVEL=DEBUG` 定位到第二层因素：NIXL 分离部署下按 Pod 变化的环境变量 `VLLM_NIXL_SIDE_CHANNEL_HOST` 同样被 vLLM 纳入编译环境因子，叠加 vLLM 侧对应修复（v0.22.0 起将该变量移出 `compile_factors()`）后才真正复用缓存[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。上线前通过「连续重启两次 Pod 比对缓存目录哈希一致」即可拦截此类静默退化。
 
-### 5.3 【厂商公告】KServe `LLMInferenceService` 移除冗余 `storageInitializer` 落盘阻塞（PR #4970，2026 年 1 月）
+### 5.3 【厂商公告】KServe `LLMInferenceService` 移除冗余 `storageInitializer` 落盘阻塞（PR #4970，2026 年 2 月）
 
-KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重下到本地盘再由主容器读入。2026 年 1 月 17 日合入的 PR #4970（修复 Issue #4899）将 `LLMInferenceService` 的 `storageInitializer` 设为可选（`enabled=false` 时不注入）[[25]](https://github.com/kserve/kserve/pull/4970)。PR 说明指出，配合 Run:ai Model Streamer 直接将权重流式灌入显存时无需先落盘，强制执行该 InitContainer 只会白白多出一轮百 GB 写盘与读盘并耗尽临时盘空间[[25]](https://github.com/kserve/kserve/pull/4970)。结合 `LocalModelCache`[[15]](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)，热点走本地卷零 InitContainer、长尾走流式直灌或 P2P 成为清晰分流方案。
+KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重下到本地盘再由主容器读入。2026 年 1 月 17 日提交、2 月 6 日合入的 PR #4970（修复 Issue #4899）将 `LLMInferenceService` 的 `storageInitializer` 设为可选（`enabled=false` 时不注入）[[25]](https://github.com/kserve/kserve/pull/4970)。PR 说明指出，配合 Run:ai Model Streamer 直接将权重流式灌入显存时无需先落盘，强制执行该 InitContainer 只会白白多出一轮百 GB 写盘与读盘并耗尽临时盘空间[[25]](https://github.com/kserve/kserve/pull/4970)。结合 `LocalModelCache`[[15]](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)，热点走本地卷零 InitContainer、长尾走流式直灌或 P2P 成为清晰分流方案。
 
 ### 5.4 【示意】突发爬坡下纯等待队列扩容叠加源站惊群引发连续破线推演
 
@@ -282,7 +282,7 @@ KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重
 - [ ] **4. 核对并移除冗余 `storageInitializer` 落盘**：执行 `kubectl get pod <pod> -o jsonpath='{.spec.initContainers[*].name}'`。已用 `runai_streamer` 或本地 NVMe 缓存却仍带百 GB 下载 InitContainer 时，按 KServe PR #4970 设 `storageInitializer` `enabled: false`。
 - [ ] **5. 校验机内权重加载器吞吐底线**：以 `权重 GB / Loading weights 秒数` 核算。本地 NVMe 或并行存储吞吐低于 5 GB/s（70B 超 28 s）时，将 `--load-format auto` 换为 `fastsafetensors`（GDS）或 `runai_streamer` 并设 `concurrency` 与 `memory_limit`。
 - [ ] **6. 验收 `torch_compile_cache` 跨 Pod 复用**：连续重建两次 Pod 并核对 `kubectl logs <pod> | grep -E "torch_compile_cache|Directly load|torch.compile took"`。若目录哈希漂移（第 5.2 节）或编译超 15 s，排查注入 `additional_config` 的动态字段，并改为只读挂载离线预构建缓存。
-- [ ] **7. 审计 P2P 自检与 CUDA Graph 档位**：检查启动日志 P2P 与 `Graph capturing` 秒数。已巡检同构机型 P2P 超 10 s 配 `VLLM_SKIP_P2P_CHECK=1`；图捕获超 25 s 时将 `cudagraph_capture_sizes` 收窄至线上并发区间（如 12–16 档），避免默认 67 档拖慢或 `--enforce-eager` 损 ITL。
+- [ ] **7. 审计 P2P 自检与 CUDA Graph 档位**：检查启动日志 P2P 与 `Graph capturing` 秒数。已巡检同构机型 P2P 超 10 s 配 `VLLM_SKIP_P2P_CHECK=1`；图捕获超 25 s 时将 `cudagraph_capture_sizes` 收窄至线上并发区间（如 12–16 档），避免默认全量 51 档（512 上限）拖慢或 `--enforce-eager` 损 ITL。
 - [ ] **8. 清退失效的 CPU / GPU 算力 HPA**：执行 `kubectl get hpa,scaledobject -A -o yaml`，若推理池仍挂 `cpu`、`DCGM_FI_DEV_GPU_UTIL` 或 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`，切换为 KEDA `vllm:kv_cache_usage_perc` 与 `vllm:num_requests_waiting` 双信号。
 - [ ] **9. 核算双信号阈值与最小 Warm Pool**：按线上 P95 增速 $`\alpha`$ 与实测 $`T_{\text{eff}} = T_{\text{detect}} + T_{\text{boot}}`$ 跑 `python3 calc/12.py` 校验 `h_min = alpha * (T_eff / 60)` 与 `u_trigger = 0.80 / (1 + h_min)`。KV 触发阈值高于 `u_trigger`（如 T4 10%/min 超过 68.5%）时下调阈值或补足热池副本。
 - [ ] **10. 监控信号滞后与排队剪刀差**：PromQL 并排看 `avg(vllm:kv_cache_usage_perc)`、`avg(vllm:num_requests_waiting)` 与 TTFT P99。若每次爬坡都在 KV 超 80% 后才创建首批新 Pod，将 KEDA `pollingInterval` 压至 10–15 s 或切 OpenTelemetry 推送。

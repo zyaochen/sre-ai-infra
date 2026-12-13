@@ -49,7 +49,7 @@
 <text x="1020" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单商全线停 4h22m</text>
 <text x="1020" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">API 跨区全受累</text>
 <rect x="910" y="243" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
-<text x="1020" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">30% 用户质量劣化</text>
+<text x="1020" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">30% Claude Code 受累</text>
 <text x="1020" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">无 5xx 告警难发现</text>
 <rect x="910" y="328" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
 <text x="1020" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">11 条备链零生效</text>

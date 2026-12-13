@@ -39,14 +39,14 @@
 <circle cx="264.1" cy="413.6" r="5" fill="#F54A45" stroke="#FFFFFF" stroke-width="1.5"/>
 <circle cx="511.2" cy="293.9" r="5" fill="#FF8800" stroke="#FFFFFF" stroke-width="1.5"/>
 <circle cx="573" cy="263.3" r="6.5" fill="#FF8800" stroke="#FFFFFF" stroke-width="1.5"/>
-<circle cx="766.4" cy="214.4" r="6.5" fill="#34C724" stroke="#FFFFFF" stroke-width="1.5"/>
+<circle cx="769" cy="214.4" r="6.5" fill="#34C724" stroke="#FFFFFF" stroke-width="1.5"/>
 <circle cx="961.7" cy="213.6" r="5" fill="#3370FF" stroke="#FFFFFF" stroke-width="1.5"/>
 <text x="705" y="484" font-size="12" fill="#245BDB">拐点 295</text>
 <text x="666.8" y="484" font-size="12" fill="#646A73" text-anchor="end">拐点 211</text>
 <text x="274.1" y="417.6" font-size="12" fill="#D83931">Decode B=1</text>
 <text x="519.2" y="313.9" font-size="12" fill="#D46B08">Decode B=32</text>
 <text x="555.4" y="245.3" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="end">Decode B=112 (KV满)</text>
-<text x="774.4" y="204.4" font-size="12" fill="#2EA121" font-weight="bold">混合批 Chunk=1024</text>
+<text x="777" y="204.4" font-size="12" fill="#2EA121" font-weight="bold">混合批 Chunk=1024</text>
 <text x="961.7" y="201.6" font-size="12" fill="#245BDB" text-anchor="middle">8K 纯 Prefill</text>
 <text x="375.2" y="482" font-size="13" fill="#646A73" text-anchor="middle">显存带宽受限</text>
 <text x="925.5" y="482" font-size="13" fill="#646A73" text-anchor="middle">算力受限</text>

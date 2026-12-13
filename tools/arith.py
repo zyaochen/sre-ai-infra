@@ -93,7 +93,7 @@ def mig(inst_count, sm_slices_per_inst, gb_per_inst, total_sm=7, total_hbm_slice
 def deadlock(cluster_nodes, job_nodes):
     """Combinatorial deadlock probability for two identical multi-node jobs without Gang scheduling."""
     c, k = int(cluster_nodes), int(job_nodes)
-    if not (k < c < 2 * k):
+    if not (k <= c < 2 * k):
         return 0.0, 0
     total_draws = math.comb(2 * k, c)
     # Deadlock whenever neither job reaches k nodes within the first c pod placements.
@@ -123,10 +123,12 @@ def allreduce(msg_gib, ranks, nvlink_gbs, rdma_gbs):
 
 
 def spot(ondemand_usd, spot_usd, mtbf_h, ckpt_interval_min, restart_min):
-    """Spot effective ETTR and effective USD/useful-GPU-h vs on-demand."""
+    """Spot effective ETTR (exact renewal-reward, delta=0) and effective USD/useful-GPU-h vs on-demand."""
     mtbf_m = mtbf_h * 60.0
-    loss_per_ev = 0.5 * ckpt_interval_min + restart_min
-    ettr = mtbf_m / (mtbf_m + loss_per_ev)
+    if ckpt_interval_min > 0:
+        ettr = ckpt_interval_min / ((mtbf_m + restart_min) * math.expm1(ckpt_interval_min / mtbf_m))
+    else:
+        ettr = mtbf_m / (mtbf_m + restart_min)
     eff_spot = spot_usd / ettr
     saving_pct = (1.0 - eff_spot / ondemand_usd) * 100.0
     return ettr, eff_spot, saving_pct
@@ -279,7 +281,8 @@ def agent_chain(p_step, steps, retries_per_step=0):
     p_eff = 1.0 - (1.0 - p_step) ** (r + 1)
     e2e = p_eff**k
     exp_calls_per_step = (1.0 - (1.0 - p_step) ** (r + 1)) / p_step if p_step > 0 else float(r + 1)
-    return p_eff, e2e, exp_calls_per_step * k
+    exp_steps = float(k) if p_eff >= 1.0 else (1.0 - e2e) / (1.0 - p_eff)
+    return p_eff, e2e, exp_calls_per_step * exp_steps
 
 
 def agent_quad(sys_tok, delta_tok, steps):

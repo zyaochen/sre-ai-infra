@@ -1,6 +1,6 @@
 # AI-21｜索引｜AI 基础设施 Runbook 总表与公开事故案例库
 
-> **一句话**：这一卷把全书 20 篇正文收成两样东西：一张 240 项检查的清单总表（加本篇与 AI-22 各 12 项，全书 264 项），按阶段、四维与五个使用时机重排，并摘出每份清单第一条能直接敲的命令与判据；一个收录 57 起公开一手案例（14 起公开事故、7 起厂商公告、36 起公开事件·审计报告）与 20 组示意推演的案例库，按架构层级归类并指明失效机制。最后归纳六类跨层共同放大器与把复盘改成演练题的五步闭环。
+> **一句话**：这一卷把全书 20 篇正文收成两样东西：一张 240 项检查的清单总表（加本篇与 AI-22 各 12 项，全书 264 项），按阶段、四维与五个使用时机重排，并摘出每份清单第一条能直接敲的命令与判据；一个收录 57 起公开一手案例（13 起公开事故、8 起厂商公告、36 起公开事件·审计报告）与 20 组示意推演的案例库，按架构层级归类并指明失效机制。最后归纳六类跨层共同放大器与把复盘改成演练题的五步闭环。
 >
 > 🎯 **这篇文档解决什么问题**：AI 平台值班现场有四个反直觉现象。第一，监控高分配率或高 `GPU-Util` 不代表有效产出——Alibaba PAI 在 92% 分配率下仍有 500 张空卡无法调度，NCCL 空等或 Profiling 静默归零也会让空转节点挂着满载读数。第二，大量推理、量化与缓存故障不报 5xx，而是以 HTTP 200 输出错乱或跨租户内容——Cloudflare GLM-5.3 暴露 155 条响应，vLLM Hopper FP8 KV 128K 捞针从 91% 落至 13%，Anthropic 误路由与 XLA 误编译均零报错。第三，控制面护栏自身藏着边界缺陷——配置魔数判等会吞掉 `recursion_limit` 让失控 Agent 直冲 9,999 步，PDB 会把 2 分钟 Spot 回收拖成僵尸态。第四，单区按需扩容与同商多区在云控瘫痪时同步失效——AWS `us-east-1` 曾 8 小时无法拉起新机，Google Cloud 全局策略几秒扩散致全球中断 3 小时。
 >
@@ -8,10 +8,10 @@
 
 ## 导读 · 先给结论
 
-- **20 份正文清单共 240 项，全书 264 项**：正文 20 篇合计 770,798 字符、180 张配图，每篇末章均配 12 项 Runbook，五个阶段各 48 项；加上本篇第 7 章与 [AI-22](./22-ai-arithmetic.md) 各 12 项，全书 264 项。
-- **案例库共 77 例，57 起为公开一手来源**：含 14 起【公开事故】、7 起【厂商公告】、36 起【公开事件·审计报告】与 20 组【示意】推演；开源调度器、推理引擎、网关与 Agent 框架的社区复现占公开案例 63.2%（36/57）。
+- **20 份正文清单共 240 项，全书 264 项**：正文 20 篇合计 784,571 字符、180 张配图，每篇末章均配 12 项 Runbook，五个阶段各 48 项；加上本篇第 7 章与 [AI-22](./22-ai-arithmetic.md) 各 12 项，全书 264 项。
+- **案例库共 77 例，57 起为公开一手来源**：含 13 起【公开事故】、8 起【厂商公告】、36 起【公开事件·审计报告】与 20 组【示意】推演；开源调度器、推理引擎、网关与 Agent 框架的社区复现占公开案例 63.2%（36/57）。
 - **静默劣化是 AI 栈最隐蔽的失效形态**：Meta 18 个月检出数百颗 SDC 芯片[[7]](https://arxiv.org/abs/2102.11245)；Cloudflare GLM-5.3 暴露 155 条跨请求响应[[10]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)；vLLM H100 FP8 KV 128K 捞针由 91% 落至 13%[[16]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)；Anthropic 2025-08/09 三起重叠缺陷峰值影响 16% Sonnet 4 请求与约 30% 活跃 Claude Code 用户[[15]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
-- **高频中断、前缀失效与控制面瘫痪把小扰动拖成长损耗**：Meta Llama 3 405B 16,384 卡 54 天录得 419 次意外中断（MTBI 3.09 h）[[4]](https://arxiv.org/abs/2407.21783)；Anthropic Claude Code 思维链状态未复位持续 25 天击穿缓存豁免[[13]](https://www.anthropic.com/engineering/april-23-postmortem)；OpenAI 2024-12-11 控制面与 DNS 失效历时 4 小时 22 分钟[[14]](https://status.openai.com/incidents/ctrsv3lwd797)；AWS `us-east-1` 2025-10-20 新机拉起中断 8 小时 11 分钟[[19]](https://aws.amazon.com/message/101925/)。
+- **高频中断、前缀失效与控制面瘫痪把小扰动拖成长损耗**：Meta Llama 3 405B 16,384 卡 54 天录得 419 次意外中断（MTBI 3.09 h）[[4]](https://arxiv.org/abs/2407.21783)；Anthropic Claude Code 思维链状态未复位持续 15 天（03-26 至 04-10）致每轮缓存未命中并加速耗尽订阅用量配额[[13]](https://www.anthropic.com/engineering/april-23-postmortem)；OpenAI 2024-12-11 控制面与 DNS 失效历时 4 小时 22 分钟[[14]](https://status.openai.com/incidents/ctrsv3lwd797)；AWS `us-east-1` 2025-10-20 新机拉起中断 8 小时 11 分钟[[19]](https://aws.amazon.com/message/101925/)。
 - **缺消费硬顶与季度演练会让护栏停在纸面**：METR 通用密钥暴露三周耗尽约 60 万美元（USD 600,000）赠予额度[[18]](https://metr.org/blog/2026-08-31-security-update/)；LangGraph 等值判别吞掉步数上限直冲 9,999 步[[25]](https://github.com/langchain-ai/langgraph/issues/9416)。把案例改成带 `tools/arith.py` 预期的演练题才能验证护栏真生效。
 
 本篇在全书四维上的位置：第 1 章把 20 份清单映射到「算力与拓扑」「时延与显存」「正确性与韧性」「效能与经济性」与五个使用时机；第 2 章提取每份清单的首条命令；第 3–5 章把 77 个案例按架构层锚定到各篇；第 6 章的六类共同放大器横跨四个维度，串联硬件、引擎、网关、Agent 与云控。
@@ -73,10 +73,10 @@ Agent 与 AI 经济性 17:12 18:12 19:12 20:12 小计 48
 索引 21:12 22:12 小计 24
 正文 240 索引卷 24 全书 264
 按维度: 算力与拓扑 60，时延与显存 72，正确性与韧性 72，效能与经济性 36
-正文规模: 770,798 字符, 180 张图, 77 个案例 {'【公开事故】': 14, '【厂商公告】': 7, '【公开事件·审计报告】': 36, '【示意】': 20}
+正文规模: 784,571 字符, 180 张图, 77 个案例 {'【厂商公告】': 8, '【公开事件·审计报告】': 36, '【示意】': 20, '【公开事故】': 13}
 ```
 
-每篇正文均配 9 张图与 12 条检查，字符数落在 36,331 至 45,624 之间。20 篇正文每篇均含 1 组带 `calc/NN.py` 算例的【示意】场景（20 组）和 2–3 起公开一手案例（57 起，其中 AI-02、AI-04、AI-09 各 2 起，其余 17 篇各 3 起）。
+每篇正文均配 9 张图与 12 条检查，字符数落在 36,503 至 46,531 之间。20 篇正文每篇均含 1 组带 `calc/NN.py` 算例的【示意】场景（20 组）和 2–3 起公开一手案例（57 起，其中 AI-02、AI-04、AI-09 各 2 起，其余 17 篇各 3 起）。
 
 ### 1.2 按四个核心维度归类
 
@@ -147,15 +147,15 @@ Agent 与 AI 经济性 17:12 18:12 19:12 20:12 小计 48
 - **AI-18（12 项，第 2 条）**：第 1 条 CI 用恒报错工具断言运行态 `recursion_limit`（交互 `<= 20`、离线 `<= 50`）、`max_wall_seconds` 与 `max_cost_usd`。第 2 条 PromQL `histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_run_cost_usd_bucket[5m])))`。判据：交互型 P99 超 `0.50 USD` 或累计输入超 `400,000` Token 触发告警并抽样 Trace。
 - **AI-19（12 项，第 1 条）**：PromQL `(DCGM_FI_DEV_GPU_UTIL > 85) and (DCGM_FI_PROF_PIPE_TENSOR_ACTIVE < 0.05) and (DCGM_FI_DEV_POWER_USAGE < 250)`（持续 10 分钟）。判据：命中即判为空转或通信挂起，抓 NCCL Flight Recorder 并隔离作业。
 - **AI-20（12 项，第 2 条）**：第 1 条核对各区带 SLA 物理预留与审批配额差额，审批配额不计入 N-1 备灾。第 2 条 `python3 calc/20.py` 代入近 30 天月增速 $`g`$ 与交期 $`L, \sigma_L`$。判据：有效利用率触及 95% 保障触发线 $`u_{\text{eff,95}}^*`$ 即启动扩采。
-- **AI-22（12 项，第 1 条）**：`python3 tools/arith.py --selftest` 及具体公式命令（如 `python3 tools/arith.py kv_pool 131.42 4 72.0 4.0 320`）。判据：容量、ETTR 或成本评审与复算偏差超 10% 时先对齐口径再立项。
+- **AI-22（12 项，第 1 条）**：`python3 tools/arith.py frag <n> 8 <busy> spread` 对照 `binpack`（全套自检见第 6.1 节 `python3 tools/arith.py --selftest`，KV 池速算见第 7 条 `kv_pool`）。判据：`F8` 超过 25% 时将单卡任务迁出训练池或切至 `MostAllocated` / FGD；实测偏离速算超 15% 时按第 6.3 节切入 `calc/NN.py` 仿真核验。
 
 ## 第 3 章 · 算力池化、调度与训练容错公开案例库
 
-第 3–5 章收录全书 20 篇第 5 章的全部 57 起公开一手案例（14 起【公开事故】、7 起【厂商公告】、36 起【公开事件·审计报告】），标签与数字照搬原篇。最具代表性的 25 条一手来源保留内联引用，其余社区 Issue/PR 原链接可经对应正文小节直达。本章为 AI-01..08 的 22 起案例（6 起公开事故、3 起厂商公告、13 起审计报告）。
+第 3–5 章收录全书 20 篇第 5 章的全部 57 起公开一手案例（13 起【公开事故】、8 起【厂商公告】、36 起【公开事件·审计报告】），标签与数字照搬原篇。最具代表性的 25 条一手来源保留内联引用，其余社区 Issue/PR 原链接可经对应正文小节直达。本章为 AI-01..08 的 22 起案例（5 起公开事故、4 起厂商公告、13 起审计报告）。
 
 ![57 起公开案例里审计报告占 36 起，三层分布均衡](assets/21-ai-runbook-index/fig-05.svg)
 
-### 3.1 【公开事故】Alibaba PAI 生产集群碎片搁浅（NSDI '22 & ATC '23）
+### 3.1 【厂商公告】Alibaba PAI 生产集群碎片搁浅（NSDI '22 & ATC '23）
 
 Cluster H（1,200+ 节点、6,200+ GPU）在 92% GPU 分配率（CPU 75%）下已无法接新任务，但全集群仍有 500 张空卡；约 92% 节点剩余不足 1 卡而 49% 排队任务请求整卡，叠加 CPU/内存耗尽搁浅，FGD 算法最高降未分配 GPU 49%（盘活 290 卡）[[1]](https://www.usenix.org/conference/atc23/presentation/weng)。失效机制：总分配率掩盖整卡碎片与多维搁浅（[AI-01](./01-gpu-pooling-fragmentation.md) 第 5.1 节）。
 
@@ -165,7 +165,7 @@ Bulletin 5821（CVSS 6.5，CWE-1188，影响 R595 `< 595.71.05`、R580 `< 580.15
 
 ### 3.3 【公开事件·审计报告】NVIDIA `k8s-device-plugin` MPS 切换崩溃与副本溢出（2025–2026）
 
-Issue #1726（GPU Operator `v26.3.0`，PR #1822 修复）动态热切 MPS 时 `config-manager` 索引空切片 `pids[0]` 引发 panic 循环；Issue #1118 证实 A16 设 6 副本、T4 超 21、A30 超 30 即报设备不可用。失效机制：热切换缺空态校验，安全副本远低于理论 60 上限（AI-01 第 5.3 节）。
+Issue #1726（GPU Operator `v26.3.0`，PR #1822 修复）动态热切 MPS 时 `config-manager` 索引空切片 `cmdline[0]` 引发 panic 循环；Issue #1118 记录 A16 设 6 副本、T4 超 21、A30 超 30 即报设备不可用。失效机制：热切换缺空态校验，安全副本远低于理论 60 上限（AI-01 第 5.3 节）。
 
 ### 3.4 【公开事件·审计报告】Kueue Fair Sharing 无限抢占-再准入循环（2026-08 至 2026-10）
 
@@ -295,7 +295,7 @@ PR #4970 将默认注入的 `storageInitializer` 改为可选，消除与 Model 
 
 ### 4.12 【公开事故】Anthropic Claude Code 思维链缓存失效烧光配额（2026-03 至 2026-04）
 
-03-26 上线的 `clear_thinking_20251015` 空闲优化因状态未复位，令会话跨过 1 小时后每轮改写前缀、持续击穿 Prompt Cache 与 ITPM 豁免，至 04-20（持续 25 天）修复并重置订阅用量配额[[13]](https://www.anthropic.com/engineering/april-23-postmortem)。失效机制：状态未复位持续破坏缓存前缀（[AI-13](./13-llm-slo-token-rate-limiting.md) 第 5.1 节）。
+03-26 上线的 `clear_thinking_20251015` 空闲优化因状态未复位，令会话跨过 1 小时后每轮清除旧思考块、持续引发 Prompt Cache 未命中并加速耗尽订阅用量配额，于 04-10（v2.1.101，持续 15 天）修复（其余两起变更至 04-20 全部收口），04-23 重置全部订阅用户用量配额[[13]](https://www.anthropic.com/engineering/april-23-postmortem)。失效机制：状态未复位持续破坏缓存前缀（[AI-13](./13-llm-slo-token-rate-limiting.md) 第 5.1 节）。
 
 ### 4.13 【公开事件·审计报告】LiteLLM 流式 TPM 漏计与并发会话预算绕过（2026-07 至 2026-12）
 
@@ -319,7 +319,7 @@ Envoy #45611 中动态覆写 `RateLimit.Override` 与按成本扣减 `hits_adden
 
 ### 4.18 【公开事故】Anthropic 2025-08/09 TPU 字符损坏与 XLA 近似 Top-K 误编译
 
-08-25 TPU 配置变更致英文回复偶混泰文/中文；08-26 采样重写暴露 `xla_allow_excess_precision=true` 下的 BF16/FP32 分歧与特定批大小下 XLA 近似 Top-K 误编译丢最高概率词[[15]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。失效机制：编译器隐式精度升格与近似算子边界致静默损坏（[AI-15](./15-quantization-drift-eval-gates.md) 第 5.1 节）。
+08-25 TPU 配置变更致英文回复偶混泰文/中文；08-26 采样重写为根治此前 `xla_allow_excess_precision=true` 下的 BF16/FP32 精度分歧（偶发丢最高概率词）移除了旧补丁，反而暴露被其掩盖的特定批大小下 XLA 近似 Top-K 误编译[[15]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。失效机制：编译器隐式精度升格与近似算子边界致静默损坏（[AI-15](./15-quantization-drift-eval-gates.md) 第 5.1 节）。
 
 ### 4.19 【厂商公告】vLLM Hopper FlashAttention-3 128K FP8 KV 精度跌落（2026-04）
 
@@ -335,7 +335,7 @@ vLLM PR #34577 Marlin BF16 小尺度反量化下溢约 $`2^{-112}`$ 归零乱码
 
 ### 4.22 【公开事件·审计报告】vLLM 文法编译池 CFS 饥饿与 XGrammar 吐 25 万空格（2026-07 至 2026-09）
 
-#49460（PR #49461 修复）中 172 核宿主机 6 核容器建 86 编译 worker 致 CFS 节流贴近 1.00，GPU SM 7%–12%、零排队但 ITL P99 由 9.9 涨至 196 ms；#55313 状态机失步吐出 249,698 个空格。失效机制：线程池忽略 cgroup 配额，受限解码缺空白符熔断（AI-16 第 5.2 节）。
+#49460（修复 PR #49461 截至 2026-12 仍未合入）中 172 核宿主机 6 核容器建 86 编译 worker 致 CFS 节流贴近 1.00，GPU SM 7%–12%、零排队但 ITL P99 由 9.9 涨至 196 ms；#55313 状态机失步吐出 249,698 个空格。失效机制：线程池忽略 cgroup 配额，受限解码缺空白符熔断（AI-16 第 5.2 节）。
 
 ### 4.23 【公开事件·审计报告】vLLM 分块预填充超额准入与长上下文 OOM 杀引擎（2026-04 至 2026-12）
 
@@ -361,7 +361,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 
 ### 5.4 【公开事件·审计报告】LangGraph #9416 / PR #9417 魔数判等吞掉 `recursion_limit`（2026-03 至 2026-10）
 
-构图绑定 `9999` 步而 `merge_configs` 在传入值等于 `LANGGRAPH_DEFAULT_RECURSION_LIMIT`（如 1,000）时静默丢弃，遗留 9,999 步上限，128K 滑窗敞口由 USD 372.94 推高至 USD 3,869.05[[25]](https://github.com/langchain-ai/langgraph/issues/9416)。失效机制：魔数判等取代哨兵对象区分显式入参（[AI-18](./18-agent-runtime-reliability.md) 第 5.1 节）。
+构图绑定 `9999` 步而 `merge_configs` 在传入值等于 `LANGGRAPH_DEFAULT_RECURSION_LIMIT`（如 1,000）时静默丢弃，遗留 9,999 步上限[[25]](https://github.com/langchain-ai/langgraph/issues/9416)；按 AI-18 `calc/18.py` 算例，128K 滑窗敞口由 USD 372.94 推高至 USD 3,869.05。失效机制：魔数判等取代哨兵对象区分显式入参（[AI-18](./18-agent-runtime-reliability.md) 第 5.1 节）。
 
 ### 5.5 【公开事件·审计报告】E2B JS SDK 回调泄流绕过超时与默认销毁契约（2026-10 至 2026-11）
 
@@ -545,7 +545,7 @@ total_input_tokens=2,037,500, final_ctx=77,500, amplification=26.29x
 
 [20] Google Cloud. Incident Report: Multiple GCP products are experiencing Service issues (2025-06-12 Service Control Outage). Google Cloud Service Health (2025) [https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)
 
-[21] Matthew Prince, et al. Cloudflare service outage June 12, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)
+[21] Jeremy Hartman, CJ Desai. Cloudflare service outage June 12, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)
 
 [22] Kueue Contributors. Issue #16666: Infinite preemption/admission loop with fair-share and hierarchical cohorts. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/16666](https://github.com/kubernetes-sigs/kueue/issues/16666)
 

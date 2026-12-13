@@ -45,7 +45,7 @@ $$t_{\text{hyb}}(c, B_{\text{dec}}) = \max\!\left(\frac{2N(c + B_{\text{dec}})}{
 
 PD 分离将单体引擎内的一条迭代环拆成图 1 所示的三条控制环：控制面由 PD 路由器负责请求 ID 配对、前缀路由（[AI-11](./11-kv-cache-prefix-routing.md)）与双端中止，配合 SLA 驱动规划器（如 NVIDIA Dynamo[[15]](https://github.com/ai-dynamo/dynamo)）动态调节 P:D 配比；计算面将算力导向的 Prefill 池、带宽与显存导向的 Decode 池隔离，并夹设 Splitwise 风格 Flex 弹性池吸收波动；数据面经 NVIDIA NIXL（支持 UCX/RDMA、LIBFABRIC、Mooncake、GDS 插件的点对点库）[[16]](https://github.com/ai-dynamo/nixl) 或 Mooncake Transfer Engine（零拷贝 RDMA KV 传输与分布式缓存）[[17]](https://github.com/kvcache-ai/Mooncake) 执行异步 Pull/Push 搬运、异构 TP 布局转置与延迟释放。
 
-四组公开实践标定了分离收益边界：DistServe 严苛双 SLO 下可承载 7.4 倍请求或收紧 12.6 倍 SLO[[1]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)；Splitwise 以低 20% 成本获 1.4 倍吞吐，或同预算获 2.35 倍吞吐[[2]](https://arxiv.org/abs/2311.18677)；Mooncake 叠加预测式早拒[[4]](https://arxiv.org/abs/2407.00079)将长上下文有效容量提至 59%–498%，在 Kimi 生产 A800/H800 集群分别多承载 115% 与 107% 请求[[3]](https://www.usenix.org/conference/fast25/presentation/qin)；DeepSeek-V3/R1（2025 年 2 月开源周 Day 6）则将分离与跨节点大专家并行（EP）绑定——Prefill 用 EP32/DP32（4 节点、每节点 8×H800、32 冗余专家），Decode 用 EP144/DP144（18 节点、32 冗余专家），单 H800 节点平均实现约 73.7k tok/s 输入（含 56.3% 缓存命中）或约 14.8k tok/s 输出[[6]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)。对 256 选 8 稀疏 MoE 而言，PD 分离已成为实现大 EP 的架构前提。
+四组公开实践标定了分离收益边界：DistServe 严苛双 SLO 下可承载 7.4 倍请求或收紧 12.6 倍 SLO[[1]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)；Splitwise 以低 20% 成本获 1.4 倍吞吐，或同预算获 2.35 倍吞吐[[2]](https://arxiv.org/abs/2311.18677)；Mooncake 叠加预测式早拒[[4]](https://arxiv.org/abs/2407.00079)将长上下文有效容量提升 59%–498%，在 Kimi 生产 A800/H800 集群分别多承载 115% 与 107% 请求[[3]](https://www.usenix.org/conference/fast25/presentation/qin)；DeepSeek-V3/R1（2025 年 2 月开源周 Day 6）则将分离与跨节点大专家并行（EP）绑定——Prefill 用 EP32/DP32（4 节点、每节点 8×H800、32 冗余专家），Decode 用 EP144/DP144（18 节点、32 冗余专家），单 H800 节点平均实现约 73.7k tok/s 输入（含 56.3% 缓存命中）或约 14.8k tok/s 输出[[6]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)。对 256 选 8 稀疏 MoE 而言，PD 分离已成为实现大 EP 的架构前提。
 
 ### 1.3 64×H100 四档双 SLO 实算：PD 分离赢在哪里、输在哪里
 
@@ -58,7 +58,7 @@ PD 分离将单体引擎内的一条迭代环拆成图 1 所示的三条控制�
 | 中等（≤ 1.6 s / ≤ 28 ms） | TP8, c=512, B=11 (27.2 ms) | 75.6 | 6P8:2D8 | B=56 (27.9 ms) | 65.9 | 0.87× |
 | 宽松（≤ 4.0 s / ≤ 80 ms） | TP8, c=1024, B=44 (59.1 ms) | 114.3 | 5P8:3D8 | B=65 (30.7 ms) | 90.0 | 0.79× |
 
-无分块合设因单次 16K Prefill 已超 675 ms，四档下 Goodput 均为 0。而 Chunked Prefill 与 PD 分离之间存在清晰的拐点：极严档（1.0 s / 18 ms）下合设仅跑出 14.7 tok/s/GPU（0.0144 req/s/GPU），PD（6P8:2D8）把 Decode 无干扰攒到 $`B=24`$，跑出 32.7 tok/s/GPU（0.0319 req/s/GPU，2.22×）；严苛档（1.1 s / 20 ms）ITL 放宽 2 ms 即让合设追至 38.3 vs 39.8 tok/s/GPU（1.04× 拐点）；进入中等与宽松档，合设让 Prefill 与 Decode 共享 141.11 GB 权重读取，64 张卡算力与带宽同时复用，分别以 75.6 与 114.3 tok/s/GPU 反超 PD 分离的 65.9（0.87×）与 90.0（0.79×）——PD 分离不仅闲置了 P 卡带宽与 D 卡算力，还承担了 8 节点粒度凑整损耗。
+无分块合设因单次 16K Prefill 已超 675 ms，四档下 Goodput 均为 0。而 Chunked Prefill 与 PD 分离之间存在清晰的拐点：极严档（1.0 s / 18 ms）下合设仅跑出 14.7 tok/s/GPU（0.0144 req/s/GPU），PD（6P8:2D8）把 Decode 无干扰攒到 $`B=24`$，跑出 32.7 tok/s/GPU（0.0319 req/s/GPU，2.22×）；严苛档（1.1 s / 20 ms）ITL 放宽 2 ms 即让合设追至 38.3 vs 39.8 tok/s/GPU（1.04× 拐点）；进入中等与宽松档，合设让 Prefill 与 Decode 共享 141.11 GB 权重读取，64 张卡算力与带宽同时复用，分别以 75.6 与 114.3 tok/s/GPU 反超 PD 分离的 65.9（0.87×）与 90.0（0.79×）——PD 分离不仅闲置了 P 卡带宽与 D 卡算力，还承担了 8 卡（单节点）粒度的整数凑整损耗。
 
 ![极严双 SLO 下 PD 分离把单卡吞吐拉高到 2.22 倍](assets/10-prefill-decode-disaggregation/fig-02.svg)
 
@@ -119,8 +119,8 @@ $$\text{Loss}(k) = \begin{cases} f_D^* \left(1 - \dfrac{1}{k}\right), & k \ge 1\
 
 ![负载比偏移 2 倍让静态池损 25.1%，弹性池压回 6.4%](assets/10-prefill-decode-disaggregation/fig-05.svg)
 
-1. **分钟级缓冲（Splitwise 约 20% Flex 弹性池）**：在纯 P 与纯 D 之间保留常驻权重的 Mixed 节点池。16 实例中划出 3 个 Flex（7P 固 + 6D 固 + 3 Flex），即可在 $`k=0.75\text{–}2.00`$ 区间把损耗压进 1.4%–6.4%（2× 偏移从 25.1% 降到 6.4%）。P 转 D 仅需排空秒级 Prefill，D 转 P 需等数十秒长输出收尾，缩 D 扩 P 宜配更长滞回窗口（[AI-12](./12-model-weight-distribution-scaling.md)）。
-2. **秒级背压（延迟槽位预留与预测早拒）**：默认 Push 下 Decode 提前预留槽位，Prefill 排队会反向占满 D 显存；SGLang 的 `--disaggregation-decode-allocation-policy prefill_complete`（Mooncake 后端）将 D 端预留推迟到 Prefill 完成之时[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。池逼近饱和时，Mooncake 预测式早拒在入队前丢弃注定超时的请求，防止无效计算消耗算力。
+1. **分钟级缓冲（类 Splitwise 弹性池，算例取约 20%）**：借鉴 Splitwise 在纯 P 与纯 D 之间动态伸缩 Mixed 节点池的思路，本算例在 16 实例中划出 3 个 Flex（7P 固 + 6D 固 + 3 Flex），即可在 $`k=0.75\text{–}2.00`$ 区间把损耗压进 1.4%–6.4%（2× 偏移从 25.1% 降到 6.4%）。P 转 D 仅需排空秒级 Prefill，D 转 P 需等数十秒长输出收尾，缩 D 扩 P 宜配更长滞回窗口（[AI-12](./12-model-weight-distribution-scaling.md)）。
+2. **秒级背压（延迟槽位预留与预测早拒）**：默认 Push 下 Decode 提前预留槽位，Prefill 排队会反向占满 D 显存；SGLang 的 `--disaggregation-decode-allocation-policy prefill_complete`（支持 Mooncake 或 NIXL 后端）将 D 端预留推迟到 Prefill 完成之时[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。池逼近饱和时，Mooncake 预测式早拒在入队前丢弃注定超时的请求，防止无效计算消耗算力。
 3. **小时级潮汐（训推重排与自动规划器）**：DeepSeek 在 2025 年 2 月 27–28 日 24 小时统计中，白天峰值投入 278 台 H800 节点，夜间缩减推理节点转投研究与训练，日均占用 226.75 台节点；开源编排层中 NVIDIA Dynamo 通过 SLA 驱动规划器持续调节 P/D 副本配比。
 
 ## 第 3 章 · KV 传输数据面：带宽预算、逐层流水重叠与多对一 Incast 拥塞
@@ -176,7 +176,7 @@ $$\text{TTFT}_{\text{pipe}} = \max\!\left(T_{\text{pf}} + \frac{T_{\text{xfer}}^
 
 ![8 个 Prefill 并发灌入单张 400G 网卡，16K 传输拉长到 1,162.7 ms](assets/10-prefill-decode-disaggregation/fig-06.svg)
 
-$`M=8`$ 时单流带宽跌至 4.62 GB/s，16K 传输拉长 9.2 倍至 1,162.7 ms、端到端 TTFT 推高到 2,511.4 ms；$`M=12`$ 时更达 1,849.9 ms（TTFT 3,198.5 ms），且 PFC 反压还会波及同交换机上正在执行 TP AllReduce 的 Decode 节点。工程压制手段有四：一是硬件轨道对齐 4×400G（rank $`i`$ 直连同轨道 NIC $`i`$，16K 降至 32.1 ms）；二是在路由器侧限制单 Decode 并发入向流 $`M \le 2`$，SGLang 侧收敛 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES` 与 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)；三是 HGX / NVL72 机内优先走 NVLink 内存池（14.1 ms）[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)；四是通过 [AI-15](./15-quantization-drift-eval-gates.md) 门禁后开启 FP8 KV，所有链路传输量与耗时直接减半。
+$`M=8`$ 时单流带宽跌至 4.62 GB/s，16K 传输拉长 9.2 倍至 1,162.7 ms、端到端 TTFT 推高到 2,511.4 ms；$`M=12`$ 时更达 1,849.9 ms（TTFT 3,198.5 ms），且 PFC 反压还会波及同交换机上正在执行 TP AllReduce 的 Decode 节点。工程压制手段有四：一是硬件轨道对齐 4×400G（rank $`i`$ 直连同轨道 NIC $`i`$，16K 降至 32.1 ms）；二是在路由器侧限制单 Decode 并发入向流 $`M \le 2`$，SGLang 侧收敛并行传输队列数 `SGLANG_DISAGGREGATION_QUEUE_SIZE`（默认 4）与工作线程数 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`（超长上下文可另设正值 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES` 拆批，默认 0 关闭）[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)；三是 HGX / NVL72 机内优先走 NVLink 内存池（14.1 ms）[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)；四是通过 [AI-15](./15-quantization-drift-eval-gates.md) 门禁后开启 FP8 KV，所有链路传输字节量直接减半，除固定握手开销外的数据搬运耗时随之减半。
 
 ## 第 4 章 · 异构卡型分工与并行度解耦：H100 / H200 / A100 经济学与 TP 转置
 
@@ -213,7 +213,7 @@ H200 相对 H100 算力分毫未增，放 Prefill 池等于多付 28% 卡价买�
 ### 4.3 异构并行度解耦（不对称 TP 与 MoE 大 EP）的工程约束
 
 不对称 TP（如 H100 TP4 配 A100 TP8）或 MoE 大 EP（如 DeepSeek-V3/R1 的 4 节点 EP32 Prefill 配 18 节点 EP144 Decode，24 小时统计 608B 输入中 342B 即 56.3% 命中磁盘缓存、168B 输出、平均每输出 Token 携带 4,989 上下文长度[[6]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)）落地前需核验四条边界：
-- **KV 头整除与 Staging Buffer 转置**：Llama 3.1 70B 共有 8 个 GQA KV 头，跨 TP 传输需重排张量切片。SGLang 的 Heterogeneous TP with GPU Staging Buffer（Mooncake 后端）先在 GPU 暂存区聚合成连续大块再发 RDMA，官方测得高并发下相对逐 Token 切片明显提速且与同构 TP 基线差距在约 5% 内（MLA 模型另要求 D 端注意力 TP 不小于 P 端）；vLLM `MooncakeConnector` 同样支持 P/D 不同 TP 大小。
+- **KV 头整除与 Staging Buffer 转置**：Llama 3.1 70B 共有 8 个 GQA KV 头，跨 TP 传输需重排张量切片。SGLang 的 Heterogeneous TP with GPU Staging Buffer（Mooncake 后端）先在 GPU 暂存区聚合成连续大块再发 RDMA，官方测得高并发下相对逐 Token 切片可提速 2–5 倍且与同构 TP 基线差距在约 5% 内，但该特性仅适用于 GQA/MHA 等非 MLA 模型（DeepSeek-V2/V3 等 MLA 模型不应开启；MLA 模型在 `prefill_complete` 延迟分配路径下另要求 D 端注意力 TP 不小于 P 端）；vLLM `MooncakeConnector` 同样支持 P/D 不同 TP 大小。
 - **精度与算子对齐**：Hopper 支持原生 FP8 Tensor Core 而 Ampere 缺失，跨代传 FP8 KV 需在 A100 端软解量化或统一用 BF16，上线前过 [AI-15](./15-quantization-drift-eval-gates.md) 漂移门禁。
 - **容灾互替性下降**：A100 无法顶替 H100 Prefill，异构集群的 Flex 弹性预算宜集中配置在 H100 侧。
 - **跨代 NIC 带宽匹配**：H100(TP4) 4×400G 对接 A100(TP8) 8×200G 总带宽均为 1.6 Tbps；若老机柜仅 100G 上联则需收紧扇入上限。
@@ -232,7 +232,7 @@ H200 相对 H100 算力分毫未增，放 Prefill 池等于多付 28% 卡价买�
 
 $$T_{\text{hold}} > t_{\text{abort\_propagation}} + t_{\text{remaining\_chunks}} + t_{\text{in\_flight\_call}}$$
 
-SGLang 经 PR #27372（Decode 向全部 Prefill rank 发 `ABORT`）、#35049 / #35360（Prefill 排空可靠连接保序 WR 后回 `ABORT_ACK`，Decode 收齐 ACK 或到达兜底超时后归还槽位并用代际号防 Room ID 复用冲突）及 #41023 落成闭环，于 v0.5.21 对 Mooncake 与 NIXL 默认开启；团队在 2×H200 中止 132 条在途请求验证无崩溃且槽位全量回收，并补充可选 GPU Adler-32 校验与 `sglang:decode_deferred_kv_release_total{outcome}` 指标。
+SGLang 经 PR #27372（Decode 向全部 Prefill rank 发 `ABORT`）、#35049 / #35360（Prefill 排空可靠连接保序 WR 后回 `ABORT_ACK`，Decode 收齐 ACK 或到达兜底超时后归还槽位）及 #41023 落成闭环，于 v0.5.21 对 Mooncake 与 NIXL 默认开启，并补充可选 GPU Adler-32 校验（#39500）；随后在 v0.5.22 通过 #37077 补齐 MORI 支持与代际号（防 Room ID 复用冲突），并通过 #41128 落地 `sglang:decode_deferred_kv_release_total{outcome}` 指标。团队在 2×H200 中止 132 条在途请求验证无崩溃且槽位全量回收。
 
 ![异步 RDMA 写无法撤回，早释放槽位触发跨请求覆写](assets/10-prefill-decode-disaggregation/fig-07.svg)
 
@@ -257,7 +257,7 @@ SGLang 经 PR #27372（Decode 向全部 Prefill rank 发 `ABORT`）、#35049 / #
 
 两起 2026 年底的 NVIDIA Dynamo Issue 暴露了路由器、多模态预处理与连接器跨层脱节的隐蔽后果。
 
-其一为 Dynamo Issue #19329（2026 年 11 月 21 日）[[20]](https://github.com/ai-dynamo/dynamo/issues/19329)：在分离部署的 vLLM Nemotron-3.5-Super-VL 上运行 Video-MME v2 永远超时（合设基线正常得分 32.91，纯文本/图像基准 GPQA 与 OCRBench 亦无异常）。根因是 Decode 的 `prepare_input()` 为规避图像前缀缓存冲突（#15371 / #15343）在拉取 KV 前重跑 `decode_video_nvdec` 与 HF 处理器；15–30 并发下 `py-spy` 显示 35 线程中 26–27 个卡在视频解码，Decode 预处理 P50 达 96–371 s、峰值约 1,177 s（Prefill 仅约 9 s），且积压位于引擎入口之前令 KV 路由器完全失明。几分钟后 Decode 发起 NIXL 拉取时，Prefill 默认 30 s 的 `kv_lease_duration` 早已过期并释放块，但迟到读取未被拦截，Decode 用陈旧 KV 生成失控长输出（MTP 接收率约 1.0）直至超时。
+其一为 Dynamo Issue #19329（2026 年 11 月 21 日）[[20]](https://github.com/ai-dynamo/dynamo/issues/19329)：在分离部署的 vLLM Nemotron-3.5-Super-VL 上运行 Video-MME v2 在默认配置下无法完成、约 8 小时后以 `execution_timeout` 终止（合设基线正常得分 32.91，纯文本/图像基准 GPQA 与 OCRBench 亦无异常；将 `kv_lease_duration` 调至 2,400 s 后可完成并得分 33.07）。根因是 Decode 的 `prepare_input()` 为规避图像前缀缓存冲突（#15371 / #15343）在拉取 KV 前重跑 `decode_video_nvdec` 与 HF 处理器；15–30 并发下 `py-spy` 显示 35 线程中 26–27 个卡在视频解码，Decode 预处理 P50 达 96–371 s、峰值约 1,177 s（Prefill 仅约 9 s），且积压位于引擎入口之前令 KV 路由器完全失明。几分钟后 Decode 发起 NIXL 拉取时，Prefill 默认 30 s 的 `kv_lease_duration` 早已过期并释放块，但迟到读取未被拦截，Decode 用陈旧 KV 生成失控长输出（MTP 接收率约 1.0）直至超时。
 
 其二为 Dynamo Issue #17757（2026 年 10 月 31 日）[[21]](https://github.com/ai-dynamo/dynamo/issues/17757)：启用 `kv_load_failure_policy=fail` 时，若外部 KV 读取失败致 Prefill 以 `finish_reason="error"` 结束，vLLM 底层仅对 `FINISHED_LENGTH_CAPPED` 保留 Mooncake 发送块；但 Dynamo 主干 `MooncakeConnectorProtocol.decode_request_kv_transfer_params` 未检查结束原因，仍拼出 `do_remote_prefill=true` 经 `PrefillWorkerHandler` 交给 Decode，使其干等不存在的 KV 直至超时。
 
@@ -280,11 +280,11 @@ SGLang 经 PR #27372（Decode 向全部 Prefill rank 发 `ABORT`）、#35049 / #
 - [ ] **1. 立项前核验双 SLO 拐点**：运行 `python3 calc/10.py` 代入目标 TTFT/ITL 与长度分布。中等/宽松 SLO 下 PD 相对合设低于 1.0×（如 16K/1K 在 1.6 s / 28 ms 下仅 0.87×），或小于 16 卡短提示集群，拦截拆池并沿用 [AI-09](./09-inference-queueing-kv-memory.md) 合设方案。
 - [ ] **2. 核对跨节点物理带宽与轨道绑定**：执行 `ibstat` / `rdma link show` 与 `nvidia-smi topo -m`，确认至少 1×400G（推荐轨道对齐 4×400G 或 NVLink 域直连）。若探测降速至 100G/25G（16K 串行分别达 538.9 ms 与 2,149.5 ms）或跨 NUMA 走 PCIe，先修拓扑再放量（[SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。
 - [ ] **3. 监测 P/D 水位剪刀差以捕获配比漂移**：对比 Prefill 排队/算力占比与 Decode `vllm:kv_cache_usage_perc`。连续 5 分钟出现一侧 > 85% 且另一侧 < 55%（典型 2× 漂移，静态损约 25%），触发 Flex 弹性池切换角色（P 满转 P、D 满转 D）并保留 10 分钟滞回。
-- [ ] **4. 监控 KV 传输 P99 与 Incast 扇入**：PromQL 查 `histogram_quantile(0.99, sum by (le) (rate(vllm:nixl_xfer_time_seconds_bucket[2m])))` 或 `vllm:mooncake_xfer_time_seconds`，联动交换机 PFC 暂停帧计数（[OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）。400G 上 16K 传输 P99 超 200 ms 时，将路由器单 Decode 最大入向扇入压至 $`M \le 2`$，SGLang 收敛 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES` 与 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`。
+- [ ] **4. 监控 KV 传输 P99 与 Incast 扇入**：PromQL 查 `histogram_quantile(0.99, sum by (le) (rate(vllm:nixl_xfer_time_seconds_bucket[2m])))` 或 `vllm:mooncake_xfer_time_seconds`，联动交换机 PFC 暂停帧计数（[OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）。400G 上 16K 传输 P99 超 200 ms 时，将路由器单 Decode 最大入向扇入压至 $`M \le 2`$，SGLang 收敛 `SGLANG_DISAGGREGATION_QUEUE_SIZE`（默认 4）与 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`（超长上下文另按需设置正值 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES`）。
 - [ ] **5. 排查传输失败与 Decode 等待态泄漏**：PromQL 查 `rate(vllm:nixl_num_failed_transfers[1m])`、`vllm:mooncake_num_failed_transfers` 与 `vllm:mooncake_num_failed_recvs`。若失败率持续 > 0.5% 超 3 分钟，或出现「活跃生成减少、KV 占用单调攀升」背离（vLLM #35943），立即摘流重启受影响 Decode 实例止损并核对 D 端超时回收补丁。
 - [ ] **6. 监控 NIXL/Mooncake KV 租约过期计数**：PromQL 查 `rate(vllm:nixl_num_kv_expired_reqs[5m])`、`vllm:nixl_num_declined_expired_reads`、`vllm:nixl_num_notifications_after_expiry` 与 `vllm:mooncake_num_kv_expired_reqs`。持续非零说明 Decode 排队或预处理超过 `kv_lease_duration`（默认 30 s）：优先排查入口阻塞（尤其多模态视频解码，见 Dynamo #19329），其次 P/D 同步调大 `kv_lease_duration`（如 60 s）。
-- [ ] **7. 审计 `kv_load_failure_policy` 与失败交接校验**：检查 `--kv-transfer-config`，保持 `kv_load_failure_policy="fail"` 而非 `"recompute"`（防 D 端重算 Prefill 打爆 ITL）；Dynamo 编排层核查校验 `finish_reason == FINISHED_LENGTH_CAPPED` 后再广播 `do_remote_prefill=true`（规避 #17757）。
-- [ ] **8. 核验 SGLang Deferred Release 版本与超时占比**：确认 SGLang 不低于 v0.5.21（MORI 不低于 v0.5.22）且路由器执行双端成对中止。监控 `sglang:decode_deferred_kv_release_total{outcome}`：若 `timeout` 占比超 5%，说明 `ABORT_ACK` 退化、隔离池按兜底超时膨胀（30 s 下 2% 中止率即占 4.3% 池容），立即排查控制面心跳。
+- [ ] **7. 审计 `kv_load_failure_policy` 与失败交接校验**：检查 `--kv-transfer-config`，保持 `kv_load_failure_policy="fail"` 而非 `"recompute"`（防 D 端重算 Prefill 打爆 ITL）；Dynamo 编排层核查校验 Prefill 响应 `finish_reason == "length"`（对应 vLLM 内部保留发送块的 `RequestStatus.FINISHED_LENGTH_CAPPED`）后再广播 `do_remote_prefill=true`（规避 #17757）。
+- [ ] **8. 核验 SGLang Deferred Release 版本与超时占比**：确认 SGLang 不低于 v0.5.21（若使用 MORI、代际号校验或需采集下文指标，须升级至 v0.5.22 及以上，含 #37077 与 #41128）且路由器执行双端成对中止。升级至 v0.5.22+ 后监控 `sglang:decode_deferred_kv_release_total{outcome}`：若 `timeout` 占比超 5%，说明 `ABORT_ACK` 退化、隔离池按兜底超时膨胀（30 s 下 2% 中止率即占 4.3% 池容），立即排查控制面心跳。
 - [ ] **9. 检查延迟槽位预留与 Bootstrap 超时**：SGLang Mooncake 在满足约束时启用 `--disaggregation-decode-allocation-policy prefill_complete`；vLLM Mooncake 大宿主机段启动报注册超时时，调大 `VLLM_MOONCAKE_CONNECTOR_TIMEOUT`（默认 30.0 s）并查 `VLLM_MOONCAKE_BOOTSTRAP_PORT`（默认 8998）连通性。
 - [ ] **10. 审计异构卡型 TP 与 GPU Staging Buffer**：异构上线前跑 `python3 calc/10.py` 核对单百万输出成本，规避「A100 TP4 反贵 18.8%」与「H200 TP2 净余缩水」；跨 TP 时校验 GQA KV 头整除性并在 SGLang Mooncake 启用 GPU Staging Buffer。
 - [ ] **11. 演练 RDMA 断链降级回合设熔断**：跨机 RDMA 失败率 > 5% 持续 2 分钟时，由网关切流至备用 Chunked Prefill 合设池或将同构 Flex 池切回本地合设，以短时放宽 ITL 保住可用性，避免失败重试诱发显存泄漏。

@@ -19,8 +19,8 @@
             "tone": "risk"
           },
           {
-            "label": "跨队列抢占停摆",
-            "sub": "Fair Sharing 未对齐 clique（#10815）",
+            "label": "跨队列回收停滞",
+            "sub": "Fair Sharing 跨队列回收受阻（#10815）",
             "tone": "risk"
           },
           {

@@ -10,11 +10,11 @@
 <text x="476.4" y="141" font-size="13" fill="#646A73">公开事件·审计报告</text>
 <text x="238.2" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">算力与训练 (AI-01..08)</text>
 <rect x="252.2" y="160" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="160" width="339" height="20" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="599.1" y="174.5" font-size="13" fill="#646A73">6 起</text>
+<rect x="252.2" y="160" width="282.5" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="542.7" y="174.5" font-size="13" fill="#646A73">5 起</text>
 <rect x="252.2" y="184" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="184" width="169.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="429.7" y="198.5" font-size="13" fill="#646A73">3 起</text>
+<rect x="252.2" y="184" width="226" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="486.2" y="198.5" font-size="13" fill="#646A73">4 起</text>
 <rect x="252.2" y="208" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="252.2" y="208" width="734.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
 <text x="994.6" y="222.5" font-size="13" fill="#646A73">13 起</text>

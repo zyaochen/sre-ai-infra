@@ -28,7 +28,7 @@
 <text x="850.1" y="211.9" font-size="14" fill="#1F2329">按单步 budget 恢复缺整池校验</text>
 <text x="58" y="253.9" font-size="14" fill="#1F2329">Anthropic 2026-04</text>
 <text x="335.9" y="253.9" font-size="14" fill="#1F2329">缓存未命中烧光配额</text>
-<text x="580.7" y="253.9" font-size="14" fill="#1F2329">持续 25 天回退未命中</text>
+<text x="580.7" y="253.9" font-size="14" fill="#1F2329">持续 15 天回退未命中</text>
 <text x="850.1" y="253.9" font-size="14" fill="#1F2329">clear_thinking 状态未复位</text>
 <text x="58" y="295.9" font-size="14" fill="#1F2329">Anthropic 2025-08/09</text>
 <text x="335.9" y="295.9" font-size="14" fill="#1F2329">HTTP 200 乱码与误路由</text>

@@ -22,7 +22,7 @@
         "tone": "risk",
         "children": [
           { "label": "CFS 节流率 >50%", "sub": "压编译 worker 与线程" },
-          { "label": "尾随空格/挂死", "sub": "关 MTP+文法组合或切 llguidance" }
+          { "label": "尾随空格/挂死", "sub": "关投机解码+文法或切 llguidance" }
         ]
       },
       {

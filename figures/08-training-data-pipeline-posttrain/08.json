@@ -1,7 +1,7 @@
 {
   "type": "table",
   "title": "70B 权重走 S3 中转耗 26.81 s，NVLink 重分片压至 0.74 s",
-  "subtitle": "Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）在 64×H100 集群下四种同步路径耗时与单步占比",
+  "subtitle": "Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）在 64×H100 下四种同步耗时及占「推训主体+同步」总步长比例",
   "source": "来源：calc/08.py weight_sync_overhead 示意算例",
   "columns": [
     "同步路径",

@@ -20,7 +20,7 @@
     { "label": "Decode B=1", "x": 1.1, "y": 8.8, "tone": "risk" },
     { "label": "Decode B=32", "x": 26.4, "y": 224.7, "tone": "contrast" },
     { "label": "Decode B=112 (KV满)", "x": 58.4, "y": 514.3, "tone": "contrast", "emph": true },
-    { "label": "混合批 Chunk=1024", "x": 702.5, "y": 1930.2, "tone": "good", "emph": true },
+    { "label": "混合批 Chunk=1024", "x": 726.7, "y": 1931.7, "tone": "good", "emph": true },
     { "label": "8K 纯 Prefill", "x": 8650.8, "y": 1971.7, "tone": "main" }
   ],
   "regions": ["显存带宽受限", "算力受限"]

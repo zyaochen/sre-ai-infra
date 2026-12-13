@@ -51,7 +51,7 @@
 <text x="662" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">PR #34577</text>
 <rect x="662" y="212" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="717.5" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">反量化尺度下溢</text>
-<text x="662" y="254.6" font-size="13" fill="#646A73">2026-02 合并修复</text>
+<text x="662" y="254.6" font-size="13" fill="#646A73">2026-03 合并修复</text>
 <line x1="632" y1="276" x2="854" y2="276" stroke="#EFF0F1" stroke-width="1"/>
 <circle cx="636" cy="303" r="3" fill="#646A73"/>
 <text x="656" y="307.9" font-size="14" fill="#1F2329" data-role="card-body">NVFP4 配 BF16 输出</text>

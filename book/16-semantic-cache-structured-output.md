@@ -165,8 +165,11 @@ $$E[\Delta \text{TTFT}] = (1 - h_{\text{schema}}) \cdot T_{\text{compile}}, \qqu
 网关还需前置四道异常 Schema 防护（正则与解析器 CPU DoS 详见 [RT-12](https://zyaochen.github.io/sre-runtime/12-regex-parsers-cpu-dos/)）：一是静态准入拦截字节超 32 KiB、属性超 100、嵌套超 8 层、含循环 `$ref` 或超大重复量词的 Schema（直返 HTTP 400）；二是转发前剥离 `description`/`title` 并按键名排序实现规范化缓存命中；三是设 3–5 s 编译超时并用小并发池限制不可取消的 C++/Rust 编译线程半径；四是强制合理 `max_tokens` 上限与流式空白占比熔断（防第 5.2 节 #55313 类状态机失步空转[[21]](https://github.com/vllm-project/vllm/issues/55313)）。
 
 ```bash
-# 6-8 核 CPU limit 容器内启用受限解码的双层防节流基线
-export VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS=2
+# 6-8 核 CPU limit 容器内启用受限解码的防节流基线
+# 注：VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS 来自截至 2026-12 仍未合入的 PR #49461（上游主干暂未内置）；
+# XGrammar 内层线程由 backend_xgrammar.py 硬编码 max_threads=8（C++ std::thread 池，不受 OMP_NUM_THREADS 约束），
+# 双层限池需打补丁或合入上游修复；OMP_NUM_THREADS=2 仅约束 OpenMP/PyTorch CPU 线程，动态 Schema 建议直接切 guidance 后端
+export VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS=2  # 仅在含 PR #49461 补丁的构建中生效
 export OMP_NUM_THREADS=2
 
 # 固定模板高频复用池（低 TPOT）
@@ -207,7 +210,7 @@ $$\text{FLOPs}_{\text{pf}}(L) = \underbrace{2 N L}_{\text{线性投影 } O(L)} +
 | 512K | 160.00 GiB | 80.00 GiB | 32,768.00 GiB | 73,980.9 | 360,288.0 | 434,268.9 | 83.0% | 723.8× | 219.55 s | 113.8% | 0 / 2 条 |
 | 1M | 320.00 GiB | 160.00 GiB | 131,072.00 GiB | 147,961.8 | 1,441,151.9 | 1,589,113.7 | 90.7% | 2,648.7× | 803.39 s | 227.6% | 0 / 1 条 |
 
-三组关键边界一目了然：128K 相比 4K 显存放大 32 倍（40.00 GiB，吃掉 TP=4 KV 池 28.5%，上限仅 3 条），注意力算力则放大 1,024 倍至 22,518.0 TFLOP（占比 54.9%），总算力达 41,013.2 TFLOP（68.4 倍），整组 4×H100 耗时 20.73 s；256K 占 TP=4 池 56.9%（上限 1 条，64.24 s），512K 达 160.00 GiB（113.8%，TP=4 0 条可容、TP=8 仅 2 条），1M 达 320.00 GiB 与 2,648.7 倍算力（注意力占 90.7%，803.39 s，TP=8 仅 1 条）；叠加上 512 Token Decode 算力（4K 共 678.1 TFLOP、128K 共 41,261.7 TFLOP，60.9 倍），99% 4K + 1% 128K 流量中仅 1% 的长请求就吞掉 38.1% 集群总算力与 24.4% KV 显存。
+三组关键边界一目了然：128K 相比 4K 显存放大 32 倍（40.00 GiB，吃掉 TP=4 KV 池 28.5%，上限仅 3 条），注意力算力则放大 1,024 倍至 22,518.0 TFLOP（占比 54.9%），总算力达 41,013.2 TFLOP（68.4 倍），整组 4×H100 耗时 20.73 s；256K 占 TP=4 池 56.9%（上限 1 条，64.24 s），512K 达 160.00 GiB（113.8%，TP=4 0 条可容、TP=8 仅 2 条），1M 达 320.00 GiB 与 2,648.7 倍算力（注意力占 90.7%，803.39 s，TP=8 仅 1 条）；叠加上 512 Token Decode 算力（4K 共 678.1 TFLOP、128K 共 41,261.7 TFLOP，60.9 倍），99% 4K + 1% 128K 流量中仅 1% 的长请求就吞掉 38.1% 集群总算力，以及 24.4% 提示 KV 显存（若含 512 Token 输出为 22.4%）。
 
 ![超过 105.1K 后，二次注意力 FLOPs 反超线性投影层](assets/16-semantic-cache-structured-output/fig-06.svg)
 
@@ -263,11 +266,11 @@ $$\text{FLOPs}_{\text{pf}}(L) = \underbrace{2 N L}_{\text{线性投影 } O(L)} +
 
 2026 年 10 月 30 日与 12 月 4 日，LiteLLM 社区先后报告两起缓存键隔离缺失缺陷[[22]](https://github.com/BerriAI/litellm/issues/49313)[[23]](https://github.com/BerriAI/litellm/issues/56205)。Issue #49313（复现版本 `v1.106.6`，`ghcr.io/berriai/litellm:v1.106.6`）证实：LiteLLM 自 1.106 起虽为语义缓存加入了虚拟密钥/团队/组织作用域，但精确匹配响应缓存（`redis`/`local`/`s3`）仍未绑定调用方租户；同一代理下团队 A 与 B 的虚拟密钥发送相同 `model` 和 `messages` 时会命中同一缓存键，密钥 B 直接拿到密钥 A 的历史回复，且客户端还能通过请求体 `cache.namespace` / `cache_key` 跨出作用域。报告者用 `pre-call` 钩子强制以密钥哈希覆写命名空间并忽略客户端值止损[[22]](https://github.com/BerriAI/litellm/issues/49313)。
 
-Issue #56205 进一步指出 `Cache.get_cache_key` 漏掉了 API 表面（Call Type）维度[[23]](https://github.com/BerriAI/litellm/issues/56205)。当 `/v1/messages`（Anthropic 协议）参数匹配早先 `/v1/chat/completions`（OpenAI 协议）条目时，`convert_cached_anthropic_messages_result` 未校验返回体形状即原样返回 HTTP 200 的 OpenAI `chat.completion` 字典（含 `choices`、缺 `type`/`content`），致使 Anthropic SDK 解析崩溃；反向同样报错。由于哈希片段按 `kwargs` 顺序拼接，碰撞呈间歇性出现，排查极难[[23]](https://github.com/BerriAI/litellm/issues/56205)。
+Issue #56205（复现于 `v1.114.0` 主干 `26a596cb` 及 `1.108.x`，针对 Python 缓存路径如 `local`/非原生 Redis 与 SDK；`#55441` 新增的原生 Redis 路径已按 API 表面分版本）进一步指出 `Cache.get_cache_key` 漏掉了 API 表面（Call Type）维度[[23]](https://github.com/BerriAI/litellm/issues/56205)。当 `/v1/messages`（Anthropic 协议）参数匹配早先 `/v1/chat/completions`（OpenAI 协议）条目时，`convert_cached_anthropic_messages_result` 未校验返回体形状即原样返回 HTTP 200 的 OpenAI `chat.completion` 字典（含 `choices`、缺 `type`/`content`），致使 Anthropic SDK 解析崩溃；反向同样报错。由于哈希片段按 `kwargs` 顺序拼接，碰撞呈间歇性出现，排查极难[[23]](https://github.com/BerriAI/litellm/issues/56205)。
 
 ### 5.2 【公开事件·审计报告】vLLM Issue #49460 / PR #49461 与 Issue #55313（2026 年）：文法编译池忽略 cgroup 饿死解码与状态机失步吐出 25 万空格
 
-2026 年 7 月 22 日提交的 vLLM Issue #49460（`v0.23.0`，代码在当日 `main` `2dc5a72` 一致）记录了典型的容器 CFS 饥饿现场[[19]](https://github.com/vllm-project/vllm/issues/49460)：172 核 8 卡宿主机上的 KServe/Knative 容器配 6 核 cgroup v2 `cpu.max` 限额，跑 262K 词表 `google/gemma-4-26B-A4B-it` 与 4.6–13.5 KB 的 `json_schema`（`xgrammar` 后端）。`vllm/v1/structured_output/__init__.py` 中掩码池封顶 8 worker，但文法编译池 `self.executor` 却按 `max(1, (multiprocessing.cpu_count() + 1) // 2)` 建了 86 个 worker，叠加 `backend_xgrammar.py` 每路 `max_threads=8`，8–25 路新 Schema 并发突发引发：容器 CFS 节流比贴近 1.00（17 分钟内 3,068–4,008 个受节流周期，Sidecar 为 0）；GPU SM 仅 7%–12%、KV 32%、`num_requests_waiting = 0`、零抢占，平均 ITL 却从 7–9 ms 升至 68–93 ms、ITL P99 从 9.9 ms 涨至 196 ms，长尾超 300 s 报 502[[19]](https://github.com/vllm-project/vllm/issues/49460)。PR #49461 改为 `max(1, min(host_cpu_count // 2, available_cpu_count(), 8))` 并加 `VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS`，同时坦承其仅限外层池、不改后端内部线程，印证了第 2.3 节双层隔离的必要性[[20]](https://github.com/vllm-project/vllm/pull/49461)。
+2026 年 7 月 22 日提交的 vLLM Issue #49460（`v0.23.0`，代码在当日 `main` `2dc5a72` 一致）记录了典型的容器 CFS 饥饿现场[[19]](https://github.com/vllm-project/vllm/issues/49460)：172 核 8 卡宿主机上的 KServe/Knative 容器配 6 核 cgroup v2 `cpu.max` 限额，跑 262K 词表 `google/gemma-4-26B-A4B-it` 与 4.6–13.5 KB 的 `json_schema`（`xgrammar` 后端）。`vllm/v1/structured_output/__init__.py` 中掩码池封顶 8 worker，但文法编译池 `self.executor` 却按 `max(1, (multiprocessing.cpu_count() + 1) // 2)` 建了 86 个 worker，叠加 `backend_xgrammar.py` 每路 `max_threads=8`，8–25 路新 Schema 并发突发引发：容器 CFS 节流比贴近 1.00（17 分钟内 3,068–4,008 个受节流周期，Sidecar 为 0）；GPU SM 仅 7%–12%、KV 32%、`num_requests_waiting = 0`、零抢占，平均 ITL 却从 7–9 ms 升至 68–93 ms、ITL P99 从 9.9 ms 涨至 196 ms，长尾超 300 s 报 502[[19]](https://github.com/vllm-project/vllm/issues/49460)。配套 PR #49461（截至 2026 年 12 月与 Issue #49460 均仍处于 open 未合入状态）提议改为 `max(1, min(host_cpu_count // 2, available_cpu_count(), 8))` 并新增 `VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS`，同时坦承其仅限外层池、不改后端内部线程，印证了第 2.3 节双层隔离的必要性[[20]](https://github.com/vllm-project/vllm/pull/49461)。
 
 2026 年 9 月 4 日的 vLLM Issue #55313（`v0.27.1`，RTX PRO 6000 Blackwell + `Qwen3.8-27B` NVFP4 + Qwen3 推理内容解析器 + DSpark `K=7` 投机解码 + 顶层数组严格 `json_schema` 流式输出）则暴露了状态机失步风险[[21]](https://github.com/vllm-project/vllm/issues/55313)：并发期间 XGrammar 反复打印 `Failed to advance FSM`，其中一条请求在容器健康无重启下返回 HTTP 200，正文却是残缺 JSON 数组后跟 249,698 个尾随空白字符[[21]](https://github.com/vllm-project/vllm/issues/55313)。对高严谨结构化链路解耦投机解码并前置流式空白熔断，可防此类 HTTP 200 静默空转。
 
@@ -275,7 +278,7 @@ Issue #56205 进一步指出 `Cache.get_cache_key` 漏掉了 API 表面（Call T
 
 2026 年 12 月 4 日的 vLLM Issue #71763（单卡 A40 48 GB、`Qwen/Qwen3-8B`、`--max-model-len 40960 --max-num-batched-tokens 16384 --long-prefill-token-threshold 2048 --max-num-seqs 16`，KV 池约 163K Token）指出：默认 `scheduler_reserve_full_isl` 调用 `KVCacheManager.allocate_slots(full_sequence_must_fit=True)` 时，只检查新提示是否装得进此刻空闲块，未扣除已准入但仍在分块预填充途中的长提示剩余块[[24]](https://github.com/vllm-project/vllm/issues/71763)。8 条 30,000 Token 提示同时抵达后合并超池并触发预填充中途抢占重算，精简复现（4 条 960 Token 压入仅容 1 条的池）录得 3 次抢占[[24]](https://github.com/vllm-project/vllm/issues/71763)。
 
-2026 年 4 月 21 日的 vLLM Issue #40420（RTX 5090 32 GiB、`Qwen3.6-35B-A3B-AWQ-4bit` + 混合 TurboQuant 4-bit KV，`--max-model-len=262144 --gpu-memory-utilization=0.87`，启动汇报 KV 池 548,864 Token）用二分探针复现：160,083、172,080、184,079 Token 均通过，但单条提示达约 196,000 Token（远低于 262,144 上限与 548,864 KV 池）时，在 `turboquant_attn.py` 第 729 行 `_continuation_prefill` 的 `torch.cat` 处触发 `torch.OutOfMemoryError`，直接杀掉整个 vLLM 引擎进程[[25]](https://github.com/vllm-project/vllm/issues/40420)。上线前执行 80%/90%/100% 满长探针是拦住续算 OOM 的硬门禁。
+2026 年 4 月 21 日的 vLLM Issue #40420（RTX 5090 32 GiB、`cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit` + 实验性混合 TurboQuant 4-bit KV 分支 PR #39931，`--max-model-len=262144 --gpu-memory-utilization=0.87`，启动汇报 KV 池 548,864 Token）以 15K 步长梯度探针复现：160,083、172,080、184,079 Token 均通过，但单条提示达约 196,000 Token（远低于 262,144 上限与 548,864 KV 池）时，在 `turboquant_attn.py` 第 729 行 `_continuation_prefill` 的 `torch.cat` 处触发 `torch.OutOfMemoryError`，直接杀掉整个 vLLM 引擎进程（后续评论报告在 vLLM 0.26 主干已不再复现，该 Issue 于 2026 年 12 月 9 日因不活跃自动关闭）[[25]](https://github.com/vllm-project/vllm/issues/40420)。上线前执行 80%/90%/100% 满长探针是拦住续算 OOM 的硬门禁。
 
 ### 5.4 【示意】语义缓存阈值放宽与 1% 128K 长文混跑叠加拖垮在线网关推演
 
@@ -283,7 +286,7 @@ Issue #56205 进一步指出 `Cache.get_cache_key` 漏掉了 API 表面（Call T
 
 1. **错误变更**：团队为压账单将余弦阈值从 0.92 放宽至 0.85，并在全部 5 副本放开 `--max-model-len 131072` 配 FIFO 1K 分块预填充。
 2. **双线恶化**：语义缓存命中率升至 40.0%，但条件误召回升至 4.50%（跨过 1.87% 盈亏线），含工单复核后净节省从 +12.4% 跌至 -52.0%；同时 1% 128K 合同让 99% 短请求的 TTFT P95 涨至 17,806 ms、P99 涨至 27,065 ms、1 s SLO 跌至 75.1%、ITL P99 升至 182.6 ms。
-3. **三步止损**：第一，切两级缓存（精确 8% + 租户硬过滤 + 0.85 召回 32% + 5% 轻模型复核），总误召回压至 0.144%，50× 净节省恢复至 +26.5%；第二，按精确分词 8K 硬分界将 5 副本拆为「3 短 + 2 长」，短池 TTFT P99 降至 511 ms（降幅 53.6×）、ITL P99 压至 78.5 ms、SLO 达 100.0%，长池 P50 维持 20.8 s；第三，结构化输出按复用率拆分 XGrammar 与 llguidance 并实施 2 worker × 2 线程双层限池。
+3. **三步止损**：第一，切两级缓存（精确 8% + 租户硬过滤 + 0.85 召回 32% + 5% 轻模型复核），总误召回压至 0.144%，50× 净节省恢复至 +26.5%；第二，按精确分词 8K 硬分界将 5 副本拆为「3 短 + 2 长」，短池 TTFT P99 从 27,065 ms 降至 511 ms（降幅 53.0×）、ITL P99 压至 78.5 ms、SLO 达 100.0%，长池 P50 维持 20.8 s；第三，结构化输出按复用率拆分 XGrammar 与 llguidance 并实施 2 worker × 2 线程双层限池。
 
 ![按首字、解码、正确性三类信号分流缓存文法与长文故障](assets/16-semantic-cache-structured-output/fig-09.svg)
 
@@ -295,11 +298,11 @@ Issue #56205 进一步指出 `Cache.get_cache_key` 漏掉了 API 表面（Call T
 - [ ] **2. 审计缓存键租户与 API 表面硬隔离**：核查网关路径（参照 LiteLLM #49313 / #56205），确认精确与语义缓存均从服务端鉴权注入 `tenant_id + api_surface + model_id + system_prompt_hash + kb_version`，阻断客户端覆写 `cache.namespace`/`cache_key`。遇跨租户或协议体串味立即切索引版本后缀并临时关闭缓存。
 - [ ] **3. 监控隐式重问率与误召回退避**：统计缓存命中后 15 秒内同会话重问率与点踩率。滑动 15 分钟估算误召回突破 $`0.7\, p_{\text{fp}}^*`$ 或重问率高出基线 2 个百分点时，自动收紧 `distance_threshold` 0.03 或降级为精确缓存。
 - [ ] **4. 低 SM 低 KV 高 ITL 首检容器 CFS 节流**：GPU SM < 20%、`vllm:kv_cache_usage_perc` < 50%、等待队列 ≈ 0 但 ITL P99 > 100 ms 时，查 `cat /sys/fs/cgroup/cpu.stat` 与 `rate(container_cpu_cfs_throttled_periods_total[1m]) / rate(container_cpu_cfs_periods_total[1m])`。节流比 > 0.50 且开启结构化输出，立即转第 5 项收敛编译池或扩容 CPU limit。
-- [ ] **5. 实施受限解码双层限池与按复用率选后端**：核对参数（参照 vLLM #49460 / #49461），配 `VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS=2`（不超容器配额 1/3）及 `OMP_NUM_THREADS=2`，控总编译线程在 cgroup 配额 65% 以内。高复用固定模板（≥ 90% 命中）走 `xgrammar`，动态一次性 Schema 走 `guidance`（llguidance）。
+- [ ] **5. 实施受限解码限池与按复用率选后端**：核对构建版本（参照 vLLM #49460 / 未合入 PR #49461）：若已含 PR #49461 补丁并调低 `backend_xgrammar.py` 的 `max_threads`（注意 `OMP_NUM_THREADS` 不限制 XGrammar 的 C++ `std::thread` 池），配 `VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS=2` 与内层 2 线程，控总编译线程在 cgroup 配额 65% 以内；标准上游构建暂无法通过环境变量封顶时，应扩容 CPU limit、在网关限制并发新 Schema 未命中数，或将动态一次性 Schema 流量直接切至 `guidance`（llguidance），高复用固定模板（≥ 90% 命中）再走 `xgrammar`。
 - [ ] **6. 前置 JSON Schema 复杂度门禁与规范化哈希**：网关拦截字节 > 32 KiB、属性 > 100、嵌套 > 8 层、含循环 `$ref` 或大范围量词的 Schema（返 HTTP 400）；转发前剥离 `description`/`title` 并按键名排序。单次文法编译 P99 > 2.0 s 触发告警。
 - [ ] **7. 拦截状态机失步与空白符空转**：对 `structured_outputs` 请求强制加 `max_tokens` 上限（常规 ≤ 4,096）并开启流式空白检测（连续 > 256 空白符或占比 > 80% 即断流报 500）。日志见 `Failed to advance FSM` 且叠投机解码时，解耦投机解码或切非投机副本（参照 #55313）。
 - [ ] **8. 发布前 KV 池对账与满长 OOM 探针**：从启动日志核对 `GPU KV cache size >= 2 * max_model_len`；对新模型与量化/注意力后端按 80%/90%/100% `max_model_len` 实发满长探针，验证续算分块不触发 `torch.OutOfMemoryError`（拦截 #40420 类缺陷）。
-- [ ] **9. 监控长请求占比与短池 TTFT 尾延迟**：PromQL 算 `1 - (sum(rate(vllm:request_prompt_tokens_bucket{le="8192"}[5m])) / sum(rate(vllm:request_prompt_tokens_bucket{le="+Inf"}[5m])))`。> 8K 占比超 0.5% 且短请求 TTFT P99 超 SLO 1.5 倍（或 1 s 达标率 < 95%）时，启动长短分池。
+- [ ] **9. 监控长请求占比与短池 TTFT 尾延迟**：vLLM 默认 `request_tokens` 桶按 1-2-5 序列生成（`5000`、`10000` 等，默认无 `8192` 桶），用默认桶可用 `1 - (sum(rate(vllm:request_prompt_tokens_bucket{le="10000.0"}[5m])) / sum(rate(vllm:request_prompt_tokens_bucket{le="+Inf"}[5m])))` 监控 > 10K 占比，或通过 `--custom-histogram-buckets` 为 `request_tokens` 显式加入 `8192` 桶后再查 `le="8192.0"`。长提示占比超 0.5% 且短请求 TTFT P99 超 SLO 1.5 倍（或 1 s 达标率 < 95%）时，启动长短分池。
 - [ ] **10. 按算力权重划定长短池配比与单向舱壁**：运行 `python3 calc/16.py` 算长文算力占比（如 1% 128K 占 38.1% 算力），按此比例划长池副本数（如 3 短 + 2 长）；网关按精确分词 8K 硬分流，禁止长请求溢出回短池。
 - [ ] **11. 拦截交错分块预填充的长提示超额准入**：长池监控 `rate(vllm:num_preemptions[1m])`；遇预填充中途抢占（参照 #71763），将长池 `--max-num-seqs` 收紧至 `floor(KV_pool_tokens * 0.80 / max_model_len)`（4×H100 跑 128K 封顶 2 条）并在网关加副本并发信号量。
 - [ ] **12. 对齐分池预算与超长载荷优雅弃载**：短池 `--max-num-batched-tokens` 收敛在 `1024`–`2048` 守 ITL P99 ≤ 80 ms，长池放宽至 `8192`–`16384`；超硬上限提示直返 HTTP 413 引导摘要或 RAG 切片，长池排队估算超 SLO 50% 直返 HTTP 429 弃载。
@@ -361,7 +364,7 @@ Issue #56205 进一步指出 `Cache.get_cache_key` 漏掉了 API 表面（Call T
 
 [19] vLLM Contributors. Issue #49460: StructuredOutputManager sizes grammar-compile ThreadPoolExecutor by host CPU count — cgroup-unaware and uncapped, causing CFS throttling and decode stalls on Kubernetes. GitHub (2026) [https://github.com/vllm-project/vllm/issues/49460](https://github.com/vllm-project/vllm/issues/49460)
 
-[20] vLLM Contributors. Pull Request #49461: Bound grammar-compile workers by available CPUs. GitHub (2026) [https://github.com/vllm-project/vllm/pull/49461](https://github.com/vllm-project/vllm/pull/49461)
+[20] vLLM Contributors. Pull Request #49461: [Bugfix][Structured Output] Cap grammar compilation workers by CPU quota and affinity. GitHub (2026) [https://github.com/vllm-project/vllm/pull/49461](https://github.com/vllm-project/vllm/pull/49461)
 
 [21] vLLM Contributors. Issue #55313: Qwen3.8 + DSpark + streaming json_schema can desync XGrammar and emit 250k trailing spaces with HTTP 200. GitHub (2026) [https://github.com/vllm-project/vllm/issues/55313](https://github.com/vllm-project/vllm/issues/55313)
 

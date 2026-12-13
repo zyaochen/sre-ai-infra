@@ -10,7 +10,7 @@
 
 - **机内 NVLink 与跨机 400G RDMA 相差 9 倍带宽**：NVIDIA H100 SXM 第四代 NVLink 双向 900 GB/s（单向 450 GB/s）[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)，单卡 400 Gbps ConnectX-7 RDMA 单向 50 GB/s[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。70.55B 模型 TP=8（320 次 64 MiB 激活 AllReduce、纯计算 438.3 ms）在机内步时 529.0 ms（MFU 41.4%）；跌出到同 Leaf 400G RDMA 升至 1,174.4 ms（2.22×，MFU 18.7%），跨 2:1 或 4:1 过订阅 SU 达 1,924.8 ms（3.64×）和 3,375.4 ms（6.38×）。16 卡（TP=8 × DP=2）仅 DP 跨 2:1 SU 步时仅增 22%（674.2 → 819.5 ms），TP 也跨出则跳至 2,215.3 ms（3.29×）。
 - **节点碎片会把 8 卡作业压成不到 2 张健康卡**：DGX SuperPOD 以 32 节点 SU 做到同号 GPU 1 跳直达[[3]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)，NCCL 2.12 PXN 经机内 NVLink 代理同轨出口避开 3 跳脊层[[8]](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)。但碎片把 8 卡 TP=8 拆成 4+4、2+2+4（同 Leaf 错位）、2+2+4（跨 2 Leaf）或 1×8（散落 4 Leaf）时，步时分别放大 2.20×、2.95×、4.05× 与 4.55×；其中 2+2+4 跨 2 Leaf 通信占比达 79.5%，MFU 跌至 10.2%，等效健康卡 1.98/8（损耗 75.3%）。
-- **拓扑调度器在准入期锁域，但抢占与替换竞态是高发雷区**：Kueue TAS（v0.14 起默认 beta，v0.21 默认开启 `TASResidualPodAccounting`）以 `Topology` CRD 与 `required`/`preferred`/`unconstrained` 注解锁域[[12]](https://kueue.sigs.k8s.io/docs/concepts/topology_aware_scheduling/)；Slurm 以 `topology/tree` 偏快装箱、`topology/block` 控碎片并适配 GB200 NVL72[[4]](https://www.nvidia.com/en-us/data-center/gb200-nvl72/)[[13]](https://slurm.schedmd.com/topology.html)；Volcano 用 `HyperNode` CRD 支持子组亲和[[15]](https://volcano.sh/en/docs/network_topology_aware_scheduling/)。社区 Issue #5243[[21]](https://github.com/kubernetes-sigs/kueue/issues/5243) 与 #10815[[22]](https://github.com/kubernetes-sigs/kueue/issues/10815) 证明，抢占选 victim 不感知拓扑会直接引发幽灵准入或跨队列停摆。
+- **拓扑调度器在准入期锁域，但抢占与替换竞态是高发雷区**：Kueue TAS（v0.14 起默认 beta，v0.21 默认开启 `TASResidualPodAccounting`）以 `Topology` CRD 与 `required`/`preferred`/`unconstrained` 注解锁域[[12]](https://kueue.sigs.k8s.io/docs/concepts/topology_aware_scheduling/)；Slurm 以 `topology/tree` 偏快装箱、`topology/block` 控碎片并适配 GB200 NVL72[[4]](https://www.nvidia.com/en-us/data-center/gb200-nvl72/)[[13]](https://slurm.schedmd.com/topology.html)；Volcano 用 `HyperNode` CRD 建模树形拓扑[[15]](https://volcano.sh/en/docs/network_topology_aware_scheduling/)并在 v1.14 起支持子组分区亲和[[25]](https://volcano.sh/en/blog/volcano-1.14.0-release/)。社区 Issue #5243[[21]](https://github.com/kubernetes-sigs/kueue/issues/5243) 与 #10815[[22]](https://github.com/kubernetes-sigs/kueue/issues/10815) 显示，早期版本在碎片抢占或跨队列整块回收边界上容易引发幽灵准入或高优作业停滞。
 - **跨代朴素同步混跑触发 68.5% 木桶空等，推理适合按模型分池**：H100 与 A100 稠密 BF16 算力比 3.17×（989 vs 312 TFLOPS）[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[6]](https://www.nvidia.com/en-us/data-center/a100/)。12×H100 + 4×A100 朴素均分微批同步 DP 时，H100 空等 68.5%，实得算力 2,153.7 TFLOPS（与 16×A100 相同，保留率 36.5%）；算力加权微批或 Metis 类异构并行（ATC '24 加速 1.05×–8.43×[[19]](https://www.usenix.org/conference/atc24/presentation/um)）可拉回至 87.6%（5,171.5 TFLOPS）。推理侧将 8B 落到 48 GB L40S[[7]](https://www.nvidia.com/en-us/data-center/l40s/)、70B/405B 落到 H100/H200（141 GB、4.80 TB/s）[[5]](https://www.nvidia.com/en-us/data-center/h200/)，可免跨机 TP 并保留 102.6–171.0 GB 净余 KV 空间。
 - **水位保护单向溢出兼得低排队与新卡保护**：精确 Erlang-C 显示，两座 16 节点池合并为 32 节点池后，85% 利用率下平均排队从 16.2 降至 5.3 分钟（-67.4%），92% 时从 46.6 降至 19.2 分钟（-58.9%）。在 A100 90% 高载、H100 80% 中高载的非对称仿真中，保留 3 节点余量的单向溢出仅让 7.8% 的 A100 作业借用 H100，就把 A100 均值从 43.6 压至 5.7 分钟（P95 175.9 → 37.7 分钟）、全局均值从 19.3 压至 6.6 分钟，而 H100 均值仅由 5.7 微升至 7.0 分钟。
 
@@ -33,9 +33,9 @@ GPU 集群与通用 CPU 集群的核心物理分界，在于节点内与节点�
 
 ### 1.1 单机内 Scale-Up 域：NVLink/NVSwitch 与机柜级域扩张
 
-在 HGX / DGX 节点中，GPU 通过高速专用互联组成 Scale-Up 域（硬件微架构与锁页内存见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。核对硬件规格需区分两套口径：显存标称 `80 GB`、`141 GB` 为十进制 GB（实机 `nvidia-smi` 以二进制报出，如约 `79.65 GiB`）；NVLink 标称带宽为双向合计，而 Ring AllReduce 在全双工链路上同时收发，上限由单向带宽决定。
+在 HGX / DGX 节点中，GPU 通过高速专用互联组成 Scale-Up 域（硬件微架构与锁页内存见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。核对硬件规格需区分两套口径：HBM 显存按二进制（JEDEC）口径制造，标称 `80 GB`、`141 GB` 实对应 `80 GiB`、`141 GiB`（扣除 ECC 与固件预留后，`nvidia-smi` 在 H100 上报约 `81,559 MiB ≈ 79.65 GiB`；若是十进制 80 GB 则仅约 `74.51 GiB`），而互联与显存带宽采用十进制且 NVLink 标称为双向合计，Ring AllReduce 在全双工链路上同时收发，上限由单向带宽决定。
 
-- **H100 / H200 8 卡机内域**：DGX H100 配备 8 张 H100 SXM（80 GB HBM3、3.35 TB/s 显存带宽）与 4 颗第四代 NVSwitch，每卡 18 条链路提供 900 GB/s 双向（450 GB/s 单向）NVLink 带宽，整机聚合双向 7.2 TB/s[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。HGX H200 保持 900 GB/s NVLink 与 989 TFLOPS 稠密 BF16 算力，将显存扩至 141 GB HBM3e、带宽提至 4.80 TB/s[[5]](https://www.nvidia.com/en-us/data-center/h200/)。
+- **H100 / H200 8 卡机内域**：DGX H100 配备 8 张 H100 SXM（80 GB HBM3、3.35 TB/s 显存带宽）与 4 颗第三代 NVSwitch，每卡 18 条第四代 NVLink 链路提供 900 GB/s 双向（450 GB/s 单向）互联带宽，整机聚合双向 7.2 TB/s[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。HGX H200 保持 900 GB/s NVLink 与 989 TFLOPS 稠密 BF16 算力，将显存扩至 141 GB HBM3e、带宽提至 4.80 TB/s[[5]](https://www.nvidia.com/en-us/data-center/h200/)。
 - **A100 8 卡机内域与 PCIe 卡型**：A100 SXM 80GB 采用第三代 NVLink（600 GB/s 双向、300 GB/s 单向）与 2,039 GB/s HBM2e[[6]](https://www.nvidia.com/en-us/data-center/a100/)；PCIe A100 与无 NVLink 的 L40S 仅靠 PCIe Gen4 x16（64 GB/s 双向、32 GB/s 单向），机内跨卡带宽低一个量级[[6]](https://www.nvidia.com/en-us/data-center/a100/)[[7]](https://www.nvidia.com/en-us/data-center/l40s/)。
 - **GB200 NVL72 机柜级统一域**：第五代 NVLink 将 72 张 Blackwell GPU（18 块计算托盘）织成单一低延迟 NVLink 域，单卡互联 1.8 TB/s（单向 900 GB/s），整柜聚合 NVLink 带宽 130 TB/s、13.4 TB HBM3E（576 TB/s）[[4]](https://www.nvidia.com/en-us/data-center/gb200-nvl72/)。高带宽原子域由此从单台主机扩张到整座机柜（`clique`）。
 
@@ -53,9 +53,9 @@ GPU1    NV18   X    NV18  NV18  NV18  NV18  NV18  NV18  SYS   PIX  ...
 
 跨出机内域后，DGX H100 配置 8 路 400 Gbps ConnectX-7 NDR InfiniBand/RoCE 计算网口（1:1 对应 GPU），单卡理论单向带宽仅 $`400\text{ Gbps}/8 = 50\text{ GB/s}`$，是机内 NVLink 单向 450 GB/s 的 1/9，另配 2 块双口 ConnectX-7 隔离存储与管理流量[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。生产大规模织网主要围绕三类层次演进（底层 RDMA/PFC/ECN 见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)，运维排障见 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）：
 
-- **Rail-Optimized Fat-Tree（DGX SuperPOD）**：每 32 台 DGX H100（256 卡）构成 1 个可扩展单元（SU），配 8 台 64 端口 400G 叶交换机。每台节点的 `NIC k` 统一接入 `Leaf k`（Rail k），使 SU 内任意两台节点的同号 GPU 仅经 1 跳叶交换机直达，仅跨号（跨轨）或跨 SU 流量才上行脊层走 3 跳[[3]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)。SuperPOD 文档要求即便机房未插满 32 台节点，也按完整 SU 铺设线缆留空位以保持路径对称[[3]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)。
+- **Rail-Optimized Fat-Tree（DGX SuperPOD）**：按 32 节点（256 卡）为 1 个可扩展单元（SU）的轨道架构设计，每 SU 配 8 台 64 端口 400G 叶交换机（参考架构中须移除 1 个计算节点位用于 UFM 接入，故单 SU 实配 31 台 DGX / 248 卡、4 SU 实配 127 台 / 1,016 卡）。每台节点的 `NIC k` 统一接入 `Leaf k`（Rail k），使 SU 内任意两台节点的同号 GPU 仅经 1 跳叶交换机直达，仅跨号（跨轨）或跨 SU 流量才上行脊层走 3 跳[[3]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)。SuperPOD 文档要求即便机房未插满 32 台节点，也按完整 SU 铺设线缆留空位以保持路径对称[[3]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)。
 - **NCCL PXN 经机内 NVLink 规避跨轨 3 跳**：针对 MoE All-to-All 等跨卡号通信，NCCL 2.12 引入 PXN（PCI × NVLink）[[8]](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)：节点 A 的 `GPU 1` 给节点 B 的 `GPU 0` 发包时，先经机内 NVLink 写到本机 `GPU 0` 缓冲，再由 `NIC 0` 经 `Leaf 0` 1 跳直达，同时聚合最多 8 张本地卡发往同一目标轨的消息，避免跨 CPU Socket 与 3 跳脊层拥塞。但若碎片让节点只剩 1 张卡，机内无代理卡可用，PXN 便会失效。
-- **过订阅多层 Clos、Dragonfly 与 Rail-only**：超算常用的低直径 Dragonfly 按组内直连、组间全局链路分层；云与互联网厂商则多采用域内无阻塞、跨域过订阅的多层 Clos。Meta 在 SIGCOMM 2024 工程报告中披露，其 RoCEv2 后端网络在单个 AI Zone（RTSW 叶层 + CTSW 深缓冲脊层）内无阻塞，跨出 AI Zone 经汇聚层（ATSW）时按设计存在过订阅，靠调度器求逻辑拓扑「最小割」与 rank 推荐压低跨区流量[[9]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。MIT 与 Meta 的 Rail-only 研究进一步表明，稠密 LLM 训练中超过 99% 的 GPU 对无直接流量、75% 以上通信留在机内高带宽域，去除脊层可在同等训练速度下节省 38%–77% 网络成本与 37%–75% 功耗（MoE 通过机内转发，初期评估完成时间开销 8.2%–11.2%）[[10]](https://arxiv.org/abs/2307.12169)。
+- **过订阅多层 Clos、Dragonfly 与 Rail-only**：超算常用的低直径 Dragonfly 按组内直连、组间全局链路分层；云与互联网厂商则多采用域内无阻塞、跨域过订阅的多层 Clos。Meta 在 SIGCOMM 2024 工程报告中披露，其 RoCEv2 后端网络在单个 AI Zone（RTSW 叶层 + CTSW 深缓冲脊层）内无阻塞，跨出 AI Zone 经汇聚层（ATSW）时按设计存在过订阅，靠调度器求逻辑拓扑「最小割」与 rank 推荐压低跨区流量[[9]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。MIT 与 Meta 的 Rail-only 研究进一步表明，稠密 LLM 训练中超过 99% 的 GPU 对无直接流量、75% 以上通信留在机内高带宽域，去除脊层可在同等训练速度下节省 38%–77% 网络成本与 37%–75% 功耗（MoE 通过转发支持 All-to-All，对应 All-to-All 通信完成时间开销为 8.2%–11.2%）[[10]](https://arxiv.org/abs/2307.12169)。
 
 ![32 节点 SU 轨道对齐把同号卡跨机压成 1 跳](assets/03-topology-aware-placement/fig-02.svg)
 
@@ -143,7 +143,7 @@ spec:
 Slurm 未启用拓扑插件时把节点当一维数组做 best-fit；启用后在 `topology.conf`（Slurm 25.05 起也支持多分区 `topology.yaml`）中建模物理网络[[13]](https://slurm.schedmd.com/topology.html)[[14]](https://slurm.schedmd.com/topology.conf.html)：
 
 - **`TopologyPlugin=topology/tree`**：以 `SwitchName`、`Switches` 与 `Nodes` 描述分层交换树（可选字段 `LinkSpeed` 在官方手册中注明当前尚未用于调度优化[[14]](https://slurm.schedmd.com/topology.conf.html)）。算法寻找容纳作业的最低层交换机并在下方叶间做 best-fit，偏向尽快分配可用节点，需靠 `--switches=<count>[@<max-time>]` 限制叶数量与最长等待[[13]](https://slurm.schedmd.com/topology.html)。
-- **`TopologyPlugin=topology/block`**：以 `BlockName`、`Nodes` 与按 2 的幂递增的 `BlockSizes` 划分强制分层块，优先最小化碎片并把作业锁定在低延迟块内，适配 GB200 NVL72 等强块域；配合 `--segment=<N>` 可按段绕开故障节点，配合 `--exclusive=topo` 防止块内干扰[[13]](https://slurm.schedmd.com/topology.html)[[14]](https://slurm.schedmd.com/topology.conf.html)。
+- **`TopologyPlugin=topology/block`**：以 `BlockName`、`Nodes` 与后续层级须为前一级 2 的幂倍的 `BlockSizes` 划分强制分层块（如官方示例 `30,120`），优先最小化碎片并把作业锁定在低延迟块内，适配 GB200 NVL72 等强块域；配合 `--segment=<N>` 可按固定段长切分分配且免除所有段必须落在同一高层块的限制（节点总数大于段长时须能被其整除，便于在块内留出节点冗余应对故障）[[13]](https://slurm.schedmd.com/topology.html)[[14]](https://slurm.schedmd.com/topology.conf.html)，配合 `--exclusive=topo`（或分区级 `ExclusiveTopo`）可独占基础块防止块内干扰[[26]](https://slurm.schedmd.com/slurm.conf.html)。
 
 ```ini
 # 模式 A：TopologyPlugin=topology/tree（轨道优化 SU 抽象为逻辑叶，避免节点多属歧义）
@@ -157,7 +157,7 @@ BlockName=blk02 Nodes=h100-[017-032]
 BlockSizes=16,32,64
 ```
 
-Kubernetes 侧的 Volcano 则以统一 CRD `HyperNode` 表达树形网络性能域（按 `tier`/`tierName` 分层），支持对接 NVIDIA `ufm` 自动发现拓扑；Job/PodGroup 除支持 `networkTopology` 的 `hard`/`soft` 模式外，还提供 `partitionPolicy` 为 PP/DP 子组施加差异化拓扑约束[[15]](https://volcano.sh/en/docs/network_topology_aware_scheduling/)。
+Kubernetes 侧的 Volcano 则以统一 CRD `HyperNode` 表达树形网络性能域（按 `tier` 分层，后续版本扩展按层级名 `highestTierName` 约束），支持对接 NVIDIA `ufm` 自动发现拓扑，并通过 `networkTopology` 提供 `hard`/`soft` 模式[[15]](https://volcano.sh/en/docs/network_topology_aware_scheduling/)；自 v1.14 起，Volcano Job 进一步提供 `partitionPolicy` 为 TP/PP/DP 子组施加差异化拓扑约束[[25]](https://volcano.sh/en/blog/volcano-1.14.0-release/)。
 
 ![Kueue TAS、Slurm 拓扑与 Volcano HyperNode 各守边界](assets/03-topology-aware-placement/fig-05.svg)
 
@@ -171,14 +171,14 @@ Kubernetes 侧的 Volcano 则以统一 CRD `HyperNode` 表达树形网络性能�
 
 ### 3.1 四类主力卡型规格对照：算力、显存与互联的三重断层
 
-汇总 NVIDIA 官方规格[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[5]](https://www.nvidia.com/en-us/data-center/h200/)[[6]](https://www.nvidia.com/en-us/data-center/a100/)[[7]](https://www.nvidia.com/en-us/data-center/l40s/)（并列稠密与 2:4 稀疏算力，显存按官方十进制 GB 标称）：
+汇总 NVIDIA 官方规格[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[5]](https://www.nvidia.com/en-us/data-center/h200/)[[6]](https://www.nvidia.com/en-us/data-center/a100/)[[7]](https://www.nvidia.com/en-us/data-center/l40s/)（并列稠密与 2:4 稀疏算力，显存沿用官方标称 GB）：
 
 | GPU 型号（形态） | 稠密 BF16/FP16 | 稀疏标称 | 显存容量与类型 | 显存带宽 | 机内互联（双向） | 最大 TDP | 典型定位 |
 |---|---:|---:|---|---:|---|---:|---|
 | A100 SXM (80GB) | 312 TFLOPS | 624 TFLOPS | 80 GB HBM2e | 2.04 TB/s (2,039 GB/s) | 600 GB/s NVLink | 400 W | 存量中模训练、常规推理 |
 | H100 SXM (80GB) | 989 TFLOPS | 1,979 TFLOPS | 80 GB HBM3 | 3.35 TB/s | 900 GB/s NVLink | 700 W | 大规模预训练、主力推理 |
 | H200 SXM (141GB) | 989 TFLOPS | 1,979 TFLOPS | 141 GB HBM3e | 4.80 TB/s | 900 GB/s NVLink | 700 W | 长上下文 Decode、减 TP 降本 |
-| L40S PCIe (48GB) | 366.5 TFLOPS | 733 TFLOPS | 48 GB GDDR6 | 0.86 TB/s (864 GB/s) | 64 GB/s PCIe Gen4（无 NVLink） | 350 W | 8B–14B 推理、视觉/扩散编码 |
+| L40S PCIe (48GB) | 362.05 TFLOPS | 733 TFLOPS | 48 GB GDDR6 | 0.86 TB/s (864 GB/s) | 64 GB/s PCIe Gen4（无 NVLink） | 350 W | 8B–14B 推理、视觉/扩散编码 |
 
 三道断层决定了调度边界：H100/H200 稠密 BF16 算力是 A100 的 3.17× 且支持原生 FP8；H200 显存与带宽分别是 H100 的 1.76× 与 1.43×、是 L40S 的 2.94× 与 5.56×（直接决定 Decode 吐字上限，见 [AI-09](./09-inference-queueing-kv-memory.md)）；L40S 缺 NVLink、PCIe 带宽仅 H100 NVLink 的 1/14.1，不宜承接多卡高频 TP。
 
@@ -201,7 +201,7 @@ Kubernetes 侧的 Volcano 则以统一 CRD `HyperNode` 表达树形网络性能�
 
 ### 3.3 推理集群按模型大小分池：8B / 70B / 405B 的显存与带宽落点
 
-在线推理天然多副本扩展，适合按模型规模分池（跨卡 PD 分离见 [AI-10](./10-prefill-decode-disaggregation.md)）。按官方十进制 GB 标称显存并预留 10% 运行时与激活开销，`python3 calc/03.py` 输出如下：
+在线推理天然多副本扩展，适合按模型规模分池（跨卡 PD 分离见 [AI-10](./10-prefill-decode-disaggregation.md)）。沿用官方标称显存数值并与权重十进制 GB 直接估算（口径差异与运行时/激活开销统一由 10% 预留覆盖），`python3 calc/03.py` 输出如下：
 
 | 模型规模与精度 | 权重体积 | 推荐卡型与并行度 | 总显存 (GB) | 聚合带宽 (TB/s) | 权重占比 | 净余 KV 空间 (GB) | 工程落点判断 |
 |---|---:|---|---:|---:|---:|---:|---|
@@ -256,17 +256,17 @@ $$C(c, a) = \frac{\dfrac{a^c}{c!} \cdot \dfrac{c}{c - a}}{\displaystyle\sum_{k=0
 
 ### 4.3 在 Kueue Cohort 与 Slurm 分区中落地多代卡池溢出护栏
 
-落地护栏守住三条原则：单作业不跨代、单向借用封顶保留高端缓冲、镜像覆盖多代 CUDA 架构（如 `sm_80` 与 `sm_90`）且借用卡时按弹性溢出单独计费归因（见 [AI-19](./19-ai-finops-unit-economics.md)）。Kueue 通过 `ClusterQueue` 顺序枚举 `flavors` 与 `borrowingLimit` 即可落地[[12]](https://kueue.sigs.k8s.io/docs/concepts/topology_aware_scheduling/)：
+落地护栏守住三条原则：单作业不跨代、单向借用封顶保留高端缓冲、镜像覆盖多代 CUDA 架构（如 `sm_80` 与 `sm_90`）且借用卡时按弹性溢出单独计费归因（见 [AI-19](./19-ai-finops-unit-economics.md)）。Kueue 通过 `ClusterQueue` 顺序枚举 `flavors` 与 `borrowingLimit` 即可落地[[24]](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)：
 
 ```yaml
-apiVersion: kueue.x-k8s.io/v1beta1
+apiVersion: kueue.x-k8s.io/v1beta2
 kind: ClusterQueue
 metadata:
   name: general-bf16-cq
 spec:
-  cohort: gpu-fleet-cohort
+  cohortName: gpu-fleet-cohort
   flavorFungibility:
-    whenCanBorrow: Borrow           # 先用完 A100，满载再向 Cohort 借 H100
+    whenCanBorrow: MayStopSearch    # A100 设 borrowingLimit=0 满载后顺移，H100 可借用即停
     whenCanPreempt: TryNextFlavor
   resourceGroups:
     - coveredResources: ["nvidia.com/gpu"]
@@ -283,7 +283,7 @@ spec:
               borrowingLimit: "104"
 ```
 
-Slurm 侧等效方案是为两代卡分建 `a100-pool` 与 `h100-pool`，另建低优先级、带 `PreemptMode=REQUEUE` 与 `MaxNodes` 上限的 `h100-overflow` 分区，通用作业提交 `-p a100-pool,h100-overflow`[[13]](https://slurm.schedmd.com/topology.html)。
+Slurm 侧等效方案是为两代卡分建 `a100-pool` 与 `h100-pool`，另建低优先级、带 `PreemptMode=REQUEUE` 与 `MaxNodes` 上限的 `h100-overflow` 分区，通用作业提交 `-p a100-pool,h100-overflow`[[26]](https://slurm.schedmd.com/slurm.conf.html)。
 
 ## 第 5 章 · 典型故障与公开事故：碎片抢占死锁、节点替换误排与过订阅最小割
 
@@ -294,7 +294,7 @@ Slurm 侧等效方案是为两代卡分建 `a100-pool` 与 `h100-pool`，另建�
 Kueue 社区先后披露两起「抢占规划未与拓扑求解打通」的典型缺陷[[21]](https://github.com/kubernetes-sigs/kueue/issues/5243)[[22]](https://github.com/kubernetes-sigs/kueue/issues/10815)：
 
 - **碎片抢占致幽灵准入与队头阻塞（Issue #5243，2025-05-13 报告，2025-12-01 关闭）**：4 节点 × 8 GPU 集群挂载 `kubernetes.io/hostname` 拓扑。每节点运行 6 个 1-GPU 高优作业与 2 个 1-GPU 低优作业。提交 1 个标有 `podset-preferred-topology: kubernetes.io/hostname` 的高优 8-GPU 作业后，Kueue 驱逐了散落在 4 节点上的全部 8 个低优作业凑齐全局 8 卡配额并准入该作业；但无任何单机有 8 张空卡，作业永久 `Pending`，进而阻塞后续 1-GPU 高优作业（8 张物理卡闲置却无法准入）[[21]](https://github.com/kubernetes-sigs/kueue/issues/5243)。该问题随社区补充碎片抢占回归测试（PR #7991）关闭。
-- **跨队列 Fair Sharing 与 GB200 16 节点 Clique 抢占停摆（Issue #10815，2026-04-28 报告，截至 2026 年 12 月仍开放）**：`gec-kueue` 与 `unified-queue` 共享 `gb200` Flavor 并启用 `reclaimWithinCohort: Any`。`unified-queue` 超额借用期间，`gec-kueue` 提交需要单个 16 节点 `nvidia.com/gpu.clique`（64 卡）的高优作业。抢占规划器不感知拓扑，选出的受害者散落于多个 clique；TAS 校验发现拼不出完整 clique 而拒绝方案；抢占器随即放弃执行，高优作业长期停滞[[22]](https://github.com/kubernetes-sigs/kueue/issues/10815)。
+- **跨队列 Fair Sharing 与 GB200 16 节点 Clique 回收停滞（Issue #10815，2026-04-28 报告，截至 2026 年 12 月仍开放）**：`gec-kueue` 与 `unified-queue` 在 Kueue `v0.15.2` 上共享 `gb200` Flavor 并启用 `reclaimWithinCohort: Any`。`unified-queue` 超额借用期间，`gec-kueue` 提交需要单个 16 节点 `nvidia.com/gpu.clique`（64 卡）的高优作业并长期报 `quota-shortage` / `topology-fit` 停滞。报告者最初推测抢占规划器未感知拓扑导致选出的受害者散落于多 clique 而被 TAS 拒绝；维护者核查指出 TAS 抢占路径本身会校验拓扑约束，并怀疑该环境命中了已在 `v0.15.8` 经 PR #10193 修复的多资源 TAS 抢占候选不足缺陷，且日志中还叠加了节点亲和与不健康 taint 排除等因素（因后续缺乏复现补充，该 Issue 已被机器人标为 `lifecycle/rotten`）[[22]](https://github.com/kubernetes-sigs/kueue/issues/10815)。
 
 两起缺陷表明，拓扑感知若只做正向准入不贯通逆向抢占，就会在碎片化借用下演变为死锁或回收失灵；高优整块队列需限制借用方对完整拓扑块的零散渗透。
 
@@ -325,7 +325,7 @@ Meta 在 2024 年 8 月配合 ACM SIGCOMM 2024 论文发布的工程报告中披
 - [ ] **检查 5：核验 Rail 端口与 NCCL PXN**：执行 `ibstat` / `rdma link` 确认 8 口均 `Active` 且 400 Gbps；核对容器未设 `NCCL_PXN_DISABLE=1` 且 `NCCL_DEBUG=INFO` 显示走 IB/RoCE 与 PXN。实测跨机单向 busbw < 35 GB/s 时，转 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/) 查丢包、PFC 与哈希碰撞。
 - [ ] **检查 6：复测机内与跨机 AllReduce 带宽**：跑 `nccl-tests`（单机 `all_reduce_perf -b 64M -e 64M -g 8`、双机 `-np 16`），对照 `python3 calc/03.py` 输出；H100 机内 < 300 GB/s 或跨机同 Rail < 35 GB/s 即判定物理互联劣化。
 - [ ] **检查 7：定位有空卡却 `Pending` 与幽灵准入**：查 `kubectl describe workload <name>` 与节点空卡直方图；若全局空卡达标却无单域满足，或已准入但 Pod 永久 `Pending`（类 Issue #5243），确认 `TASResidualPodAccounting` 已启并清理/重排零散低优任务腾出整机。
-- [ ] **检查 8：核查跨队列 Fair Sharing 抢占停摆**：高优整块作业在低优队列超额借用下长期 `Pending` 时，检索 Kueue 日志中 TAS 拒绝抢占计划记录（类 Issue #10815）；临时下调借用队列 `borrowingLimit` 或定向驱逐同一拓扑块内的借用作业。
+- [ ] **检查 8：核查跨队列 Fair Sharing 回收停滞**：高优整块作业在低优队列超额借用下长期 `Pending` 时，检索 Kueue 事件与日志中的 `topology-fit`/`quota-shortage` 阻塞及节点 taint 排除记录，并核查版本是否包含 PR #10193（v0.15.8+）修复（类 Issue #10815）；必要时临时下调借用队列 `borrowingLimit` 或定向驱逐同一拓扑块内的借用作业。
 - [ ] **检查 9：核验故障替换后 Pod 与 Rank 唯一性**：节点 `NotReady` 自动替换后，核对新旧 Pod 节点映射；若出现同节点双 Pod 冲突（类 Issue #9210）或 `Terminating` 滞留超 120 s，确认旧节点已彻底隔离后再清孤儿 Pod 并核对 Kueue 修复版本。
 - [ ] **检查 10：审计同步训练跨代误混跑**：核查作业全部 Pod 所在节点的 `nvidia.com/gpu.product` 标签集合；若非异构加权作业出现 > 1 种卡型（H100 空等可达 68.5%），立即中止并锁定单代 `ResourceFlavor`。
 - [ ] **检查 11：核查推理模型与卡池匹配度**：盘点推理服务所在节点池；8B–14B 占 H100/H200 SXM 时迁移至 L40S 池，70B BF16 结合 `python3 calc/03.py` 评估 2×H200（112.7 GB 净余 KV）替代 4×H100（146.9 GB）减卡降本。
@@ -391,6 +391,12 @@ Meta 在 2024 年 8 月配合 ACM SIGCOMM 2024 论文发布的工程报告中披
 [22] Kueue Contributors. Issue #10815: Fairsharing preemption conflict with TAS topology. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/10815](https://github.com/kubernetes-sigs/kueue/issues/10815)
 
 [23] Kueue Contributors. Issue #9210: Wrong pod placement when node replacement is performed. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/9210](https://github.com/kubernetes-sigs/kueue/issues/9210)
+
+[24] Kubernetes SIG Scheduling. ClusterQueue — Kueue Documentation (online documentation) [https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)
+
+[25] Volcano Authors. Volcano v1.14 Released: Entering a New Era of Unified AI Scheduling. Volcano Blog (2026) [https://volcano.sh/en/blog/volcano-1.14.0-release/](https://volcano.sh/en/blog/volcano-1.14.0-release/)
+
+[26] SchedMD. Slurm Workload Manager — slurm.conf (online documentation) [https://slurm.schedmd.com/slurm.conf.html](https://slurm.schedmd.com/slurm.conf.html)
 
 ---
 

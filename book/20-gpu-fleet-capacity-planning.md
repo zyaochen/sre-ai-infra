@@ -8,9 +8,9 @@
 
 ## 导读 · 先给结论
 
-- **云上 GPU 配额只是审批许可，不锁物理硅片**：Azure 文档明确将订阅配额（Quota）与物理容量（Capacity）拆成两道独立校验，其按需容量预留（ODCR）在 GPU 序列仅覆盖部分 NC/NV 机型，未纳入旗舰 H100[[6]](https://learn.microsoft.com/en-us/azure/virtual-machines/capacity-reservation-overview)[[7]](https://learn.microsoft.com/en-us/azure/quotas/regional-quota-requests)；AWS Capacity Blocks 最多提前 8 周锁定 UltraCluster 物理块，单块上限 64 台、组织同日上限 256 台，不可取消、迁移或拆分，末日 11:00 UTC 起即开始终止实例[[1]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-blocks.html)；GCP Dynamic Workload Scheduler（DWS）Calendar 模式需至少提前 87 小时申请、最长 90 天到期自动删除，Flex-start 排队获批后最长连续运行 7 天[[4]](https://cloud.google.com/compute/docs/instances/create-future-reservations-calendar-mode)[[5]](https://cloud.google.com/compute/docs/instances/about-flex-start-vms)。
+- **云上 GPU 配额只是审批许可，不锁物理硅片**：Azure 文档明确将订阅配额（Quota）与物理容量（Capacity）拆成两道独立校验，其按需容量预留（ODCR）在 GPU 序列仅覆盖部分 NC/NV 机型，未纳入旗舰 H100[[6]](https://learn.microsoft.com/en-us/azure/virtual-machines/capacity-reservation-overview)[[7]](https://learn.microsoft.com/en-us/azure/quotas/regional-quota-requests)；AWS Capacity Blocks 最多提前 8 周锁定 UltraCluster 物理块，单块上限 64 台、组织同日上限 256 台，不可取消、迁移或拆分，末日 11:00 UTC 起即开始终止实例[[1]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-blocks.html)；GCP Dynamic Workload Scheduler（DWS）Calendar 模式需至少提前 87 小时申请、最长 90 天（到期自动删除预留并按终止策略停止或删除实例），Flex-start 排队获批后最长连续运行 7 天[[4]](https://cloud.google.com/compute/docs/instances/create-future-reservations-calendar-mode)[[5]](https://cloud.google.com/compute/docs/instances/about-flex-start-vms)。
 - **高增长叠加长交期，80% 利用率再扩容必然断档**：按 `calc/20.py` 示意算例，月增速 $`g = 8\%`$、交付期 $`L = 6`$ 个月（$`\sigma_L = 1.5`$ 个月）、预测残差 CV 10% 时，确定性触发利用率为 63.0%，计入 95% 保障安全库存后降至 50.4%（99% 保障为 46.5%）；沿用 80% 才下单的旧惯例将在到货前承受 3.10 个月算力饥饿，期末缺口 67.4 卡（占总需求 21.2%）。当 $`L = 12`$ 月且 $`g = 12\%`$ 时，95% 触发线更压低至 17.2%。
-- **训练跨区容灾靠异步检查点专线与弹性降规模续训**：4 TiB（35,184.4 Gbit）检查点按 80% 跨区专线效率计，RPO 30 分钟需 24.43 Gbps 预算带宽（理想 19.55 Gbps），RPO 2 小时降至 6.11 Gbps（理想 4.89 Gbps），可依托 AWS S3 RTC（99.9% 对象 15 分钟内复制）或 GCS Turbo Replication（双区域 100% 对象 15 分钟 RPO）实现[[16]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html)[[17]](https://cloud.google.com/storage/docs/availability-durability)。主区 1,024 卡训练遇 72 小时中断时，备区靠 `torchrun --nnodes=min:max` 用 512 卡以 46% 有效速率立刻续训，可挽回 33.12 等效满集群小时（135,660 USD，约 13.6 万美元），免于 294,912 USD（约 29.5 万美元）的全量空转[[15]](https://docs.pytorch.org/docs/2.15/elastic/run.html)；DeepMind 的 DiLoCo 将跨岛通信量压低 500 倍，70B 模型 500 步平均同步带宽仅 0.75 Gbps（对比每步全同步 752.6 Gbps）[[14]](https://arxiv.org/abs/2311.08105)。
+- **训练跨区容灾靠异步检查点专线与弹性降规模续训**：4 TiB（35,184.4 Gbit）检查点按 80% 跨区专线效率计，RPO 30 分钟需 24.43 Gbps 预算带宽（理想 19.55 Gbps），RPO 2 小时降至 6.11 Gbps（理想 4.89 Gbps），可依托 AWS S3 RTC（99.9% 对象 15 分钟内复制）或 GCS Turbo Replication（双区域 100% 对象 15 分钟 RPO）实现[[16]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html)[[17]](https://cloud.google.com/storage/docs/availability-durability)。主区 1,024 卡训练遇 72 小时中断时，备区靠 `torchrun --nnodes=min:max` 用 512 卡以 46% 有效速率立刻续训，可挽回 33.12 等效满集群小时（135,660 USD，约 13.6 万美元），免于 294,912 USD（约 29.5 万美元）的全量空转[[15]](https://docs.pytorch.org/docs/2.15/elastic/run.html)；DeepMind 的 DiLoCo 将跨岛通信量压低 500 倍，按同一环形 AllReduce 口径，70B 模型 500 步平均同步带宽降至 1.51 Gbps（单向权重增量 0.75 Gbps，对比每步全同步 752.6 Gbps）[[14]](https://arxiv.org/abs/2311.08105)。
 - **在线推理四层保底把跨区冗余卡数减半**：三区域各 16 台 8×H100 节点（384 活跃 GPU，示意按 4.00 USD/GPU-h、32.00 USD/节点-h 年化折算），承受单区失联的全量 N+1 热备需每区多备 8 节点、三区共 192 张冗余 GPU（50.00%），年冗余成本 6.728M USD。20% 流量降档至 4× 轻量模型可降至 168 卡（5.887M USD）；改用「每区 4 节点薄热备 + 跨区路由 + 40% 流量降档 + 20% 峰值外部 API 溢出」四层保底后，三区仅需 96 张冗余 GPU（25.00%），硬件加年 24 小时溢出费（6,144 USD，约 6.1k USD）合计 3.370M USD，较全量 N+1 节省 49.9%（年省 3.358M USD，约 3.36M USD），盈亏平衡拐点高达 3,285.0 小时/年。
 - **训推同构联合缓冲池可省 12.2% 机群并拉高利用率**：推理（日峰 320 卡、夜谷 144 卡，加 80 卡缓冲）与训练（阶梯峰 256 卡、占空比 65.0%）孤岛部署共需 656 GPU（综合利用率 63.0%，年成本 22.986M USD）；同构合并为「320 推理基座 + 80 共享缓冲 + 176 训练底盘」后降至 576 GPU（省 80 卡，年成本 20.183M USD，年省 2.803M USD），综合利用率升至 71.7%，夜间可为训练释放至多 432 卡弹性算力。
 
@@ -35,14 +35,14 @@
 
 现代 AI 基础设施已演进为高密强耦合系统。Meta 在 2024 年 3 月披露了两套 24,576 GPU 规模的训练集群，并在 2024 年底路线图中规划部署 350,000 张 NVIDIA H100 及相当于近 600,000 张 H100 的总算力[[13]](https://engineering.fb.com/2024/03/12/data-center-engineering/building-metas-genai-infrastructure/)。公有云侧，单台 AWS `p5.48xlarge` 封装 8 张 H100（640 GB HBM3）、192 vCPU、2 TiB 内存、900 GB/s NVSwitch 机内互联与 3,200 Gbps EFA 网络，多机依托无阻塞 UltraCluster 织网共置[[3]](https://aws.amazon.com/ec2/instance-types/p5/)。
 
-极高功率密度与专用互联把供给拉成数月到数年的物理链条。园区上游的电网接入（中位数 61 个月）与大型变压器（80–210 周）详见 [FAC-19](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/)，单机柜供配电改造详见 [FAC-17](https://zyaochen.github.io/sre-facility/17-gpu-rack-power-density/)；即便在既有合规机房内新增整机柜或兑现云厂商大额预留合同，从立项签单、芯片与光模块齐套到织网验收，交付周期仍常落在 3 至 12 个月。受此制约，云厂商不会在单可用区长期空置数百台旗舰 GPU 裸机等待按需客户应急拉起；当单区突发事故引发全区租户同时向邻区扩容时，公共按需池在数秒内耗尽，指望「零热备、出事靠 Auto Scaling 补齐」的方案立刻撞上 `InsufficientInstanceCapacity` 或 `AllocationFailed`。
+极高功率密度与专用互联把供给拉成数月到数年的物理链条。园区上游的发电项目并网接入（中位数 61 个月）与大型变压器（80–210 周）详见 [FAC-19](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/)，单机柜供配电改造详见 [FAC-17](https://zyaochen.github.io/sre-facility/17-gpu-rack-power-density/)；即便在既有合规机房内新增整机柜或兑现云厂商大额预留合同，从立项签单、芯片与光模块齐套到织网验收，交付周期仍常落在 3 至 12 个月。受此制约，云厂商不会在单可用区长期空置数百台旗舰 GPU 裸机等待按需客户应急拉起；当单区突发事故引发全区租户同时向邻区扩容时，公共按需池在数秒内耗尽，指望「零热备、出事靠 Auto Scaling 补齐」的方案立刻撞上 `InsufficientInstanceCapacity` 或 `AllocationFailed`。
 
 ### 1.2 配额审批与物理锁卡的双层脱钩：三大云 GPU 预留机制对照
 
 三大公有云均把配额审批（行政许可）、物理容量锁定与计费折扣拆成独立轨道，混淆三者是 GPU 容灾最常见的结构性误判：
 
 - **AWS EC2 Capacity Blocks for ML 与 ODCR**：AWS 按需容量预留（ODCR）可即时锁定物理槽位，但处于 `assessing`、`scheduled`、`pending`、`active`、`delayed` 状态的预留均占用按需实例配额且空置照常计费；Savings Plans 与 Regional RI 仅提供账单折扣而不锁定容量[[2]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-reservations.html)。面向稀缺 GPU（`p5`/`p5e`/`p5en`/`p6-b200`/`p6-b300`/`p6e-gb200`/`p7-rubin` 及 `trn1`/`trn2`）的 Capacity Blocks for ML 最多提前 8 周预订固定日期窗口并共置于 UltraCluster，单块上限 64 台、同一组织同日跨账号上限 256 台；但一经购买不可取消、不可迁移、不可拆分，UltraServer 块不可跨账号共享，末日 11:00 UTC 开始终止实例并于 11:30 UTC 结束（`P6e-GB200` UltraServer 要求至少提前 60 分钟主动终止）[[1]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-blocks.html)。
-- **Google Cloud Dynamic Workload Scheduler（DWS）**：由 Borg 驱动的 DWS 提供 Calendar 与 Flex-start 两类模式[[4]](https://cloud.google.com/compute/docs/instances/create-future-reservations-calendar-mode)[[5]](https://cloud.google.com/compute/docs/instances/about-flex-start-vms)。Calendar 模式对 GPU/H4D 虚拟机可提前查看 60 天可用量（TPU 为 120 天），提交时开始时间距今至少 87 小时（3 天 15 小时），租期 24 小时至 90 天，到期强制自动删除[[4]](https://cloud.google.com/compute/docs/instances/create-future-reservations-calendar-mode)。Flex-start 模式支持排队等待从专用容量池整组拨付，启动后可连续运行最长 7 天，超时自动停止或删除[[5]](https://cloud.google.com/compute/docs/instances/about-flex-start-vms)。
+- **Google Cloud Dynamic Workload Scheduler（DWS）**：DWS 提供 Calendar 与 Flex-start 两类模式[[4]](https://cloud.google.com/compute/docs/instances/create-future-reservations-calendar-mode)[[5]](https://cloud.google.com/compute/docs/instances/about-flex-start-vms)。Calendar 模式对 GPU/H4D 虚拟机可提前查看 60 天可用量（TPU 为 120 天），提交时开始时间距今至少 87 小时（3 天 15 小时），租期 24 小时至 90 天，到期自动删除预留并按终止策略停止或删除实例[[4]](https://cloud.google.com/compute/docs/instances/create-future-reservations-calendar-mode)。Flex-start 模式支持排队等待从专用容量池整组拨付，启动后可连续运行最长 7 天，超时自动停止或删除[[5]](https://cloud.google.com/compute/docs/instances/about-flex-start-vms)。
 - **Microsoft Azure ODCR、两级配额与 Foundry 托管部署**：Azure 文档明确「Quota and capacity are separate checks」——配额按「区域总 vCPU 配额」与「机型家族 vCPU 配额」两级控制，不含物理承诺[[6]](https://learn.microsoft.com/en-us/azure/virtual-machines/capacity-reservation-overview)[[7]](https://learn.microsoft.com/en-us/azure/quotas/regional-quota-requests)。Azure ODCR 虽提供无年限绑定的 SLA 级锁卡，但其公开 GPU 支持列表仅含 `NCasT4_v3`、`NCADSA10_v4`、`NC_A100_v4` 及部分 `NV`/`NG` 机型，并未覆盖 `ND` 系列与 H100[[6]](https://learn.microsoft.com/en-us/azure/virtual-machines/capacity-reservation-overview)。在托管推理侧，Microsoft Foundry 按产品形态（Global / Data Zone / Regional Provisioned）与区域隔离计数配额，将部署拆为 Standard、Provisioned（PTU）与 Batch 三类，并支持通过 Spillover 在 PTU 返回 429 时把溢出流量转向同资源标准池[[8]](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/provisioned-throughput)[[9]](https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/deployment-types)。
 
 ![三大云把 GPU 配额审批与物理容量拆成两道门](assets/20-gpu-fleet-capacity-planning/fig-02.svg)
@@ -155,7 +155,7 @@ $$B_{\text{ideal}} = \frac{S_{\text{TiB}} \times 2^{40} \times 8}{\text{RPO}_{\t
 
 ![4 TiB 检查点 RPO=30 分需 24.4 Gbps 专线](assets/20-gpu-fleet-capacity-planning/fig-04.svg)
 
-使用云原生对象跨区复制时需盯住三项边界：第一，AWS S3 Replication Time Control（S3 RTC）承诺大多数对象数秒完成、99.9% 的对象在 15 分钟内跨区复制，但明确规定超出前缀请求速率性能指南时 SLA 不适用，分布式检查点分片需打散前缀[[16]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html)；第二，Google Cloud Storage Turbo Replication 在双区域桶上提供 15 分钟内 100% 对象 RPO，而普通跨桶复制不提供 RPO 保障[[17]](https://cloud.google.com/storage/docs/availability-durability)；第三，数千个 DCP 分片在广域网乱序抵达，须待全部分片复制队列归零后最后写入 `_SUCCESS` manifest 作为备区唯一一致恢复切点。
+使用云原生对象跨区复制时需盯住三项边界：第一，AWS S3 Replication Time Control（S3 RTC）承诺大多数对象数秒完成、99.9% 的对象在 15 分钟内跨区复制，但明确规定超出前缀请求速率性能指南或超出默认 1 Gbps 复制传输速率配额时 SLA 均不适用，多 Gbps 检查点复制既需打散前缀，也须提前通过 Service Quotas 申请提高 S3 RTC 传输速率配额[[16]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html)；第二，Google Cloud Storage Turbo Replication 在双区域桶上提供 15 分钟内 100% 对象 RPO，而普通跨桶复制不提供 RPO 保障[[17]](https://cloud.google.com/storage/docs/availability-durability)；第三，数千个 DCP 分片在广域网乱序抵达，须待全部分片复制队列归零后最后写入 `_SUCCESS` manifest 作为备区唯一一致恢复切点。
 
 从经济性对账看，1,024 卡训练每小时算力成本 4,096 USD（按 4.00 USD/GPU-h 示意）。把低频区域级灾难的跨区 RPO 从 2 小时（损失 8,192 USD）压缩到 30 分钟（损失 2,048 USD），单次仅少损 6,144 USD，却要把跨区复制带宽翻 4 倍（6.11 → 24.43 Gbps）。高频本地落盘（15–30 分钟抗单机故障）叠加低频跨区快照（1–2 小时或里程碑步抗区域灾难）才是均衡方案。
 
@@ -177,7 +177,7 @@ torchrun \
     --auto-scale-grad-accum true
 ```
 
-弹性续训需守住三条契约：检查点支持无关世界大小的重分片（[AI-07](./07-checkpoint-orchestration-ettr.md)）、按实际 `WORLD_SIZE` 自动反算梯度累积步以锁定全局批 Token 数、DataLoader 有状态采样器严格续传（[AI-08](./08-training-data-pipeline-posttrain.md)）。在多集群派发层，Kubernetes MultiKueue（自 Kueue v0.9 起 Beta 默认启用）经 Manager 与多区 Worker 集群支持 `AllAtOnce`、`Incremental` 与 `External` 派发，适合批处理与训练找空区落点[[19]](https://kueue.sigs.k8s.io/docs/concepts/multikueue/)；SkyPilot（USENIX NSDI '23）则作为跨云算力代理按可用性、合规与成本在 AWS/Azure/GCP/K8s 间自动选址并从对象存储检查点跨云续跑[[18]](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)。
+弹性续训需守住三条契约：检查点支持无关世界大小的重分片（[AI-07](./07-checkpoint-orchestration-ettr.md)）、按实际 `WORLD_SIZE` 自动反算梯度累积步以锁定全局批 Token 数、DataLoader 有状态采样器严格续传（[AI-08](./08-training-data-pipeline-posttrain.md)）。在多集群派发层，Kubernetes MultiKueue（自 Kueue v0.9 起 Beta 默认启用）经 Manager 与多区 Worker 集群支持 `AllAtOnce`、`Incremental` 与 `External` 派发，适合批处理与训练找空区落点[[19]](https://kueue.sigs.k8s.io/docs/concepts/multikueue/)；SkyPilot（USENIX NSDI '23）则作为跨云算力代理按可用性、合规与成本在 AWS/Azure/GCP 间自动选址并从对象存储检查点跨云续跑（Kubernetes 执行器为其后续扩展能力）[[18]](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)。
 
 ![单区失联后弹性缩容续训可挽回 33.1 等效机时](assets/20-gpu-fleet-capacity-planning/fig-05.svg)
 
@@ -185,7 +185,7 @@ torchrun \
 
 当单次预训练功耗逼近单个园区变电站上限（见 [FAC-19](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/)），跨区域联合训练成为供给刚需。传统数据并行每步执行全量梯度 AllReduce：对 70B BF16 模型（141.11 GB，约 1,128.9 Gbit），每步 3 秒时环形 AllReduce 平均带宽需求达 752.6 Gbps，难以跨越广域网。
 
-Google DeepMind 的 DiLoCo（Distributed Low-Communication Training）将优化拆为双层：各算力岛内用 AdamW 独立迭代 $`H`$ 步（如 500 步），每 $`H`$ 步跨岛聚合参数增量并由外层 Nesterov 动量更新全局权重[[14]](https://arxiv.org/abs/2311.08105)。C4 数据集 8 岛实验表明，DiLoCo 保持与全同步相当的收敛质量而通信量下降 500 倍，并容忍各岛数据异构及个别算力岛动态离线或并入[[14]](https://arxiv.org/abs/2311.08105)。代入 70B 算例（500 步 × 3 秒 = 1,500 秒同步窗口），平均跨区同步带宽从 752.6 Gbps 压低到 0.75 Gbps，使跨三区碎片集群拼出大训练并容忍单岛失联成为工程现实。
+Google DeepMind 的 DiLoCo（Distributed Low-Communication Training）将优化拆为双层：各算力岛内用 AdamW 独立迭代 $`H`$ 步（如 500 步），每 $`H`$ 步跨岛聚合参数增量并由外层 Nesterov 动量更新全局权重[[14]](https://arxiv.org/abs/2311.08105)。C4 数据集 8 岛实验表明，DiLoCo 保持与全同步相当的收敛质量而通信量下降 500 倍，并容忍各岛数据异构及个别算力岛动态离线或并入[[14]](https://arxiv.org/abs/2311.08105)。代入 70B 算例（500 步 × 3 秒 = 1,500 秒同步窗口），按同一 2× 环形 AllReduce 口径，平均跨区同步带宽从 752.6 Gbps 压低 500 倍至 1.51 Gbps（单向权重增量约 0.75 Gbps），使跨三区碎片集群拼出大训练并容忍单岛失联成为工程现实。
 
 ## 第 4 章 · 在线推理多区域四层保底与训推联合缓冲池设计
 
@@ -242,7 +242,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 
 ![同构联合缓冲池省 80 卡，利用率由 63% 升至 71.7%](assets/20-gpu-fleet-capacity-planning/fig-08.svg)
 
-联合缓冲池的三条硬前提缺一不可：其一，推理与训练卡型及互联同构（一旦推理换成 L40S 而训练用 NVLink72，互换性即归零）；其二，共享池作业 100% 为支持 60–90 秒异步检查点优雅退出的可抢占载荷，不接纳不可抢占大训练；其三，共享节点本地 NVMe（如 `p5.48xlarge` 的 8×3.84 TB NVMe SSD[[3]](https://aws.amazon.com/ec2/instance-types/p5/)）常驻只读推理权重，避免回收瞬间回源拉对象存储引发冷启动风暴（见 [AI-12](./12-model-weight-distribution-scaling.md)）。
+联合缓冲池的三条硬前提缺一不可：其一，推理与训练卡型及互联同构（一旦推理换成 L40S 而训练用 NVL72，互换性即归零）；其二，共享池作业 100% 为支持 60–90 秒异步检查点优雅退出的可抢占载荷，不接纳不可抢占大训练；其三，共享节点本地 NVMe（如 `p5.48xlarge` 的 8×3.84 TB NVMe SSD[[3]](https://aws.amazon.com/ec2/instance-types/p5/)）常驻只读推理权重，避免回收瞬间回源拉对象存储引发冷启动风暴（见 [AI-12](./12-model-weight-distribution-scaling.md)）。
 
 ## 第 5 章 · 典型故障与公开事故：控制面冻结、全局配额失灵与跨区派发缺口
 
@@ -256,7 +256,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 
 ![AWS 控制面故障锁死新机拉起 8 小时，按需扩容失效](assets/20-gpu-fleet-capacity-planning/fig-09.svg)
 
-两记教训直接落到 GPU 架构上：长达 8 小时的控制面禁拉新机窗口会让任何依赖事故后临时开机/扩容的方案全线失效，只有已处于 Running 态并预热权重的薄热备靠得住；同时，跨区自动健康切换需要配置最大摘除速度与比例上限，防止健康检查抖动把仅存健康池逐个摘死。
+两记教训直接落到 GPU 架构上：长达 8 小时的区域控制面禁拉新机窗口会让受影响区域内依赖事故后临时开机或扩容的方案失效，在故障窗口内只有已处于 Running 态并预热权重的薄热备（及跨区已有容量的备用池）靠得住；同时，跨区自动健康切换需要配置最大摘除速度与比例上限，防止健康检查抖动把仅存健康池逐个摘死。
 
 ### 5.2 【公开事故】Google Cloud Service Control 全局配额策略故障与 Cloudflare Workers AI 级联中断（2025-06-12）
 
@@ -296,7 +296,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
   ```
   阈值与处置：机群稳态峰值利用率超过 $`u_{\text{eff,95}}^*`$（如 $`g=8\%, L=6`$ 月为 50.4%）当周发起滚动锁单；越过 $`u_{\text{det}}^*`$（63.0%）仍未签单则冻结非核心新业务接入。
 
-- [ ] **巡检固定租期容量块到期倒计时**：监控 AWS Capacity Blocks（末日 11:00 UTC 起终止，UltraServer 提前 60 分钟退出）、GCP Calendar（最长 90 天自动删除）与 Flex-start（最长 7 天停删）的剩余租期。
+- [ ] **巡检固定租期容量块到期倒计时**：监控 AWS Capacity Blocks（末日 11:00 UTC 起终止，UltraServer 提前 60 分钟退出）、GCP Calendar（最长 90 天到期删预留并停/删实例）与 Flex-start（最长 7 天停删）的剩余租期。
   阈值与处置：建立到期前 7 天、48 小时、6 小时三级告警；最后 6 小时冻结新步长提交，提前 90 分钟完成一致检查点落盘与跨区校验。
 
 - [ ] **核对跨区卡型等价类与异构镜像/权重就绪度**：按区域审计 GPU 型号、Compute Capability 与本地预热权重清单。
@@ -323,7 +323,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 
 - [ ] **校验推理四层保底水位阈值与 82% KV 熔断红线**：巡检网关与引擎配置及各存活区 P95 KV 水位。
   ```promql
-  histogram_quantile(0.95, sum by (region, le) (rate(vllm:kv_cache_usage_perc_bucket[2m])))
+  quantile by (region) (0.95, max_over_time(vllm:kv_cache_usage_perc[2m]))
   ```
   阈值与处置：热备利用率 > 75% 或 KV > 72% 切入 L3 轻量降档；轻量池 > 80% 切入 L4 外部溢出；任意实例 KV 达 82% 执行入口有界排队与快速 429 拒载。
 
@@ -333,7 +333,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 - [ ] **核验训推联合缓冲池的可抢占性与排空时延**：扫描共享缓冲节点上的 Pod 优先级与防驱逐注解，确认 100% 可抢占。
   ```bash
   kubectl get pods -A -l pool=shared-gpu-buffer \
-    -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,PRIO:.spec.priorityClassName,NOEVICT:.metadata.annotations.karpenter\.sh/do-not-evict
+    -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,PRIO:.spec.priorityClassName,NODISRUPT:.metadata.annotations.karpenter\.sh/do-not-disrupt
   ```
   阈值与处置：发现不可抢占训练占用共享池立即清退；季度实测强回收，从触发抢占到推理从本地 NVMe 加载 Ready 超 180 秒即优化排空与镜像并行度。
 
@@ -386,11 +386,11 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 
 [9] Microsoft Learn. Understanding deployment types in Microsoft Foundry Models — Microsoft Foundry Documentation (2026) [https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/deployment-types](https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/deployment-types)
 
-[10] Dave Ferguson, Andrew Fikes, Betsy Beyer, et al. Software Engineering in SRE (Auxon Case Study) — Site Reliability Engineering. O'Reilly / Google (2016) [https://sre.google/sre-book/software-engineering-in-sre/](https://sre.google/sre-book/software-engineering-in-sre/)
+[10] Dave Helstroom, Trisha Weir, Evan Leonard, Kurt Delimon. Software Engineering in SRE (Auxon Case Study) — Site Reliability Engineering. O'Reilly / Google (2016) [https://sre.google/sre-book/software-engineering-in-sre/](https://sre.google/sre-book/software-engineering-in-sre/)
 
 [11] Alejandro Forero Cuervo. Handling Overload — Site Reliability Engineering. O'Reilly / Google (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
-[12] Piotr Lewandowski, Sarah Chavis. Load Balancing at the Frontend — Site Reliability Engineering. O'Reilly / Google (2016) [https://sre.google/sre-book/load-balancing-frontend/](https://sre.google/sre-book/load-balancing-frontend/)
+[12] Piotr Lewandowski. Load Balancing at the Frontend — Site Reliability Engineering. O'Reilly / Google (2016) [https://sre.google/sre-book/load-balancing-frontend/](https://sre.google/sre-book/load-balancing-frontend/)
 
 [13] Kevin Lee, Adi Gangidi, Mathew Oldham. Building Meta's GenAI Infrastructure. Engineering at Meta (2024) [https://engineering.fb.com/2024/03/12/data-center-engineering/building-metas-genai-infrastructure/](https://engineering.fb.com/2024/03/12/data-center-engineering/building-metas-genai-infrastructure/)
 
@@ -414,7 +414,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 
 [23] Google Cloud. Incident Report: Multiple GCP products are experiencing Service issues (2025-06-12 Service Control Outage). Google Cloud Service Health (2025) [https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)
 
-[24] Matthew Prince, et al. Cloudflare service outage June 12, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)
+[24] Jeremy Hartman, CJ Desai. Cloudflare service outage June 12, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)
 
 ---
 

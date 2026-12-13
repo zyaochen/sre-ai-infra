@@ -9,7 +9,7 @@
 ## 导读 · 先给结论
 
 - **碎片与切分吞掉标称之外的物理算力**：64 节点 × 8 卡集群占用 192 张单卡（分配率 37.5%）时，`spread` 令整机 8 卡碎片率达 100.00%（0 台整机可用），`binpack` 降至 0.00%（40 台可用）[[1]](https://www.usenix.org/conference/atc23/presentation/weng)；H100 80 GB 的 7×8 物理切片互质[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[3]](https://www.nvidia.com/en-us/data-center/h100/)，`3×2g.20gb` 会同时闲置 14.3% SM 与 25.0% 带宽（837.5 GB/s）。
-- **同步屏障把单点小异常放大成全集群折损**：16,384 卡按节点年失效率 15% 算，MTBI 仅 28.52 小时[[7]](https://arxiv.org/abs/2407.21783)；万卡出现 1 张慢 25% 的掉队卡，每天空转 48,000 卡时；1 小时 MTBI 下把存盘阻塞从 60 s 压到异步快照 2 s，ETTR 由 76.74% 升至 91.67%[[9]](https://doi.org/10.1145/361147.361115)[[10]](https://doi.org/10.1016/j.future.2004.11.016)。
+- **同步屏障把单点小异常放大成全集群折损**：参考 Llama 3 405B 的 16,384 卡集群规模[[7]](https://arxiv.org/abs/2407.21783)（实测 54 天 419 次非计划中断），即便按保守节点年失效率 15% 算，MTBI 也仅 28.52 小时；万卡出现 1 张慢 25% 的掉队卡，每天空转 48,000 卡时；1 小时 MTBI 下把存盘阻塞从 60 s 压到异步快照 2 s，ETTR 由 76.74% 升至 91.67%[[9]](https://doi.org/10.1145/361147.361115)[[10]](https://doi.org/10.1016/j.future.2004.11.016)。
 - **推理瓶颈由 Roofline 拐点与二次 KV 面积锚定**：4×H100 SXM（BF16 3,956 TFLOPS、13.4 TB/s）硬件拐点 295.2 FLOP/B[[3]](https://www.nvidia.com/en-us/data-center/h100/)；Llama 3.1 70B（TP=4）净余 KV 池 140.58 GiB（4K 并发硬上限 112）[[7]](https://arxiv.org/abs/2407.21783)[[13]](https://arxiv.org/abs/2309.06180)；长尾输出按 $`O(L_{\text{out}}^2)`$ 膨胀面积，而输入输出比漂移直接改写 PD 分离配比[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[16]](https://arxiv.org/abs/2311.18677)。
 - **网关容灾、门禁统计与语义缓存各有隐性折损**：三项流式不良率 0.2%、0.3%、0.1% 的 Boole 联合上界达 0.600%[[19]](https://sre.google/workbook/implementing-slos/)；双商 99.5% 理论主备 99.9975%，计入 5% 兼容折损跌至 99.9726%；纠错代价 50 倍时，2.00% 误召回即抹平语义缓存全部净收益[[21]](https://arxiv.org/abs/2403.02694)。
 - **Agent 成本二次增长，单价由有效 Goodput 决定**：单步 98% 成功率串行 10 步无重试端到端仅 81.71%，加 1 次独立重试升至 99.60%[[22]](https://www.anthropic.com/research/building-effective-agents)；20 轮 Agent 累计输入 135,000 Token（末轮 11.74 倍）[[23]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)；4.00 USD/GPU-h 下有效吞吐从 200 提到 2,400 tok/s/GPU，百万 Token 成本由 5.5556 降至 0.4630 USD。
@@ -68,17 +68,17 @@ $ python3 tools/arith.py mig 1 7 80
 SM=7/7 (100.0%), HBM=8/8 (100.0%), lost_BW=0.0 GB/s
 ```
 
-7 与 8 互质使 `3×2g.20gb` 成为最差对称切分，同时闲置 14.3% SM 与 25.0% 显存带宽（837.5 GB/s）；`7×1g.10gb` 满用 SM 但失 418.8 GB/s；`2×3g.40gb` 满用 8 个显存切片（失 0.0 GB/s），仍闲置 14.3% SM。
+7 与 8 互质使 `3×2g.20gb` 在上述四档对称切分中折损最重（唯一同时闲置 14.3% SM 与 25.0% 显存带宽，即 837.5 GB/s；另若切为 `4×1g.20gb` 则 SM 闲置高达 42.9%）；`7×1g.10gb` 满用 SM 但失 418.8 GB/s；`2×3g.40gb` 满用 8 个显存切片（失 0.0 GB/s），仍闲置 14.3% SM。
 
 ![MIG 切分在 3×2g.20gb 时闲置 14.3% SM 与 25.0% 带宽](assets/22-ai-arithmetic/fig-02.svg)
 
 ### 1.3 无成组调度死锁概率（`deadlock`）
 
-$$P_{\text{deadlock}}(c, k) = \frac{\sum_{x=c-k+1}^{k-1} \binom{k}{x}\binom{k}{c-x}}{\binom{2k}{c}}, \qquad k < c < 2k$$
+$$P_{\text{deadlock}}(c, k) = \frac{\sum_{x=c-k+1}^{k-1} \binom{k}{x}\binom{k}{c-x}}{\binom{2k}{c}}, \qquad k \le c < 2k$$
 
 出处：Kubernetes KEP-4671 阐述逐 Pod 调度引发的成组循环等待[[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)；组合概率推导见 [AI-02](./02-gang-scheduling-quotas.md) 第 1.2 节。
 
-适用条件：$`c`$ 节点集群并发到达两个各需 $`k`$ 节点的作业，调度器无偏随机交错绑定；区间 $`k < c < 2k`$ 外返回 0.00%。严格单线程 FIFO 绑定概率更低，但多控制器并发调谐时会逼近本式。
+适用条件：$`c`$ 节点集群并发到达两个各需 $`k`$ 节点的作业，调度器无偏随机交错绑定；区间 $`k \le c < 2k`$ 外返回 0.00%（$`c = k`$ 时死锁概率达到峰值 $`1 - 2/\binom{2k}{k}`$，如 $`c=k=4`$ 为 97.14%）。严格单线程 FIFO 绑定概率更低，但多控制器并发调谐时会逼近本式。
 
 ```text
 $ python3 tools/arith.py deadlock 6 4
@@ -131,22 +131,22 @@ ring_vol=8.053 GB, NVLink=17.90 ms, RDMA=161.06 ms (ratio=9.00x)
 
 ### 1.6 Spot 有效算力与盈亏平衡（`spot`）
 
-$$\text{ETTR}_{\text{spot}} = \frac{M}{M + 0.5\,\tau_{\text{ckpt}} + R}, \qquad P_{\text{eff}} = \frac{P_{\text{spot}}}{\text{ETTR}_{\text{spot}}}, \qquad \text{Saving} = 1 - \frac{P_{\text{eff}}}{P_{\text{od}}}$$
+$$\text{ETTR}_{\text{spot}} = \frac{\tau_{\text{ckpt}}}{(M + R)\left(e^{\tau_{\text{ckpt}}/M} - 1\right)}, \qquad P_{\text{eff}} = \frac{P_{\text{spot}}}{\text{ETTR}_{\text{spot}}}, \qquad \text{Saving} = 1 - \frac{P_{\text{eff}}}{P_{\text{od}}}$$
 
-出处：AWS EC2 Spot 中断通知给出 2 分钟最佳努力预警窗口[[6]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)；重算盈亏模型见 [AI-04](./04-train-infer-colocation.md) 第 2.2–2.3 节。
+出处：AWS EC2 Spot 中断通知给出 2 分钟最佳努力预警窗口[[6]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)；泊松中断更新回报盈亏模型见 [AI-04](./04-train-infer-colocation.md) 第 2.2–2.3 节。
 
-适用条件：每次抢占平均丢弃半个检查点间隔并付出重启时间 $`R`$，忽略写盘阻塞。多节点紧耦合训练的等效 MTBF 随节点数 $`K`$ 缩为 $`1/K`$，密集抢占下 Spot 有效单价会反超按需。
+适用条件：泊松抢占平均运行间隔 $`M`$、检查点周期 $`\tau_{\text{ckpt}}`$、重启开销 $`R`$，忽略写盘阻塞（$`\tau_{\text{ckpt}} \ll M`$ 时退化为 $`M/(M + 0.5\tau_{\text{ckpt}} + R)`$）。多节点紧耦合训练的等效 MTBF 随节点数 $`K`$ 缩为 $`1/K`$，密集抢占下 Spot 有效单价会反超按需。
 
 ```text
 $ python3 tools/arith.py spot 4.0 1.4 6.0 15 3
-ETTR=97.17%, eff_spot=$1.441/GPU-h, saving=63.98%
+ETTR=97.12%, eff_spot=$1.441/GPU-h, saving=63.96%
 $ python3 tools/arith.py spot 4.0 1.4 2.0 30 5
-ETTR=85.71%, eff_spot=$1.633/GPU-h, saving=59.17%
+ETTR=84.50%, eff_spot=$1.657/GPU-h, saving=58.58%
 $ python3 tools/arith.py spot 4.0 1.4 1.0 30 10
-ETTR=70.59%, eff_spot=$1.983/GPU-h, saving=50.42%
+ETTR=66.06%, eff_spot=$2.119/GPU-h, saving=47.02%
 ```
 
-标价 65% 折扣（4.00 vs 1.40 USD/GPU-h）下，MTBF 6 h 时真实省 63.98%；MTBF 跌至 1 h 且存盘 30 min、重启 10 min 时，ETTR 降至 70.59%，有效单价涨至 1.983 USD/GPU-h。
+标价 65% 折扣（4.00 vs 1.40 USD/GPU-h）下，MTBF 6 h 时真实省 63.96%；MTBF 跌至 1 h 且存盘 30 min、重启 10 min 时，ETTR 降至 66.06%，有效单价涨至 2.119 USD/GPU-h。
 
 ## 第 2 章 · 分布式训练可靠性、木桶效应与 ETTR 算术
 
@@ -175,7 +175,7 @@ nodes=128, MTBI=456.25 h (27375.0 min)
 
 $$T_{\text{new}} = T_0 (1 + s), \qquad W_{\text{ratio}} = \frac{s}{1 + s}, \qquad \text{Loss}_{\text{GPU-h/d}} = G \cdot 24 \cdot W_{\text{ratio}}$$
 
-出处：Llama 3 405B 报告记录单颗掉队卡即可拖慢数千张 GPU 并伪装成集合通信超时[[7]](https://arxiv.org/abs/2407.21783)；正文见 [AI-06](./06-stragglers-silent-corruption.md) 第 1.2 节与第 2.3 节。
+出处：Llama 3 405B 报告记录单颗掉队卡即可拖慢数千张 GPU，且常表现为正常但缓慢的通信[[7]](https://arxiv.org/abs/2407.21783)；正文见 [AI-06](./06-stragglers-silent-corruption.md) 第 1.2 节与第 2.3 节。
 
 适用条件：每步末尾强同步屏障，慢卡拖慢比例为确定性常数 $`s`$。背景存在重尾抖动时，慢 10% 的弱掉队卡会被次序统计量掩盖（AI-06 第 1.3 节），但慢 20%–25% 的持续降频会稳态抬高全群步长。
 
@@ -196,7 +196,7 @@ $$B_{\text{ideal}} = \frac{p - 1}{p - 1 + m}, \qquad B_{\text{slow}} = 1 - \frac
 
 出处：Narayanan 等人的 Megatron-LM 论文刻画了 1F1B 流水线气泡与微批数 $`m`$ 的关系[[8]](https://arxiv.org/abs/2104.04473)；单慢 Stage 拉伸模型见 [AI-06](./06-stragglers-silent-corruption.md) 第 2.1 节。
 
-适用条件：$`p`$ 级 1F1B 流水线、$`m`$ 个等长微批，脚本采用精确总时间分母 $`p-1+m`$。Interleaved 1F1B 可压缩理想起停气泡，但无法消除稳态瓶颈 Stage 的背压拉伸。
+适用条件：$`p`$ 级 1F1B 流水线、$`m`$ 个等长微批，脚本采用精确总时间分母 $`p-1+m`$；$`B_{\text{slow}}`$ 按末级慢 Stage 给出有效吞吐折损上界（首级或中段慢 Stage 因起停重叠实测略低，位置敏感度见 `calc/06.py`）。Interleaved 1F1B 可压缩理想起停气泡，但无法消除稳态瓶颈 Stage 的背压拉伸。
 
 ```text
 $ python3 tools/arith.py pp_bubble 8 32 0.0
@@ -215,7 +215,7 @@ $$\tau^* = \sqrt{2\,\delta\,M}, \qquad \text{ETTR} = 1 - \left(\frac{\delta}{\ta
 
 出处：Young（1974）推导出经典一阶最优间隔[[9]](https://doi.org/10.1145/361147.361115)，Daly（2006）给出含重启与高阶校正的更新回报公式[[10]](https://doi.org/10.1016/j.future.2004.11.016)；正文见 [AI-07](./07-checkpoint-orchestration-ettr.md) 第 1.1–1.3 节。
 
-适用条件：存盘阻塞 $`\delta`$、故障间隔 $`M`$ 与重启 $`R`$ 均用秒。本式为 $`\delta \ll M`$ 区间的一阶闭式解；当 $`\delta`$ 超过 $`0.05M`$ 时需改用 `calc/07.py` 中的 Daly 高阶精确解。
+适用条件：存盘阻塞 $`\delta`$、故障间隔 $`M`$ 与重启 $`R`$ 均用秒。本式用线性减法 $`1-w`$ 做一阶近似，误差随总损耗 $`w = \sqrt{2\delta/M} + R/M`$ 的二次项增长；当 $`\delta > 0.05M`$ 或总损耗 $`w`$ 超过 20% 时（如 $`M=0.5\text{ h}`$、$`\delta=60\text{ s}`$、$`R=180\text{ s}`$ 时一阶减法 64.18% 较 `calc/07.py` 精确解 69.09% 偏低约 4.9 个百分点），需改用 `calc/07.py` 中的 Daly 高阶精确解。
 
 ```text
 $ python3 tools/arith.py daly 2.0 3600 180
@@ -299,7 +299,7 @@ $$\text{KV}_{\text{total}} = \text{TP} \cdot \left(B_{\text{gpu}} - \frac{W}{\te
 
 出处：PagedAttention 池化模型[[13]](https://arxiv.org/abs/2309.06180)与 4×H100 对账；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 3.2 节与 [AI-15](./15-quantization-drift-eval-gates.md) 第 1.1 节。
 
-适用条件：容量统一用 GiB（`72.0` = 80 GiB × 0.90，`4.0` 为激活/CUDA Graph/NCCL 预留）。口径差异：`tools/arith.py kv_pool` 传入两位小数 `131.42` GiB 得 `460,652` Token，而 `calc/09.py` 用精确参数量 $`70{,}553{,}706{,}496 \times 2 / 2^{30}`$ 得 `460,663`（差 11 Token，4K 并发均为 112、16K 均为 28）。
+适用条件：容量统一用 GiB（`72.0` = 80 GiB × 0.90，`4.0` 为激活/CUDA Graph/NCCL 预留），且需满足 $`\text{TP} \le n_{\text{kv}}`$（KV 头无跨卡复制；若 $`\text{TP} > n_{\text{kv}}`$ 则有效唯一 Token 上限需除以复制倍数 $`\text{TP}/n_{\text{kv}}`$）。口径差异：`tools/arith.py kv_pool` 传入两位小数 `131.42` GiB 得 `460,652` Token，而 `calc/09.py` 用精确参数量 $`70{,}553{,}706{,}496 \times 2 / 2^{30}`$ 得 `460,663`（差 11 Token，4K 并发均为 112、16K 均为 28）。
 
 ```text
 $ python3 tools/arith.py kv_pool 131.42 4 72.0 4.0 320
@@ -478,7 +478,7 @@ raw_avail=99.9975%, eff_avail=99.8980%
 
 $$n = \left\lceil \frac{\left(z_{1-\alpha/2}\sqrt{2\bar{p}(1-\bar{p})} + z_{1-\beta}\sqrt{p_0(1-p_0)+p_1(1-p_1)}\right)^2}{(p_1 - p_0)^2} \right\rceil$$
 
-出处：NIST/SEMATECH 统计手册第 7.3.3 节两比例 z 检验[[20]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)；正文见 [AI-15](./15-quantization-drift-eval-gates.md) 第 3.1–3.3 节。
+出处：基于 NIST/SEMATECH 统计手册第 7.3.3 节两比例 z 检验统计量[[20]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)按双侧检验功效反推的样本量闭式解；正文见 [AI-15](./15-quantization-drift-eval-gates.md) 第 3.1–3.3 节。
 
 适用条件：两臂等量独立抽样，默认双侧 $`\alpha=0.05`$、功效 0.80。固定样本单次检验禁频繁偷看，偷看需换用序贯检验（AI-15 第 3.2 节）。
 
@@ -510,7 +510,7 @@ $ python3 tools/arith.py semcache 0.35 0.03 50
 gross_save=35.00%, fp_penalty=52.50%, net_save=-17.50%, breakeven_fp=2.00%
 ```
 
-命中率 35%、纠错 50 倍时：fp 为 0.5%、1.0%、1.5% 分别净省 26.25%、17.50%、8.75%，到 2.00% 净省归零，3.00% 倒亏 17.50%；纠错 20 倍时盈亏点 5.00%（fp 为 0.5% 至 3.0% 时净省由 31.5%、28.0%、24.5%、21.0%、17.5% 缓降至 14.0%）。
+命中率 35%、纠错 50 倍时：fp 为 0.5%、1.0%、1.5% 分别净省 26.25%、17.50%、8.75%，到 2.00% 净省归零，2.5% 倒亏 8.75%，3.00% 倒亏 17.50%；纠错 20 倍时盈亏点 5.00%（fp 为 0.5% 至 3.0% 时净省由 31.5%、28.0%、24.5%、21.0%、17.5% 缓降至 14.0%）。
 
 ![纠错代价 50 倍时，2.00% 误召回吞噬语义缓存全部净收益](assets/22-ai-arithmetic/fig-06.svg)
 
@@ -520,21 +520,21 @@ gross_save=35.00%, fp_penalty=52.50%, net_save=-17.50%, breakeven_fp=2.00%
 
 ### 5.1 多步串联 Agent 成功率衰减（`agent_chain`）
 
-$$p_{\text{eff}} = 1 - (1 - p)^{r+1}, \qquad P_{\text{e2e}} = p_{\text{eff}}^{\,k}, \qquad E[\text{calls}] = k \cdot \frac{1 - (1 - p)^{r+1}}{p}$$
+$$p_{\text{eff}} = 1 - (1 - p)^{r+1}, \qquad P_{\text{e2e}} = p_{\text{eff}}^{\,k}, \qquad E[\text{calls}] = \frac{1 - (1 - p)^{r+1}}{p} \cdot \frac{1 - p_{\text{eff}}^{\,k}}{1 - p_{\text{eff}}}$$
 
 出处：Anthropic 官方指南区分确定性工作流与自主 Agent 循环[[22]](https://www.anthropic.com/research/building-effective-agents)；正文见 [AI-18](./18-agent-runtime-reliability.md) 第 1.1–1.2 节。
 
-适用条件：$`k`$ 步串行、每步允许 $`r`$ 次独立重试。若失败属确定性错误（参数幻觉、权限缺失），重试完全相关，$`p_{\text{eff}}`$ 保持 $`p`$，需靠指纹熔断止损而非盲目重试。
+适用条件：$`k`$ 步串行、每步允许 $`r`$ 次独立重试，任一步耗尽重试失败即中止整条链（$`p_{\text{eff}}=1`$ 时步数因子取 $`k`$）。若失败属确定性错误（参数幻觉、权限缺失），重试完全相关，$`p_{\text{eff}}`$ 保持 $`p`$，需靠指纹熔断止损而非盲目重试。
 
 ```text
 $ python3 tools/arith.py agent_chain 0.98 10 0
-step_eff=98.000%, e2e_success=81.71%, expected_calls=10.00
+step_eff=98.000%, e2e_success=81.71%, expected_calls=9.15
 $ python3 tools/arith.py agent_chain 0.98 10 1
-step_eff=99.960%, e2e_success=99.60%, expected_calls=10.20
+step_eff=99.960%, e2e_success=99.60%, expected_calls=10.18
 $ python3 tools/arith.py agent_chain 0.95 10 0
-step_eff=95.000%, e2e_success=59.87%, expected_calls=10.00
+step_eff=95.000%, e2e_success=59.87%, expected_calls=8.03
 $ python3 tools/arith.py agent_chain 0.95 10 1
-step_eff=99.750%, e2e_success=97.53%, expected_calls=10.50
+step_eff=99.750%, e2e_success=97.53%, expected_calls=10.38
 ```
 
 单步 98% 无重试 10 步仅 81.71%，单步 95% 跌至 59.87%；独立瞬态故障下每步加 1 次重试即分别回升至 99.60% 与 97.53%。
@@ -558,7 +558,7 @@ $ python3 tools/arith.py agent_quad 2000 500 25
 total_input_tokens=200,000, final_ctx=14,000, amplification=14.29x
 ```
 
-初始 2,000、每轮增 500 时，5/10/15/20/25 轮累计输入分别为 15,000、42,500、82,500、135,000、200,000 Token（末轮上下文 4,000 到 14,000），20 轮放大 11.74 倍。
+初始 2,000、每轮增 500 时，5/10/15/20/25 轮累计输入分别为 15,000、42,500、82,500、135,000、200,000 Token（末轮上下文分别为 4,000、6,500、9,000、11,500、14,000），20 轮放大 11.74 倍。
 
 ![20 轮 Agent 累计输入 135,000 Token，是末轮的 11.74 倍](assets/22-ai-arithmetic/fig-07.svg)
 
@@ -654,7 +654,7 @@ arith.py selftest OK (28 formulas + chapter runner)
 
 - **权重舍入差异（`kv_pool` vs `calc/09.py`）**：`kv_pool` 传 `131.42` GiB 得 `460,652` Token，`calc/09.py` 用精确参数量算得 `460,663`（差 11 Token，4K/16K 并发硬上限同为 112 / 28）。
 - **控制面握手差异（`kv_xfer` vs `calc/10.py`）**：`kv_xfer` 输出纯带宽项 `31.58 ms`，`calc/10.py` 另加 0.5 ms RDMA 握手得 `32.1 ms`。
-- **一阶与高阶检查点差异（`daly` vs `calc/07.py`）**：`daly` 用 Young 一阶近似（适合 $`\delta \ll M`$），存盘耗时超 MTBI 5% 时用 `run 07` 取 Daly（2006）高阶精确解。
+- **一阶与高阶检查点差异（`daly` vs `calc/07.py`）**：`daly` 用 Young 一阶周期与线性减法近似（适合 $`\delta \ll M`$ 且总损耗 $`w < 20\%`$）；存盘耗时超 MTBI 5% 或总损耗超 20% 时（如 0.5 h MTBI、$`\delta=60\text{ s}`$、$`R=180\text{ s}`$ 偏低约 4.9 pp），用 `run 07` 取 Daly（2006）高阶精确解。
 
 ### 6.3 评审中的五类常见误算陷阱
 
@@ -666,7 +666,7 @@ arith.py selftest OK (28 formulas + chapter runner)
 
 - [ ] **整机碎片率核验**：执行 `python3 tools/arith.py frag <n> 8 <busy> spread` 与 `binpack` 对照。`F8` 超过 25% 时将单卡任务迁出训练池或切至 `MostAllocated` / FGD（1.1 节）。
 - [ ] **MIG 切分折损评审**：上线固定 Profile 前跑 `python3 tools/arith.py mig <n> <sm> <gb>`。`lost_BW` 达 837.5 GB/s（`3×2g.20gb`）且承载解码服务时改选 `2×3g.40gb` 或整卡连续批（1.2 节）。
-- [ ] **多节点成组准入检查**：跑 `python3 tools/arith.py deadlock <c> <k>`。满足 $`k < c < 2k`$ 且未启用 Kueue / Volcano / KEP-4671 成组调度时，拒绝放行并发提交（1.3 节）。
+- [ ] **多节点成组准入检查**：跑 `python3 tools/arith.py deadlock <c> <k>`。满足 $`k \le c < 2k`$ 且未启用 Kueue / Volcano / KEP-4671 成组调度时，拒绝放行并发提交（1.3 节）。
 - [ ] **AllReduce 跨界惩罚核算**：跑 `python3 tools/arith.py allreduce <GiB> <N> <nv> <rdma>`。`ratio` 超过 4× 时将拓扑亲和域锁定在单机 NVLink 域（1.5 节）。
 - [ ] **训练 MTBI 与检查点校验**：依次跑 `mtbi`、`daly` 与 `restore_storm`。ETTR 低于 90% 时优先上线异步内存快照将 $`\delta`$ 压至 5 s 内（2.1、2.4、2.5 节）。
 - [ ] **慢卡与流水线气泡门槛**：跑 `straggler` 与 `pp_bubble`。单卡慢 10% 以上日浪费超 10,000 卡时，将慢卡自动摘除窗口收紧至 5 分钟内（2.2、2.3 节）。
@@ -722,7 +722,7 @@ arith.py selftest OK (28 formulas + chapter runner)
 
 [16] Pratyush Patel, Esha Choukse, Chaojie Zhang, et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ISCA (arXiv:2311.18677, 2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
 
-[17] Ruoyu Qin, Zheming Li, Weiran He, et al. Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving. USENIX FAST (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
+[17] Ruoyu Qin, Zheming Li, Weiran He, et al. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot. USENIX FAST (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
 
 [18] Yao Fu, Leyang Xue, Yeqi Huang, et al. ServerlessLLM: Low-Latency Serverless Inference for Large Language Models. USENIX OSDI (2024) [https://www.usenix.org/conference/osdi24/presentation/fu](https://www.usenix.org/conference/osdi24/presentation/fu)
 
@@ -730,7 +730,7 @@ arith.py selftest OK (28 formulas + chapter runner)
 
 [20] NIST/SEMATECH. e-Handbook of Statistical Methods, 7.3.3 How can we determine whether two processes produce the same proportion of defectives? (2012) [https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)
 
-[21] Waris Gill, Mohamed Elidrisi, Pallavi Kalapatapu, et al. MeanCache: User-Centric Semantic Cache for LLM Web Services (arXiv:2403.02694, 2024) [https://arxiv.org/abs/2403.02694](https://arxiv.org/abs/2403.02694)
+[21] Waris Gill, Mohamed Elidrisi, Pallavi Kalapatapu, et al. MeanCache: User-Centric Semantic Caching for LLM Web Services (arXiv:2403.02694, 2024) [https://arxiv.org/abs/2403.02694](https://arxiv.org/abs/2403.02694)
 
 [22] Anthropic. Building Effective Agents (2024) [https://www.anthropic.com/research/building-effective-agents](https://www.anthropic.com/research/building-effective-agents)
 

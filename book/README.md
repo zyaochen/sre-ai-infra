@@ -21,32 +21,32 @@ GPU 算力池化、万卡同步训练、自回归在线推理、多模型网关�
 
 ## 篇目
 
-全书 22 篇：20 篇正文分五个阶段，外加 AI-21、AI-22 两篇索引卷，合计约 85.6 万字符（856,490 字符）、198 张章节配图，加上本篇 2 张共 200 张配图。每篇都有一份 12 项的 Runbook 清单：20 篇正文共 240 项检查，两篇索引卷 24 项，全书 264 项。AI-21 按阶段、维度和使用时机重排全部清单，并收录 57 起公开一手案例（14 起公开事故、7 则厂商公告、36 起公开事件/审计报告）与 20 组示意场景；AI-22 汇总五组 28 条核心公式，配套 `tools/arith.py` 与各篇 `calc/01.py`–`calc/20.py` 只依赖 Python 标准库，均可逐条复算。
+全书 22 篇：20 篇正文分五个阶段，外加 AI-21、AI-22 两篇索引卷，合计约 87.1 万字符（871,486 字符）、198 张章节配图，加上本篇 2 张共 200 张配图。每篇都有一份 12 项的 Runbook 清单：20 篇正文共 240 项检查，两篇索引卷 24 项，全书 264 项。AI-21 按阶段、维度和使用时机重排全部清单，并收录 57 起公开一手案例（13 起公开事故、8 则厂商公告、36 起公开事件/审计报告）与 20 组示意场景；AI-22 汇总五组 28 条核心公式，配套 `tools/arith.py` 与各篇 `calc/01.py`–`calc/20.py` 只依赖 Python 标准库，均可逐条复算。
 
 | # | 阶段 | 篇目 | 图 | 字符 |
 |---|---|---|---|---|
-| 01 | 算力池化与调度 | [GPU 算力池化、虚拟化与碎片算术：MIG、MPS、时间片与整卡装箱](./01-gpu-pooling-fragmentation.md) | 9 | 3.7 万 |
-| 02 | 算力池化与调度 | [Gang Scheduling 与多租户配额：Kueue、Volcano、抢占公平性与死锁规避](./02-gang-scheduling-quotas.md) | 9 | 3.7 万 |
-| 03 | 算力池化与调度 | [拓扑感知调度与异构集群：NVLink 域、Rail 对齐与多代 GPU 混跑](./03-topology-aware-placement.md) | 9 | 3.8 万 |
+| 01 | 算力池化与调度 | [GPU 算力池化、虚拟化与碎片算术：MIG、MPS、时间片与整卡装箱](./01-gpu-pooling-fragmentation.md) | 9 | 3.8 万 |
+| 02 | 算力池化与调度 | [Gang Scheduling 与多租户配额：Kueue、Volcano、抢占公平性与死锁规避](./02-gang-scheduling-quotas.md) | 9 | 3.8 万 |
+| 03 | 算力池化与调度 | [拓扑感知调度与异构集群：NVLink 域、Rail 对齐与多代 GPU 混跑](./03-topology-aware-placement.md) | 9 | 3.9 万 |
 | 04 | 算力池化与调度 | [潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离](./04-train-infer-colocation.md) | 9 | 3.8 万 |
 | 05 | 大规模训练运维 | [大规模分布式训练容错：NCCL 挂起、弹性重配置、健康预检与坏卡自动隔离](./05-distributed-training-fault-tolerance.md) | 9 | 3.9 万 |
-| 06 | 大规模训练运维 | [掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md) | 9 | 4.6 万 |
-| 07 | 大规模训练运维 | [检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md) | 9 | 4.1 万 |
-| 08 | 大规模训练运维 | [训练数据供给与后训练编排：DataLoader 饥饿、RLHF/RLVR 异步生成-训练耦合与长尾步](./08-training-data-pipeline-posttrain.md) | 9 | 3.8 万 |
-| 09 | 在线推理集群 | [推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md) | 9 | 3.6 万 |
+| 06 | 大规模训练运维 | [掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md) | 9 | 4.7 万 |
+| 07 | 大规模训练运维 | [检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md) | 9 | 4.2 万 |
+| 08 | 大规模训练运维 | [训练数据供给与后训练编排：DataLoader 饥饿、RLHF/RLVR 异步生成-训练耦合与长尾步](./08-training-data-pipeline-posttrain.md) | 9 | 3.9 万 |
+| 09 | 在线推理集群 | [推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md) | 9 | 3.7 万 |
 | 10 | 在线推理集群 | [Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md) | 9 | 3.8 万 |
-| 11 | 在线推理集群 | [KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md) | 9 | 3.6 万 |
-| 12 | 在线推理集群 | [大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md) | 9 | 3.6 万 |
-| 13 | 模型网关与治理 | [AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md) | 9 | 3.8 万 |
-| 14 | 模型网关与治理 | [多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md) | 9 | 3.8 万 |
+| 11 | 在线推理集群 | [KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md) | 9 | 3.7 万 |
+| 12 | 在线推理集群 | [大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md) | 9 | 3.7 万 |
+| 13 | 模型网关与治理 | [AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md) | 9 | 3.9 万 |
+| 14 | 模型网关与治理 | [多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md) | 9 | 3.9 万 |
 | 15 | 模型网关与治理 | [量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md) | 9 | 3.8 万 |
-| 16 | 模型网关与治理 | [语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md) | 9 | 3.9 万 |
-| 17 | Agent 与 AI 经济性 | [多模态与扩散模型推理运维：视觉编码器、视频/图像长任务队列与异构流水线背压](./17-multimodal-serving-pipelines.md) | 9 | 3.8 万 |
-| 18 | Agent 与 AI 经济性 | [Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md) | 9 | 3.8 万 |
-| 19 | Agent 与 AI 经济性 | [AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md) | 9 | 4.4 万 |
+| 16 | 模型网关与治理 | [语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md) | 9 | 4.0 万 |
+| 17 | Agent 与 AI 经济性 | [多模态与扩散模型推理运维：视觉编码器、视频/图像长任务队列与异构流水线背压](./17-multimodal-serving-pipelines.md) | 9 | 4.0 万 |
+| 18 | Agent 与 AI 经济性 | [Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md) | 9 | 3.9 万 |
+| 19 | Agent 与 AI 经济性 | [AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md) | 9 | 4.5 万 |
 | 20 | Agent 与 AI 经济性 | [GPU 机群容量规划与多区域容灾：交付周期、配额枯竭、跨区流量切换与架构演进](./20-gpu-fleet-capacity-planning.md) | 9 | 3.8 万 |
 | 21 | 索引 | [AI 基础设施 Runbook 总表与公开事故案例库](./21-ai-runbook-index.md) | 9 | 4.3 万 |
-| 22 | 索引 | [AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式](./22-ai-arithmetic.md) | 9 | 4.3 万 |
+| 22 | 索引 | [AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式](./22-ai-arithmetic.md) | 9 | 4.4 万 |
 
 ## 阅读路径
 

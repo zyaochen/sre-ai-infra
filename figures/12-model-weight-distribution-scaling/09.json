@@ -41,7 +41,7 @@
         "emph": true,
         "children": [
           { "label": "缓存目录哈希漂移", "sub": "查动态字段污染 additional_config" },
-          { "label": "P2P 自检 / 67 档图", "sub": "配 SKIP_P2P_CHECK 并裁剪档位" }
+          { "label": "P2P 自检 / 51 档图", "sub": "配 VLLM_SKIP_P2P_CHECK 并裁剪" }
         ]
       }
     ]

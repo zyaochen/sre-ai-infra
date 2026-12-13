@@ -2,19 +2,19 @@
 
 > **一句话**：多模型网关不是普通 L7 反向代理的换皮，而是横跨异构模型能力、流式 SSE 相位、非幂等高算力 Prefill 与分级成本边界的流量控制面。接两家 99.9% 的供应商不会自动换来六个九：跨商兼容与备池配额折损、HTTP 200 流内报错穿透，以及长上下文超时重试触发的 3×–6× 算力放大，都会在纸面高可用外壳下制造隐蔽断崖。
 >
-> 🎯 **这篇文档解决什么问题**：线上多模型网关有四个反直觉现象。双供应商冗余真切流时，因备商冷备配额仅 50%、工具调用格式差异与单点网关拖累，年停机仍达数百分钟，输入账单因缓存全冷与分词膨胀升至 3.08×–4.62×；SSE 返回 HTTP 200 后中途报错或主商读体即断连，网关要么丢弃备链，要么重发 3 次再切备商造成 3.40×–4.00× 重复计费；推理池负载刚到 94%（7.0 req/s），默认 2 次超时重试叠孤儿 16k Prefill 即把 Goodput 打至 0.00 req/s；全量打旗舰月耗 180,000 USD，而高误判率级联又把延迟与成本双双回吐。
+> 🎯 **这篇文档解决什么问题**：线上多模型网关有四个反直觉现象。双供应商冗余真切流时，因备商冷备配额仅 50%、工具调用格式差异与单点网关拖累，年停机仍达数百分钟，输入账单因缓存全冷与分词膨胀升至 3.08×–4.62×；SSE 返回 HTTP 200 后中途报错或主商读体即断连，网关要么丢弃备链，要么对主商发送 3 次（含 2 次重试）再切备商造成 3.40×–4.00× 重复计费；推理池负载刚到 94%（7.0 req/s），默认 2 次超时重试叠孤儿 16k Prefill 即把 Goodput 打至 0.00 req/s；全量打旗舰月耗 180,000 USD，而高误判率级联又把延迟与成本双双回吐。
 >
 > 使用方式：第 1 章讲双商容灾与跨商折损算术；第 2 章讲 SSE 三阶段边界与防乱码/防重复扣费；第 3 章讲超窗溢写、配额熔断与四级降级；第 4 章推演 16k Prefill 重试风暴仿真与动态路由经济性；第 5 章复盘四起公开故障与一组推演。值班排障直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **双商容灾上限被兼容折损、备池配额与网关可用率锁死**：两家 99.5% 供应商理想容灾达 99.9975%（年停 13.1 分钟），计入 99.99% 网关、88% 兼容与 80% 温备配额（$`c_{\text{eff}} = 0.704`$）后回落至 99.8403%（年停 839.6 分钟）；若网关仅 99.95%（年停 262.8 分钟），两家 99.9% 供应商也会被拖至 99.9354%（339.4 分钟），且冷备切流叠加 1.15–1.25 分词膨胀会把输入账单推至 3.08×–4.62×。
+- **双商容灾上限被兼容折损、备池配额与网关可用率锁死**：两家 99.5% 供应商理想容灾达 99.9975%（年停 13.1 分钟），计入 99.99% 网关、88% 兼容与 80% 温备配额（$`c_{\text{eff}} = 0.704`$）后回落至 99.8403%（年停 839.6 分钟）；若网关仅 99.95%（年停 262.8 分钟），两家 99.9% 供应商也会被拖至 99.9354%（339.4 分钟），且冷备切流叠加 1.15–1.25 分词膨胀与单价溢价会把输入账单推至 3.08×–4.62×。
 - **SSE 打破状态码重试契约，网关只在建连与首字可见正文前自动切流**：Anthropic 文档指出，SSE 发出 HTTP 200 后的过载（原 529）只能以流内 `event: error`（`overloaded_error`）送达且 SDK 不自动重试[[12]](https://platform.claude.com/docs/en/api/errors)[[13]](https://platform.claude.com/docs/en/build-with-claude/streaming)。按 RFC 9110 §9.2.2，请求体被读取后断连属非幂等故障[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)；LiteLLM #55036 实测默认重试令主商收 3 次、备商收 1 次[[23]](https://github.com/BerriAI/litellm/issues/55036)，16k 旗舰账单从 0.10240 USD 放大至 0.34816–0.40960 USD（3.40×–4.00×）。
-- **超窗与配额耗尽须按四级有损阶梯旁路**：LiteLLM 独立设置 `context_window_fallbacks`，超窗跳过原池直切长窗备池[[7]](https://docs.litellm.ai/docs/proxy/reliability)；Portkey 按 `on_status_codes`（如 `[429]`）组合嵌套备链[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)。对 160k 请求，从 200k 旗舰直通（0.9840 USD / TTFT 4.2 s）经 RAG 压缩至 16k 回旗舰（0.1000 USD / 1.15 s）降本 89.8%、缩 TTFT 72.6%，全熔断再退轻量长窗（0.0656 USD / 1.6 s）与检索模板兜底（0.0005 USD / 80 ms）。
+- **超窗与配额耗尽须按四级有损阶梯旁路**：LiteLLM 独立设置 `context_window_fallbacks`，超窗在重试处理后优先于通用备链切往长窗备池[[7]](https://docs.litellm.ai/docs/proxy/reliability)；Portkey 按 `on_status_codes`（如 `[429]`）组合嵌套备链[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)。对 160k 请求，从 200k 旗舰直通（0.9840 USD / TTFT 4.2 s）经 RAG 压缩至 16k 回旗舰（0.1000 USD / 1.15 s）降本 89.8%、缩 TTFT 72.6%，全熔断再退轻量长窗（0.0656 USD / 1.6 s）与检索模板兜底（0.0005 USD / 80 ms）。
 - **16k Prefill 叠 2 次超时重试在 94% 负载处击穿 Goodput**：Llama 3.1 70B 单条 16,384 Token Prefill 耗 2,663.7 TFLOPs，4×H100（1,978.0 TFLOPS 有效算力）需 1.347 s（2k 的 9.05 倍）。10 副本额定 7.43 req/s，7.0 req/s 时无重试守 6.67 req/s，而网关重试 2 次（3.00×）或叠客户端重试（6.00×）均把 Goodput 打至 0.00 req/s。接入 Google SRE 10% 重试预算[[19]](https://sre.google/sre-book/handling-overload/)、有界队列与分层弃载后，128% 过载（9.5 req/s）仍保 6.71 req/s Goodput、99.8% 核心达标与 2,761 ms TTFT P99。
 - **预判式多级路由降本 77.5%–89.5%，高误判级联反噬延迟与费用**：RouteLLM（arXiv:2406.18665）在 MT Bench 仅送 13.40% 请求往强模型即达 95% GPT-4 质量、降本超 2×[[16]](https://arxiv.org/abs/2406.18665)；FrugalGPT 级联最高降本 98%[[17]](https://arxiv.org/abs/2305.05176)。月千万次请求下，80/20 两级路由把月账单从 180,000 降至 40,420 USD（省 77.5%、4.45×，E2E 7,186 ms），三级路由 B（80/15/5）降至 18,820 USD（省 89.5%、9.56×）；而 50% 误判级联使月账单反弹至 112,420 USD、E2E 爬回 13,566 ms。
 
-本篇落在全书「模型网关与治理」阶段，把四条维度收束到入口控制面：算力与拓扑将自建池（经 Kubernetes Gateway API Inference Extension `ext_proc` 接入[[11]](https://gateway-api-inference-extension.sigs.k8s.io/concepts/api-overview/)）与多云 API 抽象为统一池；时延与显存阻断长 Prefill 孤儿重试；正确性与韧性划定 SSE 切流边界并防 HTTP 200 误路由；效能与经济性以动态路由换取更高 Goodput/USD。通用重试与熔断见 [CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)、[CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)，普通 HTTP 网关见 [NET-16](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)。
+本篇落在全书「模型网关与治理」阶段，把四条维度收束到入口控制面：算力与拓扑将自建池（经 Kubernetes Gateway API Inference Extension `ext-proc` 接入[[11]](https://gateway-api-inference-extension.sigs.k8s.io/)）与多云 API 抽象为统一池；时延与显存阻断长 Prefill 孤儿重试；正确性与韧性划定 SSE 切流边界并防 HTTP 200 误路由；效能与经济性以动态路由换取更高 Goodput/USD。通用重试与熔断见 [CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)、[CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)，普通 HTTP 网关见 [NET-16](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)。
 
 ![模型网关用四层控制面承接多商路由与降级护栏](assets/14-model-gateway-routing-fallback/fig-01.svg)
 
@@ -42,7 +42,7 @@
 当前生产生态形成两类互补形态并在图 1 的四层控制栈中合流：
 
 - **南北向多供应商统一代理**：包括 Agent Router（原 Envoy AI Gateway，2026 年迁入 Agentic AI Foundation，仍沿用 `aigateway.envoyproxy.io` API 组）[[1]](https://theagentrouter.ai/docs/capabilities/traffic/provider-fallback/)、Cloudflare AI Gateway[[4]](https://developers.cloudflare.com/ai-gateway/configuration/request-handling/)[[5]](https://developers.cloudflare.com/ai-gateway/features/routing/dynamic-routing/)、LiteLLM Proxy[[7]](https://docs.litellm.ai/docs/proxy/reliability)[[8]](https://docs.litellm.ai/docs/routing) 与 Portkey[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)[[10]](https://portkey.ai/docs/product/ai-gateway/automatic-retries)。它们把多供应商抽象为逻辑模型名或别名（如 Cloudflare Model Aliases 的 `custom/support-fast`[[6]](https://developers.cloudflare.com/ai-gateway/features/routing/model-aliases/)、Envoy `AIGatewayRoute` 的优先级 `backendRefs`[[1]](https://theagentrouter.ai/docs/capabilities/traffic/provider-fallback/)），在不改应用代码的前提下完成重试、冷却熔断与动态路由。
-- **面向自建集群的 Pod 级智能调度网关**：Kubernetes SIG Network 的 Gateway API Inference Extension（GAIE）通过 Envoy `ext_proc` 协议将 Envoy Gateway、kgateway、GKE Gateway 等扩展为 Inference Gateway，借助 `InferencePool` 与 Endpoint Picker 读取模型服务器实时排队与 KV Cache 前缀状态选址（前缀路由见 [AI-11](./11-kv-cache-prefix-routing.md)）[[11]](https://gateway-api-inference-extension.sigs.k8s.io/concepts/api-overview/)。
+- **面向自建集群的 Pod 级智能调度网关**：Kubernetes SIG Network 的 Gateway API Inference Extension（GAIE）通过 Envoy `ext-proc` 协议将 Envoy Gateway、kgateway、GKE Gateway 等扩展为 Inference Gateway，借助 `InferencePool` 与 Endpoint Picker（EPP）读取模型服务器性能指标与前缀缓存（Prefix Cache）状态选址（前缀路由见 [AI-11](./11-kv-cache-prefix-routing.md)）[[11]](https://gateway-api-inference-extension.sigs.k8s.io/)。
 
 实战中常外层挂多模型网关管跨商容灾与多档路由，内层自建集群挂 GAIE 做副本级 KV 感知负载均衡。
 
@@ -83,7 +83,7 @@ $$A_{\text{eff}} = A_{\text{gw}} \cdot \left[ A_1 + (1 - A_1) \cdot A_2 \cdot c_
 | 1.25 | 1.00 | 0.325 | 1.250 | 3.85× |
 | 1.20 | 1.25 | 0.325 | 1.500 | 4.62× |
 
-即便备商同价同分词，仅缓存冷启动就使输入费用升至 3.08×；叠加 20% 分词膨胀与 25% 溢价更达 4.62×。若网关按常态费用设死分钟级硬熔断，切流后几分钟就会触发自断。此外，各家对 `tool_choice` 严格模式、JSON Schema 子集与 `reasoning_content` 返回格式各异，Portkey 建议为备选目标绑定各自调优过的 Prompt Templates 与 `override_params`[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)，并接入定期跨商评测门禁（[AI-15](./15-quantization-drift-eval-gates.md)）。
+即便备商同价同分词，仅缓存冷启动就使输入费用升至 3.08×；叠加 20% 分词膨胀与 25% 溢价更达 4.62×。若网关按常态费用设死分钟级硬熔断，切流后几分钟就会触发自断。此外，各家对 `tool_choice` 严格模式、JSON Schema 子集与 `reasoning_content` 返回格式各异，Portkey 支持在备选目标上配合 `override_params`[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks) 与按模型优化的 Prompt Templates（`prompt_id`）[[26]](https://portkey.ai/docs/guides/use-cases/smart-fallback-with-model-optimized-prompts)，并接入定期跨商评测门禁（[AI-15](./15-quantization-drift-eval-gates.md)）。
 
 ## 第 2 章 · 流式 SSE 协议下的重试与容灾陷阱
 
@@ -140,16 +140,16 @@ Anthropic 同时强调官方 SDK 不会自动重试流内错误，调用方须�
 模型网关在路由前将异构供应商报错映射为四类语义：
 
 1. **瞬时过载与配额枯竭（HTTP `429` / `529` / `503` / 流内 `overloaded_error`）**：宜立即旁路或遵循 `Retry-After` 退避。Portkey 支持用 `on_status_codes: [429]` 定向切备链并在自动重试中遵循上游 `Retry-After` 头[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)[[10]](https://portkey.ai/docs/product/ai-gateway/automatic-retries)；LiteLLM 的 `usage-based-routing` 通过 Redis 追踪各部署当分钟 TPM/RPM，发包前即过滤超额部署并导向当分钟占用最低者[[8]](https://docs.litellm.ai/docs/routing)。
-2. **上下文窗口溢写（`ContextWindowExceededError`）**：原窗重发 100% 失败。LiteLLM 将 `context_window_fallbacks` 独立于通用 `fallbacks`，命中超窗时跳过原组重试直切大窗备组[[7]](https://docs.litellm.ai/docs/proxy/reliability)；开启 `enable_pre_call_checks = True` 还可在发包前按 Token 估算剔除窗口不足的部署[[8]](https://docs.litellm.ai/docs/routing)。
-3. **内容安全策略拦截（`ContentPolicyViolationError`）**：LiteLLM 提供 `content_policy_fallbacks`[[7]](https://docs.litellm.ai/docs/proxy/reliability)，Portkey 支持 `on_status_codes: [446]` 在护栏阻断后转合规替代模型或安全模板[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)；对明确违规越狱请求则禁止跨商绕过审核（详见 [SRE-Security](https://zyaochen.github.io/sre-security/)）。
+2. **上下文窗口溢写（`ContextWindowExceededError`）**：原窗重发 100% 失败。LiteLLM 将 `context_window_fallbacks` 独立于通用 `fallbacks`，命中超窗时在组内重试处理后优先于后续 `order` 与通用备链切往大窗备组（设 `num_retries: 0` 可禁用组内重试）[[7]](https://docs.litellm.ai/docs/proxy/reliability)；开启 `enable_pre_call_checks = True` 还可在发包前按 Token 估算剔除窗口不足的部署[[8]](https://docs.litellm.ai/docs/routing)。
+3. **内容安全策略拦截（`ContentPolicyViolationError`）**：LiteLLM 提供 `content_policy_fallbacks`[[7]](https://docs.litellm.ai/docs/proxy/reliability)，Portkey 支持 `on_status_codes: [246, 446]`（其中 `446` 为护栏拒绝码）在护栏阻断后转备选模型[[27]](https://portkey.ai/docs/product/guardrails)；对明确违规越狱请求则禁止跨商绕过审核（详见 [SRE-Security](https://zyaochen.github.io/sre-security/)）。
 4. **客户端永久错误（`400`、`401`/`403`）**：`400` 属请求体缺陷直接返回；单供应商密钥过期引发的 `401`/`403` 属单部署故障，立切备商凭证池并摘除故障密钥。
 
 ### 3.2 冷却熔断与异常摘除：防止每条请求都撞南墙
 
 无跨请求健康状态的顺序试错会让故障期每条请求都先白等一次超时。成熟网关把重试（单请求内）、故障转移（跨模型组）与冷却熔断（跨请求全局摘除）解耦（熔断状态机与半开振荡见 [CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)）：
 
-- **主动冷却与防环**：LiteLLM Router 通过 `allowed_fails`（如 `3`）与 `cooldown_time`（如 `30` 秒）在部署连续失败后全局摘除，并支持按错误类型配 `allowed_fails_policy`，同时以 `max_fallbacks`（默认 `5`）和跳过已试目标防止路由环路[[7]](https://docs.litellm.ai/docs/proxy/reliability)。
-- **多副本状态共享与全池冷却逃生口**：多 Pod 网关需经 Redis 或控制面聚合冷却计数，避免 N 个副本放大 N 倍探测冲击。当同组部署全部进入冷却时，LiteLLM 支持绕过冷却检查强切至兜底模型 ID[[7]](https://docs.litellm.ai/docs/proxy/reliability)；Envoy Gateway 则借助 `1.4` 过载系数，在主优先级健康后端跌破约 72% 时即按比例平滑溢流至次优先级备池，避免主池归零瞬间引发备池惊群[[1]](https://theagentrouter.ai/docs/capabilities/traffic/provider-fallback/)。
+- **主动冷却与防环**：LiteLLM Router 通过 `allowed_fails`（如 `3`）与 `cooldown_time`（如 `30` 秒）在部署连续失败后全局摘除，并支持按错误类型配 `allowed_fails_policy`，同时以 `max_fallbacks`（默认 `5`）和跳过已试目标防止路由环路[[7]](https://docs.litellm.ai/docs/proxy/reliability)[[8]](https://docs.litellm.ai/docs/routing)。
+- **多副本状态共享与全池冷却逃生口**：多 Pod 网关需经 Redis 或控制面聚合冷却计数，避免 N 个副本放大 N 倍探测冲击。当同组部署全部进入冷却时，LiteLLM 支持绕过冷却检查强切至兜底模型 ID[[7]](https://docs.litellm.ai/docs/proxy/reliability)；底层 Envoy Proxy 则借助默认 `1.4` 过载系数（overprovisioning factor），在主优先级健康后端跌破约 71.4%（整数健康率低于 72%）时即按比例平滑溢流至次优先级备池，避免主池归零瞬间引发备池惊群[[25]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)。
 
 ```yaml
 # 参考配置：错误分类旁路 + 冷却熔断 + 有界跳数（示意）
@@ -166,7 +166,7 @@ router_settings:
     - flagship-128k: ["flagship-200k-overflow", "light-200k-fallback"]
 ```
 
-切往高价大窗备池前还需执行权限与预算复检（对应 LiteLLM 的 `fallback_access_check` 与 `fallback_budget_check`[[7]](https://docs.litellm.ai/docs/proxy/reliability)），防止低权限租户借主池限流绕道消耗高价旗舰额度。
+切往高价大窗备池前还需执行权限与预算复检（LiteLLM Proxy 默认执行备选模型访问校验 `general_settings.enforce_fallback_model_access` 与备选预算复检[[7]](https://docs.litellm.ai/docs/proxy/reliability)，Python SDK `Router` 对应 `fallback_access_check` / `fallback_budget_check` 回调），防止低权限租户借主池限流绕道消耗高价旗舰额度。
 
 ### 3.3 配额耗尽与 160k 上下文溢写的四级有损降级阶梯
 
@@ -242,7 +242,7 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 1. **重试把崩溃拐点提前并变成垂直悬崖**：6.5 req/s 前各无弃载策略几乎重合；刚跨到 7.0 req/s（94% 额定），偶发 4.5% 排队超时在 `retry_2_orphan` 下迅速推升到达率越过 7.43 req/s 天花板，算力放大冲至 3.00×（叠加重试达 6.00×），10 副本全部沦为孤儿 Prefill 空转，Goodput 归零（典型亚稳态机制见 [CTL-03](https://zyaochen.github.io/sre-control/03-metastable-failures/)）。
 2. **仅关闭重试仍挡不住 101%+ 过载时的队列过期**：`no_retry` 在 7.5 req/s 时 Goodput 跌至 2.48 req/s（浪费 67.1%），8.5 req/s 归零，因为无界 FIFO 队头出队时早已越过 3.5 s 死线。
-3. **10% 重试预算 + SLO 有界队列 + 分级弃载守住满载 Goodput**：遵循 Google SRE 四档关键度与 10% 重试比例上限[[19]](https://sre.google/sre-book/handling-overload/)（弃载设计见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)），护栏组在 9.5 req/s（128% 过载）提前拒掉 398 条低优请求（放行比 0.72×），保住 6.71 req/s Goodput、99.8% 核心达标率、2,761 ms TTFT P99 与 0.0% 算力浪费。网关同时向内部 SDK 返回 `x-should-retry: false`（并配合 Envoy `per_try_timeout`[[3]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/router_filter)），阻止客户端二次放大。
+3. **10% 重试预算 + SLO 有界队列 + 分级弃载守住满载 Goodput**：遵循 Google SRE 四档关键度与 10% 重试比例上限[[19]](https://sre.google/sre-book/handling-overload/)（弃载设计见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)），护栏组在 9.5 req/s（128% 过载）提前拒掉 398 条低优请求（放行比 0.72×），保住 6.71 req/s Goodput、99.8% 核心达标率、2,761 ms TTFT P99 与 0.0% 算力浪费。网关同时向内部 SDK 返回 `x-should-retry: false`（并配合 Envoy `x-envoy-upstream-rq-per-try-timeout-ms` 单次尝试超时[[3]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/router_filter)），阻止客户端二次放大。
 
 ![128% 过载下预算加分层弃载保住 99.8% 核心请求](assets/14-model-gateway-routing-fallback/fig-07.svg)
 
@@ -250,7 +250,7 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 稳态降本的核心是把请求按难度分流到不同模型档位，工业与学术界有两条主线：
 
-- **生成前预判路由（Pre-generation Routing）**：Ong 等人（arXiv:2406.18665 / ICLR 2025）提出的 RouteLLM 利用人类偏好数据加数据增强训练 Matrix Factorization、SW Ranking 等轻量路由器，仅凭提示词做一次呼叫[[16]](https://arxiv.org/abs/2406.18665)。在 MT Bench 上用 GPT-4 与 Mixtral-8x7B 组合，Matrix Factorization 仅送 13.40% 请求往 GPT-4（随机基线 49.03%）即达成 CPT(50%) 目标（8.8 分，相当于 GPT-4 9.3 分的 95% 质量），实现 3.66× 成本节省（多基准整体降本超 2×）并支持跨模型对迁移[[16]](https://arxiv.org/abs/2406.18665)。
+- **生成前预判路由（Pre-generation Routing）**：Ong 等人（arXiv:2406.18665 / ICLR 2025）提出的 RouteLLM 利用人类偏好数据加数据增强训练 Matrix Factorization、SW Ranking 等轻量路由器，仅凭提示词做一次呼叫[[16]](https://arxiv.org/abs/2406.18665)。在 MT Bench 上用 GPT-4 与 Mixtral-8x7B 组合，Matrix Factorization 仅送 13.40% 请求往 GPT-4（随机基线 49.03%）即达成 CPT(50%) 目标（8.8 分，相当于 GPT-4 9.3 分的 95% 质量），相对随机路由基线实现 3.66× 成本节省（论文摘要指出部分基准场景降本超 2×，而 MMLU 与 GSM8K 在 CPT(50%) 下分别为 1.41× 与 1.49×）并支持跨模型对迁移[[16]](https://arxiv.org/abs/2406.18665)。
 - **生成后级联升级（LLM Cascade）**：Chen、Zaharia 与 Zou 的 FrugalGPT（arXiv:2305.05176）先调廉价模型再由打分器判定是否升级，在多数据集最高降本 98% 或同成本提准 4%[[17]](https://arxiv.org/abs/2305.05176)。级联能看到真实生成质量，但在流式交互场景会破坏 TTFT，因而更适合离线批处理或带毫秒级确定性校验（单测、SQL、JSON Schema）的 Agent 步骤。
 
 以 `calc/14.py` 示意三档定价（小模型 0.15/0.60 USD 每百万输入/输出、TTFT 180 ms、TPOT 12 ms；中档 1.00/4.00 USD、TTFT 380 ms、TPOT 22 ms；旗舰 5.00/20.00 USD、TTFT 750 ms、TPOT 38 ms；预判分类器 12 ms、0.00001 USD/次；典型请求 2,000 输入 + 400 输出，月量 1,000 万次）对账：
@@ -275,7 +275,7 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 升级率达 50% 时，单请求成本回升至 0.011242 USD（月账单 112,420 USD），平均 E2E 仅比全量旗舰快 2.4 秒（-2,384 ms），而被升级的个体请求耗时高达 20,942 ms（4,980 + 15,950 + 12 ms）。因此在线流式交互首选轻量预判路由，级联宜限定在异步或确定性校验任务，并把升级率告警红线设在 15%–20%。
 
-![预判分流省 77.5%–89.5% 费用，级联误判达 50% 仍慢 2.4 秒](assets/14-model-gateway-routing-fallback/fig-08.svg)
+![预判分流省 77.5%–89.5% 费用，级联误判达 50% 仅快 2.4 秒](assets/14-model-gateway-routing-fallback/fig-08.svg)
 
 ## 第 5 章 · 典型故障与公开事故：单商控制面失灵、粘性误路由与流式切流缺陷
 
@@ -296,7 +296,7 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 2025 年 9 月 17 日，Anthropic 工程团队发表公开复盘《A postmortem of three recent issues》，披露 2025 年 8 月至 9 月初三起叠加基础设施缺陷导致的回复质量下降[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)：
 
 1. **1M 上下文误路由与粘性放大**：8 月 5 日起，部分短上下文 Sonnet 4 请求被误导向为 1M Token 上下文配置的服务器池（初期约 0.8%）。8 月 29 日一次常规负载均衡变更放大了误路由，8 月 31 日峰值小时达 16% 的 Sonnet 4 请求，约 30% 活跃 Claude Code 用户至少有一条消息落入错误池[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。因路由具「粘性（sticky）」特征，一旦首轮落错，后续多轮追问持续黏在错池上，使受害用户反复劣化而其他用户正常，拉长了定位周期。修复于 9 月 4 日上线，9 月 16 日覆及第一方平台与 Vertex AI，9 月 18 日覆及 AWS Bedrock[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
-2. **同期叠加的输出损坏与编译缺陷**：8 月 25–26 日发布同时叠入两起缺陷——TPU 错配令英文回复偶现泰文（「สวัสดี」）或中文乱码与代码语法错；采样改动触发 XLA:TPU 近似 top-k 潜伏误编译，在特定批下丢掉最高概率 Token[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
+2. **同期叠加的输出损坏与编译缺陷**：8 月 25–26 日发布同时叠入两起缺陷——TPU 错配令英文回复偶现泰文（「สวัสดี」）或中文乱码与代码语法错；8 月 25–26 日采样改动移除 2024 年 12 月混合精度绕过后，暴露了 XLA:TPU 近似 top-k 潜伏误编译缺陷，在特定批大小与模型配置下返回完全错误的采样结果（确认影响 Haiku 3.5，并可能波及部分 Sonnet 4 与 Opus 3）[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
 
 教训有二：其一，HTTP 200 不等于健康，纯 5xx/429 熔断器对质量劣化完全失明，需叠在线语义探针与格式校验率（[AI-15](./15-quantization-drift-eval-gates.md)）；其二，粘性会话与前缀亲和（[AI-11](./11-kv-cache-prefix-routing.md)）会放大单池故障集中度，用户连续重生成或工具解析失败时网关宜主动破粘切换。
 
@@ -304,7 +304,7 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 2026 年下半年 `BerriAI/litellm` 的三起公开 Issue 精准复现了第 2 章拆解的流式切流暗雷：
 
-1. **流中失败按部署名查表，11 跳备链归零（Issue #35578）**：2026 年 8 月 2 日提交（11 月 8 日关闭）的 Issue #35578 显示，客户端请求 `pool-free` 并在首块后失败时，Router 错用已选部署名（`minimax-m3-nvidia`）查 `fallbacks` 表而非请求组名，导致 `Available Model Group Fallbacks=None`，尽管配置含 11 条备链且 `Cooldown Deployments=[]` 显示其余 10 个部署全空闲，仍零切流报错（非流式路径却正常）[[22]](https://github.com/BerriAI/litellm/issues/35578)。网关发布门禁须把「流中途切断」纳入自动化回归。
+1. **流中失败按部署名查表，11 跳备链归零（Issue #35578）**：2026 年 8 月 2 日提交（11 月 8 日因无活动自动关闭，状态 `not_planned`）的 Issue #35578 显示，客户端请求 `pool-free` 并在首块后失败时，Router 错用已选部署名（`minimax-m3-nvidia`）查 `fallbacks` 表而非请求组名，导致 `Available Model Group Fallbacks=None`，尽管配置含 11 条备链且 `Cooldown Deployments=[]` 显示其余 10 个部署全空闲，仍零切流报错（非流式路径却正常）[[22]](https://github.com/BerriAI/litellm/issues/35578)。网关发布门禁须把「流中途切断」纳入自动化回归。
 2. **纯思考前缀触发 `sent_first_chunk` 封死切流（Issue #49795）**：2026 年 11 月 3 日提交的 Issue #49795 指出，`CustomStreamWrapper._handle_stream_fallback_error` 以 `is_pre_first_chunk = not self.sent_first_chunk` 门控切流，但 `sent_first_chunk` 在收到 `reasoning_content` 或 `thinking_blocks` 增量时即置真，导致推理模型思考中途报错时客户端未见一字回答却被拒绝切流[[24]](https://github.com/BerriAI/litellm/issues/49795)。
 3. **读体后断连触发「主 3 + 备 1」四倍重发（Issue #55036）**：2026 年 11 月 29 日提交的 Issue #55036 用脚本上游复现：主商（9100）读完完整请求即关连接，备商（9101）正常应答，客户端得 `client status: 200`，日志却打印 `primary (9100) received 3 request(s), fallback (9101) received 1`[[23]](https://github.com/BerriAI/litellm/issues/55036)。该行为违背 RFC 9110 第 9.2.2 节非幂等重试准则[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)，直接引出 3.40×–4.00× 重复扣费与工具副作用风险。
 
@@ -368,7 +368,7 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 [10] Portkey. AI Gateway: Automatic Retries Documentation (2026) [https://portkey.ai/docs/product/ai-gateway/automatic-retries](https://portkey.ai/docs/product/ai-gateway/automatic-retries)
 
-[11] Kubernetes SIG Network. Gateway API Inference Extension — API Overview (2026) [https://gateway-api-inference-extension.sigs.k8s.io/concepts/api-overview/](https://gateway-api-inference-extension.sigs.k8s.io/concepts/api-overview/)
+[11] Kubernetes SIG Network. Gateway API Inference Extension — Overview (2026) [https://gateway-api-inference-extension.sigs.k8s.io/](https://gateway-api-inference-extension.sigs.k8s.io/)
 
 [12] Anthropic. Claude API Errors Reference (2026) [https://platform.claude.com/docs/en/api/errors](https://platform.claude.com/docs/en/api/errors)
 
@@ -395,6 +395,12 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 [23] BerriAI / LiteLLM. GitHub Issue #55036: A connection lost after the provider read the request is retried twice, then sent to the fallback (2026) [https://github.com/BerriAI/litellm/issues/55036](https://github.com/BerriAI/litellm/issues/55036)
 
 [24] BerriAI / LiteLLM. GitHub Issue #49795: A reasoning-only prefix sets sent_first_chunk, so a mid-stream failure loses its fallback (2026) [https://github.com/BerriAI/litellm/issues/49795](https://github.com/BerriAI/litellm/issues/49795)
+
+[25] Envoy Proxy. Priority levels — Upstream Load Balancing Architecture (2026) [https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)
+
+[26] Portkey. Smart Fallback with Model-Optimized Prompts (2026) [https://portkey.ai/docs/guides/use-cases/smart-fallback-with-model-optimized-prompts](https://portkey.ai/docs/guides/use-cases/smart-fallback-with-model-optimized-prompts)
+
+[27] Portkey. Guardrails — 246 & 446 Status Codes and Fallback Integration (2026) [https://portkey.ai/docs/product/guardrails](https://portkey.ai/docs/product/guardrails)
 
 ---
 

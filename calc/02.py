@@ -229,12 +229,13 @@ def cohort_borrowing_and_preemption(
     # Hard kill loss per event (in GPU-hours):
     # Victim loses avg_lost_min of work + restart_overhead_min upon later resume
     hard_loss_per_event_gpu_hr = victim_gpus * (avg_lost_min + restart_overhead_min) / 60.0
-    # Graceful checkpoint loss per event (in GPU-hours):
-    # Victim spends graceful_save_min flushing ckpt (0 progress lost!) + restart_overhead_min on resume
-    # Preemptor waits graceful_save_min before taking those 32 GPUs
+    # Graceful checkpoint loss per event (in physical cluster GPU-hours):
+    # During graceful_save_min, victim_gpus flush ckpt and max(0, preemptor_gpus - victim_gpus)
+    # extra free GPUs wait for the gang (total max(preemptor_gpus, victim_gpus), no double-counting
+    # of the contested GPUs), plus victim_gpus * restart_overhead_min upon later resume.
     graceful_loss_per_event_gpu_hr = (
-        preemptor_gpus * graceful_save_min
-        + victim_gpus * (graceful_save_min + restart_overhead_min)
+        max(preemptor_gpus, victim_gpus) * graceful_save_min
+        + victim_gpus * restart_overhead_min
     ) / 60.0
 
     # Evaluate across preemption intensities: 4 (tidal baseline), 12 (moderate churn), 24 (heavy churn) events/day
@@ -296,12 +297,12 @@ def cohort_borrowing_and_preemption(
 
 def graceful_preemption_breakeven() -> List[Dict[str, float]]:
     """Breakeven checkpoint flush time t_save* where graceful preemption
-    beats hard-kill preemption in total cluster GPU-seconds:
+    beats hard-kill preemption in total physical cluster GPU-seconds:
 
         Hard-kill loss:  G_v * (T_lost + t_restart)
-        Graceful loss:   G_p * t_save + G_v * (t_save + t_restart)
-        Breakeven:       t_save* = (G_v / (G_v + G_p)) * T_lost
-                                 = (1 / (1 + R)) * (T_ckpt / 2)
+        Graceful loss:   max(G_p, G_v) * t_save + G_v * t_restart
+        Breakeven:       t_save* = (G_v / max(G_p, G_v)) * T_lost
+                                 = min(1, 1 / R) * (T_ckpt / 2)
         where R = G_p / G_v is the preemptor-to-victim GPU ratio.
     """
     rows = []
@@ -315,7 +316,7 @@ def graceful_preemption_breakeven() -> List[Dict[str, float]]:
         ("16.0x (128 vs 8)", 128, 8),
     ]:
         r = gp / gv
-        frac = gv / (gv + gp)
+        frac = gv / max(gp, gv)
         rows.append({
             "label": ratio_label,
             "gp": gp,

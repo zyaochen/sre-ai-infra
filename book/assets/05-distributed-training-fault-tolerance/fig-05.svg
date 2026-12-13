@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">坏节点闭环自愈要在重新排程前完成隔离，再拉热备补位</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">六步训练控制面自动替换链路；虚线处避免坏机被二次抽中</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">五步训练控制面自动替换链路；重排前先完成隔离，避免坏机被二次抽中</text>
 <rect x="40" y="138.4" width="164.1" height="202" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
 <circle cx="180.1" cy="164.4" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
 <text x="180.1" y="168.9" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">1</text>

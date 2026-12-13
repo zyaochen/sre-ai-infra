@@ -338,7 +338,8 @@ def simulate_diffusion_queue(
                         timed_out += 1
                         zombie_gpu_s += svc
                     else:
-                        completed_ok += 1
+                        if now + svc < sim_duration_s:
+                            completed_ok += 1
                         useful_gpu_s += svc
             else:
                 # Async mode: abort-check if exceeded hard abandonment SLA before dispatch
@@ -351,8 +352,9 @@ def simulate_diffusion_queue(
                 if in_win:
                     waits.append(wait)
                     e2es.append(e2e)
-                    completed_ok += 1
                     useful_gpu_s += svc
+                if warmup_s <= (now + svc) < sim_duration_s:
+                    completed_ok += 1
 
     while evq:
         now, etype, payload = heapq.heappop(evq)

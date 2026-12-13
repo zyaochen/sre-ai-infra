@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 487" width="1200" height="487">
 <rect x="0" y="0" width="1200" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Chunked Prefill 把 8K 提示引发的 635.8 ms 停顿压到 82.7 ms</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Chunked Prefill 把 8K 提示引发的 635.8 ms 停顿压到 85.5 ms</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">4×H100 上 64 条活跃 4K Decode 与 1 条 8K 新提示并存；对比整段插入与不同分块预算</text>
 <rect x="40" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
@@ -31,13 +31,13 @@
 <text x="471.3" y="223.6" font-size="13" fill="#646A73">budget = 2048</text>
 <line x1="441.3" y1="245" x2="758.7" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="279" font-size="14" fill="#646A73">单步耗时</text>
-<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">158.6 ms</text>
+<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">164.1 ms</text>
 <line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="317" font-size="14" fill="#646A73">8K 切片数</text>
 <text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">4 步完成</text>
 <line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="355" font-size="14" fill="#646A73">算术强度</text>
-<text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1,360.3 FLOP/B</text>
+<text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1,408.6 FLOP/B</text>
 <line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="393" font-size="14" fill="#646A73">适用场景</text>
 <text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">离线批量或宽松 ITL</text>
@@ -51,13 +51,13 @@
 <text x="852.7" y="223.6" font-size="13" fill="#646A73">budget = 1024</text>
 <line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="279" font-size="14" fill="#646A73">单步耗时</text>
-<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">82.7 ms</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">85.5 ms</text>
 <line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="317" font-size="14" fill="#646A73">8K 切片数</text>
 <text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">8 步完成</text>
 <line x1="822.7" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="355" font-size="14" fill="#646A73">算术强度</text>
-<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">702.5 FLOP/B</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">726.7 FLOP/B</text>
 <line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="393" font-size="14" fill="#646A73">适用场景</text>
 <text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">严守 ITL P99 的交互服务</text>

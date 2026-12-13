@@ -25,7 +25,7 @@
       "name": "线上后果",
       "nodes": [
         {"id": "r1", "title": "单商全线停 4h22m", "sub": "API 跨区全受累", "tone": "base"},
-        {"id": "r2", "title": "30% 用户质量劣化", "sub": "无 5xx 告警难发现", "tone": "base"},
+        {"id": "r2", "title": "30% Claude Code 受累", "sub": "无 5xx 告警难发现", "tone": "base"},
         {"id": "r3", "title": "11 条备链零生效", "sub": "健康备商全闲置", "tone": "base"},
         {"id": "r4", "title": "主3+备1 重复计费", "sub": "非幂等副作用放大", "tone": "base"}
       ]

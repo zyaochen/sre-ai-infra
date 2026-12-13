@@ -2,7 +2,7 @@
 
 > **一句话**：GPU 是数据中心单价最高的资产，但 `nvidia-smi` 的 `GPU-Util` 是 AI 平台误导性最强的虚荣指标——单 SM 空转轮询、NCCL 通信自旋等待与低批在线 Decode 都能把设备利用率顶到 95%–100%，却产出极低甚至为零的有效吞吐。驱动架构与采购决策的口径只有两个：推理侧的每百万有效 Token 成本（USD / 1M Goodput Tokens）与训练侧的每 $`10^{21}`$ 有效 FLOPs 成本（USD / ZFLOPs_eff），二者由全口径小时 TCO、SLO 下的真实 Goodput 与业务峰谷比共同锁定。
 >
-> 🎯 **这篇文档解决什么问题**：AI 平台成本治理现场反复出现四个反直觉现象。第一，H100 的 `GPU-Util` 常年贴在 96%–100%，单 Token 成本却高出同档 API 数倍，打开 DCGM Profiling 才见 Tensor Core 活跃度不足 0.10 或陷入 NCCL 自旋等待；第二，自建 H100 含冗余仅 USD 2.59/GPU·h，比 AWS 按需（USD 6.88/GPU·h）低六成，峰谷比 5:1 时按峰值买卡月成本却是混合溢出的 3 倍；第三，1,024 卡 H100 的 ETTR 从 75% 提到 92%，单次 1,200 ZFLOPs 任务按需直省 142.8 万美元与 8.45 天；第四，小时价低 62% 的 4×L40S 跑 70B 在线推理在 35 ms TPOT 下反比 4×H200 贵 23 倍、20 ms 下不可达，而贵 1.80 倍的 8×B200 凭 FP4 把 MLPerf Server 单位租金压低 39.5%。
+> 🎯 **这篇文档解决什么问题**：AI 平台成本治理现场反复出现四个反直觉现象。第一，H100 的 `GPU-Util` 常年贴在 96%–100%，单 Token 成本却高出同档 API 数倍，打开 DCGM Profiling 才见 Tensor Core 活跃度不足 0.10 或陷入 NCCL 自旋等待；第二，自建 H100 含冗余仅 USD 2.59/GPU·h，比 AWS 按需（USD 6.88/GPU·h）低六成，峰谷比 5:1 时按峰值买卡月成本却是混合溢出的 3 倍；第三，1,024 卡 H100 的 ETTR 从 75% 提到 92%，单次 1,200 ZFLOPs 任务按需直省 142.8 万美元与 8.45 天；第四，小时价较 4×H200 低 66.8%（较 4×H100 低 61.9%）的 4×L40S 跑 70B 在线推理在 35 ms TPOT 下单价反达 4×H200 的 23 倍、20 ms 下不可达，而贵 1.80 倍的 8×B200 凭 FP4 把 MLPerf Server 单位租金压低 39.5%。
 >
 > 使用方式：第 1 章拆解利用率陷阱与 Goodput 口径；第 2 章做 8×H100 全口径 TCO 与单价敏感度矩阵；第 3 章算峰谷比混合拐点与训练 ETTR 现金；第 4 章量化 TPOT SLO 下的硬件代际拐点；第 5 章对照三起公开事件与一组示意推演；第 6 章为值班 Runbook。公开资料核对于 2026 年 12 月，算例由 `python3 calc/19.py` 复算。
 
@@ -68,7 +68,7 @@ $$\text{Cost}_{1\text{M}} = \frac{C_{\text{gpu,hr}}}{\text{TPS}_{\text{goodput,g
 
 $$\text{Cost}_{\text{ZFLOP}} = \frac{C_{\text{gpu,hr}}}{P_{\text{peak}} \cdot \text{MFU} \cdot \text{ETTR} \cdot 3.6 \times 10^{-18}}$$
 
-训练单位成本与乘积 $`\text{MFU} \times \text{ETTR}`$ 严格成反比。运行 `python3 calc/19.py` 算例 1，统一按 AWS `p5.48xlarge`（USD 6.88/GPU·h[[8]](https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20%28N.%20Virginia%29/Linux/index.json)）对比四种同样报 96%–100% `GPU-Util` 的 H100 负载（吞吐对齐 [AI-09](./09-inference-queueing-kv-memory.md) 4×H100 Llama 3.1 70B BF16 基线）：
+其中 $`P_{\text{peak}}`$ 为单卡稠密峰值算力（单位 FLOPs/s，如 H100 SXM BF16 取 $`989 \times 10^{12}\text{ FLOPs/s}`$），训练单位成本与乘积 $`\text{MFU} \times \text{ETTR}`$ 严格成反比。运行 `python3 calc/19.py` 算例 1，统一按 AWS `p5.48xlarge`（USD 6.88/GPU·h[[8]](https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20%28N.%20Virginia%29/Linux/index.json)）对比四种同样报 96%–100% `GPU-Util` 的 H100 负载（吞吐对齐 [AI-09](./09-inference-queueing-kv-memory.md) 4×H100 Llama 3.1 70B BF16 基线）：
 
 | H100 负载场景（统一按 AWS USD 6.88/GPU·h） | `GPU-Util` | `SM_ACTIVE` | `TENSOR_ACTIVE` | `DRAM_ACTIVE` | 示意功耗 | 有效吞吐 (tok/s/GPU) | 单位成本 (USD/1M 输出) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -95,7 +95,7 @@ $$\text{Cost}_{\text{ZFLOP}} = \frac{C_{\text{gpu,hr}}}{P_{\text{peak}} \cdot \t
 4. **机柜托管与液冷配额**：机房按额定 10.2 kW 配电配额计费，覆盖配电、UPS、柴发与液冷折旧（[FAC-19](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/)）；按示意 USD 170/kW·月（730 h/月）折算，合 USD 2.38/node·h（13.5%）。
 5. **运维人力与 RMA 备件池**：涵盖硬件巡检、坏卡/光模块备件池（失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）与平台 SRE 人力分摊，示意 USD 3.20/node·h（18.2%）。
 
-五项汇总得名义满时成本 USD 17.62/node·h（USD 2.20/GPU·h）。扣除硬件维修、固件升级与跨区冗余消耗的 15% 机时（85% 有效可调度时间），自建 8×H100 的全口径有效成本为 **USD 20.73/node·h（USD 2.59/GPU·h）**。裸机折旧仅占名义成本的 52.1%，只算裸机价会低估实际小时支出超过一倍。
+五项汇总得名义满时成本 USD 17.62/node·h（USD 2.20/GPU·h）。扣除硬件维修、固件升级与跨区冗余消耗的 15% 机时（85% 有效可调度时间），自建 8×H100 的全口径有效成本为 **USD 20.73/node·h（USD 2.59/GPU·h）**。裸机折旧仅占名义成本的 52.1%，计入冗余后的实际有效小时支出（USD 20.73/node·h）达到裸机折旧（USD 9.19/node·h）的 2.26 倍（只算裸机折旧会漏算 55.7% 的真实支出）。
 
 ### 2.2 云 GPU 与托管 API 官方公开定价对账（核对于 2026 年 12 月）
 
@@ -118,18 +118,18 @@ $$\text{Cost}_{\text{ZFLOP}} = \frac{C_{\text{gpu,hr}}}{P_{\text{peak}} \cdot \t
 
 ![自建 H100 含冗余为 $2.59/卡·时，较云按需低逾六成](assets/19-ai-finops-unit-economics/fig-03.svg)
 
-同步核对 2026 年 12 月 OpenAI[[13]](https://developers.openai.com/api/docs/pricing) 与 Anthropic[[14]](https://platform.claude.com/docs/en/about-claude/pricing) 官方定价页（标准档，USD / 1M tokens）：
+同步核对 2026 年 12 月 OpenAI[[13]](https://developers.openai.com/api/docs/pricing) 与 Anthropic[[14]](https://platform.claude.com/docs/en/about-claude/pricing) 官方定价页（标准档，USD / 1M tokens；OpenAI 所列为 ≤272K 短上下文价，超 272K 按长上下文输入 2× / 输出 1.5× 计费）：
 
-| 供应商与模型（2026-12 核对） | 标准输入 | 缓存读取 | 缓存写入 | 标准输出 | 异步 Batch / Flex |
+| 供应商与模型（2026-12 核对） | 标准输入 | 缓存读取 | 缓存写入 | 标准输出 | 异步 Batch / Flex（50% 折扣） |
 |---|---:|---:|---:|---:|---|
-| OpenAI `gpt-6.3-astra` | 8.00 | 0.40 | 10.00 (30m) / 20.00 (12h) | 40.00 | 50% 折扣（4.00 / 20.00） |
-| OpenAI `gpt-6.2-sol` | 2.00 | 0.10 | 2.50 (30m) / 5.00 (12h) | 10.00 | 50% 折扣（1.00 / 5.00） |
-| OpenAI `gpt-6.1-terra` | 1.00 | 0.05 | 1.25 (30m) / 2.50 (12h) | 5.00 | 50% 折扣（0.50 / 2.50） |
-| OpenAI `gpt-6-luna` | 0.10 | 0.01 | 0.125 (30m) / 0.25 (12h) | 0.50 | 50% 折扣（0.05 / 0.25） |
-| Anthropic `Claude Fable 5.2` | 8.00 | 0.20 | 10.00 (5m) / 16.00 (1h) | 40.00 | 50% 折扣（4.00 / 20.00） |
-| Anthropic `Claude Opus 5.5` | 4.00 | 0.20 | 5.00 (5m) / 8.00 (1h) | 20.00 | 50% 折扣（2.00 / 10.00） |
-| Anthropic `Claude Sonnet 5.5` | 2.00 | 0.10 | 2.50 (5m) / 4.00 (1h) | 10.00 | 50% 折扣（1.00 / 5.00） |
-| Anthropic `Claude Haiku 5.5`（≤100K） | 0.10 | 0.01 | 0.125 (5m) / 0.20 (1h) | 0.50 | 50% 折扣（0.05 / 0.25） |
+| OpenAI `gpt-6.3-astra`（≤272K） | 8.00 | 0.40 | 10.00 (30m) / 20.00 (12h) | 40.00 | 4.00 / 20.00（仅 Batch，不支持 Flex） |
+| OpenAI `gpt-6.2-sol`（≤272K） | 2.00 | 0.10 | 2.50 (30m) / 5.00 (12h) | 10.00 | 1.00 / 5.00（仅 Batch，不支持 Flex） |
+| OpenAI `gpt-6.1-terra`（≤272K） | 1.00 | 0.05 | 1.25 (30m) / 2.50 (12h) | 5.00 | 0.50 / 2.50（Batch / Flex） |
+| OpenAI `gpt-6-luna`（≤272K） | 0.10 | 0.01 | 0.125 (30m) / 0.25 (12h) | 0.50 | 0.05 / 0.25（Batch / Flex） |
+| Anthropic `Claude Fable 5.2` | 8.00 | 0.20 | 10.00 (5m) / 16.00 (1h) | 40.00 | 4.00 / 20.00（仅 Batch） |
+| Anthropic `Claude Opus 5.5` | 4.00 | 0.20 | 5.00 (5m) / 8.00 (1h) | 20.00 | 2.00 / 10.00（仅 Batch） |
+| Anthropic `Claude Sonnet 5.5` | 2.00 | 0.10 | 2.50 (5m) / 4.00 (1h) | 10.00 | 1.00 / 5.00（仅 Batch） |
+| Anthropic `Claude Haiku 5.5`（≤100K） | 0.10 | 0.01 | 0.125 (5m) / 0.20 (1h) | 0.50 | 0.05 / 0.25（仅 Batch） |
 
 托管 API 定价有三项共同规律：输出单价普遍为标准输入的 5 倍，直接映射 Decode 带宽与 KV 驻留成本；Prompt Cache 读取折扣高达 90%–97.5%（前缀复用见 [AI-11](./11-kv-cache-prefix-routing.md)），一旦前缀被误改写，账单立刻跳升数倍；异步 Batch 统一五折，等价于用夜间低谷算力填谷。
 
@@ -174,7 +174,7 @@ $$H^* = \frac{720 \cdot C_{\text{ded}}}{\left(\text{TPS}_{\text{safe}} \times 3{
 | 3.0 | 124 卡 (26.4%) | USD 535,680 | USD 340,848 / 681,696 | USD 292,225 | 16 卡 / 65.5% / 88.4% | -45.4% / -23.7% |
 | 5.0 | 208 卡 (15.7%) | USD 898,560 | USD 340,848 / 681,696 | USD 301,346 | 12 卡 / 73.2% / 91.4% | -66.5% / -44.5% |
 
-对比清楚拆穿了「体量大就全量自建」的直觉：日均总量不变，峰谷比升至 5.0 时纯专用为 3 小时尖峰被迫配 208 卡，平均利用率跌至 15.7%，月支出由 USD 276,480（276.5 千美元）与 USD 535,680（535.7 千美元）一路增至 USD 898,560（898.6 千美元），高于中档纯 API（USD 340,848，即 340.8 千美元）2.64 倍甚至高于主力纯 API（USD 681,696）。混合策略（对应 232.2 / 292.2 / 301.3 千美元）在 P/A=5.0 下仅留 12 张常驻卡（基线利用率 91.4%）、73.2% 流量溢流 API，月支出 USD 301,346，较纯专用省 66.5%、较纯 API 省 11.6%；主力 API 对照下（32 卡基线 + 52.8% 溢出，月支出 USD 498,471）亦省 44.5%。受合规限制不能外溢时，可按 [AI-04](./04-train-infer-colocation.md) 在夜间混部离线批与后训练 Rollout，或导入五折 Batch 队列削峰。
+对比清楚拆穿了「体量大就全量自建」的直觉：日均总量不变，峰谷比升至 5.0 时纯专用为 3 小时尖峰被迫配 208 卡，平均利用率跌至 15.7%，月支出由 USD 276,480（276.5 千美元）与 USD 535,680（535.7 千美元）一路增至 USD 898,560（898.6 千美元），达到中档纯 API（USD 340,848，即 340.8 千美元）的 2.64 倍（高出 1.64 倍），甚至高于主力纯 API（USD 681,696）。混合策略（对应 232.2 / 292.2 / 301.3 千美元）在 P/A=5.0 下仅留 12 张常驻卡（基线利用率 91.4%）、73.2% 流量溢流 API，月支出 USD 301,346，较纯专用省 66.5%、较纯 API 省 11.6%；主力 API 对照下（32 卡基线 + 52.8% 溢出，月支出 USD 498,471）亦省 44.5%。受合规限制不能外溢时，可按 [AI-04](./04-train-infer-colocation.md) 在夜间混部离线批与后训练 Rollout，或导入五折 Batch 队列削峰。
 
 ![峰谷比升至 5:1 时，混合溢出比按峰值自建月省 66.5%](assets/19-ai-finops-unit-economics/fig-05.svg)
 
@@ -219,12 +219,12 @@ Decode 阶段每生成 1 步需将全部模型权重 $`W_{\text{bytes}}`$ 与全
 
 $$B_{\max}(T_{\max}) = \min\left( B_{\text{mem}},\; \left\lfloor \frac{\text{BW}_{\text{eff}} \cdot \max(0, T_{\max} - t_{\text{ov}}) - W_{\text{bytes}}}{S_{\text{ctx}} \cdot m_{\text{kv}}} \right\rfloor \right)$$
 
-分子中的 $`- W_{\text{bytes}}`$ 决定了空载最小步耗时 $`T_{\min} = W_{\text{bytes}} / \text{BW}_{\text{eff}} + t_{\text{ov}}`$。运行 `calc/19.py` 算例 6，固定运行 Llama 3.1 70B（4K 上下文，L40S–H200 用 FP8 权重 70.55 GB 与 FP8 KV 0.671 GB/req；B200 用原生 FP4 权重 35.28 GB 与 FP8 KV），在交互线 TPOT ≤ 35 ms 与严苛代码/Agent 线 TPOT ≤ 20 ms 下对比单位成本：
+分子中的 $`- W_{\text{bytes}}`$ 决定了空载最小步耗时 $`T_{\min} = W_{\text{bytes}} / \text{BW}_{\text{eff}} + t_{\text{ov}}`$。运行 `calc/19.py` 算例 6，固定运行 Llama 3.1 70B（4K 上下文，L40S/H100/H200 用原生 FP8 权重 70.55 GB 与 FP8 KV 0.671 GB/req，A100 无原生 FP8 Tensor Core 而按 W8A16 权重量化/软件反量化同字节带宽口径估算；B200 用原生 FP4 权重 35.28 GB 与 FP8 KV），在交互线 TPOT ≤ 35 ms 与严苛代码/Agent 线 TPOT ≤ 20 ms 下对比单位成本：
 
 | 4 卡 TP=4 配置（AWS 按需） | 空载 $`T_{\min}`$ | 显存并发上限 $`B_{\text{mem}}`$ | ≤35 ms 批 / 吞吐 | ≤35 ms 单位成本 | ≤20 ms 批 / 吞吐 | ≤20 ms 单位成本 |
 |---|---:|---:|---:|---:|---:|---:|
 | 4× L40S FP8 (USD 10.49/h) | 32.7 ms | 128 | 8 / 229 tok/s | USD 12.71 / 1M | 0 / 0 tok/s | 物理不可达 |
-| 4× A100 FP8 (USD 13.72/h) | 14.4 ms | 300 | 175 / 5,010 tok/s | USD 0.76 / 1M | 48 / 2,400 tok/s | USD 1.59 / 1M |
+| 4× A100 W8A16 (USD 13.72/h) | 14.4 ms | 300 | 175 / 5,010 tok/s | USD 0.76 / 1M | 48 / 2,400 tok/s | USD 1.59 / 1M |
 | 4× H100 FP8 (USD 27.52/h) | 9.5 ms | 300 | 300 / 9,682 tok/s | USD 0.79 / 1M | 146 / 7,312 tok/s | USD 1.05 / 1M |
 | 4× H200 FP8 (USD 31.65/h) | 7.2 ms | 627 | 555 / 15,875 tok/s | USD 0.55 / 1M | 255 / 12,762 tok/s | USD 0.69 / 1M |
 | 4× B200 FP4 (USD 56.97/h) | 3.1 ms | 889 | 889 / 29,924 tok/s | USD 0.53 / 1M | 564 / 28,239 tok/s | USD 0.56 / 1M |
@@ -253,23 +253,23 @@ AI 平台的真实 FinOps 事故大多源自运行期控制面失守：密钥缺
 
 METR 分析推测攻击者通过扫描证书透明度日志中含 LLM / Agent 关键词的新注册域名发现该面板，随即直接向运行中的 Agent 索要 API 密钥并写入 SSH 密钥持久化，在约三周内消耗了商业价值约 USD 600,000 的公共模型推理额度（该额度系模型开发商免费赠予，未产生直接现金账单，但形成等值算力消耗）[[21]](https://metr.org/blog/2026-08-31-security-update/)。
 
-METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://metr.org/blog/2026-08-31-security-update/)：团队日常运行海量 Token 评测且习惯了频繁出现的速率限制报错，异常流量混在噪声中；内部用量看板当时未向全部用户展示被限流请求数据；更重要的是，免费赠予额度缺乏自然预算上限，事发时该类密钥亦未设置硬消费封顶（Spend Cap）[[21]](https://metr.org/blog/2026-08-31-security-update/)。事后 METR 撤销密钥、关停遗留实例并补齐按密钥异常监测。所有赠予额度、测试沙箱与临时 Agent 密钥同样需要配置硬消费上限与独立速率告警（Agent 步数与成本熔断见 [AI-18](./18-agent-runtime-reliability.md)）。
+METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://metr.org/blog/2026-08-31-security-update/)：团队日常运行海量 Token 评测且习惯了频繁出现的速率限制报错，异常流量混在噪声中；内部用量看板当时未向全部用户展示被限流请求数据；更重要的是，免费赠予额度缺乏自然预算上限，且事发时甚至尚无途径为该类密钥设置消费上限[[21]](https://metr.org/blog/2026-08-31-security-update/)。事后 METR 轮换凭证、关停并镜像涉事实例、加强异常监测，并在支持的密钥上补齐了消费告警。所有赠予额度、测试沙箱与临时 Agent 密钥同样需要配置硬消费上限与独立速率告警（Agent 步数与成本熔断见 [AI-18](./18-agent-runtime-reliability.md)）。
 
 ### 5.2 【公开事件·审计报告】`BerriAI/litellm` Issue #26807 与 #29145（2026 年 4–5 月）及 AWS Marketplace 结算边界：缓存计费双向失真击穿预算
 
 多模型网关（[AI-14](./14-model-gateway-routing-fallback.md)）承担团队预算扣除与配额熔断时，本地花费计算与真实供应商账单一旦脱钩，整个成本控制面即告失效。2026 年 4 至 5 月，开源模型网关 LiteLLM 接连曝光两起方向相反的 Prompt Cache 计费缺陷（与 [AI-13](./13-llm-slo-token-rate-limiting.md) 的流式 TPM 漏计同属网关计量失真）：
 
-- **自定义定价路径虚高 +66.6%（Issue #26807，2026-04-29，已关闭）**：在 LiteLLM v1.81.3 中，当 `litellm.completion_cost` 经由 `custom_cost_per_token` 传入自定义单价（含 `input_cost_per_token: 0.0000025`、`output_cost_per_token: 0.000015` 与 `cache_read_input_token_cost: 0.00000025`）时，自定义快捷分支绕过了缓存感知计算器，将 3,456 个已命中缓存的输入 Token（总输入 6,074、输出 285）按全额输入计费——返回 USD 0.01946 而非应计的 USD 0.011684，内部扣除虚高 +66.6%，误杀高缓存命中业务的正常额度[[26]](https://github.com/BerriAI/litellm/issues/26807)。
-- **AWS Bedrock Converse 静默漏计 -62.3%（Issue #29145，2026-05-28，已关闭）**：波及 v1.84.1、v1.85.1、v1.86.1 与 v1.86.2。对启用 Prompt Caching 的 `bedrock_converse` 模型（如 `eu.anthropic.claude-*`），即便 `model_map_information` 中完整配置了 `cache_creation_input_token_cost`（4.125e-6）与 `cache_read_input_token_cost`（3.3e-7），计算器仍将二者按 USD 0.00 忽略。复现请求含 1 regular input、1,190 cache_creation、32,634 cache_read 与 672 completion tokens，应计 USD 0.026769，网关却仅上报 USD 0.010083（漏计 62.3%），令依赖网关累计额的团队预算封顶彻底失效[[27]](https://github.com/BerriAI/litellm/issues/29145)。
+- **自定义定价路径虚高 +66.6%（Issue #26807，2026-04-29 提交，2026-09-05 因超时由 bot 自动关闭为 `not_planned`，社区于 2026-10 在 v1.103.0 仍报告复现）**：在 LiteLLM v1.81.3 中，当 `litellm.completion_cost` 经由 `custom_cost_per_token` 传入自定义单价（含 `input_cost_per_token: 0.0000025`、`output_cost_per_token: 0.000015` 与 `cache_read_input_token_cost: 0.00000025`）时，自定义快捷分支绕过了缓存感知计算器，将 3,456 个已命中缓存的输入 Token（总输入 6,074、输出 285）按全额输入计费——返回 USD 0.01946 而非应计的 USD 0.011684，内部扣除虚高 +66.6%，误杀高缓存命中业务的正常额度[[26]](https://github.com/BerriAI/litellm/issues/26807)。
+- **AWS Bedrock Converse 静默漏计 -62.3%（Issue #29145，2026-05-28 提交，已由 PR #30044 修复并关闭）**：波及 v1.84.1、v1.85.1、v1.86.1 与 v1.86.2。对启用 Prompt Caching 的 `bedrock_converse` 模型（如 `eu.anthropic.claude-*`），即便 `model_map_information` 中完整配置了 `cache_creation_input_token_cost`（4.125e-6）与 `cache_read_input_token_cost`（3.3e-7），计算器仍将两项缓存单价按 USD 0.00 忽略，同时对常规输入与输出也套用了错误基础单价。复现请求含 1 regular input、1,190 cache_creation、32,634 cache_read 与 672 completion tokens，应计 USD 0.026769，网关却仅上报 USD 0.010083（漏计 62.3%），令依赖网关累计额的团队预算封顶彻底失效[[27]](https://github.com/BerriAI/litellm/issues/29145)。
 
-云账单侧同样存在结算实体边界。AWS 官方《Managing AWS Cost Anomaly Detection》文档明确说明：Amazon Bedrock 上的第三方基础模型在 Cost Explorer 与账单中归属 AWS Marketplace 结算实体；Cost Anomaly Detection 默认不监控 AWS Marketplace 下的第三方产品与服务，仅将 Amazon Bedrock 第三方基础模型作为特例纳入监控，其余 Marketplace 支出仍需另建 AWS Budgets 覆盖[[22]](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html)。因此，FinOps 管线需坚持每日网关 Spend Log 与云商原始账单自动对账，偏差超 3% 立即告警。
+云账单侧同样存在结算实体边界。AWS 官方《Detecting unusual spend with AWS Cost Anomaly Detection》文档明确说明：Amazon Bedrock 上的第三方基础模型在 Cost Explorer 与账单中归属 AWS Marketplace 结算实体；Cost Anomaly Detection 默认不监控 AWS Marketplace 下的第三方产品与服务，仅将 Amazon Bedrock 第三方基础模型作为特例纳入监控，其余 Marketplace 支出仍需另建 AWS Budgets 覆盖[[22]](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html)。因此，FinOps 管线需坚持每日网关 Spend Log 与云商原始账单自动对账，偏差超 3% 立即告警。
 
 ### 5.3 【公开事件·审计报告】`NVIDIA/dcgm-exporter` Issue #662 与 #418（2024–2026 年）：Profiling 静默归零与 `GPU-Util` 溢出污染归因
 
 遥测采集链路本身的缺陷也会反向污染 FinOps 决策与自动化治理：
 
-- **Profiling 计数长期静默归零（`NVIDIA/dcgm-exporter` Issue #662，2026-05-23 提交，10 月仍报告复现）**：4×A100 80GB Kubernetes 节点（DCGM 4.4.2、Exporter 4.4.2–4.7.0）长跑数周后，`DCGM_FI_PROF_GR_ENGINE_ACTIVE`（ID 1001）对所有 GPU 持续回报 `0` 且无错误日志，同期 `DCGM_FI_DEV_GPU_UTIL` 却显示 99%–100% 满载[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。容器内手动执行 `dcgmi dmon -e 1001 -c 1` 即可不重启恢复非零读数；即便升级至维护者提示的 `4.6.0-4.8.3`，报告者于 2026 年 10 月仍在 `nv-hostengine` 日志中复现 profiling 模块失效并归零[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。仅凭 `PROF_* == 0` 触发闲置 GPU 回收器会把满载训练卡误判为空闲。
-- **`DCGM_FI_DEV_GPU_UTIL` 溢出至十万乃至 UINT32 上限（`NVIDIA/dcgm-exporter` Issue #418 与 `NVIDIA/DCGM` Issue #199，2024-11 提交，持续开放）**：H100 80GB HBM3（驱动 550.90.07、`dcgm-exporter:3.3.5-3.4.1`）偶发输出远超 `0–100` 的脏点——#418 记录到单点 `113522`[[24]](https://github.com/NVIDIA/dcgm-exporter/issues/418)，上游 #199 证实该损坏源于底层 DCGM，异常点常见于 `1,000–200,000`，最高达 `4294967295`（UINT32 最大值），且在 GPU 空闲（0%）前后同样出现[[25]](https://github.com/NVIDIA/DCGM/issues/199)。单个 `4294967295` 脏点混入按小时 `avg_over_time` 聚合，就会把整日闲置的卡洗成超高负载。
+- **Profiling 计数长期静默归零（`NVIDIA/dcgm-exporter` Issue #662，2026-05-23 提交，10 月仍报告复现）**：4×A100 80GB PCIe Kubernetes 节点（DCGM 4.4.2、Exporter `4.4.2-4.7.0`）长跑数周后，`DCGM_FI_PROF_GR_ENGINE_ACTIVE`（ID 1001）对所有 GPU 持续回报 `0` 且无错误日志，同期 `DCGM_FI_DEV_GPU_UTIL` 却显示 99%–100% 满载[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。容器内手动执行 `dcgmi dmon -e 1001 -c 1` 即可不重启恢复非零读数；即便升级至维护者提示的 `4.6.0-4.8.3`，报告者于 2026 年 10 月仍在 `nv-hostengine` 日志中复现 profiling 模块失效并归零[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。仅凭 `PROF_* == 0` 触发闲置 GPU 回收器会把满载训练卡误判为空闲。
+- **`DCGM_FI_DEV_GPU_UTIL` 溢出至十万乃至 UINT32 上限（`NVIDIA/dcgm-exporter` Issue #418 与 `NVIDIA/DCGM` Issue #199，2024-11 提交，持续开放）**：H100 80GB HBM3（驱动 550.90.07、`dcgm-exporter:3.3.5-3.4.1`）偶发输出远超 `0–100` 的脏点——#418 记录到单点 `113522`（另有用户在 300 卡 H100 集群的 exporter 输出中观测到约 8 亿级尖峰）[[24]](https://github.com/NVIDIA/dcgm-exporter/issues/418)，上游 #199 中社区报告者通过直接调用 `dcgmi` 也复现了同类越界值，异常点常见于 `1,000–200,000`，最高达 `4294967295`（UINT32 最大值；两个 Issue 均未关闭且尚无官方根因定论），且在 GPU 空闲（0%）前后同样出现[[25]](https://github.com/NVIDIA/DCGM/issues/199)。单个 `4294967295` 脏点混入按小时 `avg_over_time` 聚合，就会把整日闲置的卡洗成超高负载。
 
 落地防线有两条：Recording Rule 入口强制过滤 `0 <= DCGM_FI_DEV_GPU_UTIL <= 100`；对 `PROF_*` 与功耗 `DCGM_FI_DEV_POWER_USAGE` 建立交叉校验（功耗 > 350 W 而 `PROF_* == 0` 持续 5 分钟即判为遥测故障，封锁回收与缩容动作）。
 
@@ -298,7 +298,7 @@ METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://m
 - [ ] **9. 为全部 API 密钥绑定硬消费上限（含免费与测试额度）**：盘点组织、项目、研发沙箱及赠予额度密钥，逐一配置日/月硬性 Spend Cap 与 HTTP 429 阻断，杜绝无上限密钥（防范第 5.1 节 METR 式 60 万美元失控）；单密钥小时 Token 增速超 7 天 P95 基线 5 倍自动告警并支持一键吊销。
 - [ ] **10. 每日执行网关计费与云商原始账单自动对账**：比对模型网关 Spend Log 与 OpenAI / Anthropic / AWS / Azure 账单 API（显式包含 AWS Marketplace 实体下的 Bedrock 第三方模型支出）。偏差超过 3% 触发 P1 审计，排查 `cache_read_input_tokens`、`cache_creation_input_tokens` 与自定义单价表是否命中类似 LiteLLM #26807 / #29145 的错算路径。
 - [ ] **11. 监测 Prompt Cache 命中率大幅下滑与前缀破坏**：追踪主力模型 `cached_tokens / prompt_tokens` 比率。命中率较基线显著下滑超 20 个百分点时，排查近期系统提示变更是否把动态时间戳、请求 ID 或易变工具列表塞入前缀头部，修复以恢复 90%–97.5% 缓存读取折扣（[AI-11](./11-kv-cache-prefix-routing.md)、[AI-13](./13-llm-slo-token-rate-limiting.md)）。
-- [ ] **12. 异步任务切入 Batch 通道并启用夜间潮汐混部**：梳理无交互实时约束的评测、摘要、标注与合成数据作业；走公有 API 的切换至 50% 折扣 Batch / Flex 端点[[13]](https://developers.openai.com/api/docs/pricing)[[14]](https://platform.claude.com/docs/en/about-claude/pricing)，自有集群通过 Kueue / Volcano 在夜间低谷期混部进在线推理池（[AI-02](./02-gang-scheduling-quotas.md)、[AI-04](./04-train-infer-colocation.md)），把全天机群有效利用率拉过 65%。
+- [ ] **12. 异步任务切入 Batch 通道并启用夜间潮汐混部**：梳理无交互实时约束的评测、摘要、标注与合成数据作业；走公有 API 的切换至 50% 折扣 Batch（或 OpenAI 支持该档位的 Flex）端点[[13]](https://developers.openai.com/api/docs/pricing)[[14]](https://platform.claude.com/docs/en/about-claude/pricing)，自有集群通过 Kueue / Volcano 在夜间低谷期混部进在线推理池（[AI-02](./02-gang-scheduling-quotas.md)、[AI-04](./04-train-infer-colocation.md)），把全天机群有效利用率拉过 65%。
 
 ## 延伸阅读
 
@@ -358,7 +358,7 @@ METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://m
 
 [21] METR. Update on Security at METR (2026) [https://metr.org/blog/2026-08-31-security-update/](https://metr.org/blog/2026-08-31-security-update/)
 
-[22] Amazon Web Services. Managing AWS Cost Anomaly Detection — AWS Billing and Cost Management User Guide (online documentation) [https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html)
+[22] Amazon Web Services. Detecting unusual spend with AWS Cost Anomaly Detection — AWS Billing and Cost Management User Guide (online documentation) [https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html)
 
 [23] NVIDIA/dcgm-exporter Contributors. Issue #662: `DCGM_FI_PROF_GR_ENGINE_ACTIVE` silently reports 0 for all GPUs despite active workloads; recovers after `dcgmi dmon -e 1001` is run. GitHub (2026) [https://github.com/NVIDIA/dcgm-exporter/issues/662](https://github.com/NVIDIA/dcgm-exporter/issues/662)
 

@@ -186,7 +186,7 @@ def roofline_prefill_vs_decode(kv_info: dict) -> dict:
     b_dec = 64
     prefill_rows = []
     for chunk in (512, 1024, 2048, 4096, 8192):
-        flops_pf = 2 * N * chunk + 2 * L * H * chunk * (chunk if chunk == 8192 else 4096)
+        flops_pf = 2 * N * chunk + 2 * L * H * chunk * 8192
         flops_dec = 2 * N * b_dec + b_dec * 4 * L * H * s_ctx
         total_flops = flops_pf + flops_dec
         total_bytes = weight_bytes + b_dec * s_ctx * kv_b + chunk * kv_b

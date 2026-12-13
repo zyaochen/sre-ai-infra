@@ -24,9 +24,9 @@
 <circle cx="654.8" cy="402.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
 <text x="654.8" y="390.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">9.9%</text>
 <circle cx="946" cy="426" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
-<polyline points="72.4,256.5 363.6,298 654.8,323 946,337" fill="none" stroke="#FF8800" stroke-width="2.5"/>
-<circle cx="72.4" cy="256.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
-<text x="80.4" y="246.5" font-size="12" fill="#D46B08" font-weight="bold">39.1%</text>
+<polyline points="72.4,257 363.6,298 654.8,323 946,337" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="257" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="247" font-size="12" fill="#D46B08" font-weight="bold">39%</text>
 <circle cx="363.6" cy="298" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
 <text x="363.6" y="286" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">30.8%</text>
 <circle cx="654.8" cy="323" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>

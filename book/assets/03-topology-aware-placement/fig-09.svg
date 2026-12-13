@@ -19,8 +19,8 @@
 <text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">核查单域空闲与 #5243 类误准入</text>
 <polyline points="760,228.5 840,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="840" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">跨队列抢占停摆</text>
-<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">Fair Sharing 未对齐 clique（#10815）</text>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">跨队列回收停滞</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">Fair Sharing 跨队列回收受阻（#10815）</text>
 <polyline points="760,299.5 840,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="840" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
 <text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">残余 Pod 未释放</text>

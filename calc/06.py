@@ -379,15 +379,15 @@ def sdc_rollback_and_patrol(
         # Patrol loss fraction at I* (aligned: clean-ckpt guarantee before save)
         patrol_tax = c_chk / i_star
         patrol_rollback_aligned = lam_s * (
-            p_d * (i_star / 2.0 + r_step)
+            p_d * (i_star / 2.0 + ckpt_interval_steps / 2.0 + r_step)
             + (1.0 - p_d) * (k_ref + ckpt_interval_steps / 2.0 + r_step)
         )
         patrol_total_aligned = patrol_tax + patrol_rollback_aligned
         # Checkpoint-aligned pre-save patrol: run 1 probe right before every ckpt (every 900 steps)
-        # Cost = 0.5 / 900 = 0.0556%. Catches SDC with avg latent 450 steps and guarantees last ckpt is clean!
+        # Cost = 0.5 / 900 = 0.0556%. Caught at step 900 => must roll back to clean ckpt at step 0 (loses C_ckpt = 900 steps).
         pre_ckpt_tax = c_chk / ckpt_interval_steps
         pre_ckpt_rollback = lam_s * (
-            p_d * (ckpt_interval_steps / 2.0 + r_step)
+            p_d * (ckpt_interval_steps + r_step)
             + (1.0 - p_d) * (k_ref + ckpt_interval_steps / 2.0 + r_step)
         )
         pre_ckpt_total = pre_ckpt_tax + pre_ckpt_rollback
@@ -418,11 +418,11 @@ def sdc_rollback_and_patrol(
         lam_s = r_day / steps_per_day
         s1 = lam_s * (k_ref + ckpt_interval_steps / 2.0 + r_step)
         s2 = (c_chk / ckpt_interval_steps) + lam_s * (
-            p_d * (ckpt_interval_steps / 2.0 + r_step)
+            p_d * (ckpt_interval_steps + r_step)
             + (1.0 - p_d) * (k_ref + ckpt_interval_steps / 2.0 + r_step)
         )
         s3 = (c_chk / 100.0) + lam_s * (
-            p_d * (50.0 + r_step)
+            p_d * (50.0 + ckpt_interval_steps / 2.0 + r_step)
             + (1.0 - p_d) * (k_ref + ckpt_interval_steps / 2.0 + r_step)
         )
         # Always-on ABFT 7% tax, catches extreme immediately (recompute 1 step)
@@ -451,7 +451,7 @@ def sdc_rollback_and_patrol(
             lam_s = r_day / steps_per_day
             tax = c_chk / i_val
             rb = lam_s * (
-                p_d * (i_val / 2.0 + r_step)
+                p_d * (i_val / 2.0 + ckpt_interval_steps / 2.0 + r_step)
                 + (1.0 - p_d) * (k_ref + ckpt_interval_steps / 2.0 + r_step)
             )
             rec[tag] = (tax + rb) * 100.0

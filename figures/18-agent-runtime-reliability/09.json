@@ -20,7 +20,7 @@
       {
         "label": "动作振荡",
         "children": [
-          { "label": "启用调用指纹熔断", "sub": "连续 3 次同参截停" },
+          { "label": "启用调用指纹熔断", "sub": "连续 2 次同参截停" },
           { "label": "核查 tool_choice", "sub": "只读场景禁 required" }
         ]
       },

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 556" width="1200" height="556">
 <rect x="0" y="0" width="1200" height="556" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">预判分流省 77.5%–89.5% 费用，级联误判达 50% 仍慢 2.4 秒</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">预判分流省 77.5%–89.5% 费用，级联误判达 50% 仅快 2.4 秒</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">月千万次请求（2,000 输入 / 400 输出）下全量旗舰、预判多级路由与级联误判升级对比</text>
 <rect x="40" y="128" width="262" height="364" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>

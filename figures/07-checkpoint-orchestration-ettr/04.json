@@ -33,19 +33,19 @@
       "spans": [
         {
           "start": 0,
-          "end": 6,
-          "text": "D2H",
+          "end": 2,
+          "text": "2 s",
           "tone": "contrast"
         },
         {
-          "start": 6,
-          "end": 126,
+          "start": 2,
+          "end": 122,
           "text": "带 GIL 拖慢训练（后台 120 s）",
           "tone": "contrast",
           "dashed": true
         },
         {
-          "start": 126,
+          "start": 122,
           "end": 150,
           "text": "满速",
           "tone": "good"
@@ -57,14 +57,20 @@
       "spans": [
         {
           "start": 0,
-          "end": 6,
-          "text": "D2H",
+          "end": 2,
+          "text": "2 s",
           "tone": "main"
         },
         {
-          "start": 6,
+          "start": 2,
+          "end": 69,
+          "text": "独立进程 67 s 落盘（收窄波动）",
+          "tone": "main"
+        },
+        {
+          "start": 69,
           "end": 150,
-          "text": "满速训练（独立进程 67 s 落盘）",
+          "text": "满速训练",
           "tone": "good"
         }
       ]
@@ -72,7 +78,7 @@
   ],
   "markers": [
     {
-      "at": 73,
+      "at": 69,
       "label": "Cached Plan 落盘完成",
       "tone": "main"
     },

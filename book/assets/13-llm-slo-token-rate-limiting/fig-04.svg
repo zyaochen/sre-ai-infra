@@ -31,7 +31,7 @@
 <text x="376" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">OpenAI API</text>
 <rect x="376" y="181" width="178.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="465.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">大 max_tokens 易提前 429</text>
-<text x="376" y="223.6" font-size="13" fill="#646A73">滚动窗口 + 预留上限</text>
+<text x="376" y="223.6" font-size="13" fill="#646A73">分/日多维配额 + 预留上限</text>
 <line x1="346" y1="276" x2="568" y2="276" stroke="#EFF0F1" stroke-width="1"/>
 <circle cx="350" cy="303" r="3" fill="#646A73"/>
 <text x="370" y="307.9" font-size="14" fill="#1F2329" data-role="card-body">RPM / RPD / TPM</text>
@@ -43,8 +43,8 @@
 <text x="370" y="407.9" font-size="14" fill="#1F2329" data-role="card-body">取 max(输入估,</text>
 <text x="370" y="429.9" font-size="14" fill="#1F2329" data-role="card-body">max_tokens)</text>
 <circle cx="350" cy="453" r="3" fill="#646A73"/>
-<text x="370" y="457.9" font-size="14" fill="#1F2329" data-role="card-body">隐藏推理 Token 计入</text>
-<text x="370" y="479.9" font-size="14" fill="#1F2329" data-role="card-body">TPM</text>
+<text x="370" y="457.9" font-size="14" fill="#1F2329" data-role="card-body">推理 Token 按输出计费</text>
+<text x="370" y="479.9" font-size="14" fill="#1F2329" data-role="card-body">控上限</text>
 <circle cx="350" cy="503" r="3" fill="#646A73"/>
 <text x="370" y="507.9" font-size="14" fill="#1F2329" data-role="card-body">过 1M ITPM 控</text>
 <text x="370" y="529.9" font-size="14" fill="#1F2329" data-role="card-body">50%/15m 爬坡</text>
@@ -54,7 +54,7 @@
 <text x="662" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Agent Router</text>
 <text x="662" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">/ Kong</text>
 <rect x="662" y="212" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="743" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">零虚占，但并发流必透支</text>
+<text x="743" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">零虚占，并发突发易透支</text>
 <text x="662" y="254.6" font-size="13" fill="#646A73">响应后置扣减</text>
 <line x1="632" y1="276" x2="854" y2="276" stroke="#EFF0F1" stroke-width="1"/>
 <circle cx="636" cy="303" r="3" fill="#646A73"/>

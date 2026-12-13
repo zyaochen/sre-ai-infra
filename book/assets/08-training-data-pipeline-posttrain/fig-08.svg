@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">70B 权重走 S3 中转耗 26.81 s，NVLink 重分片压至 0.74 s</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）在 64×H100 集群下四种同步路径耗时与单步占比</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）在 64×H100 下四种同步耗时及占「推训主体+同步」总步长比例</text>
 <rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
 <rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>

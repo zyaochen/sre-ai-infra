@@ -8,9 +8,9 @@
 
 ## 导读 · 先给结论
 
-- **整请求延迟与 Chunk 级口径会制造双重盲区**：$`\text{E2EL} \approx \text{TTFT} + (L_{\text{out}}-1)\cdot\text{TPOT}`$。`calc/13.py` 算例显示 500 tok 正常回复（11.43 s）、10.20 s 白屏故障（11.38 s）与 1,500 ms 间歇卡顿（11.46 s）总时长几乎重合，2,000 tok 流畅长文（40.58 s）反被 15 s 阈值误杀。对照 Brysbaert 对 190 项研究（18,573 人）测得的成人英文默读均值 238–260 wpm（5.36–5.85 tok/s、TPOT 170.9–186.7 ms）[[10]](https://www.psyarxiv.org/preprint/xynwg/v1)，DistServe 与 Sarathi-Serve 均以 TTFT 与 TPOT/TBT 联合定义 Goodput[[7]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[8]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。1,000 条 500 tok 流中若有 50 条在第 400 tok 断连，请求断流率 5.0%，误按 Chunk 统计仅 0.0101%（低估 495.1 倍）。
+- **整请求延迟与 Chunk 级口径会制造双重盲区**：$`\text{E2EL} \approx \text{TTFT} + (L_{\text{out}}-1)\cdot\text{TPOT}`$。`calc/13.py` 算例显示 500 tok 正常回复（11.43 s）、10.20 s 白屏故障（11.38 s）与 1,500 ms 间歇卡顿（11.46 s）总时长几乎重合，2,000 tok 流畅长文（40.58 s）反被 15 s 阈值误杀。对照 Brysbaert 对 190 项研究（18,573 人）测得的成人英文默读均值 238–260 wpm（5.36–5.85 tok/s、TPOT 170.9–186.7 ms）[[10]](https://www.psyarxiv.org/preprint/xynwg/v1)，DistServe 以 TTFT 与 TPOT 联合定义 Goodput[[7]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)，Sarathi-Serve 则在 TBT（逐 Token 间隔）与 TTFT 尾延迟约束下衡量系统服务容量[[8]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。1,000 条 500 tok 流中若有 50 条在第 400 tok 断连，请求断流率 5.0%，误按 Chunk 统计仅 0.0101%（低估 495.1 倍）。
 - **纯 RPM 限流在长短混合流量下失明**：4×H100 SXM 跑 Llama 3.1 70B BF16（TP=4）下，单条 100K/1,024 请求 Prefill 达 27,217.94 TFLOP（13.760 s，等价 375.0 条 512/256 短问答），KV 面积 942.30 GiB·s（627.7×）。恒定 300 RPM 掺入 2%（每分 6 条）100K 文档，Prefill 即放大 8.48×（单节点 155.6%）、KV 放大 13.53×；掺入 10% 4K 思维链时未加权 TPM 仅 1.57×，KV 却放大 8.58×，1:4 输出加权 WTPM 升至 2.03× 方能捕获压力。
-- **事后计费必透支，`max_tokens` 粗预扣必损吞吐**：Agent Router（原 Envoy AI Gateway）与 Kong 默认响应后置扣减，不中断已放行流，超限只在下一请求生效[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)；OTPM 120,000 / 桶容 60,000 的 2× 突发（9.0 req/s）下在途冲至 90 条、透支 23,297 tok（38.8%）、60 s 峰达 154,898 tok（129.1%）。反之，OpenAI 按 `max(估算输入, max_tokens)` 计算[[1]](https://developers.openai.com/api/docs/guides/rate-limits)；若客户端统一填 `max_tokens=4,096`（均值 445.5 tok），4.0 req/s 即在途锁死 152,535 tok（78.4% 虚占），30k / 60k / 120k 桶下误拒 23.7% / 8.6% / 1.3%，吞吐损失 25.0% / 9.7% / 2.1%。
+- **事后计费在并发突发下会透支，`max_tokens` 粗预扣在紧桶高载下会损吞吐**：Agent Router（原 Envoy AI Gateway）与 Kong 默认响应后置扣减，不中断已放行流，超限只在下一请求生效[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)；OTPM 120,000 / 桶容 60,000 的 2× 突发（9.0 req/s）下在途冲至 90 条、透支 23,297 tok（38.8%）、60 s 峰达 154,898 tok（129.1%）。反之，OpenAI 按 `max(估算输入, max_tokens)` 计算[[1]](https://developers.openai.com/api/docs/guides/rate-limits)；若客户端统一填 `max_tokens=4,096`（均值 445.5 tok），4.0 req/s 即在途锁死 152,535 tok（78.4% 虚占），30k / 60k / 120k 桶下误拒 23.7% / 8.6% / 1.3%，吞吐损失 25.0% / 9.7% / 2.1%。
 - **预测预扣 + 流尾结算 + 双门禁兼得高利用与零透支**：改按 P80–P90 预测值 700 tok 预扣并流尾退补（同 LiteLLM PR #54311[[21]](https://github.com/BerriAI/litellm/pull/54311)），4.2 req/s 下零误拒、实得 OTPM 113,116（94.3%）；2× 突发透支压至 1,750 tok（2.9%）。串联并发上限 40 槽位与 Gateway API Inference Extension 饱和弃载[[15]](https://gateway-api-inference-extension.sigs.k8s.io/)[[16]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)后实现 0 tok 透支。
 - **流式联合错误预算按 Boole 上界切分并配 MWMBR 告警**：四项子不良率各 0.40%（单项 > 99.6%）时，独立联合不良率 1.590%、Boole 上界 1.60%（1.600%），相对 99.0% Goodput SLO 烧毁率 1.60×，18.8 天烧光 30 天预算。子预算和压至 ≤ 1.00%（0.10%/0.40%/0.40%/0.10%）并配 SRE Workbook 14.4×（1h/5m）与 6×（6h/30m）双窗告警[[4]](https://sre.google/workbook/alerting-on-slos/)，可兼顾快检与高精度。
 
@@ -57,7 +57,7 @@ A、C、D 三条请求的总耗时几乎完全重合（11.43 s、11.38 s、11.46
 1. **TTFT（首字延迟）**：收到完整请求到发出首个非空内容 Token（剔除仅含 `role` 元数据或心跳注释的空帧）的间隔，对应 `vllm:time_to_first_token_seconds`[[5]](https://docs.vllm.ai/en/stable/usage/metrics/)，等于网关开销、排队、Prefill 与首采样之和。生产通常按输入长度分桶设阶梯目标（如 ≤ 2K P95 ≤ 0.8 s，8K–32K ≤ 2.5 s，100K ≤ 15 s），不混评短问答与长文档。
 2. **TPOT 与 ITL（阅读流畅度与停顿尾延迟）**：TPOT 是除首字外每输出 Token 平均间隔（`vllm:request_time_per_output_token_seconds`），ITL 记录相邻输出 Token 的全部个体间隔（`vllm:inter_token_latency_seconds`）[[5]](https://docs.vllm.ai/en/stable/usage/metrics/)[[6]](https://docs.vllm.ai/en/stable/benchmarking/cli/)。样本 D 说明均值 TPOT 44.0 ms 会掩盖 1,500 ms 停顿，Sarathi-Serve（OSDI 2024）专门以逐 Token 间隔（TBT）消除代际停顿[[8]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。对照人类阅读底线：Brysbaert（2019）对 190 项研究、18,573 人的元分析测得成人英文默读非虚构 238 wpm、虚构 260 wpm[[10]](https://www.psyarxiv.org/preprint/xynwg/v1)，按 1.35 tokens/word 换算仅 5.36–5.85 tok/s（TPOT 170.9–186.7 ms）。考虑扫读、代码生成、Agent 工具等待与隐藏思考链，线上通常设消费对话 TPOT P95 ≤ 40–50 ms（20–25 tok/s）且 ITL P99 ≤ 120–150 ms；代码与推理模型压至 15–30 ms（33–67 tok/s）；离线批放宽 TPOT 换成本。
 3. **端到端流中断率（Stream Abort Rate）**：发出 HTTP 200 响应头后、送达正常终止标记（`finish_reason` 为 `stop`/`length`/`tool_calls` 及 SSE 终结帧）前发生服务端或上游异常中断的请求占比。因 SSE 首字节即锁定 200，中途 OOM 或空闲断链在传统日志里仍显示 200。统计剔除客户端主动取消（TCP FIN / HTTP/2 `RST_STREAM`），另设「高 TTFT 后客户端取消率」捕捉隐性放弃。
-4. **有效产出率（Goodput）**：DistServe（OSDI 2024）将其定义为同时满足 TTFT 与 TPOT 双 SLO 的最大完成速率[[7]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)；`vllm bench serve --goodput` 只计穿过全部延迟阈值的请求[[6]](https://docs.vllm.ai/en/stable/benchmarking/cli/)。网关层仅在无 5xx 且未异常断流、TTFT 达标、TPOT 与单请求 ITL P99 达标、产出非空未误截断四项全过时记 1 个好事件。
+4. **有效产出率（Goodput）**：DistServe（OSDI 2024）将其定义为同时满足 TTFT 与 TPOT 双 SLO 的最大完成速率[[7]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)；`vllm bench serve --goodput` 只计穿过全部指定请求级延迟阈值（`ttft`/`tpot`/`e2el`）的请求[[23]](https://docs.vllm.ai/en/stable/cli/bench/serve/)。网关层仅在无 5xx 且未异常断流、TTFT 达标、TPOT 与单请求 ITL P99 达标、产出非空未误截断四项全过时记 1 个好事件。
 
 ### 1.3 口径陷阱：Chunk 级统计偏差与代理缓冲失真
 
@@ -65,7 +65,7 @@ A、C、D 三条请求的总耗时几乎完全重合（11.43 s、11.38 s、11.46
 
 第二是反向代理响应缓冲与多 Token 帧打包：若前置代理未设置 `X-Accel-Buffering: no`，缓冲合并会制造人为的数百毫秒 ITL 尖刺；而投机解码或多 Token 批发送使单条 SSE 帧含多个 Token，算 TPOT 需除以帧内 Token 数，算 ITL 则跳过零字节心跳帧与 `usage` 尾帧。
 
-## 第 2 章 · 为什么 RPM 限流彻底失效：长上下文算力放大与成本加权配额
+## 第 2 章 · 为什么纯 RPM 限流守不住算力与显存：长上下文算力放大与成本加权配额
 
 传统 API 网关按 RPM/QPS 分配配额，默认单次请求的算力与内存方差有界。在 LLM 服务里，输入上下文的二次自注意力与输出长度的二次 KV 显存时间面积，使请求间真实消耗相差超过两个数量级。
 
@@ -118,8 +118,8 @@ $$C_{\text{req}} = w_{\text{in}} \cdot S_{\text{in,uncached}} + w_{\text{cache\_
 按 2026 年 12 月公开文档核对，四类代表性系统的 Token 限流行为差异显著：
 
 - **Anthropic Claude API**：连续补充的令牌桶配子分钟平滑（如 60 RPM 可按约 1 req/s 强制执行），并叠加动态爬坡限流（Ramp Limits）；ITPM 入口预估修正且豁免 `cache_read_input_tokens`；OTPM 按实际生成实时计量，明确声明 `max_tokens` 不计入 OTPM 计算[[2]](https://platform.claude.com/docs/en/api/rate-limits)。响应头暴露 `anthropic-ratelimit-{requests,tokens,input-tokens,output-tokens}-{limit,remaining,reset}`，月度消费封顶 429 不返回 `retry-after` 以提示客户端停止重试[[2]](https://platform.claude.com/docs/en/api/rate-limits)。
-- **OpenAI API**：按 60 秒 / 24 小时滚动窗口执行 RPM、RPD、TPM、TPD，超过 1M 输入 TPM 后建议每 15 分钟爬坡不超过 50% 以防触发 `429 slow_down`[[1]](https://developers.openai.com/api/docs/guides/rate-limits)。官方明确说明限流按「`max_tokens` 与基于请求字符数的估算 Token 数二者的较大值」计算，隐藏推理 Token 亦计入 TPM，故反复提示调用方贴近实际回复规模设置 `max_tokens`[[1]](https://developers.openai.com/api/docs/guides/rate-limits)。
-- **Agent Router（原 Envoy AI Gateway）与 Kong `ai-rate-limiting-advanced`**：默认采用响应后置扣减。Agent Router 通过 `cost.request: 0` 入场校验、流尾由 `ext-proc` 提取 `usage` 扣减，不中断已放行的流[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)；Kong 文档同样注明经 `ai-proxy` 算出的 Token 成本只在下一请求生效，并支持 `local`/`cluster`/`redis` 三种计数存储（`redis` 断连退回本地时会短暂放大全局放行）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)。
+- **OpenAI API**：按 RPM、RPD、TPM、TPD 等维度执行限流，超过 1M 输入 TPM 后建议每 15 分钟爬坡不超过 50% 以防触发 `429 slow_down`[[1]](https://developers.openai.com/api/docs/guides/rate-limits)。官方明确说明限流按「`max_tokens` 与基于请求字符数的估算 Token 数二者的较大值」计算，提示调用方贴近实际回复规模设置 `max_tokens`[[1]](https://developers.openai.com/api/docs/guides/rate-limits)；推理模型的不可见 reasoning tokens 同样按输出 Token 计费并受 `max_output_tokens` 约束[[24]](https://developers.openai.com/api/docs/guides/reasoning)。
+- **Agent Router（原 Envoy AI Gateway）与 Kong `ai-rate-limiting-advanced`**：默认采用响应后置扣减。Agent Router 在 `BackendTrafficPolicy` 中将 `cost.request.number` 设为 `0` 做入场校验、流尾由网关提取 `usage` 扣减，不中断已放行的流[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)；Kong 文档同样注明经 `ai-proxy` 算出的 Token 成本只在下一请求生效，并支持 `local`/`cluster`/`redis` 三种计数存储（`redis` 断连退回本地时会短暂放大全局放行）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)。
 - **LiteLLM Proxy**：采用入场预扣 + 流尾结算（有 `max_tokens` 按之、缺省用配置估计值），支持独立 ITPM/OTPM 与 `max_parallel_requests` 经 Redis 协调[[21]](https://github.com/BerriAI/litellm/pull/54311)；其工程难点在于流式回调完整性与并发原子性（见第 5.2 节[[18]](https://github.com/BerriAI/litellm/issues/41610)[[20]](https://github.com/BerriAI/litellm/issues/34732)）。
 
 ![四类主流平台在预扣、缓存与流式计费上各有盲区](assets/13-llm-slo-token-rate-limiting/fig-04.svg)
@@ -219,7 +219,7 @@ return {1, 'ok', inflight + 1, math.floor(cur)}
 
 租户 Token 桶管住的是时间平均速率，却挡不住多租户同秒齐发 32K 长提示瞬间打满共享 GPU 池的 KV Cache。因此入口配额之后要串联面向物理容量的并发/KV 门禁与优先级弃载（通用原理见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）。
 
-Kubernetes 官方项目 Gateway API Inference Extension 基于 Envoy `ext-proc` 引入 `InferencePool` 与端点选择器（EPP），实时采集下游推理副本的 KV Cache 利用率与等待队列深度[[15]](https://gateway-api-inference-extension.sigs.k8s.io/)。PR #805 将饱和度检测（`SaturationDetector`）与请求关键性（Criticality）分级解耦到 `RequestControl.Director` 的 `PreDispatch` 阶段[[16]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)：池未饱和时按前缀亲和与负载路由；一旦 `SaturationDetector` 判定集群饱和（如各副本 KV > 80% 且队列积压），准入层优先保护 `Critical` 在线交互流量，直接向 `Sheddable` 离线总结/评测流量返回 429/503 快速弃载。将两阶段 Token 桶与这套物理饱和门禁串联，即可同时守住租户预算与 GPU 显存边界。
+Kubernetes 官方项目 Gateway API Inference Extension 基于 Envoy `ext-proc` 引入 `InferencePool` 与端点选择器（EPP），实时采集下游推理副本的 KV Cache 利用率与等待队列深度[[15]](https://gateway-api-inference-extension.sigs.k8s.io/)。PR #805 将饱和度检测（`SaturationDetector`）与请求关键性（Criticality）分级解耦到 `RequestControl.Director` 的 `PreDispatch` 阶段[[16]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)：池未饱和时按前缀亲和与负载路由；一旦 `SaturationDetector` 判定集群饱和（默认单副本 KV > 80% 且等待队列超阈值），准入层仅对 `Critical` 在线交互流量放行，对非 `Critical`（含 `Standard` 与 `Sheddable`）流量直接返回 `InferencePoolResourceExhausted`（映射为 HTTP 429）快速弃载。将两阶段 Token 桶与这套物理饱和门禁串联，即可同时守住租户预算与 GPU 显存边界。
 
 ![并发/KV 槽位与成本加权 Token 桶串联，把显存和预算一起守住](assets/13-llm-slo-token-rate-limiting/fig-07.svg)
 
@@ -285,7 +285,7 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 
 2026 年 4 月 23 日，Anthropic 工程团队发表公开复盘《An update on recent Claude Code quality reports》，披露 3 月初至 4 月 20 日导致 Claude Code（含 Claude Agent SDK、Claude Cowork）回复质量下滑与用量配额消耗过快的三项产品层变更（底层 Claude 模型与 API 未受影响）[[17]](https://www.anthropic.com/engineering/april-23-postmortem)。
 
-其中第二项回归直接暴露了「缓存豁免配额」的放大效应。Anthropic 限流规则对命中的 `cache_read_input_tokens` 豁免 ITPM，使高缓存会话实际吞吐达名义配额数倍[[2]](https://platform.claude.com/docs/en/api/rate-limits)。3 月 26 日，团队针对空闲超 1 小时的会话上线优化，通过 `clear_thinking_20251015` 请求头搭配 `keep:1` 一次性裁剪旧思考块再恢复完整推理历史[[17]](https://www.anthropic.com/engineering/april-23-postmortem)。但实现未复位状态：会话跨过 1 小时空闲后，后续每轮请求都持续清除旧思考块并改写前缀，使 Prompt Cache 连续退化为 Cache Miss。Anthropic 明确指出这正是驱动用户报告用量配额消耗过快的根因；两项无关内部实验又掩盖了测试复现，团队于 4 月 20 日（v2.1.116）修复全部三项变更并在 4 月 23 日重置所有订阅用户用量配额[[17]](https://www.anthropic.com/engineering/april-23-postmortem)。只要配额给予缓存豁免，缓存命中率就是消耗速率的倍增器，网关需将 `cache_read_ratio` 与未缓存输入均值纳入配额异常告警。
+其中第二项回归直接暴露了「缓存豁免配额」的放大效应。Anthropic 限流规则对命中的 `cache_read_input_tokens` 豁免 ITPM，使高缓存会话实际吞吐达名义配额数倍[[2]](https://platform.claude.com/docs/en/api/rate-limits)。3 月 26 日，团队针对空闲超 1 小时的会话上线优化，通过 `clear_thinking_20251015` 请求头搭配 `keep:1` 一次性裁剪旧思考块再恢复完整推理历史[[17]](https://www.anthropic.com/engineering/april-23-postmortem)。但实现未复位状态：会话跨过 1 小时空闲后，后续每轮请求都持续清除旧思考块并改写前缀，使 Prompt Cache 连续退化为 Cache Miss。Anthropic 明确指出这正是驱动用户报告用量配额消耗过快的根因；两项无关内部实验又掩盖了测试复现，该缓存缺陷于 4 月 10 日（v2.1.101）修复，全部三项问题至 4 月 20 日（v2.1.116）解决完毕，团队并于 4 月 23 日重置所有订阅用户用量配额[[17]](https://www.anthropic.com/engineering/april-23-postmortem)。只要配额给予缓存豁免，缓存命中率就是消耗速率的倍增器，网关需将 `cache_read_ratio` 与未缓存输入均值纳入配额异常告警。
 
 ### 5.2 【公开事件·审计报告】LiteLLM 流式部署 TPM 漏计与并发会话预算绕过（2026 年）：两类网关计量失灵
 
@@ -293,7 +293,7 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 
 ### 5.3 【公开事件·审计报告】Envoy Per-Route 限流覆写冲突（2026 年）与 Agent Router / Kong 事后超发边界
 
-通用代理原语承接 LLM 动态配额也存在结构摩擦。Envoy Issue #45611（2026 年 6 月 12 日）指出 `Router::RateLimitPolicyEntryImpl` 支持 `DynamicMetadata` 动态限额覆写（`RateLimit.Override`）却不支持 `hits_addend` 按成本扣减，而 `RateLimitPerRoute` 支持 `hits_addend` 却忽略 `RateLimit.Override`，两者无法合并于同一规则[[22]](https://github.com/envoyproxy/envoy/issues/45611)。同时，Agent Router（入场 `cost.request: 0`、不中断已放行流）[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)与 Kong `ai-rate-limiting-advanced`（Token 成本仅在下一请求生效，`redis` 断连退回本地非同步计数）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)均以事后扣减为主，适合长期平滑账单限流，保护固定显存池仍需串联并发/KV 门禁与 EPP 饱和弃载。
+通用代理原语承接 LLM 动态配额也存在结构摩擦。Envoy Issue #45611（2026 年 6 月 12 日提交，次日由 PR #45613 修复并合入 v1.39.0）曾暴露该割裂：`Router::RateLimitPolicyEntryImpl` 支持 `DynamicMetadata` 动态限额覆写（`RateLimit.Override`）却不支持 `hits_addend` 按成本扣减，而 `RateLimitPerRoute`（`RateLimitConfig` 路径）支持 `hits_addend` 却拒绝 `RateLimit.Override`（报错 `'limit' field is not supported`），修复前两者无法合并于同一规则[[22]](https://github.com/envoyproxy/envoy/issues/45611)。同时，Agent Router（入场 `cost.request.number: 0`、不中断已放行流）[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)与 Kong `ai-rate-limiting-advanced`（Token 成本仅在下一请求生效，`redis` 断连退回本地非同步计数）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)均以事后扣减为主，适合长期平滑账单限流，保护固定显存池仍需串联并发/KV 门禁与 EPP 饱和弃载。
 
 ### 5.4 【示意】混合长短流量在纯 RPM 与 `max_tokens` 粗预扣下的双重失控推演
 
@@ -378,6 +378,10 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 [21] BerriAI / LiteLLM. PR #54311: feat(proxy): per-key and per-team model ITPM/OTPM limits in the v3 rate limiter (2026) [https://github.com/BerriAI/litellm/pull/54311](https://github.com/BerriAI/litellm/pull/54311)
 
 [22] Envoy Proxy. Issue #45611: Rate limit — limit override (RateLimit.Override) is ignored on the per-route filter-config path, so it can't be combined with hits_addend (2026) [https://github.com/envoyproxy/envoy/issues/45611](https://github.com/envoyproxy/envoy/issues/45611)
+
+[23] vLLM Project. vllm bench serve — vLLM CLI Reference (2026) [https://docs.vllm.ai/en/stable/cli/bench/serve/](https://docs.vllm.ai/en/stable/cli/bench/serve/)
+
+[24] OpenAI. Reasoning models — OpenAI API Documentation (2026) [https://developers.openai.com/api/docs/guides/reasoning](https://developers.openai.com/api/docs/guides/reasoning)
 
 ---
 
