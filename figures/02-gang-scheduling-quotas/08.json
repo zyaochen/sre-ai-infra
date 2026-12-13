@@ -1,0 +1,43 @@
+{
+  "type": "line",
+  "title": "抢占者比受害者大 16 倍时，优雅等待边界收窄到 106 s",
+  "subtitle": "优雅保存检查点盈亏边界 t_save* 随规模比 Gp/Gv 递减；低于曲线则优雅等待净赚 GPU·s",
+  "source": "来源：本文 calc/02.py 算例 2 盈亏推导",
+  "x": {
+    "labels": ["0.25x", "0.5x", "1x", "2x", "4x", "8x", "16x"],
+    "title": "抢占者 / 被抢占者规模比 (Gp / Gv)"
+  },
+  "y": {
+    "title": "盈亏落盘时长上限 t_save*",
+    "unit": " s",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "检查点周期 120 min",
+      "values": [2880.0, 2400.0, 1800.0, 1200.0, 720.0, 400.0, 211.8],
+      "tone": "base",
+      "labels": true
+    },
+    {
+      "name": "检查点周期 60 min",
+      "values": [1440.0, 1200.0, 900.0, 600.0, 360.0, 200.0, 105.9],
+      "tone": "main",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "检查点周期 30 min",
+      "values": [720.0, 600.0, 450.0, 300.0, 180.0, 100.0, 52.9],
+      "tone": "contrast",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 1,
+      "index": 6,
+      "text": "105.9 s 临界"
+    }
+  ]
+}

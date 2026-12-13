@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Kueue DRS 仅算超额借用区，Volcano DRF 算全局已占份额</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">两套系统均借鉴 NSDI 2011 DRF 思想，但作用域与分母差异直接决定抢占行为</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="256.8" y="129" width="415.4" height="252" fill="#F0FBEF"/>
+<rect x="256.8" y="129" width="415.4" height="43" fill="#E4FAE1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="256.8" y1="129" x2="256.8" y2="381" stroke="#8EE085" stroke-width="1"/>
+<line x1="672.2" y1="129" x2="672.2" y2="381" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">机制维度</text>
+<text x="274.8" y="155" font-size="14" fill="#2EA121" font-weight="bold">Kueue Fair Sharing（DRS）</text>
+<text x="690.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">Volcano DRF 插件</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">计算粒度</text>
+<text x="274.8" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">ClusterQueue / CohortTree 子树</text>
+<text x="690.2" y="197.9" font-size="14" fill="#1F2329">集群内单个 Job / PodGroup</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">分子与分母</text>
+<text x="274.8" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">超额借用量 ÷ Cohort 可借总量 ÷ 权重</text>
+<text x="690.2" y="239.9" font-size="14" fill="#1F2329">作业已分配资源 ÷ 集群总容量</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">额定内保护</text>
+<text x="274.8" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">未超额定 DRS=0，跨队列不可抢占</text>
+<text x="690.2" y="281.9" font-size="14" fill="#1F2329">默认不区分借用区，依赖 capacity/proportion</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">准入排序</text>
+<text x="274.8" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">自底向上选加权 DRS 最低的队列</text>
+<text x="690.2" y="323.9" font-size="14" fill="#1F2329">按已占份额升序（0 份额新作业最先）</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">已知退化风险</text>
+<text x="274.8" y="365.9" font-size="14" fill="#D46B08" font-weight="bold">多 Flavor/fillBack 口径分歧引发循环</text>
+<text x="690.2" y="365.9" font-size="14" fill="#D83931" font-weight="bold">残缺 Gang 已有份额被 0 份额新任务插队</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Kueue Fair Sharing 文档、Volcano Plugins 文档与 Issue #5805 / #16666</text>
+</svg>

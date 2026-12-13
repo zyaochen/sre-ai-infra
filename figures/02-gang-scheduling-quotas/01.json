@@ -1,0 +1,76 @@
+{
+  "type": "layers",
+  "title": "配额准入、Gang 绑定与优雅抢占构成三层防线",
+  "subtitle": "自上而下为作业控制路径；三层缺一就会触发死锁、饥饿或抢占抖动",
+  "source": "来源：Kueue、Volcano 与 Kubernetes v1.37 WAS 架构文档",
+  "layers": [
+    {
+      "name": "租户提交层",
+      "note": "命名空间",
+      "tone": "base",
+      "items": [
+        "PyTorchJob / JobSet",
+        "LocalQueue 路由",
+        "优先级与权重"
+      ]
+    },
+    {
+      "name": "配额准入层",
+      "note": "Kueue / 队列",
+      "items": [
+        {
+          "label": "ClusterQueue",
+          "sub": "额定与借用上限",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "CohortTree",
+          "sub": "多租户闲置共享"
+        },
+        {
+          "label": "Fair Sharing",
+          "sub": "DRF 主导份额"
+        }
+      ]
+    },
+    {
+      "name": "原子调度层",
+      "note": "Gang 原语",
+      "items": [
+        {
+          "label": "PodGroup",
+          "sub": "minMember 校验",
+          "tone": "good"
+        },
+        {
+          "label": "批量放置",
+          "sub": "All-or-Nothing"
+        },
+        {
+          "label": "超时回滚",
+          "sub": "防残缺占卡"
+        }
+      ]
+    },
+    {
+      "name": "执行与协调",
+      "note": "GPU 节点",
+      "tone": "base",
+      "items": [
+        "NCCL 集合通信",
+        "SIGTERM 检查点",
+        "优雅宽限释放"
+      ]
+    }
+  ],
+  "side": {
+    "title": "控制观测",
+    "items": [
+      "加权份额 DRS",
+      "抢占与驱逐率",
+      "排队等待时长"
+    ],
+    "tone": "contrast"
+  }
+}

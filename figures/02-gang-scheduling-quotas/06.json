@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "加权 DRF 把 GPU 利用率从 12.5% 拉升至 85.9%",
+  "subtitle": "64 GPU · 512 CPU · 4,096 GiB · 64 RDMA NIC 混合池中四种分配策略的 GPU 利用率对比",
+  "source": "来源：本文 calc/02.py 算例 3（依据 Ghodsi et al. NSDI 2011）",
+  "unit": "%",
+  "rows": [
+    {
+      "label": "加权 DRF（权重 2:1:1）",
+      "value": 85.94,
+      "tone": "main",
+      "note": "55/64 卡 · RAM 96.9%"
+    },
+    {
+      "label": "标准 DRF（权重 1:1:1）",
+      "value": 75.00,
+      "tone": "good",
+      "note": "48/64 卡 · RAM 100%"
+    },
+    {
+      "label": "静态三等分（各占 1/3）",
+      "value": 40.62,
+      "tone": "base",
+      "note": "26/64 卡 · CPU 50%"
+    },
+    {
+      "label": "仅按 GPU 配额（B 占满 CPU）",
+      "value": 12.50,
+      "tone": "risk",
+      "note": "8/64 卡 · 56 卡空转"
+    }
+  ],
+  "ref": {
+    "value": 75,
+    "label": "标准 DRF 基线 75.0%"
+  }
+}

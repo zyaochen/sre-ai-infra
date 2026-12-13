@@ -1,0 +1,91 @@
+{
+  "type": "timeline",
+  "title": "无 Gang 时 6 节点互锁空转，Gang 串行交付 128 GPU·h",
+  "subtitle": "6 节点（48 卡）跑两个 4 节点（32 卡）2 小时作业；无 Gang 各占 3 节点全空等",
+  "source": "来源：本文 calc/02.py 算例 1",
+  "axis": {
+    "min": 0,
+    "max": 240,
+    "ticks": [0, 60, 120, 180, 240],
+    "unit": "min"
+  },
+  "lanes": [
+    {
+      "label": "无 Gang · 作业 A",
+      "spans": [
+        {
+          "start": 0,
+          "end": 240,
+          "text": "占 3 节点（24 卡）等第 4 节点 · 0 进度",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "无 Gang · 作业 B",
+      "spans": [
+        {
+          "start": 0,
+          "end": 240,
+          "text": "占 3 节点（24 卡）等第 4 节点 · 0 进度",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "label": "Gang · 4 节点主池",
+      "spans": [
+        {
+          "start": 0,
+          "end": 120,
+          "text": "作业 A 满 4 节点（64 GPU·h）",
+          "tone": "main"
+        },
+        {
+          "start": 120,
+          "end": 240,
+          "text": "作业 B 满 4 节点（64 GPU·h）",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "Gang · 2 节点余池",
+      "spans": [
+        {
+          "start": 0,
+          "end": 240,
+          "text": "16 卡空闲可回填小作业（64 GPU·h）",
+          "dashed": true
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 120,
+      "label": "A 完成交棒 B",
+      "tone": "main"
+    }
+  ],
+  "legend": [
+    {
+      "label": "互锁空转",
+      "tone": "risk"
+    },
+    {
+      "label": "作业 A 有效训练",
+      "tone": "main"
+    },
+    {
+      "label": "作业 B 有效训练",
+      "tone": "good"
+    },
+    {
+      "label": "空闲可回填",
+      "tone": "base",
+      "style": "dashed"
+    }
+  ]
+}

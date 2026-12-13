@@ -1,0 +1,93 @@
+{
+  "type": "graph",
+  "title": "CohortTree 汇总闲置配额，借用受限额与回收边界约束",
+  "subtitle": "24 节点（192 卡）三租户队列模型；额定配额内受保护，超额借用区按 DRS 排序与回收",
+  "source": "来源：Kueue Cohort 与 Preemption 概念文档及本文算例 2",
+  "stages": [
+    {
+      "name": "租户入口",
+      "nodes": [
+        {
+          "id": "lq-a",
+          "title": "LQ-预训练",
+          "sub": "Namespace A",
+          "tone": "base"
+        },
+        {
+          "id": "lq-b",
+          "title": "LQ-精调实验",
+          "sub": "Namespace B",
+          "tone": "base"
+        },
+        {
+          "id": "lq-c",
+          "title": "LQ-离线评估",
+          "sub": "Namespace C",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "集群队列",
+      "nodes": [
+        {
+          "id": "cq-a",
+          "title": "CQ-A 额定 64 卡",
+          "sub": "可借上限 +32 卡",
+          "tone": "main"
+        },
+        {
+          "id": "cq-b",
+          "title": "CQ-B 额定 64 卡",
+          "sub": "可借上限 +32 卡",
+          "tone": "main"
+        },
+        {
+          "id": "cq-c",
+          "title": "CQ-C 额定 64 卡",
+          "sub": "可借上限 +32 卡",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "共享借用池",
+      "nodes": [
+        {
+          "id": "cohort",
+          "title": "Cohort 192 卡",
+          "sub": "聚合闲置 + DRS 排序",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "准入与回收",
+      "nodes": [
+        {
+          "id": "admit",
+          "title": "放行新作业",
+          "sub": "低 DRS 优先准入",
+          "tone": "good"
+        },
+        {
+          "id": "reclaim",
+          "title": "回收借用卡",
+          "sub": "驱逐高 DRS 借用者",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "lq-a", "to": "cq-a" },
+    { "from": "lq-b", "to": "cq-b" },
+    { "from": "lq-c", "to": "cq-c" },
+    { "from": "cq-a", "to": "cohort", "label": "借出/借入" },
+    { "from": "cq-b", "to": "cohort" },
+    { "from": "cq-c", "to": "cohort" },
+    { "from": "cohort", "to": "admit", "label": "余量充足" },
+    { "from": "cohort", "to": "reclaim", "label": "额定归队" }
+  ]
+}

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">无 Gang 时 6 节点互锁空转，Gang 串行交付 128 GPU·h</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">6 节点（48 卡）跑两个 4 节点（32 卡）2 小时作业；无 Gang 各占 3 节点全空等</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">互锁空转</text>
+<rect x="149.1" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="171.1" y="141" font-size="13" fill="#646A73">作业 A 有效训练</text>
+<rect x="302.4" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="324.4" y="141" font-size="13" fill="#646A73">作业 B 有效训练</text>
+<rect x="455.8" y="129" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="477.8" y="141" font-size="13" fill="#646A73">空闲可回填</text>
+<line x1="637.8" y1="186" x2="637.8" y2="366" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="637.8" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">A 完成交棒 B</text>
+<text x="176.1" y="214" font-size="14" fill="#1F2329" text-anchor="end">无 Gang · 作业 A</text>
+<rect x="191.1" y="192" width="893.5" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="637.8" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">占 3 节点（24 卡）等第 4 节点 · 0 进度</text>
+<text x="176.1" y="258" font-size="14" fill="#1F2329" text-anchor="end">无 Gang · 作业 B</text>
+<rect x="191.1" y="236" width="893.5" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="637.8" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">占 3 节点（24 卡）等第 4 节点 · 0 进度</text>
+<text x="176.1" y="302" font-size="14" fill="#1F2329" text-anchor="end">Gang · 4 节点主池</text>
+<rect x="191.1" y="280" width="445.7" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="414" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">作业 A 满 4 节点（64 GPU·h）</text>
+<rect x="638.8" y="280" width="445.7" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="861.7" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">作业 B 满 4 节点（64 GPU·h）</text>
+<text x="176.1" y="346" font-size="14" fill="#1F2329" text-anchor="end">Gang · 2 节点余池</text>
+<rect x="191.1" y="324" width="893.5" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="637.8" y="345.5" font-size="13" fill="#646A73" text-anchor="middle">16 卡空闲可回填小作业（64 GPU·h）</text>
+<polyline points="190.1,376 1103.6,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1103.6,370 1113.6,376 1103.6,382" fill="#8F959E"/>
+<line x1="190.1" y1="372" x2="190.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="190.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="414" y1="372" x2="414" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="414" y="396" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<line x1="637.8" y1="372" x2="637.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="637.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<line x1="861.7" y1="372" x2="861.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="861.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<line x1="1085.6" y1="372" x2="1085.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1085.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<text x="1121.6" y="380.5" font-size="12" fill="#646A73">min</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/02.py 算例 1</text>
+</svg>

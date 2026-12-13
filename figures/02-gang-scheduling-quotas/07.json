@@ -1,0 +1,48 @@
+{
+  "type": "table",
+  "title": "Kueue DRS 仅算超额借用区，Volcano DRF 算全局已占份额",
+  "subtitle": "两套系统均借鉴 NSDI 2011 DRF 思想，但作用域与分母差异直接决定抢占行为",
+  "source": "来源：Kueue Fair Sharing 文档、Volcano Plugins 文档与 Issue #5805 / #16666",
+  "columns": [
+    "机制维度",
+    "Kueue Fair Sharing（DRS）",
+    "Volcano DRF 插件"
+  ],
+  "rows": [
+    [
+      "计算粒度",
+      "ClusterQueue / CohortTree 子树",
+      "集群内单个 Job / PodGroup"
+    ],
+    [
+      "分子与分母",
+      "超额借用量 ÷ Cohort 可借总量 ÷ 权重",
+      "作业已分配资源 ÷ 集群总容量"
+    ],
+    [
+      "额定内保护",
+      {
+        "text": "未超额定 DRS=0，跨队列不可抢占",
+        "tone": "good"
+      },
+      "默认不区分借用区，依赖 capacity/proportion"
+    ],
+    [
+      "准入排序",
+      "自底向上选加权 DRS 最低的队列",
+      "按已占份额升序（0 份额新作业最先）"
+    ],
+    [
+      "已知退化风险",
+      {
+        "text": "多 Flavor/fillBack 口径分歧引发循环",
+        "tone": "contrast"
+      },
+      {
+        "text": "残缺 Gang 已有份额被 0 份额新任务插队",
+        "tone": "risk"
+      }
+    ]
+  ],
+  "highlight_col": 1
+}

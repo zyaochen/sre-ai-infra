@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Kueue 管队列配额，Volcano 与 K8s 原生管原子放置</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三条 Gang 调度实现路线定位不同，生产上常组合 Kueue 与底层原子调度器</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="165.3" y="129" width="349.1" height="252" fill="#F0FBEF"/>
+<rect x="165.3" y="129" width="349.1" height="43" fill="#E4FAE1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="165.3" y1="129" x2="165.3" y2="381" stroke="#8EE085" stroke-width="1"/>
+<line x1="514.4" y1="129" x2="514.4" y2="381" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">对比维度</text>
+<text x="183.3" y="155" font-size="14" fill="#2EA121" font-weight="bold">Kueue（准入层）</text>
+<text x="532.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">Volcano（独立调度器）</text>
+<text x="842.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">K8s v1.37 原生 WAS</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">核心原语</text>
+<text x="183.3" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">Workload / ClusterQueue / Cohort</text>
+<text x="532.4" y="197.9" font-size="14" fill="#1F2329">PodGroup / Queue（CRD）</text>
+<text x="842.8" y="197.9" font-size="14" fill="#1F2329">Workload / PodGroup（v1beta1）</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">调度介入点</text>
+<text x="183.3" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">准入解挂 Job 与调度门</text>
+<text x="532.4" y="239.9" font-size="14" fill="#1F2329">替代 kube-scheduler 周期</text>
+<text x="842.8" y="239.9" font-size="14" fill="#1F2329">kube-scheduler 原生周期</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">多租户配额</text>
+<text x="183.3" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">CohortTree 借用 + Fair Sharing</text>
+<text x="532.4" y="281.9" font-size="14" fill="#1F2329">Queue 权重 / Capacity 插件</text>
+<text x="842.8" y="281.9" font-size="14" fill="#1F2329">非目标，交由 Kueue 承接</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">死锁防线</text>
+<text x="183.3" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">waitForPodsReady 超时回滚</text>
+<text x="532.4" y="323.9" font-size="14" fill="#1F2329">gang 插件校验 minMember</text>
+<text x="842.8" y="323.9" font-size="14" fill="#1F2329">PreEnqueue + PlacementFeasible</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">典型边界</text>
+<text x="183.3" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">配额与物理节点不一致需兜底</text>
+<text x="532.4" y="365.9" font-size="14" fill="#1F2329">proportion 忽略 Spec.Deserved</text>
+<text x="842.8" y="365.9" font-size="14" fill="#1F2329">v1.37 Beta 默认关闭需开启门控</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Kueue、Volcano 文档与 Kubernetes KEP-4671（v1.37 Beta）</text>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 548" width="1200" height="548">
+<rect x="0" y="0" width="1200" height="548" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">配额准入、Gang 绑定与优雅抢占构成三层防线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下为作业控制路径；三层缺一就会触发死锁、饥饿或抢占抖动</text>
+<rect x="40" y="128" width="958" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">租户提交层</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">命名空间</text>
+<rect x="196" y="144" width="254" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="323" y="169" font-size="14" fill="#1F2329" text-anchor="middle">PyTorchJob / JobSet</text>
+<rect x="462" y="144" width="254" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="589" y="169" font-size="14" fill="#1F2329" text-anchor="middle">LocalQueue 路由</text>
+<rect x="728" y="144" width="254" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="855" y="169" font-size="14" fill="#1F2329" text-anchor="middle">优先级与权重</text>
+<rect x="40" y="212" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="252.8" font-size="18" fill="#646A73" font-weight="bold">配额准入层</text>
+<text x="60" y="274.2" font-size="12" fill="#646A73">Kueue / 队列</text>
+<rect x="196" y="228" width="254" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="323" y="251" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ClusterQueue</text>
+<text x="323" y="271" font-size="12" fill="#646A73" text-anchor="middle">额定与借用上限</text>
+<rect x="462" y="228" width="254" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="589" y="251" font-size="14" fill="#1F2329" text-anchor="middle">CohortTree</text>
+<text x="589" y="271" font-size="12" fill="#646A73" text-anchor="middle">多租户闲置共享</text>
+<rect x="728" y="228" width="254" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="855" y="251" font-size="14" fill="#1F2329" text-anchor="middle">Fair Sharing</text>
+<text x="855" y="271" font-size="12" fill="#646A73" text-anchor="middle">DRF 主导份额</text>
+<rect x="40" y="312" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="352.8" font-size="18" fill="#646A73" font-weight="bold">原子调度层</text>
+<text x="60" y="374.2" font-size="12" fill="#646A73">Gang 原语</text>
+<rect x="196" y="328" width="254" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="323" y="351" font-size="14" fill="#1F2329" text-anchor="middle">PodGroup</text>
+<text x="323" y="371" font-size="12" fill="#646A73" text-anchor="middle">minMember 校验</text>
+<rect x="462" y="328" width="254" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="589" y="351" font-size="14" fill="#1F2329" text-anchor="middle">批量放置</text>
+<text x="589" y="371" font-size="12" fill="#646A73" text-anchor="middle">All-or-Nothing</text>
+<rect x="728" y="328" width="254" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="855" y="351" font-size="14" fill="#1F2329" text-anchor="middle">超时回滚</text>
+<text x="855" y="371" font-size="12" fill="#646A73" text-anchor="middle">防残缺占卡</text>
+<rect x="40" y="412" width="958" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="444.8" font-size="18" fill="#646A73" font-weight="bold">执行与协调</text>
+<text x="60" y="466.2" font-size="12" fill="#646A73">GPU 节点</text>
+<rect x="196" y="428" width="254" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="323" y="453" font-size="14" fill="#1F2329" text-anchor="middle">NCCL 集合通信</text>
+<rect x="462" y="428" width="254" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="589" y="453" font-size="14" fill="#1F2329" text-anchor="middle">SIGTERM 检查点</text>
+<rect x="728" y="428" width="254" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="855" y="453" font-size="14" fill="#1F2329" text-anchor="middle">优雅宽限释放</text>
+<rect x="1010" y="128" width="150" height="356" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1085" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">控制观测</text>
+<rect x="1026" y="184" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1085" y="211" font-size="14" fill="#1F2329" text-anchor="middle">加权份额 DRS</text>
+<rect x="1026" y="238" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1085" y="265" font-size="14" fill="#1F2329" text-anchor="middle">抢占与驱逐率</text>
+<rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">排队等待时长</text>
+<text x="40" y="524" font-size="12" fill="#646A73" data-role="source">来源：Kueue、Volcano 与 Kubernetes v1.37 WAS 架构文档</text>
+</svg>

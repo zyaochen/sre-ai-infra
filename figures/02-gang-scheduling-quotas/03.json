@@ -1,0 +1,48 @@
+{
+  "type": "table",
+  "title": "Kueue 管队列配额，Volcano 与 K8s 原生管原子放置",
+  "subtitle": "三条 Gang 调度实现路线定位不同，生产上常组合 Kueue 与底层原子调度器",
+  "source": "来源：Kueue、Volcano 文档与 Kubernetes KEP-4671（v1.37 Beta）",
+  "columns": [
+    "对比维度",
+    "Kueue（准入层）",
+    "Volcano（独立调度器）",
+    "K8s v1.37 原生 WAS"
+  ],
+  "rows": [
+    [
+      "核心原语",
+      "Workload / ClusterQueue / Cohort",
+      "PodGroup / Queue（CRD）",
+      "Workload / PodGroup（v1beta1）"
+    ],
+    [
+      "调度介入点",
+      "准入解挂 Job 与调度门",
+      "替代 kube-scheduler 周期",
+      "kube-scheduler 原生周期"
+    ],
+    [
+      "多租户配额",
+      {
+        "text": "CohortTree 借用 + Fair Sharing",
+        "tone": "good"
+      },
+      "Queue 权重 / Capacity 插件",
+      "非目标，交由 Kueue 承接"
+    ],
+    [
+      "死锁防线",
+      "waitForPodsReady 超时回滚",
+      "gang 插件校验 minMember",
+      "PreEnqueue + PlacementFeasible"
+    ],
+    [
+      "典型边界",
+      "配额与物理节点不一致需兜底",
+      "proportion 忽略 Spec.Deserved",
+      "v1.37 Beta 默认关闭需开启门控"
+    ]
+  ],
+  "highlight_col": 1
+}

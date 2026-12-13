@@ -1,0 +1,69 @@
+{
+  "type": "sequence",
+  "title": "抢占按多 Flavor 总 DRS、再准入仅看争用卡型触发死循环",
+  "subtitle": "Kueue Issue #16666（v0.19.0）24 卡双卡型复现路径；PR #16738 通过修剪非争用借用候选修复",
+  "source": "来源：kubernetes-sigs/kueue Issue #16666 与 PR #16738",
+  "actors": [
+    {
+      "name": "Cohort A",
+      "sub": "a-train（8x/8y）"
+    },
+    {
+      "name": "抢占决策器",
+      "sub": "按全局 DRS 比较",
+      "tone": "risk"
+    },
+    {
+      "name": "准入锦标赛",
+      "sub": "优先非借用卡型",
+      "tone": "contrast"
+    },
+    {
+      "name": "Cohort B",
+      "sub": "b-owner/b-inf"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Cohort A",
+      "to": "抢占决策器",
+      "text": "提交 P（4 张 gpu-x），A 借用后 DRS=0.17"
+    },
+    {
+      "from": "抢占决策器",
+      "to": "Cohort B",
+      "text": "B 借用 6 张 gpu-y 使 DRS=0.25 > 0.17，驱逐 I1"
+    },
+    {
+      "from": "Cohort B",
+      "to": "准入锦标赛",
+      "text": "I1（4 张 gpu-x）退回队列，B 未超 gpu-x 额定"
+    },
+    {
+      "from": "Cohort A",
+      "to": "准入锦标赛",
+      "text": "P 需借用 gpu-x，在非借用优先规则下落败"
+    },
+    {
+      "from": "准入锦标赛",
+      "to": "Cohort B",
+      "text": "重新准入 I1 并跳过 P，回到初始状态",
+      "reply": true
+    },
+    {
+      "from": "Cohort A",
+      "to": "抢占决策器",
+      "text": "下一周期 P 再次驱逐 I1，形成无限循环"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "跨卡型 DRS 驱逐"
+    },
+    {
+      "at": 2,
+      "label": "同卡型非借用翻盘"
+    }
+  ]
+}
