@@ -77,7 +77,14 @@ def frag(nodes, gpus_per_node, busy_gpus, policy="spread"):
     return free, ideal_full, full_free_nodes, unsched, f8
 
 
-def mig(inst_count, sm_slices_per_inst, gb_per_inst, total_sm=7, total_hbm_slices=8, bw_gbs=3350.0):
+def mig(
+    inst_count,
+    sm_slices_per_inst,
+    gb_per_inst,
+    total_sm=7,
+    total_hbm_slices=8,
+    bw_gbs=3350.0,
+):
     """NVIDIA 7x8 MIG slice geometry SM/HBM utilization and stranded bandwidth."""
     n = int(inst_count)
     used_sm = n * int(sm_slices_per_inst)
@@ -126,7 +133,9 @@ def spot(ondemand_usd, spot_usd, mtbf_h, ckpt_interval_min, restart_min):
     """Spot effective ETTR (exact renewal-reward, delta=0) and effective USD/useful-GPU-h vs on-demand."""
     mtbf_m = mtbf_h * 60.0
     if ckpt_interval_min > 0:
-        ettr = ckpt_interval_min / ((mtbf_m + restart_min) * math.expm1(ckpt_interval_min / mtbf_m))
+        ettr = ckpt_interval_min / (
+            (mtbf_m + restart_min) * math.expm1(ckpt_interval_min / mtbf_m)
+        )
     else:
         ettr = mtbf_m / (mtbf_m + restart_min)
     eff_spot = spot_usd / ettr
@@ -195,7 +204,14 @@ def kv_pool(weights_gib, tp, per_gpu_budget_gib, overhead_gib, kv_kib_per_tok):
     kv_per_gpu = max(0.0, per_gpu_budget_gib - w_per_gpu - overhead_gib)
     total_kv_gib = kv_per_gpu * tp
     max_tok = int((total_kv_gib * 1024 * 1024) // kv_kib_per_tok)
-    return w_per_gpu, kv_per_gpu, total_kv_gib, max_tok, max_tok // 4096, max_tok // 16384
+    return (
+        w_per_gpu,
+        kv_per_gpu,
+        total_kv_gib,
+        max_tok,
+        max_tok // 4096,
+        max_tok // 16384,
+    )
 
 
 def kv_area(s_in, l_out, itl_s, kv_kib_per_tok):
@@ -262,7 +278,10 @@ def samplesize(p0, p1, alpha=0.05, power=0.80):
     za = N01.inv_cdf(1.0 - alpha / 2.0)
     zb = N01.inv_cdf(power)
     pbar = 0.5 * (p0 + p1)
-    num = (za * math.sqrt(2.0 * pbar * (1.0 - pbar)) + zb * math.sqrt(p0 * (1.0 - p0) + p1 * (1.0 - p1))) ** 2
+    num = (
+        za * math.sqrt(2.0 * pbar * (1.0 - pbar))
+        + zb * math.sqrt(p0 * (1.0 - p0) + p1 * (1.0 - p1))
+    ) ** 2
     return math.ceil(num / (p1 - p0) ** 2)
 
 
@@ -280,7 +299,9 @@ def agent_chain(p_step, steps, retries_per_step=0):
     k, r = int(steps), int(retries_per_step)
     p_eff = 1.0 - (1.0 - p_step) ** (r + 1)
     e2e = p_eff**k
-    exp_calls_per_step = (1.0 - (1.0 - p_step) ** (r + 1)) / p_step if p_step > 0 else float(r + 1)
+    exp_calls_per_step = (
+        (1.0 - (1.0 - p_step) ** (r + 1)) / p_step if p_step > 0 else float(r + 1)
+    )
     exp_steps = float(k) if p_eff >= 1.0 else (1.0 - e2e) / (1.0 - p_eff)
     return p_eff, e2e, exp_calls_per_step * exp_steps
 
@@ -309,7 +330,11 @@ def dr_rpo(ckpt_gib, rpo_s, eff=0.80):
 def run_chapter_script(target):
     """Run one or all chapter calc/NN.py scripts under <repo>/calc/."""
     calc_dir = ROOT / "calc"
-    scripts = sorted(calc_dir.glob("[0-2][0-9].py")) if target == "all" else [calc_dir / f"{int(target):02d}.py"]
+    scripts = (
+        sorted(calc_dir.glob("[0-2][0-9].py"))
+        if target == "all"
+        else [calc_dir / f"{int(target):02d}.py"]
+    )
     for p in scripts:
         if not p.is_file():
             raise SystemExit(f"not found: {p}")
@@ -348,47 +373,60 @@ def main(argv=None):
     f = [float(x) for x in rest if not x.isalpha()]
     if cmd == "frag":
         pol = rest[3] if len(rest) > 3 else "spread"
-        free, ideal, full, unsched, f8 = frag(int(rest[0]), int(rest[1]), int(rest[2]), pol)
-        print(f"policy={pol}, free={free}, ideal_8gpu={ideal}, avail_8gpu={full}, unsched={unsched}, F8={f8*100:.2f}%")
+        free, ideal, full, unsched, f8 = frag(
+            int(rest[0]), int(rest[1]), int(rest[2]), pol
+        )
+        print(
+            f"policy={pol}, free={free}, ideal_8gpu={ideal}, avail_8gpu={full}, unsched={unsched}, F8={f8 * 100:.2f}%"
+        )
     elif cmd == "mig":
         usm, smp, uh, hp, lbw = mig(*f)
-        print(f"SM={usm}/7 ({smp*100:.1f}%), HBM={uh}/8 ({hp*100:.1f}%), lost_BW={lbw:.1f} GB/s")
+        print(
+            f"SM={usm}/7 ({smp * 100:.1f}%), HBM={uh}/8 ({hp * 100:.1f}%), lost_BW={lbw:.1f} GB/s"
+        )
     elif cmd == "deadlock":
         p, draws = deadlock(*f)
-        print(f"P(deadlock) = {p*100:.2f}% (combinatorial draws = {draws:,})")
+        print(f"P(deadlock) = {p * 100:.2f}% (combinatorial draws = {draws:,})")
     elif cmd == "drf":
         dom, share, shares = drf(*f)
-        print(f"dominant={dom} ({share*100:.2f}%), shares=" + ", ".join(f"{k}:{v*100:.2f}%" for k, v in shares.items()))
+        print(
+            f"dominant={dom} ({share * 100:.2f}%), shares="
+            + ", ".join(f"{k}:{v * 100:.2f}%" for k, v in shares.items())
+        )
     elif cmd == "allreduce":
         vol, t_nv, t_r, ratio = allreduce(*f)
-        print(f"ring_vol={vol:.3f} GB, NVLink={t_nv:.2f} ms, RDMA={t_r:.2f} ms (ratio={ratio:.2f}x)")
+        print(
+            f"ring_vol={vol:.3f} GB, NVLink={t_nv:.2f} ms, RDMA={t_r:.2f} ms (ratio={ratio:.2f}x)"
+        )
     elif cmd == "spot":
         ettr, eff, sav = spot(*f)
-        print(f"ETTR={ettr*100:.2f}%, eff_spot=${eff:.3f}/GPU-h, saving={sav:.2f}%")
+        print(f"ETTR={ettr * 100:.2f}%, eff_spot=${eff:.3f}/GPU-h, saving={sav:.2f}%")
     elif cmd == "mtbi":
         nodes, m = mtbi(*f)
-        print(f"nodes={nodes:.0f}, MTBI={m:.2f} h ({m*60:.1f} min)")
+        print(f"nodes={nodes:.0f}, MTBI={m:.2f} h ({m * 60:.1f} min)")
     elif cmd == "straggler":
         ns, wr, wh = straggler(*f)
-        print(f"step={ns:.3f} s, waste={wr*100:.2f}%, wasted={wh:,.1f} GPU-h/day")
+        print(f"step={ns:.3f} s, waste={wr * 100:.2f}%, wasted={wh:,.1f} GPU-h/day")
     elif cmd == "pp_bubble":
         ib, sb = pp_bubble(*f)
-        print(f"ideal_bubble={ib*100:.2f}%, slow_stage_bubble={sb*100:.2f}%")
+        print(f"ideal_bubble={ib * 100:.2f}%, slow_stage_bubble={sb * 100:.2f}%")
     elif cmd == "daly":
         tau, ettr = daly(*f)
-        print(f"tau*={tau:.1f} s ({tau/60:.2f} min), ETTR={ettr*100:.2f}%")
+        print(f"tau*={tau:.1f} s ({tau / 60:.2f} min), ETTR={ettr * 100:.2f}%")
     elif cmd == "restore_storm":
         gb, sec = restore_storm(*f)
-        print(f"size={gb:.1f} GB, restore_time={sec:.2f} s ({sec/60:.2f} min)")
+        print(f"size={gb:.1f} GB, restore_time={sec:.2f} s ({sec / 60:.2f} min)")
     elif cmd == "rollout_bubble":
         n, ratio, idle = rollout_bubble(*f)
-        print(f"N={n}, max/mean={ratio:.2f}x, rollout_idle={idle*100:.2f}%")
+        print(f"N={n}, max/mean={ratio:.2f}x, rollout_idle={idle * 100:.2f}%")
     elif cmd == "kv_tok":
         b, kib = kv_tok(*f)
         print(f"KV/token = {b:,} B = {kib:.1f} KiB/tok")
     elif cmd == "kv_pool":
         wg, kvg, tot, mt, c4, c16 = kv_pool(*f)
-        print(f"w/GPU={wg:.2f} GiB, kv/GPU={kvg:.2f} GiB, total_KV={tot:.2f} GiB, max_tok={mt:,}, conc@4K={c4}, conc@16K={c16}")
+        print(
+            f"w/GPU={wg:.2f} GiB, kv/GPU={kvg:.2f} GiB, total_KV={tot:.2f} GiB, max_tok={mt:,}, conc@4K={c4}, conc@16K={c16}"
+        )
     elif cmd == "kv_area":
         pk, ar = kv_area(*f)
         print(f"peak_KV={pk:.3f} GiB, KV_area={ar:.2f} GiB*s")
@@ -396,33 +434,41 @@ def main(argv=None):
         print(f"ridge_point = {roofline(*f):.1f} FLOP/B")
     elif cmd == "pd_ratio":
         r, ps, ds = pd_ratio(*f)
-        print(f"P:D={r:.3f}, P_share={ps*100:.1f}%, D_share={ds*100:.1f}%")
+        print(f"P:D={r:.3f}, P_share={ps * 100:.1f}%, D_share={ds * 100:.1f}%")
     elif cmd == "kv_xfer":
         gb, ms = kv_xfer(*f)
         print(f"size={gb:.2f} GB, xfer_time={ms:.2f} ms")
     elif cmd == "prefix_breakeven":
         tf, tr, bw = prefix_breakeven(*f)
-        print(f"fetch={tf:.2f} us/tok, recompute={tr:.2f} us/tok, breakeven_BW={bw:.2f} GB/s")
+        print(
+            f"fetch={tf:.2f} us/tok, recompute={tr:.2f} us/tok, breakeven_BW={bw:.2f} GB/s"
+        )
     elif cmd == "warmpool":
-        print(f"min_warm_pool = {warmpool(*f)*100:.2f}%")
+        print(f"min_warm_pool = {warmpool(*f) * 100:.2f}%")
     elif cmd == "slo_union":
         b, i = slo_union(*f)
-        print(f"boole_upper={b*100:.3f}%, indep_union={i*100:.3f}%")
+        print(f"boole_upper={b * 100:.3f}%, indep_union={i * 100:.3f}%")
     elif cmd == "failover":
         raw, eff = failover(*f)
-        print(f"raw_avail={raw*100:.4f}%, eff_avail={eff*100:.4f}%")
+        print(f"raw_avail={raw * 100:.4f}%, eff_avail={eff * 100:.4f}%")
     elif cmd == "samplesize":
         n = samplesize(*f)
-        print(f"n_per_arm = {n:,} (total = {2*n:,})")
+        print(f"n_per_arm = {n:,} (total = {2 * n:,})")
     elif cmd == "semcache":
         g, pen, net, mfp = semcache(*f)
-        print(f"gross_save={g*100:.2f}%, fp_penalty={pen*100:.2f}%, net_save={net*100:.2f}%, breakeven_fp={mfp*100:.2f}%")
+        print(
+            f"gross_save={g * 100:.2f}%, fp_penalty={pen * 100:.2f}%, net_save={net * 100:.2f}%, breakeven_fp={mfp * 100:.2f}%"
+        )
     elif cmd == "agent_chain":
         pe, e2e, calls = agent_chain(*f)
-        print(f"step_eff={pe*100:.3f}%, e2e_success={e2e*100:.2f}%, expected_calls={calls:.2f}")
+        print(
+            f"step_eff={pe * 100:.3f}%, e2e_success={e2e * 100:.2f}%, expected_calls={calls:.2f}"
+        )
     elif cmd == "agent_quad":
         tot, fin, amp = agent_quad(*f)
-        print(f"total_input_tokens={tot:,.0f}, final_ctx={fin:,.0f}, amplification={amp:.2f}x")
+        print(
+            f"total_input_tokens={tot:,.0f}, final_ctx={fin:,.0f}, amplification={amp:.2f}x"
+        )
     elif cmd == "cost_1m":
         print(f"cost = ${cost_1m(*f):.4f} / 1M tokens")
     elif cmd == "dr_rpo":
