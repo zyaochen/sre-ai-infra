@@ -1,0 +1,43 @@
+{
+  "type": "flow",
+  "title": "配额耗尽与 160k 超窗按四级有损阶梯逐层止损",
+  "subtitle": "160k 上下文触发 128k 主模型溢写或 429/529 熔断时，由近及远切流并显式降级",
+  "direction": "right",
+  "per_row": 5,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "L0 主池拦截",
+      "lines": ["128k 超窗或 429", "跳过原商重试"],
+      "tone": "risk"
+    },
+    {
+      "title": "L1 长窗同档",
+      "lines": ["跨区 200k 同档", "$0.9840 · 4.2 s"],
+      "tone": "main"
+    },
+    {
+      "title": "L2 裁剪至16k",
+      "lines": ["RAG 压缩回旗舰", "$0.1000 · 1.15 s"],
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "L3 轻量长窗",
+      "lines": ["200k 轻量降级", "$0.0656 · 1.6 s"],
+      "tone": "contrast"
+    },
+    {
+      "title": "L4 检索兜底",
+      "lines": ["静态模板与片段", "$0.0005 · 80 ms"],
+      "tone": "base"
+    }
+  ],
+  "labels": ["超窗", "控本", "熔断", "全挂"],
+  "callout": {
+    "label": "路径收益",
+    "text": "L2 裁剪至 16k 相对 L1 直送 160k 降低 89.8% 费用并缩短 72.6% TTFT，需防关键段漏召回。",
+    "tone": "main"
+  },
+  "source": "来源：LiteLLM context_window_fallbacks、Portkey 多层 Fallback 文档与 calc/14.py"
+}

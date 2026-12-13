@@ -1,0 +1,30 @@
+{
+  "type": "sequence",
+  "title": "SSE 流式响应只有建连与首字前适合网关自动切流",
+  "subtitle": "HTTP 200 发出后的流内错误（如 Anthropic 529 overloaded_error）无法靠状态码重试",
+  "actors": [
+    {"name": "客户端", "sub": "SDK / 应用"},
+    {"name": "AI 网关", "sub": "重试与熔断", "tone": "main"},
+    {"name": "主供应商", "sub": "Primary API"},
+    {"name": "备供应商", "sub": "Fallback API", "tone": "good"}
+  ],
+  "sections": [
+    {"at": 0, "label": "阶段一：建连拒收 / 429 限流（安全幂等切流）"},
+    {"at": 4, "label": "阶段二：请求已读后断连或首字前超时（非幂等，限单次预切）"},
+    {"at": 8, "label": "阶段三：已吐出可见内容后流内报错（禁透明重发，显式终止）"}
+  ],
+  "messages": [
+    {"from": "客户端", "to": "AI 网关", "text": "POST /chat/completions (stream=true)"},
+    {"from": "AI 网关", "to": "主供应商", "text": "转发请求"},
+    {"from": "主供应商", "to": "AI 网关", "text": "HTTP 429 / 529 或建连拒绝", "reply": true},
+    {"from": "AI 网关", "to": "备供应商", "text": "零重复算力，切至备商"},
+    {"from": "AI 网关", "to": "主供应商", "text": "请求体已写完，主商开始 Prefill"},
+    {"from": "主供应商", "to": "AI 网关", "text": "TCP 断开或首字超时", "reply": true},
+    {"from": "AI 网关", "to": "备供应商", "text": "仅单次切流（防 3+1 重发）"},
+    {"from": "备供应商", "to": "客户端", "text": "HTTP 200 + 完整 SSE 流", "reply": true},
+    {"from": "主供应商", "to": "客户端", "text": "HTTP 200 + 已输出 512 Token", "reply": true},
+    {"from": "主供应商", "to": "AI 网关", "text": "SSE event: error (overloaded)", "reply": true},
+    {"from": "AI 网关", "to": "客户端", "text": "发终止错帧，由客户端决定重跑或续写", "reply": true}
+  ],
+  "source": "来源：RFC 9110 §9.2.2、WHATWG SSE 规范、Anthropic Streaming Docs 与 LiteLLM #55036"
+}

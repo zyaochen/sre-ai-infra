@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 542" width="1200" height="542">
+<rect x="0" y="0" width="1200" height="542" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四起真实公开故障暴露路由粘性、流中键错配与非幂等重发</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从触发事件经网关/控制面机制放大到业务后果的故障传导路径</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">触发变更</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">控制面失灵</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">线上后果</text>
+<polyline points="294,190.5 476,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,184.5 486,190.5 476,196.5" fill="#8F959E"/>
+<polyline points="294,275.5 476,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,269.5 486,275.5 476,281.5" fill="#8F959E"/>
+<polyline points="294,360.5 476,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,354.5 486,360.5 476,366.5" fill="#8F959E"/>
+<polyline points="294,445.5 476,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,439.5 486,445.5 476,451.5" fill="#8F959E"/>
+<polyline points="714,190.5 896,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,184.5 906,190.5 896,196.5" fill="#8F959E"/>
+<polyline points="714,275.5 896,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,269.5 906,275.5 896,281.5" fill="#8F959E"/>
+<polyline points="714,360.5 896,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,354.5 906,360.5 896,366.5" fill="#8F959E"/>
+<polyline points="714,445.5 896,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,439.5 906,445.5 896,451.5" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全网遥测发布</text>
+<text x="180" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">OpenAI 2024-12</text>
+<rect x="70" y="243" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1M 池误配与均衡</text>
+<text x="180" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">Anthropic 2025-08</text>
+<rect x="70" y="328" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">流中断开/思维链</text>
+<text x="180" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">LiteLLM #35578/#49795</text>
+<rect x="70" y="413" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">读体后断连</text>
+<text x="180" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">LiteLLM #55036</text>
+<rect x="490" y="158" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">K8s API 与 DNS 崩</text>
+<text x="600" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">20 分缓存耗尽失明</text>
+<rect x="490" y="243" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">粘性会话锁错池</text>
+<text x="600" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">0.8% 扩至 16%</text>
+<rect x="490" y="328" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">查错键/误置首块</text>
+<text x="600" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">整条备链被丢弃</text>
+<rect x="490" y="413" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无断连策略回退</text>
+<text x="600" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">沿用默认重试次数</text>
+<rect x="910" y="158" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单商全线停 4h22m</text>
+<text x="1020" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">API 跨区全受累</text>
+<rect x="910" y="243" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">30% 用户质量劣化</text>
+<text x="1020" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">无 5xx 告警难发现</text>
+<rect x="910" y="328" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">11 条备链零生效</text>
+<text x="1020" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">健康备商全闲置</text>
+<rect x="910" y="413" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">主3+备1 重复计费</text>
+<text x="1020" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">非幂等副作用放大</text>
+<text x="40" y="518" font-size="12" fill="#646A73" data-role="source">来源：OpenAI Status、Anthropic Engineering Postmortem 与 BerriAI/litellm Issues</text>
+</svg>

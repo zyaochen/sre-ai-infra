@@ -1,0 +1,45 @@
+{
+  "type": "graph",
+  "title": "四起真实公开故障暴露路由粘性、流中键错配与非幂等重发",
+  "subtitle": "从触发事件经网关/控制面机制放大到业务后果的故障传导路径",
+  "stages": [
+    {
+      "name": "触发变更",
+      "nodes": [
+        {"id": "t1", "title": "全网遥测发布", "sub": "OpenAI 2024-12", "tone": "contrast"},
+        {"id": "t2", "title": "1M 池误配与均衡", "sub": "Anthropic 2025-08", "tone": "contrast"},
+        {"id": "t3", "title": "流中断开/思维链", "sub": "LiteLLM #35578/#49795", "tone": "contrast"},
+        {"id": "t4", "title": "读体后断连", "sub": "LiteLLM #55036", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "控制面失灵",
+      "nodes": [
+        {"id": "m1", "title": "K8s API 与 DNS 崩", "sub": "20 分缓存耗尽失明", "tone": "risk"},
+        {"id": "m2", "title": "粘性会话锁错池", "sub": "0.8% 扩至 16%", "tone": "risk"},
+        {"id": "m3", "title": "查错键/误置首块", "sub": "整条备链被丢弃", "tone": "risk"},
+        {"id": "m4", "title": "无断连策略回退", "sub": "沿用默认重试次数", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "线上后果",
+      "nodes": [
+        {"id": "r1", "title": "单商全线停 4h22m", "sub": "API 跨区全受累", "tone": "base"},
+        {"id": "r2", "title": "30% 用户质量劣化", "sub": "无 5xx 告警难发现", "tone": "base"},
+        {"id": "r3", "title": "11 条备链零生效", "sub": "健康备商全闲置", "tone": "base"},
+        {"id": "r4", "title": "主3+备1 重复计费", "sub": "非幂等副作用放大", "tone": "base"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "t1", "to": "m1"},
+    {"from": "m1", "to": "r1"},
+    {"from": "t2", "to": "m2"},
+    {"from": "m2", "to": "r2"},
+    {"from": "t3", "to": "m3"},
+    {"from": "m3", "to": "r3"},
+    {"from": "t4", "to": "m4"},
+    {"from": "m4", "to": "r4"}
+  ],
+  "source": "来源：OpenAI Status、Anthropic Engineering Postmortem 与 BerriAI/litellm Issues"
+}

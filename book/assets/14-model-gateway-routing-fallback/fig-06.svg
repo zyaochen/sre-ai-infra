@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">16k Prefill 超时重试 2 次让集群在 94% 负载处归零</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10×(4×H100) 池（额定 7.43 req/s，3.5 s TTFT 超时）四套策略的稳态 Goodput 扫描</text>
+<text x="40" y="140" font-size="12" fill="#646A73">有效吞吐 Goodput（req/s）</text>
+<line x1="65.2" y1="452" x2="943.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="55.2" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="65.2" y1="377" x2="943.4" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="381" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="65.2" y1="302" x2="943.4" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="306" font-size="12" fill="#646A73" text-anchor="end">4</text>
+<line x1="65.2" y1="227" x2="943.4" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="231" font-size="12" fill="#646A73" text-anchor="end">6</text>
+<line x1="65.2" y1="152" x2="943.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="156" font-size="12" fill="#646A73" text-anchor="end">8</text>
+<text x="65.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">4.0</text>
+<text x="211.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">5.5</text>
+<text x="357.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">6.5</text>
+<text x="504.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">7.0</text>
+<text x="650.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">7.5</text>
+<text x="797" y="474" font-size="12" fill="#646A73" text-anchor="middle">8.5</text>
+<text x="943.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">9.5</text>
+<text x="504.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">入口到达率（req/s）</text>
+<polyline points="65.2,307.6 211.6,259.6 357.9,242.4 504.3,228.9 650.7,220.6 797,211.2 943.4,200.4" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="65.2" cy="307.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="73.2" y="327.6" font-size="12" fill="#2EA121" font-weight="bold">3.85</text>
+<circle cx="211.6" cy="259.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="211.6" y="281.6" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">5.13</text>
+<circle cx="357.9" cy="242.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="357.9" y="264.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">5.59</text>
+<circle cx="504.3" cy="228.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="504.3" y="250.9" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">5.95</text>
+<circle cx="650.7" cy="220.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="650.7" y="208.6" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">6.17</text>
+<circle cx="797" cy="211.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="797" y="199.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">6.42</text>
+<circle cx="943.4" cy="200.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,306.1 211.6,246.9 357.9,213.1 504.3,201.9 650.7,359 797,452 943.4,452" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="65.2" cy="306.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="211.6" cy="246.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="211.6" y="234.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">5.47</text>
+<circle cx="357.9" cy="213.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="357.9" y="201.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">6.37</text>
+<circle cx="504.3" cy="201.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="504.3" y="189.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">6.67</text>
+<circle cx="650.7" cy="359" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="658.7" y="349" font-size="12" fill="#245BDB" font-weight="bold">2.48</text>
+<circle cx="797" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="797" y="440" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0</text>
+<circle cx="943.4" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,306.1 211.6,246.9 357.9,213.1 504.3,452 650.7,452 797,452 943.4,452" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="65.2" cy="306.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="211.6" cy="246.9" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="357.9" cy="213.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="504.3" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="650.7" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="797" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="943.4" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,306.1 211.6,246.9 357.9,213.1 504.3,452 650.7,452 797,452 943.4,452" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="65.2" cy="306.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="211.6" cy="246.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="357.9" cy="213.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="504.3" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="650.7" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="797" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="943.4" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="955.4" y="201.4" font-size="13" fill="#2EA121" font-weight="bold">10%预算+优先级弃载</text>
+<text x="955.4" y="217.4" font-size="12" fill="#2EA121">6.71</text>
+<text x="955.4" y="453" font-size="13" fill="#245BDB" font-weight="bold">不重试（R=0）</text>
+<text x="955.4" y="469" font-size="12" fill="#245BDB">0</text>
+<text x="955.4" y="490.5" font-size="13" fill="#D46B08" font-weight="bold">网关重试2次（3×）</text>
+<text x="955.4" y="524.5" font-size="13" fill="#D83931" font-weight="bold">客户端+网关叠加（6×）</text>
+<text x="512.3" y="442" font-size="13" fill="#D46B08" font-weight="bold">7.0 req/s 即崩塌至 0</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/14.py 16k Prefill 离散事件仿真（Llama 3.1 70B @ 4×H100）</text>
+</svg>

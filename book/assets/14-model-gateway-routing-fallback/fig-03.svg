@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 839" width="1200" height="839">
+<rect x="0" y="0" width="1200" height="839" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SSE 流式响应只有建连与首字前适合网关自动切流</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">HTTP 200 发出后的流内错误（如 Anthropic 529 overloaded_error）无法靠状态码重试</text>
+<line x1="180" y1="186" x2="180" y2="775" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户端</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">SDK / 应用</text>
+<line x1="460" y1="186" x2="460" y2="775" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">AI 网关</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">重试与熔断</text>
+<line x1="740" y1="186" x2="740" y2="775" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">主供应商</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">Primary API</text>
+<line x1="1020" y1="186" x2="1020" y2="775" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">备供应商</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">Fallback API</text>
+<rect x="40" y="204" width="290.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="185.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：建连拒收 / 429 限流（安全幂等切流）</text>
+<line x1="338.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">POST /chat/completions</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">(stream=true)</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="470" y="315.6" font-size="13" fill="#1F2329">转发请求</text>
+<polyline points="460,324 728,324" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,318 738,324 728,330" fill="#8F959E"/>
+<text x="730" y="356.6" font-size="13" fill="#1F2329" text-anchor="end">HTTP 429 / 529 或建连拒绝</text>
+<polyline points="740,365 472,365" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,359 462,365 472,371" fill="#8F959E"/>
+<text x="470" y="397.6" font-size="13" fill="#1F2329">零重复算力，切至备商</text>
+<polyline points="460,406 1008,406" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,400 1018,406 1008,412" fill="#8F959E"/>
+<rect x="40" y="422" width="378.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="229.1" y="438.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：请求已读后断连或首字前超时（非幂等，限单次预切）</text>
+<line x1="426.2" y1="434" x2="1160" y2="434" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="472.6" font-size="13" fill="#1F2329">请求体已写完，主商开始 Prefill</text>
+<polyline points="460,481 728,481" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,475 738,481 728,487" fill="#8F959E"/>
+<text x="730" y="513.5" font-size="13" fill="#1F2329" text-anchor="end">TCP 断开或首字超时</text>
+<polyline points="740,522 472,522" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,516 462,522 472,528" fill="#8F959E"/>
+<text x="470" y="554.5" font-size="13" fill="#1F2329">仅单次切流（防 3+1 重发）</text>
+<polyline points="460,563 1008,563" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,557 1018,563 1008,569" fill="#8F959E"/>
+<text x="1010" y="595.5" font-size="13" fill="#1F2329" text-anchor="end">HTTP 200 + 完整 SSE 流</text>
+<polyline points="1020,604 192,604" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,598 182,604 192,610" fill="#8F959E"/>
+<rect x="40" y="620" width="378.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="229.1" y="636.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段三：已吐出可见内容后流内报错（禁透明重发，显式终止）</text>
+<line x1="426.2" y1="632" x2="1160" y2="632" stroke="#EFF0F1" stroke-width="1"/>
+<text x="730" y="670.5" font-size="13" fill="#1F2329" text-anchor="end">HTTP 200 + 已输出 512 Token</text>
+<polyline points="740,679 192,679" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,673 182,679 192,685" fill="#8F959E"/>
+<text x="730" y="711.5" font-size="13" fill="#1F2329" text-anchor="end">SSE event: error (overloaded)</text>
+<polyline points="740,720 472,720" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,714 462,720 472,726" fill="#8F959E"/>
+<text x="450" y="752.5" font-size="13" fill="#1F2329" text-anchor="end">发终止错帧，由客户端决定重跑或续写</text>
+<polyline points="460,761 192,761" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,755 182,761 192,767" fill="#8F959E"/>
+<text x="40" y="815" font-size="12" fill="#646A73" data-role="source">来源：RFC 9110 §9.2.2、WHATWG SSE 规范、Anthropic Streaming Docs 与 LiteLLM #55036</text>
+</svg>

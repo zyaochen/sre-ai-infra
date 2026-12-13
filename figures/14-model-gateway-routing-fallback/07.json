@@ -1,0 +1,19 @@
+{
+  "type": "bars",
+  "title": "128% 过载下预算加分层弃载保住 99.8% 核心请求",
+  "subtitle": "9.5 req/s 过载点（额定 7.43 req/s）各策略的算力放大倍数与核心流量（60% CRITICAL）成功率",
+  "rows": [
+    {"label": "叠加重试(6×)：算力放大", "value": 6.0, "tone": "risk", "note": "Goodput 0.00，100% 浪费"},
+    {"label": "网关重试2次：算力放大", "value": 3.0, "tone": "contrast", "note": "Goodput 0.00，100% 浪费"},
+    {"label": "不重试(R=0)：算力放大", "value": 1.0, "tone": "base", "note": "队满超时，Goodput 0.00"},
+    {"label": "10%预算+弃载：实际放行", "value": 0.72, "tone": "good", "note": "核心 99.8% / 可弃 25.4%"}
+  ],
+  "unit": "×",
+  "ref": {"value": 1.0, "label": "入口 1.0× 原始负载"},
+  "callout": {
+    "label": "分级收益",
+    "text": "9.5 req/s 下提前拒掉 398 条可弃请求，使核心流量达标率保持 99.8%、TTFT P99 稳在 2,761 ms、零算力浪费。",
+    "tone": "good"
+  },
+  "source": "来源：本文 calc/14.py 仿真输出与 Google SRE Book Ch. 21"
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
+<rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">128% 过载下预算加分层弃载保住 99.8% 核心请求</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">9.5 req/s 过载点（额定 7.43 req/s）各策略的算力放大倍数与核心流量（60% CRITICAL）成功率</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#34C724"/>
+<text x="60" y="155.9" font-size="14" fill="#2EA121" font-weight="bold">分级收益：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">9.5 req/s 下提前拒掉 398 条可弃请求，使核心流量达标率保持 99.8%、TTFT P99 稳在 2,761 ms、零算力浪费。</text>
+<text x="222.9" y="216.9" font-size="14" fill="#1F2329" text-anchor="end">叠加重试(6×)：算力放大</text>
+<rect x="236.9" y="198" width="923.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="236.9" y="198" width="672.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="917.4" y="216.5" font-size="13" fill="#D83931" font-weight="bold">6×</text>
+<text x="943.6" y="216.5" font-size="13" fill="#646A73">· Goodput 0.00，100% 浪费</text>
+<text x="222.9" y="258.9" font-size="14" fill="#1F2329" text-anchor="end">网关重试2次：算力放大</text>
+<rect x="236.9" y="240" width="923.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="236.9" y="240" width="336.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="581.2" y="258.5" font-size="13" fill="#D46B08" font-weight="bold">3×</text>
+<text x="607.3" y="258.5" font-size="13" fill="#646A73">· Goodput 0.00，100% 浪费</text>
+<text x="222.9" y="300.9" font-size="14" fill="#1F2329" text-anchor="end">不重试(R=0)：算力放大</text>
+<rect x="236.9" y="282" width="923.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="236.9" y="282" width="112.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="357" y="300.5" font-size="13" fill="#646A73">1×</text>
+<text x="378.8" y="300.5" font-size="13" fill="#646A73">· 队满超时，Goodput 0.00</text>
+<text x="222.9" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">10%预算+弃载：实际放行</text>
+<rect x="236.9" y="324" width="923.1" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="236.9" y="324" width="80.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="325.6" y="342.5" font-size="13" fill="#2EA121" font-weight="bold">0.72×</text>
+<text x="376.8" y="342.5" font-size="13" fill="#646A73">· 核心 99.8% / 可弃 25.4%</text>
+<line x1="349" y1="192" x2="349" y2="322" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="349" y1="354" x2="349" y2="358" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="349" y="376" font-size="12" fill="#646A73" text-anchor="middle">入口 1.0× 原始负载</text>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/14.py 仿真输出与 Google SRE Book Ch. 21</text>
+</svg>

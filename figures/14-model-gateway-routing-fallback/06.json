@@ -1,0 +1,44 @@
+{
+  "type": "line",
+  "title": "16k Prefill 超时重试 2 次让集群在 94% 负载处归零",
+  "subtitle": "10×(4×H100) 池（额定 7.43 req/s，3.5 s TTFT 超时）四套策略的稳态 Goodput 扫描",
+  "x": {
+    "title": "入口到达率（req/s）",
+    "labels": ["4.0", "5.5", "6.5", "7.0", "7.5", "8.5", "9.5"]
+  },
+  "y": {
+    "title": "有效吞吐 Goodput（req/s）",
+    "min": 0,
+    "max": 7.5,
+    "unit": ""
+  },
+  "series": [
+    {
+      "name": "10%预算+优先级弃载",
+      "values": [3.85, 5.13, 5.59, 5.95, 6.17, 6.42, 6.71],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "不重试（R=0）",
+      "values": [3.89, 5.47, 6.37, 6.67, 2.48, 0.0, 0.0],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "网关重试2次（3×）",
+      "values": [3.89, 5.47, 6.37, 0.0, 0.0, 0.0, 0.0],
+      "tone": "contrast"
+    },
+    {
+      "name": "客户端+网关叠加（6×）",
+      "values": [3.89, 5.47, 6.37, 0.0, 0.0, 0.0, 0.0],
+      "tone": "risk"
+    }
+  ],
+  "notes": [
+    {"series": 2, "index": 3, "text": "7.0 req/s 即崩塌至 0"},
+    {"series": 0, "index": 6, "text": "9.5 过载仍守 6.71"}
+  ],
+  "source": "来源：本文 calc/14.py 16k Prefill 离散事件仿真（Llama 3.1 70B @ 4×H100）"
+}

@@ -1,0 +1,55 @@
+{
+  "type": "layers",
+  "title": "模型网关用四层控制面承接多商路由与降级护栏",
+  "subtitle": "与通用 HTTP 网关不同，AI 网关需感知 Token 成本、SSE 吐字相位与上下文窗口",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "接入虚拟化",
+      "tone": "base",
+      "items": [
+        {"label": "统一协议适配", "sub": "OpenAI / Claude 格式转换"},
+        {"label": "模型别名池", "sub": "解耦业务与底层模型名"},
+        {"label": "租户与优先级", "sub": "CRITICAL / SHEDDABLE 标记"}
+      ]
+    },
+    {
+      "name": "路由与策略",
+      "tone": "main",
+      "items": [
+        {"label": "多级动态路由", "sub": "小/中/旗舰分流降本 77.5%"},
+        {"label": "上下文与配额预检", "sub": "拦截超窗与 TPM 耗尽"},
+        {"label": "前缀/拓扑感知", "sub": "经 ext_proc 选址最优副本"}
+      ]
+    },
+    {
+      "name": "重试与熔断",
+      "tone": "contrast",
+      "items": [
+        {"label": "SSE 相位守卫", "sub": "首字前单次切，首字后禁重发"},
+        {"label": "10% 重试预算", "sub": "防 16k Prefill 放大 3–6 倍"},
+        {"label": "冷却与异常摘除", "sub": "按 429/529/5xx 触发冷却"}
+      ]
+    },
+    {
+      "name": "上游与兜底",
+      "tone": "good",
+      "items": [
+        {"label": "自建推理集群", "sub": "vLLM / SGLang + GAIE 池"},
+        {"label": "多云托管 API", "sub": "跨区/异商双活容灾池"},
+        {"label": "有损降级兜底", "sub": "轻模型 / 检索片段 / 模板"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "全链路观测",
+    "tone": "extra",
+    "items": [
+      "尝试链 Trace ID",
+      "步号 cf-aig-step",
+      "TTFT / ITL 分解",
+      "冗余计费对账"
+    ]
+  },
+  "source": "来源：Agent Router、Cloudflare AI Gateway、LiteLLM、Portkey 与 GAIE 官方文档"
+}
