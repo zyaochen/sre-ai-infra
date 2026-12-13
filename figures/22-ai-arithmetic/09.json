@@ -2,7 +2,7 @@
   "type": "table",
   "title": "五类常见算术误算都源于把稳态均值公式套进非线性场景",
   "subtitle": "AI 基础设施评审中最常踩中的公式前提失效与修正入口",
-  "source": "来源：SRE-AI 第 1–20 篇案例复盘与 tools/arith.py",
+  "source": "来源：SRE-AI Infra 第 1–20 篇案例复盘与 tools/arith.py",
   "columns": ["误算类别", "常见错误做法", "被破坏的前提", "修正方法与子命令"],
   "highlight_col": 3,
   "tone": "main",

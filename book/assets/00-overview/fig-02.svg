@@ -63,5 +63,5 @@
 <rect x="854.5" y="625" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">单区故障扩不出卡</text>
 <text x="960" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">AI-14 / AI-20</text>
-<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-AI 阅读路径与 AI-21 清单总表</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-AI Infra 阅读路径与 AI-21 清单总表</text>
 </svg>

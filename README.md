@@ -1,8 +1,8 @@
-# SRE-AI
+# SRE-AI Infra
 
 AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台、LLM 在线推理集群、模型网关与 Agent 工作负载的机制拆解、可复算算术、公开案例与值班 Runbook。全书 22 篇（20 篇正文 + 2 篇索引卷），约 87.1 万字符、200 张配图、264 项 Runbook 检查、57 起公开一手案例（13 起公开事故、8 则厂商公告、36 起公开事件·审计报告）与 20 组机制示意推演。
 
-正文在 [`book/`](book/README.md)，从总览 AI-00 读起。在线阅读：<https://zyaochen.github.io/sre-ai/>，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
+正文在 [`book/`](book/README.md)，从总览 AI-00 读起。在线阅读：<https://zyaochen.github.io/sre-ai-infra/>，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
 ## 目录结构
 

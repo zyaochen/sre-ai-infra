@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute the AI-infrastructure SRE arithmetic used in SRE-AI (AI-22 lists every formula).
+"""Recompute the AI-infrastructure SRE arithmetic used in SRE-AI Infra (AI-22 lists every formula).
 
   # Stage 1: GPU Pooling & Scheduling (AI-01..04)
   python3 tools/arith.py frag 64 8 192 spread           # 64x8 cluster, 192 busy, spread/binpack F8 frag

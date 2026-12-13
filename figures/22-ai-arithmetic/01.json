@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "五组 28 个子命令覆盖 AI 基础设施全栈可靠性算术",
   "subtitle": "对应全书 20 篇正文与 tools/arith.py 28 个公式入口及 run NN 章节复算器",
-  "source": "来源：SRE-AI tools/arith.py 与全书第 1–5 阶段篇目",
+  "source": "来源：SRE-AI Infra tools/arith.py 与全书第 1–5 阶段篇目",
   "arrows": true,
   "layers": [
     {

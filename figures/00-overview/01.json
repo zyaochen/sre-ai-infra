@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "从算力池化到 Agent 运行时，AI 平台故障多坏在跨层耦合而非权重",
   "subtitle": "从下往上是全书六个阶段，覆盖 GPU 池化、万卡训练、在线推理、模型网关与 Agent/经济性；右侧是贯穿全书的四个维度",
-  "source": "来源：SRE-AI 全书 22 篇结构整理",
+  "source": "来源：SRE-AI Infra 全书 22 篇结构整理",
   "layers": [
     {
       "name": "索引",

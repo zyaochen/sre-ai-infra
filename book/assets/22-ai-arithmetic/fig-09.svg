@@ -54,5 +54,5 @@
 <text x="526.9" y="444.9" font-size="14" fill="#1F2329">忽略 O(k²) 历史重传与重启恢</text>
 <text x="526.9" y="466.9" font-size="14" fill="#1F2329">复风暴</text>
 <text x="796.4" y="455.9" font-size="14" fill="#245BDB" font-weight="bold">核对 agent_quad 与 daly</text>
-<text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：SRE-AI 第 1–20 篇案例复盘与 tools/arith.py</text>
+<text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：SRE-AI Infra 第 1–20 篇案例复盘与 tools/arith.py</text>
 </svg>

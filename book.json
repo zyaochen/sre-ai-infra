@@ -1,6 +1,6 @@
 {
-  "title": "SRE-AI",
-  "repo": "sre-ai",
+  "title": "SRE-AI Infra",
+  "repo": "sre-ai-infra",
   "github_user": "zyaochen",
   "author": "陈子瑶",
   "description": "AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台、LLM 在线推理集群、模型网关与 Agent 工作负载的机制拆解、可复算算术、公开案例与值班 Runbook。",

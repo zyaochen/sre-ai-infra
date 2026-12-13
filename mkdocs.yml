@@ -1,10 +1,10 @@
 # Online edition of book/, published to GitHub Pages by .github/workflows/pages.yml.
 # Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
-site_name: SRE-AI
-site_url: https://zyaochen.github.io/sre-ai/
+site_name: SRE-AI Infra
+site_url: https://zyaochen.github.io/sre-ai-infra/
 site_description: AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台、LLM 在线推理集群、模型网关与 Agent 工作负载的机制拆解、可复算算术、公开案例与值班 Runbook。
-repo_url: https://github.com/zyaochen/sre-ai
-repo_name: zyaochen/sre-ai
+repo_url: https://github.com/zyaochen/sre-ai-infra
+repo_name: zyaochen/sre-ai-infra
 edit_uri: blob/main/book/
 docs_dir: book
 site_dir: site
