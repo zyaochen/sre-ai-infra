@@ -1,0 +1,21 @@
+{
+  "title": "SRE-AI",
+  "repo": "sre-ai",
+  "github_user": "zyaochen",
+  "author": "陈子瑶",
+  "description": "AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台、LLM 在线推理集群、模型网关与 Agent 工作负载的机制拆解、可复算算术、公开案例与值班 Runbook。",
+  "prefix": "AI",
+  "stages": [
+    "算力池化与调度",
+    "大规模训练运维",
+    "在线推理集群",
+    "模型网关与治理",
+    "Agent 与 AI 经济性"
+  ],
+  "min_chars": 20000,
+  "max_chars": 48000,
+  "min_figs": 8,
+  "min_refs": 15,
+  "min_runbook_items": 8,
+  "max_inline_bold": 3
+}
