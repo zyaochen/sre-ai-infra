@@ -1,0 +1,42 @@
+{
+  "type": "line",
+  "title": "50 步多轮轨迹开启 5 分钟缓存可把费用压低 82.6%",
+  "subtitle": "初始前缀 4,000 tok、每步净增 1,500 tok；Claude Sonnet 4.6 公开单价",
+  "source": "来源：Anthropic Prompt Caching 文档与本文 calc/18.py",
+  "x": {
+    "labels": ["5", "10", "20", "30", "50"],
+    "title": "执行步数 k"
+  },
+  "y": {
+    "title": "单次任务费用",
+    "unit": " USD",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "动态前缀击穿 (1.25x)",
+      "values": [0.15, 0.45, 1.46, 3.03, 7.87],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "无缓存基准",
+      "values": [0.13, 0.37, 1.19, 2.45, 6.34],
+      "tone": "contrast"
+    },
+    {
+      "name": "5 分钟缓存命中",
+      "values": [0.07, 0.14, 0.31, 0.53, 1.1],
+      "tone": "good",
+      "area": true,
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 4,
+      "text": "缓存的 7.1 倍"
+    }
+  ]
+}

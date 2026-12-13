@@ -1,0 +1,43 @@
+{
+  "type": "tree",
+  "title": "Agent 运行时失控告警按症状走四条止损分支",
+  "subtitle": "值班先按最显著症状止血，再回查配置合并、缓存前缀与沙箱回收策略",
+  "source": "来源：本文第 5 章公开缺陷调查与第 6 章 Runbook",
+  "root": {
+    "label": "运行时异常",
+    "sub": "先止损后定位",
+    "tone": "main",
+    "children": [
+      {
+        "label": "费用越限",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          { "label": "收紧步数与美元帽", "sub": "核对配置合并" },
+          { "label": "排查缓存前缀失配", "sub": "清动态时间戳" }
+        ]
+      },
+      {
+        "label": "动作振荡",
+        "children": [
+          { "label": "启用调用指纹熔断", "sub": "连续 3 次同参截停" },
+          { "label": "核查 tool_choice", "sub": "只读场景禁 required" }
+        ]
+      },
+      {
+        "label": "崩溃重跑",
+        "children": [
+          { "label": "切换同步检查点", "sub": "durability=sync" },
+          { "label": "审计写工具幂等键", "sub": "24h 去重窗口" }
+        ]
+      },
+      {
+        "label": "沙箱排队",
+        "children": [
+          { "label": "扩预热池抵消突发", "sub": "命中率 >= 95%" },
+          { "label": "启 60 s 心跳收割", "sub": "断流即中断内核" }
+        ]
+      }
+    ]
+  }
+}

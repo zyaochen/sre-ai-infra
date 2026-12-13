@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单步 95% 串联 20 步跌至 35.85%，独立重试拉回 95.12%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">相同 95% 单步基线下，独立瞬态重试与 10% 条件成功率的相关故障分化显著</text>
+<text x="40" y="140" font-size="12" fill="#646A73">端到端成功率（%）</text>
+<line x1="79.6" y1="452" x2="918.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="918.6" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="918.6" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="918.6" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="918.6" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="918.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<text x="359.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="639" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="918.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="499.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">串联步数 k</text>
+<polyline points="79.6,155.7 359.3,159.4 639,166.6 918.6,173.7" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="155.7" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="359.3" cy="159.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="359.3" y="181.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">97.53%</text>
+<circle cx="639" cy="166.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="639" y="188.6" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">95.12%</text>
+<circle cx="918.6" cy="173.7" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,180.8 359.3,206.9 639,251.7 918.6,288.4" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="180.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="359.3" cy="206.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="639" cy="251.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="918.6" cy="288.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,213.7 359.3,262.7 639,332.5 918.6,376.6" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="213.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="359.3" cy="262.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="639" cy="332.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="918.6" cy="376.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,219.9 359.3,272.4 639,344.4 918.6,387.6" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="219.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="359.3" cy="272.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="359.3" y="294.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">59.87%</text>
+<circle cx="639" cy="344.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="639" y="366.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">35.85%</text>
+<circle cx="918.6" cy="387.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="930.6" y="174.7" font-size="13" fill="#2EA121" font-weight="bold">95% + 1次独立重试</text>
+<text x="930.6" y="190.7" font-size="12" fill="#2EA121">92.77%</text>
+<text x="930.6" y="292.9" font-size="13" fill="#245BDB" font-weight="bold">98% 无重试</text>
+<text x="930.6" y="381.1" font-size="13" fill="#D46B08" font-weight="bold">95% + 1次相关故障</text>
+<text x="930.6" y="411.6" font-size="13" fill="#D83931" font-weight="bold">95% 无重试</text>
+<text x="930.6" y="427.6" font-size="12" fill="#D83931">21.46%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/18.py 串联可靠性模型输出</text>
+</svg>

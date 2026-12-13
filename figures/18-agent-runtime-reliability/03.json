@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "无收敛工具循环把单次报错放大为二次 Token 账单",
+  "subtitle": "缺少指纹熔断与步数硬上限时，报错文本持续追加到前缀形成正反馈",
+  "source": "来源：本文第 1.3 节机制分析与 calc/18.py",
+  "center": "O(k²) 账单放大",
+  "steps": [
+    {
+      "title": "工具报错",
+      "sub": "参数幻觉或 429 限流",
+      "tone": "base"
+    },
+    {
+      "title": "报错入窗",
+      "sub": "每步净增 1,500 tok",
+      "tone": "base"
+    },
+    {
+      "title": "全量重喂",
+      "sub": "累计输入按 O(k²) 膨胀",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "动作振荡",
+      "sub": "重复调用失败工具",
+      "tone": "base"
+    },
+    {
+      "title": "配额击穿",
+      "sub": "打穿费用与下游 API",
+      "tone": "contrast"
+    }
+  ]
+}

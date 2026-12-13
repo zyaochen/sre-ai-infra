@@ -1,0 +1,66 @@
+{
+  "type": "sequence",
+  "title": "不可逆工具调用须经幂等键、策略门禁与人工审批",
+  "subtitle": "写操作与不可逆动作必须由模型外策略层强制校验并绑定去重键后执行",
+  "source": "来源：MCP Tools 规范、IETF Idempotency-Key 草案与 Stripe 文档",
+  "actors": [
+    "Agent 编排器",
+    {
+      "name": "策略网关",
+      "sub": "指纹 · 预算 · 门禁"
+    },
+    {
+      "name": "人工审批",
+      "sub": "不可逆动作确认",
+      "tone": "contrast"
+    },
+    {
+      "name": "外部写 API",
+      "sub": "幂等键去重"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Agent 编排器",
+      "to": "策略网关",
+      "text": "提交工具调用 + Idempotency-Key"
+    },
+    {
+      "from": "策略网关",
+      "to": "策略网关",
+      "text": "参数指纹去重与预算预扣"
+    },
+    {
+      "from": "策略网关",
+      "to": "人工审批",
+      "text": "破坏性动作挂起等待确认"
+    },
+    {
+      "from": "人工审批",
+      "to": "策略网关",
+      "text": "确认参数摘要并放行",
+      "reply": true
+    },
+    {
+      "from": "策略网关",
+      "to": "外部写 API",
+      "text": "透传 Idempotency-Key 执行"
+    },
+    {
+      "from": "外部写 API",
+      "to": "Agent 编排器",
+      "text": "返回结果并写入超步检查点",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "准入与人工门禁"
+    },
+    {
+      "at": 4,
+      "label": "幂等落盘与持久"
+    }
+  ]
+}

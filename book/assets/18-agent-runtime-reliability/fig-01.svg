@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四道硬护栏把自主 Agent 循环锁进可控边界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">请求自上而下穿越编排、工具、状态与沙箱四层，右侧遥测负责实时对账</text>
+<rect x="40" y="128" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">预算熔断</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">循环上限</text>
+<rect x="174.4" y="144" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="167" font-size="14" fill="#1F2329" text-anchor="middle">步数硬上限</text>
+<text x="305" y="187" font-size="12" fill="#646A73" text-anchor="middle">max_turns / recursion_limit</text>
+<rect x="447.6" y="144" width="261.2" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="578.2" y="177" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">墙钟与美元帽</text>
+<rect x="720.8" y="144" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">循环指纹</text>
+<text x="851.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">同参振荡拦截</text>
+<rect x="40" y="228" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">工具门禁</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">副作用分级</text>
+<rect x="174.4" y="244" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="277" font-size="14" fill="#1F2329" text-anchor="middle">只读直通</text>
+<rect x="447.6" y="244" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="267" font-size="14" fill="#1F2329" text-anchor="middle">写操作幂等键</text>
+<text x="578.2" y="287" font-size="12" fill="#646A73" text-anchor="middle">Idempotency-Key</text>
+<rect x="720.8" y="244" width="261.2" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="851.4" y="277" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">不可逆审批</text>
+<rect x="40" y="328" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">状态持久</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">断点续跑</text>
+<rect x="174.4" y="344" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="367" font-size="14" fill="#1F2329" text-anchor="middle">超步检查点</text>
+<text x="305" y="387" font-size="12" fill="#646A73" text-anchor="middle">sync 落盘</text>
+<rect x="447.6" y="344" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="367" font-size="14" fill="#1F2329" text-anchor="middle">挂起写日志</text>
+<text x="578.2" y="387" font-size="12" fill="#646A73" text-anchor="middle">同超步不重算</text>
+<rect x="720.8" y="344" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="377" font-size="14" fill="#1F2329" text-anchor="middle">事件历史重放</text>
+<rect x="40" y="428" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">沙箱池化</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">执行隔离</text>
+<rect x="174.4" y="444" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="305" y="467" font-size="14" fill="#1F2329" text-anchor="middle">Firecracker 预热池</text>
+<text x="305" y="487" font-size="12" fill="#646A73" text-anchor="middle">20 ms 领用</text>
+<rect x="447.6" y="444" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="578.2" y="467" font-size="14" fill="#1F2329" text-anchor="middle">CoW 快照恢复</text>
+<text x="578.2" y="487" font-size="12" fill="#646A73" text-anchor="middle">pause / resume</text>
+<rect x="720.8" y="444" width="261.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.4" y="477" font-size="14" fill="#1F2329" text-anchor="middle">硬 TTL 与心跳收割</text>
+<rect x="1010" y="128" width="150" height="388" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="side"/>
+<text x="1085" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">运行遥测</text>
+<rect x="1026" y="184" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="211" font-size="14" fill="#1F2329" text-anchor="middle">步级 Trace</text>
+<rect x="1026" y="238" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="265" font-size="14" fill="#1F2329" text-anchor="middle">缓存命中率</text>
+<rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">单会话费用</text>
+<rect x="1026" y="346" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1085" y="373" font-size="14" fill="#1F2329" text-anchor="middle">僵尸容器数</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：Anthropic、LangGraph、Temporal 与 Firecracker 官方文档综合</text>
+</svg>

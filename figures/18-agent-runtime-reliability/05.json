@@ -1,0 +1,40 @@
+{
+  "type": "bars",
+  "title": "20 步 Agent 轨迹五种上下文策略费用跨度达 4.7 倍",
+  "subtitle": "固定 20 步、累计输入 365,000 tok、输出 6,000 tok 的单次会话费用对照",
+  "source": "来源：Anthropic Prompt Caching 文档与本文 calc/18.py",
+  "unit": " USD",
+  "rows": [
+    {
+      "label": "5 分钟缓存命中",
+      "value": 0.31,
+      "tone": "good",
+      "note": "省 73.7%"
+    },
+    {
+      "label": "1 小时缓存命中",
+      "value": 0.38,
+      "tone": "main"
+    },
+    {
+      "label": "16K 滑窗压缩",
+      "value": 0.89,
+      "tone": "base"
+    },
+    {
+      "label": "无缓存基准",
+      "value": 1.19,
+      "tone": "contrast"
+    },
+    {
+      "label": "动态前缀击穿",
+      "value": 1.46,
+      "tone": "risk",
+      "note": "4.7 倍"
+    }
+  ],
+  "ref": {
+    "value": 0.5,
+    "label": "单会话预算线 $0.50"
+  }
+}
