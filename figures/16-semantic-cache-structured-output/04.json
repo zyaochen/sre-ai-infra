@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "固定模板选 XGrammar，动态一次性 Schema 选 llguidance",
+  "subtitle": "按 128K 词表与 calc/16.py 算例对比冷编译首字附加延迟、单步掩码与多租户适配性",
+  "source": "来源：Outlines、XGrammar、llguidance 官方文档与 calc/16.py",
+  "cards": [
+    {
+      "id": "①",
+      "title": "Outlines FSM",
+      "subtitle": "正则转 FSM 词表预索引",
+      "tone": "base",
+      "verdict": "动态 Schema 首字代价高",
+      "rows": [
+        ["语法能力", "Regex + 子集 CFG"],
+        ["复杂冷编译", "1,800 ms"],
+        ["单步掩码", "0.25 ms / tok"],
+        ["50% 命中 TTFT+", "900.0 ms"],
+        ["适用场景", "极少量静态正则"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "XGrammar",
+      "subtitle": "词表拆分 + 自适应掩码缓存",
+      "tone": "main",
+      "primary": true,
+      "verdict": "高频复用 Schema 首选",
+      "rows": [
+        ["语法能力", "完整 CFG / JSON Schema"],
+        ["复杂冷编译", "650 ms"],
+        ["单步掩码", "0.04 ms / tok"],
+        ["50% 命中 TTFT+", "325.0 ms"],
+        ["适用场景", "长输出与固定模板"]
+      ]
+    },
+    {
+      "id": "③",
+      "title": "llguidance",
+      "subtitle": "Earley 解析 + 词表前缀树",
+      "tone": "base",
+      "verdict": "动态多租户 Schema 首选",
+      "rows": [
+        ["语法能力", "JSON Schema + Lark CFG"],
+        ["复杂冷编译", "12 ms"],
+        ["单步掩码", "0.05 ms / tok (~50 μs)"],
+        ["50% 命中 TTFT+", "6.0 ms"],
+        ["适用场景", "动态一次性 Schema"]
+      ]
+    }
+  ]
+}

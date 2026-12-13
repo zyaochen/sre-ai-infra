@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按首字、解码、正确性三类信号分流缓存文法与长文故障</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">值班入口以 HTTP 200 误答、CFS 节流与长提示队头阻塞为首检分界点</text>
+<rect x="126.8" y="305.5" width="200" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="226.8" y="330.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">网关与推理异常</text>
+<text x="226.8" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">先判错误类型</text>
+<polyline points="326.8,335 406.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="406.8,193 406.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="406.8,193 486.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="486.8" y="163.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="586.8" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">HTTP 200 错答</text>
+<text x="586.8" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">疑似缓存污染</text>
+<polyline points="686.8,193 766.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766.8,157.5 766.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766.8,157.5 846.8,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846.8" y="128" width="226.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">跨租户/接口串味</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查 Cache Key 命名空间</text>
+<polyline points="766.8,228.5 846.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846.8" y="199" width="226.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">近义词反义误命中</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">提阈值 τ 或关语义缓存</text>
+<polyline points="406.8,335 486.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="486.8" y="305.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="586.8" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU 空闲但慢</text>
+<text x="586.8" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">SM＜20% 且 KV＜50%</text>
+<polyline points="686.8,335 766.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766.8,299.5 766.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766.8,299.5 846.8,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846.8" y="270" width="226.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">CFS 节流率 ＞50%</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">压编译 worker 与线程</text>
+<polyline points="766.8,370.5 846.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846.8" y="341" width="226.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">尾随空格/挂死</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">关 MTP+文法组合或切 llguidance</text>
+<polyline points="406.8,477 486.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="486.8" y="447.5" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="586.8" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">长尾慢或 OOM</text>
+<text x="586.8" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">短请求 TTFT 突刺</text>
+<polyline points="686.8,477 766.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766.8,441.5 766.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766.8,441.5 846.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846.8" y="412" width="226.4" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">1% 长文拖垮短池</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">按长度硬分池路由</text>
+<polyline points="766.8,512.5 846.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846.8" y="483" width="226.4" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">长 Prefill 抢占/OOM</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">对账 KV 池并封顶输入</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：本文第 5 章公开案例与第 6 章 Runbook</text>
+</svg>

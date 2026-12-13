@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">缓存、文法与上下文护栏分三层拦住在线推理失控</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从请求入网、解码约束到 GPU 显存分池，每层对应独立信号与熔断动作</text>
+<rect x="40" y="128" width="946.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">语义缓存层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">网关拦截</text>
+<rect x="217.6" y="144" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="307.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">精确哈希</text>
+<text x="307.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">零误召回 / ~2 ms</text>
+<rect x="408.9" y="144" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="498.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">租户硬过滤</text>
+<text x="498.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">Key + API 隔离</text>
+<rect x="600.2" y="144" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="689.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">向量召回</text>
+<text x="689.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">阈值 τ 校准</text>
+<rect x="791.5" y="144" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="881.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">轻模型复核</text>
+<text x="881.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">误召回降 10×</text>
+<polyline points="513.4,219 513.4,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="507.4,231 513.4,241 519.4,231" fill="#8F959E"/>
+<rect x="40" y="244" width="946.8" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#D46B08" font-weight="bold">受限解码层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">引擎 CPU</text>
+<rect x="217.6" y="260" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="307.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Schema 门禁</text>
+<text x="307.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">限深度与体积</text>
+<rect x="408.9" y="260" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="498.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">编译池隔离</text>
+<text x="498.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">按 cgroup 配额封顶</text>
+<rect x="600.2" y="260" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="689.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">掩码位图</text>
+<text x="689.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">XGrammar / llguidance</text>
+<rect x="791.5" y="260" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="881.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">终止校验</text>
+<text x="881.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">防空转输出</text>
+<polyline points="513.4,335 513.4,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="507.4,347 513.4,357 519.4,347" fill="#8F959E"/>
+<rect x="40" y="360" width="946.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">上下文分池层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">GPU HBM</text>
+<rect x="217.6" y="376" width="179.3" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="307.2" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">长度路由</text>
+<text x="307.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">≤8K 短池 / ＞8K 长池</text>
+<rect x="408.9" y="376" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="498.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">摘要截断</text>
+<text x="498.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">入口 Token 硬封顶</text>
+<rect x="600.2" y="376" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="689.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">KV 池对账</text>
+<text x="689.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">防超池准入 OOM</text>
+<rect x="791.5" y="376" width="179.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="881.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">分块预填充</text>
+<text x="881.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">稳住短池 ITL</text>
+<rect x="998.8" y="128" width="161.2" height="320" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1079.4" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">全链路观测</text>
+<rect x="1014.8" y="184" width="129.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1079.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">误召回抽检</text>
+<rect x="1014.8" y="238" width="129.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1079.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">CFS 节流率</text>
+<rect x="1014.8" y="292" width="129.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1079.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">TTFT / ITL P99</text>
+<rect x="1014.8" y="346" width="129.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1079.4" y="373" font-size="14" fill="#1F2329" text-anchor="middle">KV 水位与抢占</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：vLLM / Redis LangCache 架构与本文护栏模型</text>
+</svg>

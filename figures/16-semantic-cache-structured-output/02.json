@@ -1,0 +1,40 @@
+{
+  "type": "flow",
+  "title": "两级缓存加元数据硬过滤与复核才能压住误召回",
+  "subtitle": "先查精确哈希，未命中时带租户与接口标签做向量召回，再由轻模型复核语义等价性",
+  "source": "来源：GPTCache、RedisVL SemanticCache 与本文两级算例",
+  "numbered": true,
+  "per_row": 3,
+  "steps": [
+    {
+      "title": "精确哈希",
+      "lines": ["租户 + 模型 + API 表面", "零误召回"],
+      "metric": "8% 命中",
+      "tone": "good"
+    },
+    {
+      "title": "元数据硬过滤",
+      "lines": ["tenant_id 与权限角色", "时间窗与知识版本"],
+      "tone": "main"
+    },
+    {
+      "title": "向量相似召回",
+      "lines": ["Embedding 编码检索", "余弦阈值 τ=0.85"],
+      "metric": "32% 候选",
+      "tone": "base"
+    },
+    {
+      "title": "轻模型复核",
+      "lines": ["核验否定词与实体", "5% 成本降误判 10×"],
+      "metric": "误判 0.144%",
+      "tone": "contrast",
+      "emph": true
+    },
+    {
+      "title": "LLM 回源生成",
+      "lines": ["未命中或复核否决", "回写绑定租户标签"],
+      "tone": "base"
+    }
+  ],
+  "labels": ["未命中", "同租户过滤", "送复核", "否决回源"]
+}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">高纠错成本场景下放宽阈值会让语义缓存净收益转负</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基准单请求 USD 0.0080、检索费 2.0%；人工复核 (50×) 在 τ=0.88 即跌破 0% 至 -5.3%，τ=0.85 跌至 -52.0%</text>
+<text x="40" y="140" font-size="12" fill="#646A73">相对无缓存的净成本节省（%）</text>
+<line x1="79.8" y1="452" x2="989.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.8" y="456" font-size="12" fill="#646A73" text-anchor="end">-60</text>
+<line x1="79.8" y1="392" x2="989.1" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="396" font-size="12" fill="#646A73" text-anchor="end">-40</text>
+<line x1="79.8" y1="332" x2="989.1" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="336" font-size="12" fill="#646A73" text-anchor="end">-20</text>
+<line x1="79.8" y1="272" x2="989.1" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="276" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.8" y1="212" x2="989.1" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="216" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.8" y1="152" x2="989.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="156" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<text x="79.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.98 (8%)</text>
+<text x="307.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.95 (16%)</text>
+<text x="534.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.92 (24%)</text>
+<text x="761.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.88 (33%)</text>
+<text x="989.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.85 (40%)</text>
+<text x="534.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">余弦相似度阈值 τ（对应命中率）</text>
+<polyline points="79.8,254 307.2,230.3 534.5,207.8 761.8,185.6 989.1,174.2" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.8" cy="254" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="87.8" y="244" font-size="12" fill="#2EA121" font-weight="bold">6%</text>
+<circle cx="307.2" cy="230.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="307.2" y="218.3" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">13.9%</text>
+<circle cx="534.5" cy="207.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="534.5" y="195.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">21.4%</text>
+<circle cx="761.8" cy="185.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="761.8" y="173.6" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">28.8%</text>
+<circle cx="989.1" cy="174.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.8,254.6 307.2,237.2 534.5,234.8 761.8,287.9 989.1,428" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.8" cy="254.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.8" y="274.6" font-size="12" fill="#D83931" font-weight="bold">5.8%</text>
+<circle cx="307.2" cy="237.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="307.2" y="259.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">11.6%</text>
+<circle cx="534.5" cy="234.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="534.5" y="256.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">12.4%</text>
+<circle cx="761.8" cy="287.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="761.8" y="275.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">-5.3%</text>
+<circle cx="989.1" cy="428" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1001.1" y="175.2" font-size="13" fill="#2EA121" font-weight="bold">低风险自动重算 (3×)</text>
+<text x="1001.1" y="191.2" font-size="12" fill="#2EA121">32.6%</text>
+<text x="1001.1" y="429" font-size="13" fill="#D83931" font-weight="bold">工单人工复核 (50×)</text>
+<text x="1001.1" y="445" font-size="12" fill="#D83931">-52%</text>
+<text x="542.5" y="224.8" font-size="13" fill="#D83931" font-weight="bold">50× 峰值 +12.4%</text>
+<text x="753.8" y="307.9" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">τ=0.88 转负 (-5.3%)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/16.py 语义缓存净收益模型</text>
+</svg>

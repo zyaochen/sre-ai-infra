@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 588" width="1200" height="588">
+<rect x="0" y="0" width="1200" height="588" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">超过 105.1K 后，二次注意力 FLOPs 反超线性投影层</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Llama 3.1 70B BF16 单请求 Prefill 算力拆解（TFLOP，对数刻度）；128K 总算力达 4K 的 68.4 倍</text>
+<rect x="221.9" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="239.9" y="141" font-size="13" fill="#646A73">线性投影 2NL</text>
+<rect x="354.4" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="372.4" y="141" font-size="13" fill="#646A73">因果注意力 2LH·L²</text>
+<text x="207.9" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">4K (总 600.0 TF)</text>
+<rect x="221.9" y="160" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="160" width="404.6" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="634.6" y="174.5" font-size="13" fill="#646A73">578 TF</text>
+<rect x="221.9" y="184" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="184" width="131.9" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="361.8" y="198.5" font-size="13" fill="#646A73">22 TF</text>
+<text x="207.9" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">16K (总 2,663.7 TF)</text>
+<rect x="221.9" y="224" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="224" width="520.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="750.2" y="238.5" font-size="13" fill="#646A73">2311.9 TF</text>
+<rect x="221.9" y="248" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="248" width="363.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="593.1" y="262.5" font-size="13" fill="#646A73">351.8 TF</text>
+<text x="207.9" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">32K (总 6,031.2 TF)</text>
+<rect x="221.9" y="288" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="288" width="578.2" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="808.1" y="302.5" font-size="13" fill="#646A73">4623.8 TF</text>
+<rect x="221.9" y="312" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="312" width="478.9" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="708.8" y="326.5" font-size="13" fill="#646A73">1407.4 TF</text>
+<text x="207.9" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">64K (总 14,877.1 TF)</text>
+<rect x="221.9" y="352" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="352" width="636" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="865.9" y="366.5" font-size="13" fill="#646A73">9247.6 TF</text>
+<rect x="221.9" y="376" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="376" width="594.6" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="824.5" y="390.5" font-size="13" fill="#646A73">5629.5 TF</text>
+<text x="207.9" y="442.9" font-size="14" fill="#1F2329" text-anchor="end">128K (总 41,013.2 TF)</text>
+<rect x="221.9" y="416" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="416" width="693.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="923.8" y="430.5" font-size="13" fill="#646A73">18495.2 TF</text>
+<rect x="221.9" y="440" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="440" width="710.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="940.2" y="454.5" font-size="13" fill="#646A73">22,518 TF</text>
+<text x="207.9" y="506.9" font-size="14" fill="#1F2329" text-anchor="end">256K (总 127,062.5 TF)</text>
+<rect x="221.9" y="480" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="480" width="751.7" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="981.6" y="494.5" font-size="13" fill="#646A73">36990.5 TF</text>
+<rect x="221.9" y="504" width="938.1" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.9" y="504" width="826" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1055.9" y="518.5" font-size="13" fill="#646A73">90,072 TF</text>
+<text x="40" y="564" font-size="12" fill="#646A73" data-role="source">来源：calc/16.py（对齐 AI-09 Llama 3.1 70B 常量）</text>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "type": "bars",
+  "title": "超过 105.1K 后，二次注意力 FLOPs 反超线性投影层",
+  "subtitle": "Llama 3.1 70B BF16 单请求 Prefill 算力拆解（TFLOP，对数刻度）；128K 总算力达 4K 的 68.4 倍",
+  "source": "来源：calc/16.py（对齐 AI-09 Llama 3.1 70B 常量）",
+  "log": true,
+  "unit": " TF",
+  "series": [
+    { "name": "线性投影 2NL", "tone": "main" },
+    { "name": "因果注意力 2LH·L²", "tone": "risk" }
+  ],
+  "rows": [
+    { "label": "4K (总 600.0 TF)", "values": [578.0, 22.0] },
+    { "label": "16K (总 2,663.7 TF)", "values": [2311.9, 351.8] },
+    { "label": "32K (总 6,031.2 TF)", "values": [4623.8, 1407.4] },
+    { "label": "64K (总 14,877.1 TF)", "values": [9247.6, 5629.5] },
+    { "label": "128K (总 41,013.2 TF)", "values": [18495.2, 22518.0] },
+    { "label": "256K (总 127,062.5 TF)", "values": [36990.5, 90072.0] }
+  ]
+}

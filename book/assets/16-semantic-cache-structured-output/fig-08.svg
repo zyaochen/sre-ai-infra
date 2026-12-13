@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同等 20×H100 下，长短分池把短请求 TTFT P99 压低 53.6 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">5.5 req/s（99% 2–4K 短请求 + 1% 128K 长请求），短请求 TTFT P99（ms，对数刻度）对比</text>
+<text x="194.5" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">混合池-整段预填充</text>
+<rect x="208.5" y="146.4" width="951.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="208.5" y="146.4" width="654.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="870.9" y="164.9" font-size="13" fill="#D83931" font-weight="bold">27,399 ms</text>
+<text x="962.3" y="164.9" font-size="13" fill="#646A73">· SLO 74.8% · ITL 287.5 ms</text>
+<text x="194.5" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">混合池-分块 FIFO 1K</text>
+<rect x="208.5" y="188.4" width="951.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="208.5" y="188.4" width="653.1" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="869.6" y="206.9" font-size="13" fill="#D83931" font-weight="bold">27,065 ms</text>
+<text x="961" y="206.9" font-size="13" fill="#646A73">· SLO 75.1% · ITL 182.6 ms</text>
+<text x="194.5" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">混合池-交错限块</text>
+<rect x="208.5" y="230.4" width="951.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="208.5" y="230.4" width="595.4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="811.8" y="248.9" font-size="13" fill="#D46B08" font-weight="bold">15,794 ms</text>
+<text x="903.2" y="248.9" font-size="13" fill="#646A73">· SLO 97.5% · ITL 231.2 ms</text>
+<text x="194.5" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">长短分池 (3 短 + 2 长)</text>
+<rect x="208.5" y="272.4" width="951.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="208.5" y="272.4" width="227.3" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="443.8" y="290.9" font-size="13" fill="#2EA121" font-weight="bold">511 ms</text>
+<text x="510.1" y="290.9" font-size="13" fill="#646A73">· SLO 100.0% · ITL 78.5 ms</text>
+<line x1="507.8" y1="140.4" x2="507.8" y2="270.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="507.8" y1="302.4" x2="507.8" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="507.8" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">1 s TTFT SLO</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/16.py 5 副本离散事件仿真（600 s 稳态）</text>
+</svg>

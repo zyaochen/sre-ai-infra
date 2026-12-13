@@ -1,0 +1,39 @@
+{
+  "type": "tree",
+  "title": "按首字、解码、正确性三类信号分流缓存文法与长文故障",
+  "subtitle": "值班入口以 HTTP 200 误答、CFS 节流与长提示队头阻塞为首检分界点",
+  "source": "来源：本文第 5 章公开案例与第 6 章 Runbook",
+  "root": {
+    "label": "网关与推理异常",
+    "sub": "先判错误类型",
+    "children": [
+      {
+        "label": "HTTP 200 错答",
+        "sub": "疑似缓存污染",
+        "tone": "contrast",
+        "children": [
+          { "label": "跨租户/接口串味", "sub": "查 Cache Key 命名空间" },
+          { "label": "近义词反义误命中", "sub": "提阈值 τ 或关语义缓存" }
+        ]
+      },
+      {
+        "label": "GPU 空闲但慢",
+        "sub": "SM<20% 且 KV<50%",
+        "tone": "risk",
+        "children": [
+          { "label": "CFS 节流率 >50%", "sub": "压编译 worker 与线程" },
+          { "label": "尾随空格/挂死", "sub": "关 MTP+文法组合或切 llguidance" }
+        ]
+      },
+      {
+        "label": "长尾慢或 OOM",
+        "sub": "短请求 TTFT 突刺",
+        "tone": "main",
+        "children": [
+          { "label": "1% 长文拖垮短池", "sub": "按长度硬分池路由" },
+          { "label": "长 Prefill 抢占/OOM", "sub": "对账 KV 池并封顶输入" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "bars",
+  "title": "同等 20×H100 下，长短分池把短请求 TTFT P99 压低 53.6 倍",
+  "subtitle": "5.5 req/s（99% 2–4K 短请求 + 1% 128K 长请求），短请求 TTFT P99（ms，对数刻度）对比",
+  "source": "来源：calc/16.py 5 副本离散事件仿真（600 s 稳态）",
+  "log": true,
+  "unit": " ms",
+  "ref": { "value": 1000, "label": "1 s TTFT SLO" },
+  "rows": [
+    {
+      "label": "混合池-整段预填充",
+      "value": 27399,
+      "tone": "risk",
+      "note": "SLO 74.8% · ITL 287.5 ms"
+    },
+    {
+      "label": "混合池-分块 FIFO 1K",
+      "value": 27065,
+      "tone": "risk",
+      "note": "SLO 75.1% · ITL 182.6 ms"
+    },
+    {
+      "label": "混合池-交错限块",
+      "value": 15794,
+      "tone": "contrast",
+      "note": "SLO 97.5% · ITL 231.2 ms"
+    },
+    {
+      "label": "长短分池 (3 短 + 2 长)",
+      "value": 511,
+      "tone": "good",
+      "note": "SLO 100.0% · ITL 78.5 ms"
+    }
+  ]
+}
