@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">越过 4.0 req/s 拐点，无护栏 Goodput 从 2.87 跌到 1.57</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">4×H100 Llama 3.1 70B 重尾仿真（TTFT≤2.0 s 且 ITL P99≤120 ms 计为有效）；橙色为默认无水位准入，绿色为 82% KV 水位+有界排队</text>
+<text x="40" y="140" font-size="12" fill="#646A73">有效 Goodput（req/s）</text>
+<line x1="65.2" y1="452" x2="859.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="55.2" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="65.2" y1="377" x2="859.3" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="381" font-size="12" fill="#646A73" text-anchor="end">1</text>
+<line x1="65.2" y1="302" x2="859.3" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="306" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="65.2" y1="227" x2="859.3" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="231" font-size="12" fill="#646A73" text-anchor="end">3</text>
+<line x1="65.2" y1="152" x2="859.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="156" font-size="12" fill="#646A73" text-anchor="end">4</text>
+<text x="65.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.5</text>
+<text x="178.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">2.0</text>
+<text x="292.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">2.5</text>
+<text x="405.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">3.0</text>
+<text x="519" y="474" font-size="12" fill="#646A73" text-anchor="middle">3.5</text>
+<text x="632.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">4.0</text>
+<text x="745.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">4.5</text>
+<text x="859.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">5.0</text>
+<text x="462.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">到达率 λ (req/s)</text>
+<polyline points="65.2,355.2 178.6,326 292.1,299.8 405.5,266.8 519,246.5 632.4,236.8 745.9,319.2 859.3,334.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="65.2" cy="355.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="73.2" y="375.2" font-size="12" fill="#D83931" font-weight="bold">1.29req/s</text>
+<circle cx="178.6" cy="326" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="186.6" y="346" font-size="12" fill="#D83931" font-weight="bold">1.68req/s</text>
+<circle cx="292.1" cy="299.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="300.1" y="319.8" font-size="12" fill="#D83931" font-weight="bold">2.03req/s</text>
+<circle cx="405.5" cy="266.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="413.5" y="286.8" font-size="12" fill="#D83931" font-weight="bold">2.47req/s</text>
+<circle cx="519" cy="246.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="519" y="234.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">2.74req/s</text>
+<circle cx="632.4" cy="236.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="632.4" y="224.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">2.87req/s</text>
+<circle cx="745.9" cy="319.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="745.9" y="341.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">1.77req/s</text>
+<circle cx="859.3" cy="334.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,355.2 178.6,326 292.1,299.8 405.5,266 519,247.2 632.4,247.2 745.9,248.8 859.3,254.8" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="65.2" cy="355.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="178.6" cy="326" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="170.6" y="316" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="end">1.68req/s</text>
+<circle cx="292.1" cy="299.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="284.1" y="289.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="end">2.03req/s</text>
+<circle cx="405.5" cy="266" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="397.5" y="256" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="end">2.48req/s</text>
+<circle cx="519" cy="247.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="519" y="269.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">2.73req/s</text>
+<circle cx="632.4" cy="247.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="745.9" cy="248.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="745.9" y="236.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">2.71req/s</text>
+<circle cx="859.3" cy="254.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="871.3" y="255.8" font-size="13" fill="#2EA121" font-weight="bold">KV 水位准入 + 弃载（82% / 队列 3）</text>
+<text x="871.3" y="271.8" font-size="12" fill="#2EA121">2.63req/s</text>
+<text x="871.3" y="335.2" font-size="13" fill="#D83931" font-weight="bold">无护栏（max_num_seqs=256）</text>
+<text x="871.3" y="351.2" font-size="12" fill="#D83931">1.57req/s</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/09.py 离散事件仿真（4a 到达率扫描）</text>
+</svg>

@@ -1,0 +1,87 @@
+{
+  "type": "graph",
+  "title": "显存线性增长把排队、批处理与抢占耦合成一个闭环",
+  "subtitle": "请求进入等待队列后经连续批调度驱动 Prefill 与 Decode；KV 块池耗尽则触发重算回流",
+  "source": "来源：vLLM V1 调度架构与本文排队模型",
+  "stages": [
+    {
+      "name": "入口",
+      "nodes": [
+        {
+          "id": "wait",
+          "title": "等待队列",
+          "sub": "TTFT 排队",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "调度",
+      "nodes": [
+        {
+          "id": "sched",
+          "title": "连续批调度",
+          "sub": "Token 预算准入",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "计算",
+      "nodes": [
+        {
+          "id": "pf",
+          "title": "Prefill 分块",
+          "sub": "算力受限",
+          "tone": "base"
+        },
+        {
+          "id": "dec",
+          "title": "Decode 生成",
+          "sub": "带宽受限",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "状态",
+      "nodes": [
+        {
+          "id": "kv",
+          "title": "KV 块池",
+          "sub": "每步线性增长",
+          "tone": "contrast"
+        },
+        {
+          "id": "out",
+          "title": "流式返回",
+          "sub": "ITL / Goodput",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "过载",
+      "nodes": [
+        {
+          "id": "preempt",
+          "title": "抢占驱逐",
+          "sub": "RECOMPUTE 回流",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "wait", "to": "sched", "label": "准入" },
+    { "from": "sched", "to": "pf", "label": "提示块" },
+    { "from": "sched", "to": "dec", "label": "活跃批" },
+    { "from": "pf", "to": "kv" },
+    { "from": "dec", "to": "kv" },
+    { "from": "dec", "to": "out" },
+    { "from": "kv", "to": "preempt", "label": "池满" },
+    { "from": "preempt", "to": "wait", "label": "重算回流" }
+  ]
+}

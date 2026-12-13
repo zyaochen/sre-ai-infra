@@ -1,0 +1,16 @@
+{
+  "type": "table",
+  "title": "Llama 3.1 70B 在 TP=4 下每卡余 35.15 GiB，4K 上限 112 并发",
+  "subtitle": "H100 SXM 80GB，gpu_memory_utilization=0.90（每卡 72.0 GiB），预留运行时与 CUDA Graph 4.00 GiB/卡",
+  "source": "来源：Llama 3.1 70B config.json 与 calc/09.py",
+  "columns": ["指标（BF16 权重 131.42 GiB）", "TP = 2", "TP = 4（推荐起点）", "TP = 8"],
+  "rows": [
+    ["单卡权重占用", "65.71 GiB", "32.85 GiB", "16.43 GiB"],
+    ["单卡净余 KV 池", { "text": "2.29 GiB", "tone": "risk" }, "35.15 GiB", "51.57 GiB"],
+    ["总 KV 池容量", "4.58 GiB", "140.58 GiB", "412.58 GiB"],
+    ["最大 KV Token（BF16）", "15,019", "460,663", "1,351,953"],
+    ["最大 KV Token（FP8）", "30,038", "921,326", "2,703,906"],
+    ["4K / 16K / 128K 并发上限", { "text": "3 / 0 / 0", "tone": "risk" }, "112 / 28 / 3", "330 / 82 / 10"]
+  ],
+  "highlight_col": 2
+}

@@ -1,0 +1,27 @@
+{
+  "type": "roofline",
+  "title": "4×H100 上 Decode 在 KV 池满前始终卡在带宽斜坡",
+  "subtitle": "Llama 3.1 70B BF16（TP=4，上下文 4096）；实线为硬件标称上限，虚线按 50% MFU 与 70% HBM 有效带宽估算",
+  "source": "来源：NVIDIA H100 SXM 规格与 calc/09.py",
+  "roofs": [
+    {
+      "name": "4×H100 标称 3,956 TFLOPS · 13.4 TB/s",
+      "peak": 3956,
+      "bandwidth": 13.4
+    },
+    {
+      "name": "有效屋顶 1,978 TFLOPS · 9.38 TB/s",
+      "peak": 1978,
+      "bandwidth": 9.38,
+      "tone": "base"
+    }
+  ],
+  "points": [
+    { "label": "Decode B=1", "x": 1.1, "y": 8.8, "tone": "risk" },
+    { "label": "Decode B=32", "x": 26.4, "y": 224.7, "tone": "contrast" },
+    { "label": "Decode B=112 (KV满)", "x": 58.4, "y": 514.3, "tone": "contrast", "emph": true },
+    { "label": "混合批 Chunk=1024", "x": 702.5, "y": 1930.2, "tone": "good", "emph": true },
+    { "label": "8K 纯 Prefill", "x": 8650.8, "y": 1971.7, "tone": "main" }
+  ],
+  "regions": ["显存带宽受限", "算力受限"]
+}

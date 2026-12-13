@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 447.2" width="1200" height="447.2">
+<rect x="0" y="0" width="1200" height="447.2" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">显存线性增长把排队、批处理与抢占耦合成一个闭环</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">请求进入等待队列后经连续批调度驱动 Prefill 与 Decode；KV 块池耗尽则触发重算回流</text>
+<text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入口</text>
+<text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">调度</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">计算</text>
+<text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">状态</text>
+<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">过载</text>
+<polyline points="191.2,233 269.2,233" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,227 279.2,233 269.2,239" fill="#8F959E"/>
+<polyline points="434.4,233 475.4,233 475.4,190.5 512.4,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,184.5 522.4,190.5 512.4,196.5" fill="#8F959E"/>
+<polyline points="434.4,233 475.4,233 475.4,275.5 512.4,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,269.5 522.4,275.5 512.4,281.5" fill="#8F959E"/>
+<polyline points="677.6,190.5 723.1,190.5 723.1,211.8 755.6,211.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,205.8 765.6,211.8 755.6,217.8" fill="#8F959E"/>
+<polyline points="677.6,275.5 714.1,275.5 714.1,211.8 755.6,211.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,205.8 765.6,211.8 755.6,217.8" fill="#8F959E"/>
+<polyline points="677.6,275.5 714.1,275.5 714.1,296.8 755.6,296.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,290.8 765.6,296.8 755.6,302.8" fill="#8F959E"/>
+<polyline points="920.8,211.8 998.8,211.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,205.8 1008.8,211.8 998.8,217.8" fill="#8F959E"/>
+<polyline points="1059.9,248.2 1059.9,355.2 140.1,355.2 140.1,279.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="134.1,279.5 140.1,269.5 146.1,279.5" fill="#8F959E"/>
+<rect x="40" y="200.5" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">等待队列</text>
+<text x="113.6" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">TTFT 排队</text>
+<rect x="283.2" y="200.5" width="147.2" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="356.8" y="228.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">连续批调度</text>
+<text x="356.8" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">Token 预算准入</text>
+<rect x="526.4" y="158" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prefill 分块</text>
+<text x="600" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">算力受限</text>
+<rect x="526.4" y="243" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Decode 生成</text>
+<text x="600" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">带宽受限</text>
+<rect x="769.6" y="179.2" width="147.2" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="207.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">KV 块池</text>
+<text x="843.2" y="226.9" font-size="12" fill="#646A73" text-anchor="middle">每步线性增长</text>
+<rect x="769.6" y="264.2" width="147.2" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="292.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">流式返回</text>
+<text x="843.2" y="311.9" font-size="12" fill="#646A73" text-anchor="middle">ITL / Goodput</text>
+<rect x="1012.8" y="179.2" width="147.2" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="1086.4" y="207.2" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">抢占驱逐</text>
+<text x="1086.4" y="226.9" font-size="12" fill="#646A73" text-anchor="middle">RECOMPUTE 回流</text>
+<text x="230.2" y="224" font-size="12" fill="#646A73" text-anchor="middle">准入</text>
+<text x="493.9" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">提示块</text>
+<text x="493.9" y="293.5" font-size="12" fill="#646A73" text-anchor="middle">活跃批</text>
+<text x="959.8" y="202.8" font-size="12" fill="#646A73" text-anchor="middle">池满</text>
+<text x="600" y="346.2" font-size="12" fill="#646A73" text-anchor="middle">重算回流</text>
+<text x="40" y="423.2" font-size="12" fill="#646A73" data-role="source">来源：vLLM V1 调度架构与本文排队模型</text>
+</svg>

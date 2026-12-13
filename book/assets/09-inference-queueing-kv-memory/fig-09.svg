@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">30 秒突发退去后，无护栏实例仍被重算锁死 180 秒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">90s@3.6 → 30s@7.5 → 180s@3.6 req/s（4s 超时 1 次重试）；各 30 秒窗口内的有效 Goodput</text>
+<text x="40" y="140" font-size="12" fill="#646A73">窗口 Goodput（req/s）</text>
+<line x1="65.2" y1="452" x2="900" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="55.2" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="65.2" y1="392" x2="900" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="396" font-size="12" fill="#646A73" text-anchor="end">1</text>
+<line x1="65.2" y1="332" x2="900" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="336" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="65.2" y1="272" x2="900" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="276" font-size="12" fill="#646A73" text-anchor="end">3</text>
+<line x1="65.2" y1="212" x2="900" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="216" font-size="12" fill="#646A73" text-anchor="end">4</text>
+<line x1="65.2" y1="152" x2="900" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="55.2" y="156" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<text x="65.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="158" y="474" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="250.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">90</text>
+<text x="343.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<text x="436.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">150</text>
+<text x="529" y="474" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<text x="621.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">210</text>
+<text x="714.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<text x="807.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">270</text>
+<text x="900" y="474" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="482.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">时间 t (s)（90–120 s 为突发窗口）</text>
+<polyline points="65.2,360.2 158,288.2 250.7,284 343.5,230 436.2,404 529,408.2 621.7,408.2 714.5,417.8 807.2,411.8 900,399.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="65.2" cy="360.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="73.2" y="380.2" font-size="12" fill="#D83931" font-weight="bold">1.53req/s</text>
+<circle cx="158" cy="288.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="158" y="276.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">2.73req/s</text>
+<circle cx="250.7" cy="284" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="250.7" y="306" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">2.8req/s</text>
+<circle cx="343.5" cy="230" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="436.2" cy="404" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="436.2" y="426" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.8req/s</text>
+<circle cx="529" cy="408.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="529" y="396.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.73req/s</text>
+<circle cx="621.7" cy="408.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="621.7" y="396.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.73req/s</text>
+<circle cx="714.5" cy="417.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="714.5" y="405.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.57req/s</text>
+<circle cx="807.2" cy="411.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="807.2" y="399.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.67req/s</text>
+<circle cx="900" cy="399.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="65.2,360.2 158,291.8 250.7,285.8 343.5,218 436.2,246.2 529,279.8 621.7,270.2 714.5,249.8 807.2,297.8 900,261.8" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="65.2" cy="360.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="158" cy="291.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="250.7" cy="285.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="343.5" cy="218" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="343.5" y="206" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">3.9req/s</text>
+<circle cx="436.2" cy="246.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="444.2" y="236.2" font-size="12" fill="#2EA121" font-weight="bold">3.43req/s</text>
+<circle cx="529" cy="279.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="529" y="301.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">2.87req/s</text>
+<circle cx="621.7" cy="270.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="621.7" y="292.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">3.03req/s</text>
+<circle cx="714.5" cy="249.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="714.5" y="237.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">3.37req/s</text>
+<circle cx="807.2" cy="297.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="807.2" y="319.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">2.57req/s</text>
+<circle cx="900" cy="261.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="912" y="262.8" font-size="13" fill="#2EA121" font-weight="bold">KV 水位准入 + 弃载（0 次抢占）</text>
+<text x="912" y="278.8" font-size="12" fill="#2EA121">3.17req/s</text>
+<text x="912" y="400.8" font-size="13" fill="#D83931" font-weight="bold">无护栏（总抢占 878 次）</text>
+<text x="912" y="416.8" font-size="12" fill="#D83931">0.87req/s</text>
+<text x="714.5" y="439.8" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">亚稳态谷底 0.57</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/09.py 离散事件仿真（4b 突发亚稳态实验）</text>
+</svg>

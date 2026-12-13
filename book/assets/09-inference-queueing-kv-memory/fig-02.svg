@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">静态批为 1 条长尾浪费 90.2% 槽位，连续批填满空窗</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">批大小 32（28 条 100 字、3 条 500 字、1 条 2000 字），静态批 64,000 槽位仅产出 6,300 有效字</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">静态批有效生成（9.84%）</text>
+<rect x="258.5" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="280.5" y="141" font-size="13" fill="#646A73">静态批空转浪费（90.16%）</text>
+<rect x="484.7" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="506.7" y="141" font-size="13" fill="#646A73">连续批即时补位（效率 10.16×）</text>
+<line x1="1095.3" y1="186" x2="1095.3" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1095.3" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">批尾</text>
+<text x="160.1" y="214" font-size="14" fill="#1F2329" text-anchor="end">静态 · 短槽×28</text>
+<rect x="175.1" y="192" width="44.1" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="197.1" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">100</text>
+<rect x="221.2" y="192" width="873.1" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="657.7" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">空转等待（浪费 1900 步）</text>
+<text x="160.1" y="258" font-size="14" fill="#1F2329" text-anchor="end">静态 · 中槽×3</text>
+<rect x="175.1" y="236" width="228.3" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="289.3" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">生成 500</text>
+<rect x="405.4" y="236" width="688.9" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="749.8" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">空转等待（浪费 1500 步）</text>
+<text x="160.1" y="302" font-size="14" fill="#1F2329" text-anchor="end">静态 · 长尾×1</text>
+<rect x="175.1" y="280" width="919.2" height="34" rx="6" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="span"/>
+<text x="634.7" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">单条长尾生成 2000 步（锁住全批）</text>
+<text x="160.1" y="346" font-size="14" fill="#1F2329" text-anchor="end">连续批 · 同槽位</text>
+<rect x="175.1" y="324" width="182.2" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="266.2" y="345.5" font-size="13" fill="#245BDB" text-anchor="middle">请求 A</text>
+<rect x="359.4" y="324" width="228.3" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="473.5" y="345.5" font-size="13" fill="#245BDB" text-anchor="middle">补位 B</text>
+<rect x="589.6" y="324" width="251.3" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="715.3" y="345.5" font-size="13" fill="#245BDB" text-anchor="middle">补位 C</text>
+<rect x="843" y="324" width="251.3" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="968.6" y="345.5" font-size="13" fill="#245BDB" text-anchor="middle">补位 D</text>
+<polyline points="174.1,376 1113.3,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1113.3,370 1123.3,376 1113.3,382" fill="#8F959E"/>
+<line x1="174.1" y1="372" x2="174.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="174.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="404.4" y1="372" x2="404.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="404.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">500</text>
+<line x1="634.7" y1="372" x2="634.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="634.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">1,000</text>
+<line x1="865" y1="372" x2="865" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="865" y="396" font-size="12" fill="#646A73" text-anchor="middle">1,500</text>
+<line x1="1095.3" y1="372" x2="1095.3" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1095.3" y="396" font-size="12" fill="#646A73" text-anchor="middle">2,000</text>
+<text x="1131.3" y="380.5" font-size="12" fill="#646A73">步</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：calc/09.py（静态批 vs 连续批算例）</text>
+</svg>

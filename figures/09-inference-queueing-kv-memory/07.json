@@ -1,0 +1,41 @@
+{
+  "type": "cycle",
+  "title": "KV 耗尽触发重算抢占，把算力耗尽并锁死在亚稳态循环",
+  "subtitle": "vLLM V1 默认 RECOMPUTE 路径下的正反馈维持效应；绿色节点给出打破循环的切入点",
+  "source": "来源：Huang et al.（OSDI 22）、vLLM 文档与 calc/09.py",
+  "center": "重算放大 +145% · ITL 升至 3.4 s",
+  "steps": [
+    {
+      "title": "重尾拉满 KV 池",
+      "sub": "多条长输出并发增长",
+      "tone": "contrast"
+    },
+    {
+      "title": "触发 RECOMPUTE",
+      "sub": "驱逐活跃请求并清空 KV",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "历史全部重算",
+      "sub": "提示+已生成字重新 Prefill",
+      "tone": "risk"
+    },
+    {
+      "title": "吞噬迭代预算",
+      "sub": "拖慢在途批次并拉长驻留",
+      "tone": "risk"
+    },
+    {
+      "title": "客户端超时重试",
+      "sub": "注入二次流量维持满池",
+      "tone": "contrast"
+    },
+    {
+      "title": "断环：水位准入",
+      "sub": "82% 水位封顶 + 有界排队",
+      "tone": "good",
+      "emph": true
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "type": "timeline",
+  "title": "静态批为 1 条长尾浪费 90.2% 槽位，连续批填满空窗",
+  "subtitle": "批大小 32（28 条 100 字、3 条 500 字、1 条 2000 字），静态批 64,000 槽位仅产出 6,300 有效字",
+  "source": "来源：calc/09.py（静态批 vs 连续批算例）",
+  "axis": {
+    "min": 0,
+    "max": 2000,
+    "ticks": [0, 500, 1000, 1500, 2000],
+    "unit": "步"
+  },
+  "lanes": [
+    {
+      "label": "静态 · 短槽×28",
+      "spans": [
+        { "start": 0, "end": 100, "text": "100", "tone": "good" },
+        { "start": 100, "end": 2000, "text": "空转等待（浪费 1900 步）", "tone": "risk", "dashed": true }
+      ]
+    },
+    {
+      "label": "静态 · 中槽×3",
+      "spans": [
+        { "start": 0, "end": 500, "text": "生成 500", "tone": "good" },
+        { "start": 500, "end": 2000, "text": "空转等待（浪费 1500 步）", "tone": "risk", "dashed": true }
+      ]
+    },
+    {
+      "label": "静态 · 长尾×1",
+      "spans": [
+        { "start": 0, "end": 2000, "text": "单条长尾生成 2000 步（锁住全批）", "tone": "contrast", "emph": true }
+      ]
+    },
+    {
+      "label": "连续批 · 同槽位",
+      "spans": [
+        { "start": 0, "end": 400, "text": "请求 A", "tone": "main" },
+        { "start": 400, "end": 900, "text": "补位 B", "tone": "main" },
+        { "start": 900, "end": 1450, "text": "补位 C", "tone": "main" },
+        { "start": 1450, "end": 2000, "text": "补位 D", "tone": "main" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 2000, "label": "批尾", "tone": "risk" }
+  ],
+  "legend": [
+    { "label": "静态批有效生成（9.84%）", "tone": "good" },
+    { "label": "静态批空转浪费（90.16%）", "tone": "risk", "style": "dashed" },
+    { "label": "连续批即时补位（效率 10.16×）", "tone": "main" }
+  ]
+}

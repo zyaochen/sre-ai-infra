@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "输出拉长 40 倍，单请求 KV 显存面积放大到 112.6 倍",
+  "subtitle": "Llama 3.1 70B BF16（320 KiB/tok），固定输入 1024 tokens、ITL 30 ms；显存随时间线性增长使面积呈二次项",
+  "source": "来源：calc/09.py（二次 KV 显存时间面积算例）",
+  "unit": " GiB·s",
+  "rows": [
+    { "label": "输出 100 tok（3.0 s）", "value": 0.98, "tone": "base", "note": "1.0×" },
+    { "label": "输出 200 tok（6.0 s）", "value": 2.06, "tone": "base", "note": "2.1×" },
+    { "label": "输出 500 tok（15.0 s）", "value": 5.83, "tone": "base", "note": "5.9×" },
+    { "label": "输出 1000 tok（30.0 s）", "value": 13.96, "tone": "contrast", "note": "14.2×" },
+    { "label": "输出 2000 tok（60.0 s）", "value": 37.07, "tone": "contrast", "note": "37.7×" },
+    { "label": "输出 4000 tok（120.0 s）", "value": 110.76, "tone": "risk", "note": "112.6×" }
+  ]
+}
