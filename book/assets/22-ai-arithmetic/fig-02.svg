@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 530" width="1200" height="530">
+<rect x="0" y="0" width="1200" height="530" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">MIG 切分在 3×2g.20gb 时闲置 14.3% SM 与 25.0% 带宽</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">H100 80 GB（7 SM 切片 × 8 HBM 切片，3,350 GB/s）四种对称切分利用率</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">关键结论：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">7×8 物理互质导致 3×2g.20gb 成为最差切分点，同时丢掉 1/7 算力与 2/8 带宽。</text>
+<rect x="260.8" y="200" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="278.8" y="211" font-size="13" fill="#646A73">SM 利用率</text>
+<rect x="375.8" y="200" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="393.8" y="211" font-size="13" fill="#646A73">HBM 带宽利用率</text>
+<text x="246.8" y="256.9" font-size="14" fill="#1F2329" text-anchor="end">7×1g.10gb（失 418.8 GB/s）</text>
+<rect x="260.8" y="230" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="230" width="827.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="1096.7" y="244.5" font-size="13" fill="#646A73">100%</text>
+<rect x="260.8" y="254" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="254" width="724.3" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="993.2" y="268.5" font-size="13" fill="#646A73">87.5%</text>
+<text x="246.8" y="320.9" font-size="14" fill="#1F2329" text-anchor="end">3×2g.20gb（失 837.5 GB/s）</text>
+<rect x="260.8" y="294" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="294" width="709.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="978.3" y="308.5" font-size="13" fill="#646A73">85.7%</text>
+<rect x="260.8" y="318" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="318" width="620.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="889.7" y="332.5" font-size="13" fill="#646A73">75%</text>
+<text x="246.8" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">2×3g.40gb（失 0.0 GB/s）</text>
+<rect x="260.8" y="358" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="358" width="709.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="978.3" y="372.5" font-size="13" fill="#646A73">85.7%</text>
+<rect x="260.8" y="382" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="382" width="827.8" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1096.7" y="396.5" font-size="13" fill="#646A73">100%</text>
+<text x="246.8" y="448.9" font-size="14" fill="#1F2329" text-anchor="end">1×7g.80gb（无切分折损）</text>
+<rect x="260.8" y="422" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="422" width="827.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="1096.7" y="436.5" font-size="13" fill="#646A73">100%</text>
+<rect x="260.8" y="446" width="899.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="260.8" y="446" width="827.8" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1096.7" y="460.5" font-size="13" fill="#646A73">100%</text>
+<text x="40" y="506" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA MIG User Guide 与 tools/arith.py mig 输出</text>
+</svg>

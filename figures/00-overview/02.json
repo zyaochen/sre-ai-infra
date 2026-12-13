@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "按 AI 平台的线上怪现象定位维度，再翻对应篇目",
+  "subtitle": "先判断问题落在算力碎片、显存时延、正确性韧性还是成本容量，再按叶子篇号跳读",
+  "source": "来源：SRE-AI 阅读路径与 AI-21 清单总表",
+  "root": {
+    "label": "AI 平台出异常",
+    "sub": "22 篇 · 264 项检查",
+    "tone": "main",
+    "children": [
+      {
+        "label": "空卡却排不上",
+        "sub": "算力与拓扑",
+        "tone": "base",
+        "children": [
+          { "label": "高分配率却缺整机", "sub": "AI-01 / AI-02" },
+          { "label": "同卡数步时差数倍", "sub": "AI-03 / AI-04" }
+        ]
+      },
+      {
+        "label": "吐字慢或显存爆",
+        "sub": "时延与显存",
+        "tone": "base",
+        "children": [
+          { "label": "抢占重算锁死 ITL", "sub": "AI-09 / AI-10" },
+          { "label": "扩容慢或前缀难命中", "sub": "AI-11 / AI-12" }
+        ]
+      },
+      {
+        "label": "挂死乱码或失控",
+        "sub": "正确性与韧性",
+        "tone": "risk",
+        "children": [
+          { "label": "万卡挂起掉队与 SDC", "sub": "AI-05 / AI-06 / AI-07" },
+          { "label": "HTTP 200 变傻或循环", "sub": "AI-15 / AI-16 / AI-18" }
+        ]
+      },
+      {
+        "label": "贵得离谱或切不动",
+        "sub": "效能与经济性",
+        "tone": "base",
+        "children": [
+          { "label": "单 Token 成本虚高", "sub": "AI-13 / AI-19" },
+          { "label": "单区故障扩不出卡", "sub": "AI-14 / AI-20" }
+        ]
+      }
+    ]
+  }
+}

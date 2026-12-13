@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">20 轮 Agent 累计输入 135,000 Token，是末轮的 11.74 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">初始系统提示 2,000 Token、每轮递增 500 Token 时的二次累计输入与线性末轮长度对照</text>
+<text x="40" y="140" font-size="12" fill="#646A73">Token 量（千 Token）（K）</text>
+<line x1="79.6" y1="452" x2="924.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="924.8" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="332" x2="924.8" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="272" x2="924.8" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">150</text>
+<line x1="79.6" y1="212" x2="924.8" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="152" x2="924.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">250</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">5 轮</text>
+<text x="290.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">10 轮</text>
+<text x="502.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">15 轮</text>
+<text x="713.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">20 轮</text>
+<text x="924.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">25 轮</text>
+<text x="502.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">Agent 串行执行轮数 k</text>
+<polyline points="79.6,434 290.9,401 502.2,353 713.5,290 924.8,212" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="434" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="290.9" cy="401" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="290.9" y="389" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">42.5K</text>
+<circle cx="502.2" cy="353" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="502.2" y="375" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">82.5K</text>
+<circle cx="713.5" cy="290" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="713.5" y="312" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">135K</text>
+<circle cx="924.8" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,447.2 290.9,444.2 502.2,441.2 713.5,438.2 924.8,435.2" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="447.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="290.9" cy="444.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="290.9" y="432.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">6.5K</text>
+<circle cx="502.2" cy="441.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="502.2" y="429.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">9K</text>
+<circle cx="713.5" cy="438.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="713.5" y="426.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">11.5K</text>
+<circle cx="924.8" cy="435.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="936.8" y="213" font-size="13" fill="#D83931" font-weight="bold">累计输入 Token（二次增长）</text>
+<text x="936.8" y="229" font-size="12" fill="#D83931">200K</text>
+<text x="936.8" y="436.2" font-size="13" fill="#245BDB" font-weight="bold">末轮上下文长度（线性增长）</text>
+<text x="936.8" y="452.2" font-size="12" fill="#245BDB">14K</text>
+<text x="705.5" y="280" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">20 轮放大 11.74×</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py agent_quad 输出与 AI-18 第 2.1 节</text>
+</svg>

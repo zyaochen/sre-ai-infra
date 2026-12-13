@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同步落盘在小时级 MTBI 下令 ETTR 跌至 76.74%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Young-Daly 最优周期下异步快照（δ = 2 s）与同步写盘（δ = 60 s）对比，重启 R = 180 s</text>
+<text x="40" y="140" font-size="12" fill="#646A73">有效训练时间比 ETTR（%）</text>
+<line x1="79.6" y1="452" x2="997.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="377" x2="997.6" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">70</text>
+<line x1="79.6" y1="302" x2="997.6" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="227" x2="997.6" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">90</text>
+<line x1="79.6" y1="152" x2="997.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.5 h</text>
+<text x="263.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1 h</text>
+<text x="446.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">2 h</text>
+<text x="630.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 h</text>
+<text x="814" y="474" font-size="12" fill="#646A73" text-anchor="middle">8 h</text>
+<text x="997.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">12 h</text>
+<text x="538.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">集群平均故障间隔 MTBI</text>
+<polyline points="79.6,262.3 263.2,214.5 446.8,188.4 630.4,173.9 814,165.5 997.6,162.3" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="262.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="282.3" font-size="12" fill="#2EA121" font-weight="bold">85.29%</text>
+<circle cx="263.2" cy="214.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="263.2" y="202.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">91.67%</text>
+<circle cx="446.8" cy="188.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="446.8" y="176.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">95.14%</text>
+<circle cx="630.4" cy="173.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="630.4" y="161.9" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">97.08%</text>
+<circle cx="814" cy="165.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="814" y="187.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">98.2%</text>
+<circle cx="997.6" cy="162.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,420.6 263.2,326.5 446.8,267.6 630.4,229.8 814,205.1 997.6,194.7" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="420.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="440.6" font-size="12" fill="#D83931" font-weight="bold">64.18%</text>
+<circle cx="263.2" cy="326.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="271.2" y="346.5" font-size="12" fill="#D83931" font-weight="bold">76.74%</text>
+<circle cx="446.8" cy="267.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="454.8" y="287.6" font-size="12" fill="#D83931" font-weight="bold">84.59%</text>
+<circle cx="630.4" cy="229.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="630.4" y="217.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">89.62%</text>
+<circle cx="814" cy="205.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="814" y="227.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">92.92%</text>
+<circle cx="997.6" cy="194.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1009.6" y="163.3" font-size="13" fill="#2EA121" font-weight="bold">异步检查点 δ = 2 s</text>
+<text x="1009.6" y="179.3" font-size="12" fill="#2EA121">98.62%</text>
+<text x="1009.6" y="197.3" font-size="13" fill="#D83931" font-weight="bold">同步落盘 δ = 60 s</text>
+<text x="1009.6" y="213.3" font-size="12" fill="#D83931">94.31%</text>
+<text x="271.2" y="234.5" font-size="13" fill="#2EA121" font-weight="bold">MTBI=1h: 91.67%</text>
+<text x="255.2" y="316.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">差 14.93 个百分点</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Young (1974)、Daly (2006) 与 tools/arith.py daly 输出</text>
+</svg>

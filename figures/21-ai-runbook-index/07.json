@@ -1,0 +1,58 @@
+{
+  "type": "layers",
+  "title": "从单卡内核到跨区云控，五层均存在跨层静默失效",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "跨区与经济",
+      "tone": "contrast",
+      "items": [
+        {"label": "AWS EC2 8h 断拉", "sub": "AI-20 5.1"},
+        {"label": "GCP 全局 503 3h", "sub": "AI-20 5.2"},
+        {"label": "METR 60 万美元", "sub": "AI-19 5.1"}
+      ]
+    },
+    {
+      "name": "Agent 与多模",
+      "tone": "base",
+      "items": [
+        {"label": "LangGraph 9,999 步", "sub": "AI-18 5.1"},
+        {"label": "E2B 回调泄流锁核", "sub": "AI-18 5.2"},
+        {"label": "vLLM 缓存断言崩", "sub": "AI-17 5.1"}
+      ]
+    },
+    {
+      "name": "网关与质量",
+      "tone": "base",
+      "items": [
+        {"label": "LiteLLM 跨租户泄露", "sub": "AI-16 5.1"},
+        {"label": "OpenAI 全线 4h22m", "sub": "AI-14 5.1"},
+        {"label": "Anthropic 误路由", "sub": "AI-14/15 5.1–5.2"}
+      ]
+    },
+    {
+      "name": "推理与缓存",
+      "tone": "main",
+      "items": [
+        {"label": "GLM-5.3 155 条泄露", "sub": "AI-09 5.1"},
+        {"label": "SGLang RDMA 竞态", "sub": "AI-10 5.1"},
+        {"label": "vLLM 编译 215 s", "sub": "AI-12 5.1"}
+      ]
+    },
+    {
+      "name": "训练与调度",
+      "tone": "risk",
+      "items": [
+        {"label": "PAI 500 空卡搁浅", "sub": "AI-01 5.1"},
+        {"label": "Llama3 419 次中断", "sub": "AI-05 5.1"},
+        {"label": "Kueue 死循环", "sub": "AI-02 5.1"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "全书 77 例",
+    "tone": "base",
+    "items": ["14 公开事故", "7 厂商公告", "36 审计报告", "20 示意推演"]
+  },
+  "source": "来源：本书 AI-01..20 第 5 章全量案例库"
+}

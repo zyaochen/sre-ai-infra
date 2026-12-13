@@ -1,0 +1,22 @@
+{
+  "type": "bars",
+  "title": "MIG 切分在 3×2g.20gb 时闲置 14.3% SM 与 25.0% 带宽",
+  "subtitle": "H100 80 GB（7 SM 切片 × 8 HBM 切片，3,350 GB/s）四种对称切分利用率",
+  "source": "来源：NVIDIA MIG User Guide 与 tools/arith.py mig 输出",
+  "unit": "%",
+  "series": [
+    {"name": "SM 利用率", "tone": "main"},
+    {"name": "HBM 带宽利用率", "tone": "contrast"}
+  ],
+  "rows": [
+    {"label": "7×1g.10gb（失 418.8 GB/s）", "values": [100.0, 87.5]},
+    {"label": "3×2g.20gb（失 837.5 GB/s）", "values": [85.7, 75.0]},
+    {"label": "2×3g.40gb（失 0.0 GB/s）", "values": [85.7, 100.0]},
+    {"label": "1×7g.80gb（无切分折损）", "values": [100.0, 100.0]}
+  ],
+  "callout": {
+    "label": "关键结论",
+    "text": "7×8 物理互质导致 3×2g.20gb 成为最差切分点，同时丢掉 1/7 算力与 2/8 带宽。",
+    "tone": "risk"
+  }
+}

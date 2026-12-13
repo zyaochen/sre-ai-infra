@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 460" width="1200" height="460">
+<rect x="0" y="0" width="1200" height="460" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">推理与网关公开事故多表现为 HTTP 200 静默劣化</text>
+<rect x="40" y="100" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="101" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="132" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="144" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="144" x2="1160" y2="144" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="186" x2="1159" y2="186" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="228" x2="1159" y2="228" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="270" x2="1159" y2="270" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="312" x2="1159" y2="312" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="354" x2="1159" y2="354" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="144" x2="1159" y2="144" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="186" x2="1159" y2="186" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="100" width="1120" height="296" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="127" font-size="14" fill="#1F2329" font-weight="bold">公开案例</text>
+<text x="335.9" y="127" font-size="14" fill="#1F2329" font-weight="bold">表象特征</text>
+<text x="580.7" y="127" font-size="14" fill="#1F2329" font-weight="bold">量化影响</text>
+<text x="850.1" y="127" font-size="14" fill="#1F2329" font-weight="bold">根因层</text>
+<text x="58" y="169.9" font-size="14" fill="#D83931" font-weight="bold">Cloudflare GLM-5.3</text>
+<text x="335.9" y="169.9" font-size="14" fill="#D83931" font-weight="bold">HTTP 200 混入他客片断</text>
+<text x="580.7" y="169.9" font-size="14" fill="#D83931" font-weight="bold">155 条响应跨请求暴露</text>
+<text x="850.1" y="169.9" font-size="14" fill="#D83931" font-weight="bold">KV 池 ＜ 上下文 + 分离拒绝</text>
+<text x="58" y="211.9" font-size="14" fill="#1F2329">vLLM V1 #18115/#25538</text>
+<text x="335.9" y="211.9" font-size="14" fill="#1F2329">近满池吞吐断崖/活锁</text>
+<text x="580.7" y="211.9" font-size="14" fill="#1F2329">237.6 跌至 9.1 tok/s</text>
+<text x="850.1" y="211.9" font-size="14" fill="#1F2329">按单步 budget 恢复缺整池校验</text>
+<text x="58" y="253.9" font-size="14" fill="#1F2329">Anthropic 2026-04</text>
+<text x="335.9" y="253.9" font-size="14" fill="#1F2329">缓存未命中烧光配额</text>
+<text x="580.7" y="253.9" font-size="14" fill="#1F2329">持续 25 天回退未命中</text>
+<text x="850.1" y="253.9" font-size="14" fill="#1F2329">clear_thinking 状态未复位</text>
+<text x="58" y="295.9" font-size="14" fill="#1F2329">Anthropic 2025-08/09</text>
+<text x="335.9" y="295.9" font-size="14" fill="#1F2329">HTTP 200 乱码与误路由</text>
+<text x="580.7" y="295.9" font-size="14" fill="#1F2329">峰值 16% 请求 / 30% 用户</text>
+<text x="850.1" y="295.9" font-size="14" fill="#1F2329">1M 池误路由 + XLA Top-K 误编译</text>
+<text x="58" y="337.9" font-size="14" fill="#1F2329">vLLM FA3 FP8 KV</text>
+<text x="335.9" y="337.9" font-size="14" fill="#1F2329">零报错长文检索失效</text>
+<text x="580.7" y="337.9" font-size="14" fill="#1F2329">128K 捞针 91% 跌至 13%</text>
+<text x="850.1" y="337.9" font-size="14" fill="#1F2329">Hopper FP8 中间累加器漂移</text>
+<text x="58" y="379.9" font-size="14" fill="#1F2329">OpenAI 2024-12-11</text>
+<text x="335.9" y="379.9" font-size="14" fill="#1F2329">全线 API 9 组件瘫痪</text>
+<text x="580.7" y="379.9" font-size="14" fill="#1F2329">历时 4 小时 22 分钟</text>
+<text x="850.1" y="379.9" font-size="14" fill="#1F2329">全局遥测压垮 K8s 控制面/DNS</text>
+<text x="40" y="436" font-size="12" fill="#646A73" data-role="source">来源：AI-09..16 第 5 章一手复盘与公告</text>
+</svg>

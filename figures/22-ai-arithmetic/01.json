@@ -1,0 +1,67 @@
+{
+  "type": "layers",
+  "title": "五组 28 个子命令覆盖 AI 基础设施全栈可靠性算术",
+  "subtitle": "对应全书 20 篇正文与 tools/arith.py 28 个公式入口及 run NN 章节复算器",
+  "source": "来源：SRE-AI tools/arith.py 与全书第 1–5 阶段篇目",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "池化与调度",
+      "note": "AI-01..04（6 式）",
+      "tone": "base",
+      "items": [
+        {"label": "frag / mig", "sub": "碎片率与 7×8 切分"},
+        {"label": "deadlock / drf", "sub": "成组死锁与主导份额"},
+        {"label": "allreduce / spot", "sub": "带宽悬崖与 Spot 收益"}
+      ]
+    },
+    {
+      "name": "训练与 ETTR",
+      "note": "AI-05..08（6 式）",
+      "tone": "base",
+      "items": [
+        {"label": "mtbi / straggler", "sub": "集群中断与慢卡税"},
+        {"label": "pp_bubble / daly", "sub": "流水气泡与最优周期"},
+        {"label": "restore_storm / rollout", "sub": "恢复风暴与长尾气泡"}
+      ]
+    },
+    {
+      "name": "在线推理",
+      "note": "AI-09..12（8 式）",
+      "tone": "main",
+      "items": [
+        {"label": "kv_tok / kv_pool", "sub": "单 Token 与并发上限"},
+        {"label": "kv_area / roofline", "sub": "二次显存与硬件拐点"},
+        {"label": "pd_ratio / kv_xfer", "sub": "PD 配比与传输耗时"},
+        {"label": "prefix / warmpool", "sub": "拉取盈亏与热池余量"}
+      ]
+    },
+    {
+      "name": "网关与治理",
+      "note": "AI-13..16（4 式）",
+      "tone": "base",
+      "items": [
+        {"label": "slo_union / failover", "sub": "联合不良率与双商容灾"},
+        {"label": "samplesize / semcache", "sub": "门禁样本与缓存拐点"}
+      ]
+    },
+    {
+      "name": "Agent与经济",
+      "note": "AI-17..20（4 式）",
+      "tone": "base",
+      "items": [
+        {"label": "agent_chain / quad", "sub": "串联衰减与二次膨胀"},
+        {"label": "cost_1m / dr_rpo", "sub": "百万成本与跨区 RPO"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "统一入口",
+    "tone": "good",
+    "items": [
+      "tools/arith.py <cmd>",
+      "tools/arith.py run NN",
+      "纯标准库 0 依赖"
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "type": "line",
+  "title": "20 轮 Agent 累计输入 135,000 Token，是末轮的 11.74 倍",
+  "subtitle": "初始系统提示 2,000 Token、每轮递增 500 Token 时的二次累计输入与线性末轮长度对照",
+  "source": "来源：tools/arith.py agent_quad 输出与 AI-18 第 2.1 节",
+  "x": {
+    "title": "Agent 串行执行轮数 k",
+    "labels": ["5 轮", "10 轮", "15 轮", "20 轮", "25 轮"]
+  },
+  "y": {
+    "title": "Token 量（千 Token）",
+    "min": 0,
+    "max": 210,
+    "unit": "K"
+  },
+  "series": [
+    {
+      "name": "累计输入 Token（二次增长）",
+      "values": [15.0, 42.5, 82.5, 135.0, 200.0],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "末轮上下文长度（线性增长）",
+      "values": [4.0, 6.5, 9.0, 11.5, 14.0],
+      "tone": "main",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {"series": 0, "index": 3, "text": "20 轮放大 11.74×"}
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "type": "layers",
+  "title": "从算力池化到 Agent 运行时，AI 平台故障多坏在跨层耦合而非权重",
+  "subtitle": "从下往上是全书六个阶段，覆盖 GPU 池化、万卡训练、在线推理、模型网关与 Agent/经济性；右侧是贯穿全书的四个维度",
+  "source": "来源：SRE-AI 全书 22 篇结构整理",
+  "layers": [
+    {
+      "name": "索引",
+      "note": "21–22 · 2 篇",
+      "tone": "base",
+      "items": [
+        { "label": "清单与案例库", "sub": "264 项 / 57 起公开案例" },
+        { "label": "算术速查", "sub": "28 条公式 / arith.py" }
+      ]
+    },
+    {
+      "name": "Agent 与经济性",
+      "note": "17–20 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "多模态与扩散", "sub": "视觉膨胀 / 异步队列" },
+        { "label": "Agent 防失控", "sub": "循环熔断 / 沙箱池" },
+        { "label": "AI FinOps", "sub": "$/1M tok / 溢出拐点" },
+        { "label": "容量与容灾", "sub": "交付周期 / 四层保底" }
+      ]
+    },
+    {
+      "name": "模型网关与治理",
+      "note": "13–16 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "SLO 与限流", "sub": "TTFT·ITL / Token 双桶" },
+        { "label": "多模型网关", "sub": "SSE 容灾 / 动态路由" },
+        { "label": "量化与漂移", "sub": "FP8 退化 / 评测门禁" },
+        { "label": "缓存与文法", "sub": "语义误召回 / 长上下文" }
+      ]
+    },
+    {
+      "name": "在线推理集群",
+      "note": "09–12 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "排队与 KV", "sub": "连续批 / 重算亚稳态" },
+        { "label": "PD 分离", "sub": "配比算术 / RDMA 传输" },
+        { "label": "前缀复用", "sub": "Radix / 分级卸载" },
+        { "label": "冷启动扩缩", "sub": "百 GB 权重 / 队列信号" }
+      ]
+    },
+    {
+      "name": "大规模训练运维",
+      "note": "05–08 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "训练容错", "sub": "NCCL / 预检 / 备机" },
+        { "label": "掉队与 SDC", "sub": "木桶效应 / 静默损坏" },
+        { "label": "检查点 ETTR", "sub": "Young-Daly / 恢复风暴" },
+        { "label": "数据与后训练", "sub": "DataLoader / RL 长尾" }
+      ]
+    },
+    {
+      "name": "算力池化与调度",
+      "note": "01–04 · 4 篇",
+      "tone": "main",
+      "items": [
+        { "label": "池化与碎片", "sub": "MIG / MPS / 装箱" },
+        { "label": "Gang 与配额", "sub": "Kueue / DRF / 抢占" },
+        { "label": "拓扑与异构", "sub": "NVLink / Rail 对齐" },
+        { "label": "潮汐与混部", "sub": "Spot 回收 / 干扰隔离" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "tone": "contrast",
+    "items": [
+      "算力与拓扑",
+      "时延与显存",
+      "正确性与韧性",
+      "效能与经济性"
+    ]
+  }
+}

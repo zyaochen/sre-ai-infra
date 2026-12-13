@@ -1,0 +1,34 @@
+{
+  "type": "line",
+  "title": "同步落盘在小时级 MTBI 下令 ETTR 跌至 76.74%",
+  "subtitle": "Young-Daly 最优周期下异步快照（δ = 2 s）与同步写盘（δ = 60 s）对比，重启 R = 180 s",
+  "source": "来源：Young (1974)、Daly (2006) 与 tools/arith.py daly 输出",
+  "x": {
+    "title": "集群平均故障间隔 MTBI",
+    "labels": ["0.5 h", "1 h", "2 h", "4 h", "8 h", "12 h"]
+  },
+  "y": {
+    "title": "有效训练时间比 ETTR（%）",
+    "min": 60,
+    "max": 100,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "异步检查点 δ = 2 s",
+      "values": [85.29, 91.67, 95.14, 97.08, 98.20, 98.62],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "同步落盘 δ = 60 s",
+      "values": [64.18, 76.74, 84.59, 89.62, 92.92, 94.31],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {"series": 0, "index": 1, "text": "MTBI=1h: 91.67%"},
+    {"series": 1, "index": 1, "text": "差 14.93 个百分点"}
+  ]
+}

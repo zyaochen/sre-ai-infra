@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "20 份正文清单共 240 项，五个阶段各 48 项",
+  "subtitle": "正文每篇 12 项；加 AI-21 与 AI-22 各 12 项，全书 264 项",
+  "unit": " 项",
+  "rows": [
+    {"label": "算力池化与调度 (01–04)", "value": 48, "tone": "base", "note": "4 篇 × 12"},
+    {"label": "大规模训练运维 (05–08)", "value": 48, "tone": "base", "note": "4 篇 × 12"},
+    {"label": "在线推理集群 (09–12)", "value": 48, "tone": "base", "note": "4 篇 × 12"},
+    {"label": "模型网关与治理 (13–16)", "value": 48, "tone": "base", "note": "4 篇 × 12"},
+    {"label": "Agent 与经济性 (17–20)", "value": 48, "tone": "base", "note": "4 篇 × 12"},
+    {"label": "索引卷 (21–22)", "value": 24, "tone": "main", "note": "2 篇 × 12"}
+  ],
+  "source": "来源：本仓库 book/01..22.md 脚本实数（核对 2026-12）"
+}

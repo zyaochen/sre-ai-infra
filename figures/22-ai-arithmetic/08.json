@@ -1,0 +1,19 @@
+{
+  "type": "bars",
+  "title": "有效吞吐从 200 提到 2,400 tok/s，百万 Token 成本降为 1/12",
+  "subtitle": "单卡小时成本固定为 4.00 USD/GPU-h 时，有效 Goodput 吞吐决定单位 Token 现金成本",
+  "source": "来源：tools/arith.py cost_1m 输出与 AI-19 第 2.3 节",
+  "unit": " USD",
+  "rows": [
+    {"label": "200 tok/s/GPU（低载/长尾）", "value": 5.5556, "tone": "risk"},
+    {"label": "400 tok/s/GPU（保守并发）", "value": 2.7778, "tone": "contrast"},
+    {"label": "800 tok/s/GPU（常规基线）", "value": 1.3889, "tone": "main"},
+    {"label": "1,600 tok/s/GPU（高批优化）", "value": 0.6944, "tone": "good"},
+    {"label": "2,400 tok/s/GPU（满载屋顶）", "value": 0.4630, "tone": "good"}
+  ],
+  "callout": {
+    "label": "定价陷阱",
+    "text": "GPU 小时价不变，但有效 Goodput 掉 4 倍会让单价从 1.3889 涨至 5.5556 USD/1M tokens。",
+    "tone": "main"
+  }
+}

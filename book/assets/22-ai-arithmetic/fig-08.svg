@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 458" width="1200" height="458">
+<rect x="0" y="0" width="1200" height="458" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">有效吞吐从 200 提到 2,400 tok/s，百万 Token 成本降为 1/12</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单卡小时成本固定为 4.00 USD/GPU-h 时，有效 Goodput 吞吐决定单位 Token 现金成本</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">定价陷阱：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">GPU 小时价不变，但有效 Goodput 掉 4 倍会让单价从 1.3889 涨至 5.5556 USD/1M tokens。</text>
+<text x="258.6" y="216.9" font-size="14" fill="#1F2329" text-anchor="end">200 tok/s/GPU（低载/长尾）</text>
+<rect x="272.6" y="198" width="887.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="272.6" y="198" width="774" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1054.6" y="216.5" font-size="13" fill="#D83931" font-weight="bold">5.5556 USD</text>
+<text x="258.6" y="258.9" font-size="14" fill="#1F2329" text-anchor="end">400 tok/s/GPU（保守并发）</text>
+<rect x="272.6" y="240" width="887.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="272.6" y="240" width="387" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="667.6" y="258.5" font-size="13" fill="#D46B08" font-weight="bold">2.7778 USD</text>
+<text x="258.6" y="300.9" font-size="14" fill="#1F2329" text-anchor="end">800 tok/s/GPU（常规基线）</text>
+<rect x="272.6" y="282" width="887.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="272.6" y="282" width="193.5" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="474.1" y="300.5" font-size="13" fill="#245BDB" font-weight="bold">1.3889 USD</text>
+<text x="258.6" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">1,600 tok/s/GPU（高批优化）</text>
+<rect x="272.6" y="324" width="887.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="272.6" y="324" width="96.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="377.3" y="342.5" font-size="13" fill="#2EA121" font-weight="bold">0.6944 USD</text>
+<text x="258.6" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">2,400 tok/s/GPU（满载屋顶）</text>
+<rect x="272.6" y="366" width="887.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="272.6" y="366" width="64.5" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="345.1" y="384.5" font-size="13" fill="#2EA121" font-weight="bold">0.463 USD</text>
+<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cost_1m 输出与 AI-19 第 2.3 节</text>
+</svg>

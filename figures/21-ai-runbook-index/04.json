@@ -1,0 +1,51 @@
+{
+  "type": "tree",
+  "title": "值班按症状分流到五阶段清单，再敲首条定界命令",
+  "root": {
+    "label": "AI 平台告警",
+    "sub": "先判症状归属层",
+    "children": [
+      {
+        "label": "空卡却 Pending",
+        "sub": "AI-01..04 调度层",
+        "children": [
+          {"label": "AI-01 #1 算 F8", "sub": "F8 > 40% 判碎片拥堵"},
+          {"label": "AI-02 #1 查 PodGroup", "sub": "0 < running < minMember"}
+        ]
+      },
+      {
+        "label": "训练慢或频繁重排",
+        "sub": "AI-05..08 训练层",
+        "children": [
+          {"label": "AI-05 #1–2 查 MTBI", "sub": "超均值 2× 转专项"},
+          {"label": "AI-06 #2 查降频位", "sub": "enforced < limit 摘机"}
+        ]
+      },
+      {
+        "label": "TTFT/ITL 尾延迟崩",
+        "sub": "AI-09..12 推理层",
+        "children": [
+          {"label": "AI-09 #3–4 盯 KV", "sub": "KV > 85% 或抢占 > 0.05/s"},
+          {"label": "AI-12 #1 拆五段壁钟", "sub": "端到端 > 90 s 治主导段"}
+        ]
+      },
+      {
+        "label": "HTTP 200 乱码或 429",
+        "sub": "AI-13..16 网关层",
+        "children": [
+          {"label": "AI-13 #2 拆四维坏单", "sub": "abort / ttft / itl 定因"},
+          {"label": "AI-15 #2 Eager 对账", "sub": "Top-1 < 99% 拦截镜像"}
+        ]
+      },
+      {
+        "label": "费用失控或跨区失效",
+        "sub": "AI-17..20 应用与容灾",
+        "children": [
+          {"label": "AI-18 #2 盯会话费", "sub": "P99 > 0.50 USD 抓 Trace"},
+          {"label": "AI-19 #1 辨假满载", "sub": "Util > 85% 且 Tensor < 5%"}
+        ]
+      }
+    ]
+  },
+  "source": "来源：本书第 2 章 20 份清单首条命令索引"
+}

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 716" width="1200" height="716">
+<rect x="0" y="0" width="1200" height="716" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从单卡内核到跨区云控，五层均存在跨层静默失效</text>
+<rect x="40" y="100" width="950.1" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="150.3" font-size="18" fill="#D46B08" font-weight="bold">跨区与经济</text>
+<rect x="226.4" y="116" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="347" y="139" font-size="14" fill="#1F2329" text-anchor="middle">AWS EC2 8h 断拉</text>
+<text x="347" y="159" font-size="12" fill="#646A73" text-anchor="middle">AI-20 5.1</text>
+<rect x="479.6" y="116" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="600.2" y="139" font-size="14" fill="#1F2329" text-anchor="middle">GCP 全局 503 3h</text>
+<text x="600.2" y="159" font-size="12" fill="#646A73" text-anchor="middle">AI-20 5.2</text>
+<rect x="732.8" y="116" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="853.4" y="139" font-size="14" fill="#1F2329" text-anchor="middle">METR 60 万美元</text>
+<text x="853.4" y="159" font-size="12" fill="#646A73" text-anchor="middle">AI-19 5.1</text>
+<polyline points="515,191 515,203" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="509,203 515,213 521,203" fill="#8F959E"/>
+<rect x="40" y="216" width="950.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="266.3" font-size="18" fill="#646A73" font-weight="bold">Agent 与多模</text>
+<rect x="226.4" y="232" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="347" y="255" font-size="14" fill="#1F2329" text-anchor="middle">LangGraph 9,999 步</text>
+<text x="347" y="275" font-size="12" fill="#646A73" text-anchor="middle">AI-18 5.1</text>
+<rect x="479.6" y="232" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="600.2" y="255" font-size="14" fill="#1F2329" text-anchor="middle">E2B 回调泄流锁核</text>
+<text x="600.2" y="275" font-size="12" fill="#646A73" text-anchor="middle">AI-18 5.2</text>
+<rect x="732.8" y="232" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="853.4" y="255" font-size="14" fill="#1F2329" text-anchor="middle">vLLM 缓存断言崩</text>
+<text x="853.4" y="275" font-size="12" fill="#646A73" text-anchor="middle">AI-17 5.1</text>
+<polyline points="515,307 515,319" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="509,319 515,329 521,319" fill="#8F959E"/>
+<rect x="40" y="332" width="950.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="382.3" font-size="18" fill="#646A73" font-weight="bold">网关与质量</text>
+<rect x="226.4" y="348" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="347" y="371" font-size="14" fill="#1F2329" text-anchor="middle">LiteLLM 跨租户泄露</text>
+<text x="347" y="391" font-size="12" fill="#646A73" text-anchor="middle">AI-16 5.1</text>
+<rect x="479.6" y="348" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="600.2" y="371" font-size="14" fill="#1F2329" text-anchor="middle">OpenAI 全线 4h22m</text>
+<text x="600.2" y="391" font-size="12" fill="#646A73" text-anchor="middle">AI-14 5.1</text>
+<rect x="732.8" y="348" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="853.4" y="371" font-size="14" fill="#1F2329" text-anchor="middle">Anthropic 误路由</text>
+<text x="853.4" y="391" font-size="12" fill="#646A73" text-anchor="middle">AI-14/15 5.1–5.2</text>
+<polyline points="515,423 515,435" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="509,435 515,445 521,435" fill="#8F959E"/>
+<rect x="40" y="448" width="950.1" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="498.3" font-size="18" fill="#245BDB" font-weight="bold">推理与缓存</text>
+<rect x="226.4" y="464" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="347" y="487" font-size="14" fill="#1F2329" text-anchor="middle">GLM-5.3 155 条泄露</text>
+<text x="347" y="507" font-size="12" fill="#646A73" text-anchor="middle">AI-09 5.1</text>
+<rect x="479.6" y="464" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="600.2" y="487" font-size="14" fill="#1F2329" text-anchor="middle">SGLang RDMA 竞态</text>
+<text x="600.2" y="507" font-size="12" fill="#646A73" text-anchor="middle">AI-10 5.1</text>
+<rect x="732.8" y="464" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="853.4" y="487" font-size="14" fill="#1F2329" text-anchor="middle">vLLM 编译 215 s</text>
+<text x="853.4" y="507" font-size="12" fill="#646A73" text-anchor="middle">AI-12 5.1</text>
+<polyline points="515,539 515,551" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="509,551 515,561 521,551" fill="#8F959E"/>
+<rect x="40" y="564" width="950.1" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="614.3" font-size="18" fill="#D83931" font-weight="bold">训练与调度</text>
+<rect x="226.4" y="580" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="347" y="603" font-size="14" fill="#1F2329" text-anchor="middle">PAI 500 空卡搁浅</text>
+<text x="347" y="623" font-size="12" fill="#646A73" text-anchor="middle">AI-01 5.1</text>
+<rect x="479.6" y="580" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="600.2" y="603" font-size="14" fill="#1F2329" text-anchor="middle">Llama3 419 次中断</text>
+<text x="600.2" y="623" font-size="12" fill="#646A73" text-anchor="middle">AI-05 5.1</text>
+<rect x="732.8" y="580" width="241.2" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="853.4" y="603" font-size="14" fill="#1F2329" text-anchor="middle">Kueue 死循环</text>
+<text x="853.4" y="623" font-size="12" fill="#646A73" text-anchor="middle">AI-02 5.1</text>
+<rect x="1002.1" y="100" width="157.9" height="552" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1081" y="134" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">全书 77 例</text>
+<rect x="1018.1" y="156" width="125.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1081" y="183" font-size="14" fill="#1F2329" text-anchor="middle">14 公开事故</text>
+<rect x="1018.1" y="210" width="125.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1081" y="237" font-size="14" fill="#1F2329" text-anchor="middle">7 厂商公告</text>
+<rect x="1018.1" y="264" width="125.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1081" y="291" font-size="14" fill="#1F2329" text-anchor="middle">36 审计报告</text>
+<rect x="1018.1" y="318" width="125.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1081" y="345" font-size="14" fill="#1F2329" text-anchor="middle">20 示意推演</text>
+<text x="40" y="692" font-size="12" fill="#646A73" data-role="source">来源：本书 AI-01..20 第 5 章全量案例库</text>
+</svg>

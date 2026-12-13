@@ -1,0 +1,24 @@
+{
+  "type": "roofline",
+  "title": "4×H100 拐点在 295.2 FLOP/B，Decode 停在带宽斜坡",
+  "subtitle": "Llama 3.1 70B BF16（TP=4，S_ctx=4,096）下各批大小 Decode 与 Prefill 实测工作点",
+  "source": "来源：NVIDIA H100 规格、tools/arith.py roofline 与 calc/09.py 输出",
+  "roofs": [
+    {
+      "name": "4×H100 SXM BF16 理论屋顶",
+      "peak": 3956,
+      "bandwidth": 13.4,
+      "tone": "main",
+      "ridge": "拐点 295.2 FLOP/B"
+    }
+  ],
+  "regions": ["带宽受限区", "算力受限区"],
+  "points": [
+    {"label": "Decode B=1", "x": 1.1, "y": 8.8, "tone": "risk"},
+    {"label": "Decode B=32", "x": 26.4, "y": 224.7, "tone": "contrast"},
+    {"label": "Decode B=64", "x": 42.8, "y": 370.9, "tone": "contrast"},
+    {"label": "Decode B=112", "x": 58.4, "y": 514.3, "tone": "contrast"},
+    {"label": "Prefill 512", "x": 513.8, "y": 1875.8, "tone": "good", "emph": true},
+    {"label": "Prefill 4096", "x": 4211.8, "y": 1965.0, "tone": "good"}
+  ]
+}

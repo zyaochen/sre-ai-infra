@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 862" width="1200" height="862">
+<rect x="0" y="0" width="1200" height="862" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">值班按症状分流到五阶段清单，再敲首条定界命令</text>
+<rect x="120.3" y="419.5" width="200" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="220.3" y="444.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">AI 平台告警</text>
+<text x="220.3" y="464.2" font-size="12" fill="#646A73" text-anchor="middle">先判症状归属层</text>
+<polyline points="320.3,449 400.3,449" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.3,165 400.3,733" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.3,165 480.3,165" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="135.5" width="214.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="587.7" y="160.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">空卡却 Pending</text>
+<text x="587.7" y="180.2" font-size="12" fill="#646A73" text-anchor="middle">AI-01..04 调度层</text>
+<polyline points="695.1,165 775.1,165" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,129.5 775.1,200.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,129.5 855.1,129.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="100" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="124.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-01 #1 算 F8</text>
+<text x="967.4" y="144.7" font-size="12" fill="#646A73" text-anchor="middle">F8 ＞ 40% 判碎片拥堵</text>
+<polyline points="775.1,200.5 855.1,200.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="171" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="195.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-02 #1 查 PodGroup</text>
+<text x="967.4" y="215.7" font-size="12" fill="#646A73" text-anchor="middle">0 ＜ running ＜ minMember</text>
+<polyline points="400.3,307 480.3,307" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="277.5" width="214.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="587.7" y="302.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">训练慢或频繁重排</text>
+<text x="587.7" y="322.2" font-size="12" fill="#646A73" text-anchor="middle">AI-05..08 训练层</text>
+<polyline points="695.1,307 775.1,307" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,271.5 775.1,342.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,271.5 855.1,271.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="242" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="266.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-05 #1–2 查 MTBI</text>
+<text x="967.4" y="286.7" font-size="12" fill="#646A73" text-anchor="middle">超均值 2× 转专项</text>
+<polyline points="775.1,342.5 855.1,342.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="313" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="337.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-06 #2 查降频位</text>
+<text x="967.4" y="357.7" font-size="12" fill="#646A73" text-anchor="middle">enforced ＜ limit 摘机</text>
+<polyline points="400.3,449 480.3,449" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="419.5" width="214.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="587.7" y="444.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TTFT/ITL 尾延迟崩</text>
+<text x="587.7" y="464.2" font-size="12" fill="#646A73" text-anchor="middle">AI-09..12 推理层</text>
+<polyline points="695.1,449 775.1,449" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,413.5 775.1,484.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,413.5 855.1,413.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="384" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="408.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-09 #3–4 盯 KV</text>
+<text x="967.4" y="428.7" font-size="12" fill="#646A73" text-anchor="middle">KV ＞ 85% 或抢占 ＞ 0.05/s</text>
+<polyline points="775.1,484.5 855.1,484.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="455" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="479.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-12 #1 拆五段壁钟</text>
+<text x="967.4" y="499.7" font-size="12" fill="#646A73" text-anchor="middle">端到端 ＞ 90 s 治主导段</text>
+<polyline points="400.3,591 480.3,591" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="561.5" width="214.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="587.7" y="586.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">HTTP 200 乱码或 429</text>
+<text x="587.7" y="606.2" font-size="12" fill="#646A73" text-anchor="middle">AI-13..16 网关层</text>
+<polyline points="695.1,591 775.1,591" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,555.5 775.1,626.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,555.5 855.1,555.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="526" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="550.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-13 #2 拆四维坏单</text>
+<text x="967.4" y="570.7" font-size="12" fill="#646A73" text-anchor="middle">abort / ttft / itl 定因</text>
+<polyline points="775.1,626.5 855.1,626.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="597" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="621.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-15 #2 Eager 对账</text>
+<text x="967.4" y="641.7" font-size="12" fill="#646A73" text-anchor="middle">Top-1 ＜ 99% 拦截镜像</text>
+<polyline points="400.3,733 480.3,733" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="703.5" width="214.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="587.7" y="728.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">费用失控或跨区失效</text>
+<text x="587.7" y="748.2" font-size="12" fill="#646A73" text-anchor="middle">AI-17..20 应用与容灾</text>
+<polyline points="695.1,733 775.1,733" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,697.5 775.1,768.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="775.1,697.5 855.1,697.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="668" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="692.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-18 #2 盯会话费</text>
+<text x="967.4" y="712.7" font-size="12" fill="#646A73" text-anchor="middle">P99 ＞ 0.50 USD 抓 Trace</text>
+<polyline points="775.1,768.5 855.1,768.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="855.1" y="739" width="224.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.4" y="763.9" font-size="14" fill="#1F2329" text-anchor="middle">AI-19 #1 辨假满载</text>
+<text x="967.4" y="783.7" font-size="12" fill="#646A73" text-anchor="middle">Util ＞ 85% 且 Tensor ＜ 5%</text>
+<text x="40" y="838" font-size="12" fill="#646A73" data-role="source">来源：本书第 2 章 20 份清单首条命令索引</text>
+</svg>
