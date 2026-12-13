@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 535" width="1200" height="535">
+<rect x="0" y="0" width="1200" height="535" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Flight Recorder 按入队对齐把通信挂起拆成三类根因</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">用 fr_trace 对齐全部 Rank 最后一个集合通信序号与状态，区分真故障、慢卡与脱同步</text>
+<rect x="120.7" y="287.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="220.7" y="312.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">NCCL 看门狗超时</text>
+<text x="220.7" y="332.4" font-size="12" fill="#646A73" text-anchor="middle">对齐各 Rank 最后一个 Seq</text>
+<polyline points="320.7,317.2 400.7,317.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.7,193 400.7,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.7,193 480.7,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.7" y="163.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="580.7" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">部分 Rank 未入队</text>
+<text x="580.7" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">CPU 侧脱同步 (Desync)</text>
+<polyline points="680.7,193 760.7,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760.7,157.5 760.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760.7,157.5 840.7,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840.7" y="128" width="238.5" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">代码分支分歧</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查 Python/C++ 栈</text>
+<polyline points="760.7,228.5 840.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840.7" y="199" width="238.5" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">数据加载卡死</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">DataLoader 饥饿</text>
+<polyline points="400.7,335 480.7,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.7" y="305.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="580.7" y="330.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">全员已入队未结束</text>
+<text x="580.7" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">进入硬件或网络定位</text>
+<polyline points="680.7,335 760.7,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760.7,299.5 760.7,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760.7,299.5 840.7,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840.7" y="270" width="238.5" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">存在 Xid / 断链</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">真故障：立即隔离</text>
+<polyline points="760.7,370.5 840.7,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840.7" y="341" width="238.5" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">无报错但单卡极慢</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">慢卡：查降频与重传</text>
+<polyline points="400.7,441.5 480.7,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.7" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580.7" y="436.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">个别 Rank 无转储</text>
+<text x="580.7" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">看门狗本身挂死</text>
+<polyline points="680.7,441.5 760.7,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760.7,441.5 840.7,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840.7" y="412" width="238.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">NVLink load/store 停顿</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">靠 480 s 心跳强杀</text>
+<text x="40" y="511" font-size="12" fill="#646A73" data-role="source">来源：PyTorch Flight Recorder 教程与 Meta RSC 论文</text>
+</svg>

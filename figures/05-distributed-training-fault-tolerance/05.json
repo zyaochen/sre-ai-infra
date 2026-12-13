@@ -1,0 +1,61 @@
+{
+ "type": "flow",
+ "title": "坏节点闭环自愈要在重新排程前完成隔离，再拉热备补位",
+ "subtitle": "六步训练控制面自动替换链路；虚线处避免坏机被二次抽中",
+ "source": "来源：Kubernetes 文档、MegaScale (NSDI '24) 与本文设计",
+ "numbered": true,
+ "steps": [
+  {
+   "title": "异常检出",
+   "lines": [
+    "DCGM / NPD / 看门狗",
+    "上报 Xid 与心跳丢失"
+   ],
+   "metric": "30–120 s",
+   "tone": "risk"
+  },
+  {
+   "title": "自动隔离",
+   "lines": [
+    "写入 NodeCondition",
+    "Cordon + NoExecute"
+   ],
+   "metric": "< 10 s",
+   "tone": "main",
+   "emph": true
+  },
+  {
+   "title": "驱逐豁免",
+   "lines": [
+    "DisruptionTarget 标记",
+    "不扣 backoffLimit"
+   ],
+   "metric": "瞬时",
+   "tone": "base"
+  },
+  {
+   "title": "热备补位",
+   "lines": [
+    "从 Spare Pool 划入",
+    "已过入列预检节点"
+   ],
+   "metric": "1–3 min",
+   "tone": "good"
+  },
+  {
+   "title": "弹性建组",
+   "lines": [
+    "c10d Rendezvous 协商",
+    "重载最近检查点续训"
+   ],
+   "metric": "5–8 min",
+   "tone": "good"
+  }
+ ],
+ "labels": [
+  "触发隔离",
+  "安全驱逐",
+  "申请备机",
+  "恢复训练"
+ ]
+}

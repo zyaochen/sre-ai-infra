@@ -1,0 +1,55 @@
+{
+ "type": "tree",
+ "title": "Flight Recorder 按入队对齐把通信挂起拆成三类根因",
+ "subtitle": "用 fr_trace 对齐全部 Rank 最后一个集合通信序号与状态，区分真故障、慢卡与脱同步",
+ "source": "来源：PyTorch Flight Recorder 教程与 Meta RSC 论文",
+ "root": {
+  "label": "NCCL 看门狗超时",
+  "sub": "对齐各 Rank 最后一个 Seq",
+  "tone": "main",
+  "children": [
+   {
+    "label": "部分 Rank 未入队",
+    "sub": "CPU 侧脱同步 (Desync)",
+    "tone": "contrast",
+    "children": [
+     {
+      "label": "代码分支分歧",
+      "sub": "查 Python/C++ 栈"
+     },
+     {
+      "label": "数据加载卡死",
+      "sub": "DataLoader 饥饿"
+     }
+    ]
+   },
+   {
+    "label": "全员已入队未结束",
+    "sub": "进入硬件或网络定位",
+    "tone": "risk",
+    "emph": true,
+    "children": [
+     {
+      "label": "存在 Xid / 断链",
+      "sub": "真故障：立即隔离"
+     },
+     {
+      "label": "无报错但单卡极慢",
+      "sub": "慢卡：查降频与重传"
+     }
+    ]
+   },
+   {
+    "label": "个别 Rank 无转储",
+    "sub": "看门狗本身挂死",
+    "tone": "base",
+    "children": [
+     {
+      "label": "NVLink load/store 停顿",
+      "sub": "靠 480 s 心跳强杀"
+     }
+    ]
+   }
+  ]
+ }
+}

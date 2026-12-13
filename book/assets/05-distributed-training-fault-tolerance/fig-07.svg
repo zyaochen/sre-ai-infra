@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 518" width="1200" height="518">
+<rect x="0" y="0" width="1200" height="518" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三种弹性编排在依赖、容错边界与扩缩粒度上各有取舍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按控制面复杂度与故障自愈能力对照；✓ = 推荐用于万卡 K8s 生产集群</text>
+<rect x="40" y="128" width="357.3" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">○ torchrun c10d 原生</text>
+<rect x="90" y="181" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="139.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">中小集群直跑</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">轻量进程组弹性</text>
+<line x1="60" y1="276" x2="377.3" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">协调后端</text>
+<text x="377.3" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">内置 TCPStore</text>
+<line x1="60" y1="324" x2="377.3" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">节点隔离</text>
+<rect x="273.3" y="333" width="104" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="348" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">需外部自建</text>
+<line x1="60" y1="362" x2="377.3" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">重配速度</text>
+<text x="377.3" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">秒级重协商</text>
+<line x1="60" y1="400" x2="377.3" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">适用规模</text>
+<text x="377.3" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">≤512 卡 / Slurm</text>
+<rect x="421.3" y="128" width="357.3" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">○ Kubeflow</text>
+<text x="471.3" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">PyTorchJob</text>
+<rect x="471.3" y="212" width="106.7" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="524.7" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">需核验 v1 缺陷</text>
+<text x="471.3" y="254.6" font-size="13" fill="#646A73">CRD elasticPolicy</text>
+<line x1="441.3" y1="276" x2="758.7" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="310" font-size="14" fill="#646A73">协调后端</text>
+<text x="758.7" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">c10d + Operator</text>
+<line x1="441.3" y1="324" x2="758.7" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="348" font-size="14" fill="#646A73">节点隔离</text>
+<text x="758.7" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">联动 K8s 驱逐</text>
+<line x1="441.3" y1="362" x2="758.7" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="386" font-size="14" fill="#646A73">弹性范围</text>
+<text x="758.7" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">min/maxReplicas</text>
+<line x1="441.3" y1="400" x2="758.7" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="424" font-size="14" fill="#646A73">已知坑点</text>
+<rect x="558.7" y="409" width="199.9" height="24" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="value-chip"/>
+<text x="750.7" y="424" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="end">Issue #1947 / #2320</text>
+<rect x="802.7" y="128" width="357.3" height="326" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ K8s Job + NVRx 闭环</text>
+<rect x="852.7" y="181" width="98.3" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="901.8" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">千卡以上推荐</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">podFailurePolicy + 热备</text>
+<line x1="822.7" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="310" font-size="14" fill="#646A73">协调后端</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">ft_launcher + c10d</text>
+<line x1="822.7" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="348" font-size="14" fill="#646A73">节点隔离</text>
+<text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">NPD + Taint 自动</text>
+<line x1="822.7" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="386" font-size="14" fill="#646A73">驱逐豁免</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">DisruptionTarget</text>
+<line x1="822.7" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="424" font-size="14" fill="#646A73">适用规模</text>
+<text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">千卡至万卡稳态</text>
+<text x="40" y="494" font-size="12" fill="#646A73" data-role="source">来源：PyTorch Elastic、Kubeflow Trainer 与 Kubernetes 官方文档</text>
+</svg>

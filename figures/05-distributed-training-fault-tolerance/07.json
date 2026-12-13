@@ -1,0 +1,93 @@
+{
+ "type": "compare",
+ "title": "三种弹性编排在依赖、容错边界与扩缩粒度上各有取舍",
+ "subtitle": "按控制面复杂度与故障自愈能力对照；✓ = 推荐用于万卡 K8s 生产集群",
+ "source": "来源：PyTorch Elastic、Kubeflow Trainer 与 Kubernetes 官方文档",
+ "cards": [
+  {
+   "title": "torchrun c10d 原生",
+   "subtitle": "轻量进程组弹性",
+   "id": "①",
+   "icon": "○",
+   "verdict": "中小集群直跑",
+   "tone": "base",
+   "rows": [
+    [
+     "协调后端",
+     "内置 TCPStore"
+    ],
+    [
+     "节点隔离",
+     {
+      "v": "需外部自建",
+      "tone": "risk"
+     }
+    ],
+    [
+     "重配速度",
+     "秒级重协商"
+    ],
+    [
+     "适用规模",
+     "≤512 卡 / Slurm"
+    ]
+   ]
+  },
+  {
+   "title": "Kubeflow PyTorchJob",
+   "subtitle": "CRD elasticPolicy",
+   "id": "②",
+   "icon": "○",
+   "verdict": "需核验 v1 缺陷",
+   "tone": "base",
+   "rows": [
+    [
+     "协调后端",
+     "c10d + Operator"
+    ],
+    [
+     "节点隔离",
+     "联动 K8s 驱逐"
+    ],
+    [
+     "弹性范围",
+     "min/maxReplicas"
+    ],
+    [
+     "已知坑点",
+     {
+      "v": "Issue #1947 / #2320",
+      "tone": "contrast"
+     }
+    ]
+   ]
+  },
+  {
+   "title": "K8s Job + NVRx 闭环",
+   "subtitle": "podFailurePolicy + 热备",
+   "id": "③",
+   "icon": "✓",
+   "primary": true,
+   "tone": "main",
+   "verdict": "千卡以上推荐",
+   "rows": [
+    [
+     "协调后端",
+     "ft_launcher + c10d"
+    ],
+    [
+     "节点隔离",
+     "NPD + Taint 自动"
+    ],
+    [
+     "驱逐豁免",
+     "DisruptionTarget"
+    ],
+    [
+     "适用规模",
+     "千卡至万卡稳态"
+    ]
+   ]
+  }
+ ]
+}

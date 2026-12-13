@@ -1,0 +1,49 @@
+{
+ "type": "bars",
+ "title": "90% 检出率的预检叠加两击隔离，将毒节点损耗压低 98%",
+ "subtitle": "1,024 卡作业混入 1 台间歇性 Xid 毒节点（25 min/次）的累计总算力代价（含预检开销）",
+ "source": "来源：calc/05.py 毒节点预检算例（基线为无隔离连环崩溃 8 次）",
+ "unit": " GPU·h",
+ "rows": [
+  {
+   "label": "无预检无隔离（8 击）",
+   "value": 3413.33,
+   "tone": "risk",
+   "note": "ETTR 77.27%"
+  },
+  {
+   "label": "仅两击硬隔离（d=0%）",
+   "value": 853.33,
+   "tone": "contrast",
+   "note": "省 2,560.00"
+  },
+  {
+   "label": "预检 d=50% + 两击",
+   "value": 333.47,
+   "tone": "base",
+   "note": "ROI 228.7×"
+  },
+  {
+   "label": "预检 d=80% + 两击",
+   "value": 115.47,
+   "tone": "base",
+   "note": "ROI 252.4×"
+  },
+  {
+   "label": "预检 d=90% + 两击",
+   "value": 59.87,
+   "tone": "main",
+   "note": "ROI 259.3×"
+  },
+  {
+   "label": "预检 d=95% + 两击",
+   "value": 35.27,
+   "tone": "good",
+   "note": "ROI 262.5×"
+  }
+ ],
+ "ref": {
+  "value": 426.67,
+  "label": "单次崩溃 426.67 GPU·h"
+ }
+}

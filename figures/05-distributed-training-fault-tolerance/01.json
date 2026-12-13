@@ -1,0 +1,86 @@
+{
+ "type": "layers",
+ "title": "训练容错控制面分四层，任一层断链都会拖垮 ETTR",
+ "subtitle": "从硬件信号到弹性重配的闭环路径；蓝框为通信与调度核心衔接层",
+ "source": "来源：Meta Llama 3、MegaScale 与 PyTorch 文档",
+ "layers": [
+  {
+   "name": "入列预检层",
+   "note": "放行门禁",
+   "tone": "good",
+   "items": [
+    {
+     "label": "DCGM L1–L4",
+     "sub": "快速/深度硬件诊"
+    },
+    {
+     "label": "NCCL 基准",
+     "sub": "all_reduce_perf"
+    },
+    {
+     "label": "Xid 历史门禁",
+     "sub": "两击隔离柠檬机"
+    }
+   ]
+  },
+  {
+   "name": "编排控制层",
+   "note": "集群自愈",
+   "tone": "main",
+   "items": [
+    {
+     "label": "自动隔离",
+     "sub": "Cordon / Taint",
+     "emph": true,
+     "tone": "main"
+    },
+    {
+     "label": "热备池替换",
+     "sub": "4%–7% 备机水位"
+    },
+    {
+     "label": "弹性重配",
+     "sub": "c10d / PyTorchJob"
+    }
+   ]
+  },
+  {
+   "name": "通信看门狗",
+   "note": "故障发现",
+   "items": [
+    {
+     "label": "IB 超时重试",
+     "sub": "30 s 底层报错"
+    },
+    {
+     "label": "NCCL 看门狗",
+     "sub": "默认 600 s 兜底"
+    },
+    {
+     "label": "Flight Recorder",
+     "sub": "环形缓冲转储"
+    }
+   ]
+  },
+  {
+   "name": "节点底座层",
+   "note": "物理故障源",
+   "tone": "base",
+   "items": [
+    "GPU / HBM3",
+    "NVLink / NVSwitch",
+    "RDMA 网卡与光链",
+    "NPD 内核日志"
+   ]
+  }
+ ],
+ "side": {
+  "title": "恢复支撑",
+  "items": [
+   "异步检查点",
+   "状态回滚",
+   "ETTR 监控"
+  ],
+  "tone": "contrast"
+ }
+}

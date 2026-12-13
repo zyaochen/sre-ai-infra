@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三套公开万卡训练系统均以自动隔离加预检将 ETTR 守在 90% 以上</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Meta Llama 3、Meta RSC 与 MegaScale (NSDI '24) 容错控制面关键指标对账</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="249.4" y="129" width="309.5" height="252" fill="#F0FBEF"/>
+<rect x="249.4" y="129" width="309.5" height="43" fill="#E4FAE1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="249.4" y1="129" x2="249.4" y2="381" stroke="#8EE085" stroke-width="1"/>
+<line x1="558.9" y1="129" x2="558.9" y2="381" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">对比维度</text>
+<text x="267.4" y="155" font-size="14" fill="#2EA121" font-weight="bold">Meta Llama 3 405B</text>
+<text x="576.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">Meta RSC-1 / RSC-2</text>
+<text x="863.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">MegaScale (NSDI '24)</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">观测规模</text>
+<text x="267.4" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">16,384 × H100 (54 天)</text>
+<text x="576.9" y="197.9" font-size="14" fill="#1F2329">24,000 × A100 (11 月)</text>
+<text x="863.3" y="197.9" font-size="14" fill="#1F2329">12,288 GPU (175B 生产)</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">失效率 / 中断</text>
+<text x="267.4" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">419 次意外 (r_f=3.79)</text>
+<text x="576.9" y="239.9" font-size="14" fill="#1F2329">r_f=6.50 / 2.34</text>
+<text x="863.3" y="239.9" font-size="14" fill="#1F2329">90%+ 异常自动自愈</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">核心检测工具</text>
+<text x="267.4" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">NCCLX + Flight Recorder</text>
+<text x="576.9" y="281.9" font-size="14" fill="#1F2329">健康检查 + 7 特征柠檬机</text>
+<text x="863.3" y="281.9" font-size="14" fill="#1F2329">心跳守护 + CUDA 计时</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">入列与自检</text>
+<text x="267.4" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">自动健康检查与维护</text>
+<text x="576.9" y="323.9" font-size="14" fill="#1F2329">识别 40 台柠檬机 (＞85%)</text>
+<text x="863.3" y="323.9" font-size="14" fill="#1F2329">环回 + 机内/跨机 NCCL</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">恢复耗时 / 成效</text>
+<text x="267.4" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">仅 3 次人工，ETTR ＞90%</text>
+<text x="576.9" y="365.9" font-size="14" fill="#1F2329">大作业失败 14%→4%</text>
+<text x="863.3" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">诊断＜10m 追平＜15m ＞90%</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：arXiv:2407.21783、arXiv:2410.21680 与 NSDI '24 MegaScale</text>
+</svg>
