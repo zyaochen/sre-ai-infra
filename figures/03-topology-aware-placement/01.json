@@ -1,0 +1,101 @@
+{
+  "type": "layers",
+  "title": "GPU 拓扑四层带宽阶梯决定并行维度落点",
+  "subtitle": "从机内 NVLink 到跨 AI Zone 过订阅，单向有效带宽逐层跌落超一个数量级",
+  "source": "来源：NVIDIA H100/GB200 规格、DGX SuperPOD 文档与本文 calc/03.py 算例",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "机内互联域",
+      "note": "带宽最高",
+      "tone": "main",
+      "items": [
+        {
+          "label": "NVLink + NVSwitch",
+          "sub": "H100 900 GB/s 双向（450 GB/s 单向）"
+        },
+        {
+          "label": "GB200 NVL72",
+          "sub": "72 卡统一域，单卡 1.8 TB/s、整柜 130 TB/s"
+        },
+        {
+          "label": "落点：TP / EP",
+          "sub": "高频同步 AllReduce 留在机内域",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "SU 同轨叶层",
+      "note": "单跳直达",
+      "tone": "good",
+      "items": [
+        {
+          "label": "32 节点 SU",
+          "sub": "同号 NIC 接同一 Leaf（Rail 0–7）"
+        },
+        {
+          "label": "400G NDR / RoCE",
+          "sub": "单卡 50 GB/s 单向，实效约 42.5 GB/s"
+        },
+        {
+          "label": "落点：DP / PP",
+          "sub": "同号卡梯度同步仅经 1 跳叶交换机"
+        }
+      ]
+    },
+    {
+      "name": "SU 脊层跨轨",
+      "note": "多跳争抢",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "Leaf-Spine-Leaf",
+          "sub": "跨号卡通信 3 跳，受哈希碰撞与争抢影响"
+        },
+        {
+          "label": "NCCL PXN 绕行",
+          "sub": "经机内 NVLink 代理同轨出口避开脊层"
+        },
+        {
+          "label": "实效带宽",
+          "sub": "跨轨争抢示意降至 32.5 GB/s"
+        }
+      ]
+    },
+    {
+      "name": "跨 SU / 跨区",
+      "note": "过订阅边界",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "ATSW / 核心汇聚",
+          "sub": "设计上常含 2:1 至 4:1 过订阅"
+        },
+        {
+          "label": "实效带宽",
+          "sub": "2:1 示意 21.25 GB/s，4:1 重拥塞 10.62 GB/s"
+        },
+        {
+          "label": "落点：最小割 DP",
+          "sub": "严控 TP 跨出，仅放低频同步或异步流水"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "调度器视角",
+    "tone": "base",
+    "items": [
+      "Topology / HyperNode 建模",
+      "硬约束锁 TP 于机内或同块",
+      "软偏好压紧 DP 至同 Leaf",
+      "多代卡池按水位隔离与溢出"
+    ]
+  },
+  "callout": {
+    "label": "核心判断",
+    "text": "核心原则：让通信频率最高的并行维度落在带宽最高的拓扑层，反置即触发数倍步时放大。",
+    "tone": "main"
+  }
+}

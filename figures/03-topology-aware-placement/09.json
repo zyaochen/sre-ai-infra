@@ -1,0 +1,63 @@
+{
+  "type": "tree",
+  "title": "拓扑失配与碎片阻塞排障先区分准入阻塞与运行退化",
+  "subtitle": "面向值班 SRE 的两路分诊：Pending 卡死查碎片与抢占策略，运行变慢查跨机与跨轨带宽",
+  "source": "来源：Kueue Issue #5243/#10815/#9210、Slurm 手册与本文 Runbook",
+  "root": {
+    "label": "GPU 作业异常",
+    "sub": "Pending 卡死或步时放大",
+    "tone": "base",
+    "children": [
+      {
+        "label": "准入期 Pending",
+        "sub": "有空闲卡却起不来",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "跨节点碎片卡死",
+            "sub": "核查单域空闲与 #5243 类误准入",
+            "tone": "risk"
+          },
+          {
+            "label": "跨队列抢占停摆",
+            "sub": "Fair Sharing 未对齐 clique（#10815）",
+            "tone": "risk"
+          },
+          {
+            "label": "残余 Pod 未释放",
+            "sub": "核查 Terminating 占用与残余核算",
+            "tone": "contrast"
+          }
+        ]
+      },
+      {
+        "label": "运行期步时退化",
+        "sub": "MFU 跌落 / AllReduce 慢",
+        "tone": "main",
+        "children": [
+          {
+            "label": "TP 跨出 NVLink 域",
+            "sub": "8 卡拆成 2+2+4 步时放大 2.95–4.05×",
+            "tone": "risk"
+          },
+          {
+            "label": "跨 Rail 或跨 SU 拥塞",
+            "sub": "核查 NCCL PXN 与叶脊端口丢包",
+            "tone": "contrast"
+          },
+          {
+            "label": "异构卡型误混跑",
+            "sub": "查节点 SKU 标签与 68.5% 空等木桶",
+            "tone": "risk"
+          },
+          {
+            "label": "故障替换重排错位",
+            "sub": "核查同机双 Pod 与 rank 映射（#9210）",
+            "tone": "main"
+          }
+        ]
+      }
+    ]
+  },
+  "footline": "先通过节点拓扑标签与 NCCL_DEBUG=INFO 实测 busbw 定界，再决定回队重排或调整水位。"
+}

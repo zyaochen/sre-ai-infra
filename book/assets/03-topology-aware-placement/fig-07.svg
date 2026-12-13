@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
+<rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">12 张 H100 混 4 张 A100 朴素均分让 H100 空等 68.5%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">16 卡同步 DP 训练（单步总计算量 3,133.2 TFLOP，通信 60 ms；H100 与 A100 稠密算力比 3.17×）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">核心判断：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">跨代卡朴素混跑把 12 张 H100 拖回全 A100 速度（保留率仅 36.5%）；无异构微批切分时，跨代作业只应按同代成池。</text>
+<text x="209.3" y="216.9" font-size="14" fill="#1F2329" text-anchor="end">16×H100 均分微批</text>
+<rect x="223.3" y="198" width="936.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="223.3" y="198" width="574.4" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="805.8" y="216.5" font-size="13" fill="#2EA121" font-weight="bold">6266.3 TFLOPS</text>
+<text x="938.9" y="216.5" font-size="13" fill="#646A73">· 500.0 ms · 基准 1.00×</text>
+<text x="209.3" y="258.9" font-size="14" fill="#1F2329" text-anchor="end">12H+4A 算力加权微批</text>
+<rect x="223.3" y="240" width="936.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="223.3" y="240" width="474.1" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="705.4" y="258.5" font-size="13" fill="#245BDB" font-weight="bold">5171.5 TFLOPS</text>
+<text x="838.5" y="258.5" font-size="13" fill="#646A73">· 605.8 ms · 保留率 87.6%</text>
+<text x="209.3" y="300.9" font-size="14" fill="#1F2329" text-anchor="end">12H+4A 朴素均分 (木桶)</text>
+<rect x="223.3" y="282" width="936.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="223.3" y="282" width="197.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="428.8" y="300.5" font-size="13" fill="#D83931" font-weight="bold">2153.7 TFLOPS</text>
+<text x="561.9" y="300.5" font-size="13" fill="#646A73">· 1,454.7 ms · H100 空等 68.5%</text>
+<text x="209.3" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">16×A100 均分微批</text>
+<rect x="223.3" y="324" width="936.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="223.3" y="324" width="197.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="428.8" y="342.5" font-size="13" fill="#646A73">2153.7 TFLOPS</text>
+<text x="534.9" y="342.5" font-size="13" fill="#646A73">· 1,454.7 ms · 同速仅用 A100</text>
+<line x1="797.8" y1="192" x2="797.8" y2="238" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="797.8" y1="270" x2="797.8" y2="358" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="797.8" y="376" font-size="12" fill="#646A73" text-anchor="middle">16×H100 基准 6,266.3 TFLOPS</text>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA H100/A100 规格与本文 calc/03.py（heterogeneous_barrel_and_inference 算例）</text>
+</svg>

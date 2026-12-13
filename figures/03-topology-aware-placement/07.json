@@ -1,0 +1,42 @@
+{
+  "type": "bars",
+  "title": "12 张 H100 混 4 张 A100 朴素均分让 H100 空等 68.5%",
+  "subtitle": "16 卡同步 DP 训练（单步总计算量 3,133.2 TFLOP，通信 60 ms；H100 与 A100 稠密算力比 3.17×）",
+  "source": "来源：NVIDIA H100/A100 规格与本文 calc/03.py（heterogeneous_barrel_and_inference 算例）",
+  "unit": " TFLOPS",
+  "ref": {
+    "value": 6266.3,
+    "label": "16×H100 基准 6,266.3 TFLOPS"
+  },
+  "rows": [
+    {
+      "label": "16×H100 均分微批",
+      "value": 6266.3,
+      "tone": "good",
+      "note": "500.0 ms · 基准 1.00×"
+    },
+    {
+      "label": "12H+4A 算力加权微批",
+      "value": 5171.5,
+      "tone": "main",
+      "note": "605.8 ms · 保留率 87.6%"
+    },
+    {
+      "label": "12H+4A 朴素均分 (木桶)",
+      "value": 2153.7,
+      "tone": "risk",
+      "note": "1,454.7 ms · H100 空等 68.5%"
+    },
+    {
+      "label": "16×A100 均分微批",
+      "value": 2153.7,
+      "tone": "base",
+      "note": "1,454.7 ms · 同速仅用 A100"
+    }
+  ],
+  "callout": {
+    "label": "核心判断",
+    "text": "跨代卡朴素混跑把 12 张 H100 拖回全 A100 速度（保留率仅 36.5%）；无异构微批切分时，跨代作业只应按同代成池。",
+    "tone": "risk"
+  }
+}

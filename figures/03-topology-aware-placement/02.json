@@ -1,0 +1,109 @@
+{
+  "type": "graph",
+  "title": "32 节点 SU 轨道对齐把同号卡跨机压成 1 跳",
+  "subtitle": "同号 NIC 接同一叶交换机；跨号通信由 NCCL PXN 经机内 NVLink 转同轨出口，避免走 3 跳脊层",
+  "source": "来源：NVIDIA DGX SuperPOD H100 网络文档与 NCCL 2.12 PXN 架构说明",
+  "stages": [
+    {
+      "name": "节点 A（源端）",
+      "nodes": [
+        {
+          "id": "a0",
+          "title": "GPU 0 + NIC 0",
+          "sub": "Rail 0 出口",
+          "tone": "main"
+        },
+        {
+          "id": "a1",
+          "title": "GPU 1 + NIC 1",
+          "sub": "经 NVLink 代理",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "SU 叶交换机",
+      "nodes": [
+        {
+          "id": "l0",
+          "title": "Leaf 0 (Rail 0)",
+          "sub": "聚合 32 节点 NIC 0",
+          "tone": "good"
+        },
+        {
+          "id": "l1",
+          "title": "Leaf 1 (Rail 1)",
+          "sub": "聚合 32 节点 NIC 1",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "脊交换机",
+      "nodes": [
+        {
+          "id": "sp",
+          "title": "Spine 脊层",
+          "sub": "跨轨 / 跨 SU 通道",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "节点 B（目的端）",
+      "nodes": [
+        {
+          "id": "b0",
+          "title": "GPU 0 + NIC 0",
+          "sub": "Rail 0 入口",
+          "tone": "main"
+        },
+        {
+          "id": "b1",
+          "title": "GPU 1 + NIC 1",
+          "sub": "Rail 1 入口",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "a1",
+      "to": "a0",
+      "label": "PXN"
+    },
+    {
+      "from": "a0",
+      "to": "l0",
+      "label": "1 跳"
+    },
+    {
+      "from": "a1",
+      "to": "l1",
+      "dashed": true
+    },
+    {
+      "from": "l0",
+      "to": "b0",
+      "label": "同轨"
+    },
+    {
+      "from": "l1",
+      "to": "sp",
+      "dashed": true
+    },
+    {
+      "from": "sp",
+      "to": "b0",
+      "label": "3 跳",
+      "dashed": true
+    },
+    {
+      "from": "l1",
+      "to": "b1",
+      "label": "同轨"
+    }
+  ],
+  "footline": "DGX H100 SU 内每轨 32 台节点的同号 GPU 互为 1 跳邻居；错位排布会让流量被迫折返脊层。"
+}

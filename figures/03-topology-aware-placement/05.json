@@ -1,0 +1,87 @@
+{
+  "type": "compare",
+  "title": "Kueue TAS、Slurm 拓扑与 Volcano HyperNode 各守边界",
+  "subtitle": "三类主流调度器的拓扑抽象、约束语义与碎片控制权衡",
+  "source": "来源：Kueue TAS 文档、Slurm Topology Guide 与 Volcano Network Topology 文档",
+  "cards": [
+    {
+      "id": "①",
+      "title": "Kueue TAS",
+      "subtitle": "K8s 原生队列准入层",
+      "tone": "main",
+      "primary": true,
+      "verdict": "云原生多租户首选",
+      "rows": [
+        [
+          "模型",
+          "Topology CRD 标签层级"
+        ],
+        [
+          "约束",
+          "required / preferred"
+        ],
+        [
+          "机制",
+          "准入锁域 + 残余核算"
+        ],
+        [
+          "短板",
+          "跨队列抢占冲突 #10815"
+        ]
+      ],
+      "foot": "v0.14 起 beta 默认开启"
+    },
+    {
+      "id": "②",
+      "title": "Slurm 拓扑插件",
+      "subtitle": "HPC 与万卡预训练主力",
+      "tone": "base",
+      "verdict": "超大规模预训练成熟",
+      "rows": [
+        [
+          "模型",
+          "tree / block 配置文件"
+        ],
+        [
+          "约束",
+          "--switches / BlockSizes"
+        ],
+        [
+          "机制",
+          "block 控碎片，tree 快 fit"
+        ],
+        [
+          "短板",
+          "与 K8s 推理生态割裂"
+        ]
+      ],
+      "foot": "block 适配 GB200 NVL72"
+    },
+    {
+      "id": "③",
+      "title": "Volcano HyperNode",
+      "subtitle": "K8s 批调度增强层",
+      "tone": "base",
+      "verdict": "子组并行约束灵活",
+      "rows": [
+        [
+          "模型",
+          "HyperNode 树形 tier"
+        ],
+        [
+          "约束",
+          "hard / soft 网络模式"
+        ],
+        [
+          "机制",
+          "UFM 发现 + 子组亲和"
+        ],
+        [
+          "短板",
+          "独立调度器维护偏重"
+        ]
+      ],
+      "foot": "支持 PP/DP 分区策略"
+    }
+  ]
+}

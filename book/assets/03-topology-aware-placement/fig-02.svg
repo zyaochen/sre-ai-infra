@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 611" width="1200" height="611">
+<rect x="0" y="0" width="1200" height="611" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">32 节点 SU 轨道对齐把同号卡跨机压成 1 跳</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同号 NIC 接同一叶交换机；跨号通信由 NCCL PXN 经机内 NVLink 转同轨出口，避免走 3 跳脊层</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">节点 A（源端）</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">SU 叶交换机</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">脊交换机</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">节点 B（目的端）</text>
+<polyline points="252,272.5 330,272.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,266.5 340,272.5 330,278.5" fill="#8F959E"/>
+<polyline points="252,393.5 330,393.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="330,387.5 340,393.5 330,399.5" fill="#8F959E"/>
+<polyline points="556,393.5 634,393.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="634,387.5 644,393.5 634,399.5" fill="#8F959E"/>
+<polyline points="860,393.5 938,393.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="938,387.5 948,393.5 938,399.5" fill="#8F959E"/>
+<polyline points="485.4,236 485.4,214 1018.6,214 1018.6,347" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1012.6,347 1018.6,357 1024.6,347" fill="#8F959E"/>
+<polyline points="485.4,357 485.4,190 1018.6,190 1018.6,468" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1012.6,468 1018.6,478 1024.6,468" fill="#8F959E"/>
+<polyline points="144,357 144,319" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="138,319 144,309 150,319" fill="#8F959E"/>
+<rect x="40" y="240" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="144" y="267.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU 0 + NIC 0</text>
+<text x="144" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">Rail 0 出口</text>
+<rect x="40" y="361" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="388.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU 1 + NIC 1</text>
+<text x="144" y="408.7" font-size="12" fill="#646A73" text-anchor="middle">经 NVLink 代理</text>
+<rect x="344" y="240" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="448" y="267.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Leaf 0 (Rail 0)</text>
+<text x="448" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">聚合 32 节点 NIC 0</text>
+<rect x="344" y="361" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="388.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Leaf 1 (Rail 1)</text>
+<text x="448" y="408.7" font-size="12" fill="#646A73" text-anchor="middle">聚合 32 节点 NIC 1</text>
+<rect x="648" y="361" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="388.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Spine 脊层</text>
+<text x="752" y="408.7" font-size="12" fill="#646A73" text-anchor="middle">跨轨 / 跨 SU 通道</text>
+<rect x="952" y="361" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="388.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU 0 + NIC 0</text>
+<text x="1056" y="408.7" font-size="12" fill="#646A73" text-anchor="middle">Rail 0 入口</text>
+<rect x="952" y="482" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="509.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU 1 + NIC 1</text>
+<text x="1056" y="529.7" font-size="12" fill="#646A73" text-anchor="middle">Rail 1 入口</text>
+<text x="152" y="342" font-size="12" fill="#646A73">PXN</text>
+<text x="291" y="263.5" font-size="12" fill="#646A73" text-anchor="middle">1 跳</text>
+<text x="752" y="205" font-size="12" fill="#646A73" text-anchor="middle">同轨</text>
+<text x="899" y="384.5" font-size="12" fill="#646A73" text-anchor="middle">3 跳</text>
+<text x="752" y="181" font-size="12" fill="#646A73" text-anchor="middle">同轨</text>
+<text x="40" y="587" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA DGX SuperPOD H100 网络文档与 NCCL 2.12 PXN 架构说明</text>
+</svg>

@@ -1,0 +1,48 @@
+{
+  "type": "bars",
+  "title": "TP=8 跌出 NVLink 域后单步耗时放大 2.22 至 6.38 倍",
+  "subtitle": "70.55B 模型 8×H100 单微批（320 次 64 MiB AllReduce，纯计算 438.3 ms，通信重叠 20%）",
+  "source": "来源：本文 calc/03.py（allreduce_nvlink_vs_rdma 算例）",
+  "unit": " ms",
+  "ref": {
+    "value": 529.0,
+    "label": "机内 NVLink 基线 529.0 ms"
+  },
+  "rows": [
+    {
+      "label": "机内 NVLink (360 GB/s)",
+      "value": 529.0,
+      "tone": "good",
+      "note": "1.00× · MFU 41.4%"
+    },
+    {
+      "label": "同 Leaf 同轨 (42.5 GB/s)",
+      "value": 1174.4,
+      "tone": "main",
+      "note": "2.22× · MFU 18.7%"
+    },
+    {
+      "label": "跨 Spine 跨轨 (32.5 GB/s)",
+      "value": 1413.5,
+      "tone": "contrast",
+      "note": "2.67× · MFU 15.5%"
+    },
+    {
+      "label": "跨 SU 2:1 过订阅 (21.25)",
+      "value": 1924.8,
+      "tone": "risk",
+      "note": "3.64× · MFU 11.4%"
+    },
+    {
+      "label": "跨 SU 4:1 重拥塞 (10.62)",
+      "value": 3375.4,
+      "tone": "risk",
+      "note": "6.38× · MFU 6.5%"
+    }
+  ],
+  "callout": {
+    "label": "核心判断",
+    "text": "同一套 8 张 H100，只要 TP=8 跨出单机 NVLink 域，单步耗时立即翻倍以上；若落进 2:1 过订阅边界，MFU 从 41.4% 跌至 11.4%。",
+    "tone": "risk"
+  }
+}

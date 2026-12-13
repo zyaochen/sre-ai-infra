@@ -1,0 +1,90 @@
+{
+  "type": "sequence",
+  "title": "Kueue TAS 在准入期锁定拓扑域再放行 kube-scheduler",
+  "subtitle": "先校验配额与单域容量，再写入节点亲和并解挂；缺残余核算或跨队列协同就会出现幽灵准入",
+  "source": "来源：Kueue Topology-Aware Scheduling 官方文档与 Issue #5243/#9210",
+  "actors": [
+    {
+      "name": "作业提交方",
+      "sub": "JobSet / PyTorchJob"
+    },
+    {
+      "name": "Kueue TAS",
+      "sub": "准入与域匹配",
+      "tone": "main"
+    },
+    {
+      "name": "Topology 快照",
+      "sub": "节点空闲与残余"
+    },
+    {
+      "name": "kube-scheduler",
+      "sub": "节点绑定",
+      "tone": "good"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：准入与域求解"
+    },
+    {
+      "at": 4,
+      "label": "阶段 2：解挂与绑定"
+    },
+    {
+      "at": 7,
+      "label": "阶段 3：故障替换与释放"
+    }
+  ],
+  "messages": [
+    {
+      "from": "作业提交方",
+      "to": "Kueue TAS",
+      "text": "提交挂起作业（带 required/preferred 注解）"
+    },
+    {
+      "from": "Kueue TAS",
+      "to": "Topology 快照",
+      "text": "按 spec.levels 自底向上查单域可用卡数"
+    },
+    {
+      "from": "Topology 快照",
+      "to": "Kueue TAS",
+      "text": "返回满足域（扣除残余 TAS Pod 占用）",
+      "reply": true
+    },
+    {
+      "from": "Kueue TAS",
+      "to": "Kueue TAS",
+      "text": "配额与单域同时满足才准入，否则回队等待"
+    },
+    {
+      "from": "Kueue TAS",
+      "to": "作业提交方",
+      "text": "注入域标签约束并置 spec.suspend=false"
+    },
+    {
+      "from": "作业提交方",
+      "to": "kube-scheduler",
+      "text": "创建带调度门的 Pod"
+    },
+    {
+      "from": "kube-scheduler",
+      "to": "Topology 快照",
+      "text": "在锁定域内完成节点绑定"
+    },
+    {
+      "from": "Kueue TAS",
+      "to": "Topology 快照",
+      "text": "节点 NotReady 时替换域节点并更新 rank"
+    },
+    {
+      "from": "Topology 快照",
+      "to": "Kueue TAS",
+      "text": "等 Terminating Pod 释放后再复用容量",
+      "reply": true
+    }
+  ],
+  "footline": "v0.21 默认开启 TASResidualPodAccounting，避免旧 Pod 未完全释放时触发误准入或多余抢占。"
+}
