@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">负载改变批大小与规约顺序，零温度仍会在 103 字处分叉</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">LLM 线上推理非确定性的真实因果链（Thinking Machines Lab, 2025）</text>
+<rect x="40" y="128" width="336" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="352" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">线上并发波动</text>
+<text x="60" y="197.9" font-size="14" fill="#646A73">同请求随到达时刻</text>
+<text x="60" y="219.9" font-size="14" fill="#646A73">拼入不同批大小 B</text>
+<rect x="432" y="128" width="336" height="158" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="154" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="744" y="158.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="452" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">内核切换切分</text>
+<text x="452" y="197.9" font-size="14" fill="#646A73">Matmul Split-K 与</text>
+<text x="452" y="219.9" font-size="14" fill="#646A73">Attention Split-KV 变</text>
+<rect x="824" y="128" width="336" height="158" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="844" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">浮点非结合律</text>
+<text x="844" y="197.9" font-size="14" fill="#646A73">(a+b)+c != a+(b+c)</text>
+<text x="844" y="219.9" font-size="14" fill="#646A73">舍入误差改变末位</text>
+<rect x="40" y="342" width="336" height="158" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="368" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="352" y="372.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="60" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">Logit 边际翻转</text>
+<text x="60" y="411.9" font-size="14" fill="#646A73">top-1 与 top-2 接近</text>
+<text x="60" y="433.9" font-size="14" fill="#646A73">temperature=0 亦翻</text>
+<rect x="432" y="342" width="336" height="158" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="368" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="744" y="372.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">5</text>
+<text x="452" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">自回归级联放大</text>
+<text x="452" y="419.1" font-size="26" fill="#D83931" font-weight="bold">1000 次出 80 种</text>
+<text x="452" y="451.9" font-size="14" fill="#646A73">103 字首分叉后</text>
+<text x="452" y="473.9" font-size="14" fill="#646A73">后续轨迹彻底偏离</text>
+<rect x="824" y="342" width="336" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="368" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="372.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">6</text>
+<text x="844" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">批不变内核兜底</text>
+<text x="844" y="419.1" font-size="26" fill="#2EA121" font-weight="bold">42s vs 26s</text>
+<text x="844" y="451.9" font-size="14" fill="#646A73">固定分块与规约序</text>
+<text x="844" y="473.9" font-size="14" fill="#646A73">1000/1000 逐位一致</text>
+<polyline points="382,207 416,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,201 426,207 416,213" fill="#8F959E"/>
+<polyline points="774,207 808,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,201 818,207 808,213" fill="#8F959E"/>
+<polyline points="992,290 992,314 208,314 208,328" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="202,328 208,338 214,328" fill="#8F959E"/>
+<polyline points="382,421 416,421" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,415 426,421 416,427" fill="#8F959E"/>
+<polyline points="774,421 808,421" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,415 818,421 808,427" fill="#8F959E"/>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：Thinking Machines Lab（2025）与 vLLM Batch Invariance 文档</text>
+</svg>

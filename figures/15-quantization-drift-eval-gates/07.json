@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "全量影子加 SPRT 把 10 QPS 检出窗口从 81 分钟压到 0.49 分钟",
+  "subtitle": "总流量 10 req/s 下检出 0.5% -> 1.5% 格式退化（80% 功效、单侧 alpha=0.05）所需墙钟时间",
+  "unit": " min",
+  "rows": [
+    {"label": "1% 金丝雀固定双样本", "value": 81.0, "tone": "risk", "note": "需 48,600 总请求"},
+    {"label": "5% 金丝雀固定双样本", "value": 17.3, "tone": "contrast", "note": "需 10,400 总请求"},
+    {"label": "5% 金丝雀 + SPRT", "value": 9.73, "tone": "contrast", "note": "需 5,840 总请求"},
+    {"label": "100% 影子 + 精确固定", "value": 1.01, "tone": "main", "note": "零暴露，604 镜像请求"},
+    {"label": "100% 影子 + SPRT", "value": 0.49, "tone": "good", "note": "零暴露，292 镜像请求"}
+  ],
+  "source": "来源：calc/15.py 复算（10 req/s 稳态到达率）"
+}

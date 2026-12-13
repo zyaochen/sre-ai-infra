@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四道门禁拦住 HTTP 200 下的量化与内核漂移</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从权重量化、内核批不变性到在线哨兵与快速回滚的质量控制栈</text>
+<rect x="40" y="128" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">评测与回滚</text>
+<rect x="240.8" y="144" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="355.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Golden Eval</text>
+<text x="355.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">代码/数学/JSON/128K</text>
+<rect x="481.3" y="144" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="595.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">100% 影子流量</text>
+<text x="595.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">零用户暴露前置比对</text>
+<rect x="721.9" y="144" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="836.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">自动回滚</text>
+<text x="836.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">120 s 内切回旧镜像</text>
+<polyline points="503.2,219 503.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="497.2,231 503.2,241 509.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="926.4" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#2EA121" font-weight="bold">在线质量哨兵</text>
+<rect x="240.8" y="260" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="355.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">格式与解析</text>
+<text x="355.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">JSON/Schema 失败率 SPRT</text>
+<rect x="481.3" y="260" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="595.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">分布与循环</text>
+<text x="595.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">长度 CUSUM 与 N-gram 循环</text>
+<rect x="721.9" y="260" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="836.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">语种与异常字符</text>
+<text x="836.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">非预期字符集突增告警</text>
+<polyline points="503.2,335 503.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="497.2,347 503.2,357 509.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="926.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#D46B08" font-weight="bold">内核与批调度</text>
+<rect x="240.8" y="376" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="355.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">批不变内核</text>
+<text x="355.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">VLLM_BATCH_INVARIANT=1</text>
+<rect x="481.3" y="376" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="595.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">确定性基线</text>
+<text x="595.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">固定 Split-K/Split-KV 顺序</text>
+<rect x="721.9" y="376" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="836.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">图捕获校验</text>
+<text x="836.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">Eager 与 CUDA Graph 对账</text>
+<polyline points="503.2,451 503.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="497.2,463 503.2,473 509.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#646A73" font-weight="bold">权重与 KV 量化</text>
+<rect x="240.8" y="492" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="355.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">BF16 / FP8</text>
+<text x="355.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">W8A8 与 FP8 E4M3 KV</text>
+<rect x="481.3" y="492" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="595.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">INT8 / INT4</text>
+<text x="595.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">SmoothQuant 与 AWQ/GPTQ</text>
+<rect x="721.9" y="492" width="228.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="836.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">尺度与累加</text>
+<text x="836.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">lm_head 保精度与两级累加</text>
+<rect x="978.4" y="128" width="181.6" height="436" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1069.2" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">传统监控盲区</text>
+<rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">HTTP 200 全绿</text>
+<rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">延迟反而更低</text>
+<rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">吞吐显著上升</text>
+<rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">模型已开始乱答</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：vLLM / TensorRT-LLM 官方文档与本文架构梳理</text>
+</svg>

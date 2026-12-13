@@ -1,0 +1,17 @@
+{
+  "type": "bars",
+  "title": "70B 权重压至 37.04 GiB，INT4 单卡留 30.96 GiB KV",
+  "subtitle": "Llama 3.1 70B（70.55B 参数，embed/lm_head 保持 BF16）在不同精度下的权重显存占用",
+  "unit": " GiB",
+  "ref": {
+    "value": 68.0,
+    "label": "单张 H100 净可用显存 68.0 GiB"
+  },
+  "rows": [
+    {"label": "BF16 (W16A16)", "value": 131.42, "tone": "base", "note": "最少需 2 卡启动、4 卡在线"},
+    {"label": "FP8 (W8A8 块缩放)", "value": 67.68, "tone": "main", "note": "单卡仅余 0.32 GiB，2 卡在线"},
+    {"label": "INT8 (W8A8 通道)", "value": 67.68, "tone": "contrast", "note": "体积同 FP8，2 卡在线"},
+    {"label": "INT4 AWQ (g=128)", "value": 37.04, "tone": "good", "note": "单卡装下并余 30.96 GiB KV"}
+  ],
+  "source": "来源：Llama 3.1 70B config.json 与 calc/15.py 复算（H100 80GB，0.90 利用率，扣 4 GiB 运行时）"
+}

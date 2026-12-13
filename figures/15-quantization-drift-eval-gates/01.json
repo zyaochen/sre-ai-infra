@@ -1,0 +1,55 @@
+{
+  "type": "layers",
+  "title": "四道门禁拦住 HTTP 200 下的量化与内核漂移",
+  "subtitle": "从权重量化、内核批不变性到在线哨兵与快速回滚的质量控制栈",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "评测与回滚",
+      "tone": "main",
+      "items": [
+        {"label": "Golden Eval", "sub": "代码/数学/JSON/128K"},
+        {"label": "100% 影子流量", "sub": "零用户暴露前置比对"},
+        {"label": "自动回滚", "sub": "120 s 内切回旧镜像"}
+      ]
+    },
+    {
+      "name": "在线质量哨兵",
+      "tone": "good",
+      "items": [
+        {"label": "格式与解析", "sub": "JSON/Schema 失败率 SPRT"},
+        {"label": "分布与循环", "sub": "长度 CUSUM 与 N-gram 循环"},
+        {"label": "语种与异常字符", "sub": "非预期字符集突增告警"}
+      ]
+    },
+    {
+      "name": "内核与批调度",
+      "tone": "contrast",
+      "items": [
+        {"label": "批不变内核", "sub": "VLLM_BATCH_INVARIANT=1"},
+        {"label": "确定性基线", "sub": "固定 Split-K/Split-KV 顺序"},
+        {"label": "图捕获校验", "sub": "Eager 与 CUDA Graph 对账"}
+      ]
+    },
+    {
+      "name": "权重与 KV 量化",
+      "tone": "base",
+      "items": [
+        {"label": "BF16 / FP8", "sub": "W8A8 与 FP8 E4M3 KV"},
+        {"label": "INT8 / INT4", "sub": "SmoothQuant 与 AWQ/GPTQ"},
+        {"label": "尺度与累加", "sub": "lm_head 保精度与两级累加"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "传统监控盲区",
+    "tone": "risk",
+    "items": [
+      "HTTP 200 全绿",
+      "延迟反而更低",
+      "吞吐显著上升",
+      "模型已开始乱答"
+    ]
+  },
+  "source": "来源：vLLM / TensorRT-LLM 官方文档与本文架构梳理"
+}

@@ -1,0 +1,24 @@
+{
+  "type": "line",
+  "title": "单步 0.5% 翻转率在 500 字输出后致 91.8% 偏离复现",
+  "subtitle": "不同单步 near-tie 翻转概率下，自回归序列产生至少 1 次分叉的概率 1-(1-p)^L",
+  "x": {
+    "title": "生成输出长度 L (tokens)",
+    "labels": ["50", "100", "200", "500", "1,000"]
+  },
+  "y": {
+    "title": "序列分叉概率",
+    "min": 0,
+    "max": 105,
+    "unit": "%"
+  },
+  "series": [
+    {"name": "p_flip = 0.001", "values": [4.9, 9.5, 18.1, 39.4, 63.2], "tone": "good", "labels": true},
+    {"name": "p_flip = 0.005", "values": [22.2, 39.4, 63.3, 91.8, 99.3], "tone": "main", "labels": true},
+    {"name": "p_flip = 0.010", "values": [39.5, 63.4, 86.6, 99.3, 100.0], "tone": "risk", "labels": true}
+  ],
+  "notes": [
+    {"series": 1, "index": 3, "text": "500 tok 已达 91.8%"}
+  ],
+  "source": "来源：calc/15.py 复算模型 1 - (1 - p_flip)^L"
+}

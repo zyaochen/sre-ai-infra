@@ -1,0 +1,60 @@
+{
+  "type": "compare",
+  "title": "四起精度故障皆返回 HTTP 200，根因横跨编译器、累加与图捕获",
+  "subtitle": "2025–2026 年公开事故与引擎社区缺陷的触发条件与盲区对照",
+  "cards": [
+    {
+      "id": "①",
+      "title": "Anthropic TPU 采样",
+      "subtitle": "2025-08 至 09 复盘",
+      "tone": "base",
+      "verdict": "编译器精度失配",
+      "points": [
+        "英文输出混入泰文与语法错",
+        "XLA 近似 top-k 叠精度分歧",
+        "仅特定批大小与配置触发",
+        "改精确 top-k 并加字符巡检"
+      ]
+    },
+    {
+      "id": "②",
+      "title": "vLLM Hopper FA3",
+      "subtitle": "2026-04 官方博客",
+      "tone": "base",
+      "verdict": "硬件累加漂移",
+      "points": [
+        "128K 捞针 91% 跌至 13%",
+        "FP8 TC 中间 FP32 累加失准",
+        "上下文规约维超 100K 显现",
+        "两级累加将精度拉回 89%"
+      ]
+    },
+    {
+      "id": "③",
+      "title": "vLLM Marlin PR #34577",
+      "subtitle": "2026-02 合并修复",
+      "tone": "base",
+      "verdict": "反量化尺度下溢",
+      "points": [
+        "NVFP4 配 BF16 输出乱码",
+        "FP8 scale 指数未重偏置",
+        "小尺度下溢至 2^-112 归零",
+        "2 的幂重缩放并补偿全局值"
+      ]
+    },
+    {
+      "id": "④",
+      "title": "vLLM SM80 #50881",
+      "subtitle": "2026-08 社区定位",
+      "tone": "base",
+      "verdict": "图捕获路径损坏",
+      "points": [
+        "Eager 正常但 Graph 乱码",
+        "A800 FP8 E5M2 走 Python 写",
+        "图捕获期间损坏 index-K 表",
+        "捕获期回退 Eager 恢复正确"
+      ]
+    }
+  ],
+  "source": "来源：Anthropic（2025）、vLLM Blog（2026-04-22）、vLLM PR #34577 与 Issue #50881"
+}

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全量影子加 SPRT 把 10 QPS 检出窗口从 81 分钟压到 0.49 分钟</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">总流量 10 req/s 下检出 0.5% -＞ 1.5% 格式退化（80% 功效、单侧 alpha=0.05）所需墙钟时间</text>
+<text x="199.4" y="159.7" font-size="14" fill="#1F2329" text-anchor="end">1% 金丝雀固定双样本</text>
+<rect x="213.4" y="140.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="140.8" width="698.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="919.8" y="159.3" font-size="13" fill="#D83931" font-weight="bold">81 min</text>
+<text x="981.4" y="159.3" font-size="13" fill="#646A73">· 需 48,600 总请求</text>
+<text x="199.4" y="201.7" font-size="14" fill="#1F2329" text-anchor="end">5% 金丝雀固定双样本</text>
+<rect x="213.4" y="182.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="182.8" width="149.2" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="370.5" y="201.3" font-size="13" fill="#D46B08" font-weight="bold">17.3 min</text>
+<text x="447.4" y="201.3" font-size="13" fill="#646A73">· 需 10,400 总请求</text>
+<text x="199.4" y="243.7" font-size="14" fill="#1F2329" text-anchor="end">5% 金丝雀 + SPRT</text>
+<rect x="213.4" y="224.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="224.8" width="83.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="305.3" y="243.3" font-size="13" fill="#D46B08" font-weight="bold">9.73 min</text>
+<text x="382.1" y="243.3" font-size="13" fill="#646A73">· 需 5,840 总请求</text>
+<text x="199.4" y="285.7" font-size="14" fill="#1F2329" text-anchor="end">100% 影子 + 精确固定</text>
+<rect x="213.4" y="266.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="266.8" width="8.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="230.1" y="285.3" font-size="13" fill="#245BDB" font-weight="bold">1.01 min</text>
+<text x="306.9" y="285.3" font-size="13" fill="#646A73">· 零暴露，604 镜像请求</text>
+<text x="199.4" y="327.7" font-size="14" fill="#1F2329" text-anchor="end">100% 影子 + SPRT</text>
+<rect x="213.4" y="308.8" width="946.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="213.4" y="308.8" width="4.2" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="225.6" y="327.3" font-size="13" fill="#2EA121" font-weight="bold">0.49 min</text>
+<text x="302.4" y="327.3" font-size="13" fill="#646A73">· 零暴露，292 镜像请求</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/15.py 复算（10 req/s 稳态到达率）</text>
+</svg>

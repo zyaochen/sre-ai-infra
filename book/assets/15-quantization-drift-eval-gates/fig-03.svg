@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">FP8 双卡持平 BF16 四卡并发，INT4 单卡可用但须控长尾</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Llama 3.1 70B 在 H100 SXM（80 GB / 0.90 利用率 / 4K 上下文）上的容量与吞吐对账</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="214" width="1118" height="42" fill="#F0F4FF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">精度方案</text>
+<text x="358.1" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">权重 GiB</text>
+<text x="440.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">推荐 TP</text>
+<text x="563.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">4K 并发上限</text>
+<text x="786.7" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">B=32 吞吐/卡</text>
+<text x="890.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">长尾风险重点</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">BF16 + BF16 KV</text>
+<text x="358.1" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">131.42</text>
+<text x="440.6" y="197.9" font-size="14" fill="#1F2329">TP=4</text>
+<text x="563.7" y="197.9" font-size="14" fill="#1F2329">112 条</text>
+<text x="786.7" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">370 tok/s</text>
+<text x="890.4" y="197.9" font-size="14" fill="#1F2329">精度基线，成本最高</text>
+<text x="58" y="239.9" font-size="14" fill="#245BDB" font-weight="bold">FP8 W8A8 + FP8 KV</text>
+<text x="358.1" y="239.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">67.68</text>
+<text x="440.6" y="239.9" font-size="14" fill="#245BDB" font-weight="bold">TP=2</text>
+<text x="563.7" y="239.9" font-size="14" fill="#245BDB" font-weight="bold">109 条</text>
+<text x="786.7" y="239.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">725 tok/s</text>
+<text x="890.4" y="239.9" font-size="14" fill="#245BDB" font-weight="bold">Hopper 100K+ 累加漂移</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">INT8 W8A8 + BF16 KV</text>
+<text x="358.1" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">67.68</text>
+<text x="440.6" y="281.9" font-size="14" fill="#1F2329">TP=2</text>
+<text x="563.7" y="281.9" font-size="14" fill="#1F2329">54 条</text>
+<text x="786.7" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">600 tok/s</text>
+<text x="890.4" y="281.9" font-size="14" fill="#1F2329">激活离群值须 SmoothQuant</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">INT4 AWQ + BF16 KV</text>
+<text x="358.1" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">37.04</text>
+<text x="440.6" y="323.9" font-size="14" fill="#1F2329">TP=1</text>
+<text x="563.7" y="323.9" font-size="14" fill="#1F2329">24 条</text>
+<text x="786.7" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">670 tok/s</text>
+<text x="890.4" y="323.9" font-size="14" fill="#1F2329">校准集偏倚与代码/数学退化</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">INT4 AWQ + FP8 KV</text>
+<text x="358.1" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">37.04</text>
+<text x="440.6" y="365.9" font-size="14" fill="#1F2329">TP=1</text>
+<text x="563.7" y="365.9" font-size="14" fill="#1F2329">49 条</text>
+<text x="786.7" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">1,048 tok/s</text>
+<text x="890.4" y="365.9" font-size="14" fill="#1F2329">双量化叠加，须严格门禁</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：calc/15.py 示意 Roofline 与 Kurtic et al. ACL '25（arXiv:2411.02355）</text>
+</svg>

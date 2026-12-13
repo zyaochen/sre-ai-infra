@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 796" width="1200" height="796">
+<rect x="0" y="0" width="1200" height="796" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四阶段门禁把静默坏响应从 46,800 条压至 15 条以内</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">量化与推理引擎升级的离线黄金集、全量影子、金丝雀哨兵与自动回滚闭环</text>
+<line x1="180" y1="186" x2="180" y2="732" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">发布流水线</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">CI/CD</text>
+<line x1="460" y1="186" x2="460" y2="732" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">模型网关</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">路由/镜像</text>
+<line x1="740" y1="186" x2="740" y2="732" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">候选引擎池</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">新版本/量化</text>
+<line x1="1020" y1="186" x2="1020" y2="732" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">在线哨兵</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">SPRT/CUSUM</text>
+<rect x="40" y="204" width="257" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="168.5" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 1：离线 Golden Eval（零用户暴露）</text>
+<line x1="305" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">跑代码/数学/JSON/128K 黄金集与图捕</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">获对账</text>
+<polyline points="180,283 728,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,277 738,283 728,289" fill="#8F959E"/>
+<text x="730" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">各项退化 ＜= 阈值方准入影子阶段</text>
+<polyline points="740,324 192,324" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,318 182,324 192,330" fill="#8F959E"/>
+<rect x="40" y="340" width="273.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="176.7" y="356.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 2：100% 异步影子比对（零用户暴露）</text>
+<line x1="321.4" y1="352" x2="1160" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="390.6" font-size="13" fill="#1F2329">异步复制 100% 生产请求（响应不回用</text>
+<text x="470" y="410.6" font-size="13" fill="#1F2329">户）</text>
+<polyline points="460,419 728,419" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,413 738,419 728,425" fill="#8F959E"/>
+<text x="750" y="451.6" font-size="13" fill="#1F2329">上报格式、长度、N-gram 循环与字符</text>
+<text x="750" y="471.6" font-size="13" fill="#1F2329">分布</text>
+<polyline points="740,480 1008,480" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,474 1018,480 1008,486" fill="#8F959E"/>
+<text x="1010" y="512.5" font-size="13" fill="#1F2329" text-anchor="end">SPRT/mSPRT 与 CUSUM 达标（约</text>
+<text x="1010" y="532.5" font-size="13" fill="#1F2329" text-anchor="end">1.5 s）</text>
+<polyline points="1020,541 192,541" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,535 182,541 192,547" fill="#8F959E"/>
+<rect x="40" y="557" width="272.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="176.5" y="573.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 3：5% 金丝雀 + 实时哨兵 + 120 s 回滚</text>
+<line x1="320.9" y1="569" x2="1160" y2="569" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="607.5" font-size="13" fill="#1F2329">放行 5% 真实流量（破粘防会话锁定）</text>
+<polyline points="460,616 728,616" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,610 738,616 728,622" fill="#8F959E"/>
+<text x="750" y="648.5" font-size="13" fill="#1F2329">逐请求流式打分（TTD 约 29.2 s）</text>
+<polyline points="740,657 1008,657" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,651 1018,657 1008,663" fill="#8F959E"/>
+<text x="1010" y="689.5" font-size="13" fill="#1F2329" text-anchor="end">越界即摘流，120 s 内切回旧版（＜=15</text>
+<text x="1010" y="709.5" font-size="13" fill="#1F2329" text-anchor="end">条错）</text>
+<polyline points="1020,718 472,718" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,712 462,718 472,724" fill="#8F959E"/>
+<text x="40" y="772" font-size="12" fill="#646A73" data-role="source">来源：calc/15.py 200 QPS 爆炸半径模型与本文发布门禁架构</text>
+</svg>
