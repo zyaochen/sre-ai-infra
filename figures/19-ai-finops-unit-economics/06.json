@@ -1,0 +1,45 @@
+{
+  "type": "bars",
+  "title": "千卡训练 ETTR 从 75% 提到 92%，按需单任务省 142.8 万美元",
+  "subtitle": "1,024×H100 (MFU=40%) 完成 1,200 ZFLOPs 有效算力的任务总成本（百万美元）与所需工期",
+  "unit": " M$",
+  "series": [
+    {
+      "name": "AWS P5 按需 ($6.88/GPU·h)",
+      "tone": "main"
+    },
+    {
+      "name": "自建全口径 ($2.59/GPU·h)",
+      "tone": "good"
+    }
+  ],
+  "rows": [
+    {
+      "label": "ETTR 75% (45.7天)",
+      "values": [
+        7.73,
+        2.91
+      ]
+    },
+    {
+      "label": "ETTR 85% (40.3天)",
+      "values": [
+        6.82,
+        2.57
+      ]
+    },
+    {
+      "label": "ETTR 92% (37.3天)",
+      "values": [
+        6.3,
+        2.37
+      ]
+    }
+  ],
+  "callout": {
+    "label": "直接收益",
+    "text": "ETTR 75%→92%：工期缩短 8.45 天，单位有效算力成本降 18.5%（按需 $6,441→$5,251 / ZFLOP）",
+    "tone": "good"
+  },
+  "source": "来源：Llama 3 论文 ETTR 口径、AWS 2026-12 定价与 calc/19.py 算例 5"
+}

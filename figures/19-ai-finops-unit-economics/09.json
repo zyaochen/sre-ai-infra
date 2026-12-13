@@ -1,0 +1,64 @@
+{
+  "type": "layers",
+  "title": "FinOps 三层护栏拦截遥测失真、计费错配与无顶失控",
+  "subtitle": "针对第 5 章公开事故与社区缺陷构建的端到端 AI 成本防线",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "硬顶与熔断层",
+      "note": "阻断密钥失窃与 Agent 失控",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "每密钥硬消费上限",
+          "sub": "免费/测试额度同样设 Cap"
+        },
+        {
+          "label": "实时速率与预算熔断",
+          "sub": "防 METR 式 3 周 60 万美元盲烧"
+        }
+      ]
+    },
+    {
+      "name": "计费与对账层",
+      "note": "对齐网关与云商账单",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "缓存 Token 拆分校验",
+          "sub": "防 LiteLLM +66.6%/-62.3% 错算"
+        },
+        {
+          "label": "Marketplace 独立预算",
+          "sub": "覆盖 Bedrock 等三方结算实体"
+        }
+      ]
+    },
+    {
+      "name": "有效产出遥测层",
+      "note": "剔除虚荣指标与脏数据",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Profiling 计数 + 功耗",
+          "sub": "SM/Tensor/DRAM 与 W 交叉校验"
+        },
+        {
+          "label": "畸变值钳位与探活",
+          "sub": "防 >100 溢出与静默归零 (#662/#418)"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "持续对账闭环",
+    "tone": "good",
+    "items": [
+      "每日网关 vs 账单对账",
+      "偏差 >3% 自动告警",
+      "按团队/模型分摊",
+      "每季复核卡型拐点"
+    ]
+  },
+  "source": "来源：METR 披露、AWS CAD 文档、LiteLLM #26807/#29145 与 DCGM #662/#418"
+}

@@ -1,0 +1,87 @@
+{
+  "type": "table",
+  "title": "20 ms TPOT 约束下 L40S 不可达，B200 较 A100 降本 65%",
+  "subtitle": "Llama 3.1 70B (4 卡 TP=4, 4K 上下文, AWS us-east-1 按需价) 两档 TPOT SLO 下的单位成本对账",
+  "columns": [
+    "4 卡配置 (AWS/h)",
+    "空载 TPOT",
+    "≤35 ms 吞吐",
+    "≤35 ms $/1M",
+    "≤20 ms 吞吐",
+    "≤20 ms $/1M"
+  ],
+  "rows": [
+    [
+      "4× L40S FP8 ($10.49)",
+      "32.7 ms",
+      "229 tok/s",
+      {
+        "text": "$12.71",
+        "tone": "risk"
+      },
+      "0 tok/s",
+      {
+        "text": "不可达",
+        "tone": "risk",
+        "bold": true
+      }
+    ],
+    [
+      "4× A100 FP8 ($13.72)",
+      "14.4 ms",
+      "5,010 tok/s",
+      "$0.76",
+      "2,400 tok/s",
+      {
+        "text": "$1.59",
+        "tone": "contrast"
+      }
+    ],
+    [
+      "4× H100 FP8 ($27.52)",
+      "9.5 ms",
+      "9,682 tok/s",
+      "$0.79",
+      "7,312 tok/s",
+      "$1.05"
+    ],
+    [
+      "4× H200 FP8 ($31.65)",
+      "7.2 ms",
+      "15,875 tok/s",
+      {
+        "text": "$0.55",
+        "tone": "main"
+      },
+      "12,762 tok/s",
+      {
+        "text": "$0.69",
+        "tone": "main"
+      }
+    ],
+    [
+      "4× B200 FP4 ($56.97)",
+      "3.1 ms",
+      "29,924 tok/s",
+      {
+        "text": "$0.53",
+        "tone": "good",
+        "bold": true
+      },
+      "28,239 tok/s",
+      {
+        "text": "$0.56",
+        "tone": "good",
+        "bold": true
+      }
+    ]
+  ],
+  "highlight_row": 4,
+  "tone": "good",
+  "callout": {
+    "label": "MLPerf v5.0 实证",
+    "text": "Llama 2 70B Server：8×B200 吞吐 98,443 vs 8×H200 33,072 tok/s (2.98×)，租金比仅 1.80×，单位成本降 39.5%",
+    "tone": "main"
+  },
+  "source": "来源：NVIDIA 规格与 MLPerf v5.0 博客、AWS 2026-12 按需定价与 calc/19.py"
+}

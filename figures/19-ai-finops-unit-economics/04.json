@@ -1,0 +1,82 @@
+{
+  "type": "line",
+  "title": "吞吐从 110 提到 610.75 tok/s/GPU，单位成本降 82%",
+  "subtitle": "满载稳态 (100% 时间利用率) 下四种 GPU 采购口径的每百万输出 Token 成本曲线（USD/1M）",
+  "x": {
+    "title": "单卡有效输出吞吐 (tokens/s/GPU)",
+    "labels": [
+      "110",
+      "370",
+      "610.75",
+      "1,200",
+      "2,500"
+    ]
+  },
+  "y": {
+    "title": "单位成本 (USD / 1M output tokens)",
+    "min": 0,
+    "max": 35,
+    "unit": "$"
+  },
+  "series": [
+    {
+      "name": "Azure 按需 $12.29",
+      "values": [
+        31.04,
+        9.23,
+        5.59,
+        2.84,
+        1.37
+      ],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "AWS 按需 $6.88",
+      "values": [
+        17.37,
+        5.17,
+        3.13,
+        1.59,
+        0.76
+      ],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "Azure 3Y RI $5.40",
+      "values": [
+        13.64,
+        4.05,
+        2.46,
+        1.25,
+        0.6
+      ],
+      "tone": "main"
+    },
+    {
+      "name": "自建含冗余 $2.59",
+      "values": [
+        6.54,
+        1.94,
+        1.18,
+        0.6,
+        0.29
+      ],
+      "tone": "good"
+    }
+  ],
+  "notes": [
+    {
+      "series": 1,
+      "index": 2,
+      "text": "B=64 甜区 $3.13/1M"
+    },
+    {
+      "series": 3,
+      "index": 0,
+      "text": "自建 B=8 $6.54/1M"
+    }
+  ],
+  "source": "来源：AI-09 4×H100 70B 吞吐基线、AWS/Azure 2026-12 定价与 calc/19.py"
+}

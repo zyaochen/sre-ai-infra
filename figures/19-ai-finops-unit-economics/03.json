@@ -1,0 +1,51 @@
+{
+  "type": "bars",
+  "title": "自建 H100 含冗余为 $2.59/卡·时，较云按需低逾六成",
+  "subtitle": "8×H100 节点按单 GPU 小时全口径折算（自建为 4 年直折示意，云价核对于 2026 年 12 月）",
+  "unit": " $/GPU·h",
+  "sort": "none",
+  "rows": [
+    {
+      "label": "自建 8×H100 (名义满时)",
+      "value": 2.2,
+      "tone": "base",
+      "note": "$17.62/节点·h"
+    },
+    {
+      "label": "自建 8×H100 (含15%冗余)",
+      "value": 2.59,
+      "tone": "good",
+      "note": "$20.73/节点·h"
+    },
+    {
+      "label": "Azure ND96isr (3年RI)",
+      "value": 5.4,
+      "tone": "main",
+      "note": "$43.16/节点·h"
+    },
+    {
+      "label": "AWS p5.48xlarge (按需)",
+      "value": 6.88,
+      "tone": "contrast",
+      "note": "$55.04/节点·h"
+    },
+    {
+      "label": "Azure ND96isr (1年RI)",
+      "value": 7.87,
+      "tone": "base",
+      "note": "$62.92/节点·h"
+    },
+    {
+      "label": "Azure ND96isr (按需)",
+      "value": 12.29,
+      "tone": "risk",
+      "note": "$98.32/节点·h"
+    }
+  ],
+  "callout": {
+    "label": "自建构成",
+    "text": "名义 $17.62/节点·h 中：服务器折旧 52.1%、运维备件 18.2%、机柜液冷 13.5%、网储 10.4%、电费 5.8%",
+    "tone": "base"
+  },
+  "source": "来源：AWS EC2 静态定价 JSON、Azure Retail Prices API (2026-12) 与 calc/19.py"
+}

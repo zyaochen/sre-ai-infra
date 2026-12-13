@@ -1,0 +1,53 @@
+{
+  "type": "flow",
+  "title": "每百万 Token 成本由单价、有效吞吐与利用率三层决定",
+  "subtitle": "从硬件全口径 TCO 到真实单位经济学的四步折算链条（含推理与训练双口径）",
+  "numbered": true,
+  "direction": "right",
+  "per_row": 4,
+  "steps": [
+    {
+      "title": "全口径成本",
+      "lines": [
+        "折旧+电冷+网储+运维",
+        "计入 15% 冗余余量",
+        "$2.59–$12.29/GPU·h"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "剥离虚荣指标",
+      "lines": [
+        "剔除空转与 NCCL 等待",
+        "看 SM/Tensor/DRAM",
+        "SM_ACTIVE ≥ 0.8"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "SLO 有效吞吐",
+      "lines": [
+        "TPOT/TTFT 达标产出",
+        "训练计 MFU × ETTR",
+        "Goodput tok/s/GPU"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "峰谷与选型",
+      "lines": [
+        "基线自建+峰值溢出",
+        "按 TPOT 选 H200/B200",
+        "$/1M tok · $/ZFLOP"
+      ],
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "label": "核心公式",
+    "text": "Cost/1M Goodput = C_gpu_hr / (TPS_gpu × u_time × 3,600 / 10^6)；训练侧按 $/10^21 FLOPs_eff 核算",
+    "tone": "main"
+  },
+  "source": "来源：NVIDIA DCGM 文档、AWS/Azure 2026-12 定价与 calc/19.py"
+}

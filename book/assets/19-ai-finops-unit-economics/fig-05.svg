@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 538" width="1200" height="538">
+<rect x="0" y="0" width="1200" height="538" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">峰谷比升至 5:1 时，混合溢出比按峰值自建月省 66.5%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">月均 20,000 tok/s (51.84B 输出) 在专用 $6.00/GPU·h 与中档 API $6.575/1M 等价下的月支出（千美元）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">临界拐点：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">H* = 373.5 h/月 (51.9% 时长)：满载时长超 51.9% 的基线交给专用卡，更短尖峰交给 API 溢出</text>
+<rect x="229.8" y="200" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="247.8" y="211" font-size="13" fill="#646A73">纯专用按峰值配足</text>
+<rect x="388" y="200" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="406" y="211" font-size="13" fill="#646A73">纯托管 API (中档)</text>
+<rect x="542.9" y="200" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="560.9" y="211" font-size="13" fill="#646A73">基线专用 + 峰值溢出</text>
+<text x="215.8" y="268.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 1.5:1 (峰值64卡)</text>
+<rect x="229.8" y="230" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="230" width="258.7" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="496.5" y="244.5" font-size="13" fill="#646A73">276.5 k$</text>
+<rect x="229.8" y="254" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="254" width="318.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="556.7" y="268.5" font-size="13" fill="#646A73">340.8 k$</text>
+<rect x="229.8" y="278" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="278" width="217.3" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="455" y="292.5" font-size="13" fill="#646A73">232.2 k$</text>
+<text x="215.8" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 3.0:1 (峰值124卡)</text>
+<rect x="229.8" y="318" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="318" width="501.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="739.1" y="332.5" font-size="13" fill="#646A73">535.7 k$</text>
+<rect x="229.8" y="342" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="342" width="318.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="556.7" y="356.5" font-size="13" fill="#646A73">340.8 k$</text>
+<rect x="229.8" y="366" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="366" width="273.4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="511.2" y="380.5" font-size="13" fill="#646A73">292.2 k$</text>
+<text x="215.8" y="444.9" font-size="14" fill="#1F2329" text-anchor="end">峰谷比 5.0:1 (峰值208卡)</text>
+<rect x="229.8" y="406" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="406" width="840.9" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1078.7" y="420.5" font-size="13" fill="#646A73">898.6 k$</text>
+<rect x="229.8" y="430" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="430" width="318.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="556.7" y="444.5" font-size="13" fill="#646A73">340.8 k$</text>
+<rect x="229.8" y="454" width="930.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="229.8" y="454" width="282" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="519.7" y="468.5" font-size="13" fill="#646A73">301.3 k$</text>
+<text x="40" y="514" font-size="12" fill="#646A73" data-role="source">来源：OpenAI gpt-6.1-terra 2026-12 官方定价（50% 缓存）与 calc/19.py 算例 4</text>
+</svg>

@@ -1,0 +1,76 @@
+{
+  "type": "tree",
+  "title": "AI 算力采购与卡型选型按峰谷比与 TPOT SLO 分流",
+  "subtitle": "结合业务形态、峰谷比与延迟护栏的四路工程决策树",
+  "root": {
+    "label": "AI 平台 FinOps 选型",
+    "sub": "先定 Goodput 口径",
+    "tone": "main",
+    "children": [
+      {
+        "label": "推理 · 峰谷比 ≥ 3",
+        "sub": "按峰值买卡利用率 <27%",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "基线专用 + 溢出 API",
+            "sub": "满载超 H* 买卡，尖峰溢流",
+            "emph": true
+          },
+          {
+            "label": "夜间潮汐混部",
+            "sub": "离线批/后训练填谷 (AI-04)"
+          }
+        ]
+      },
+      {
+        "label": "推理 · 严苛 TPOT ≤ 20 ms",
+        "sub": "HBM 带宽锁死最大批",
+        "tone": "good",
+        "children": [
+          {
+            "label": "70B+ 选 H200 / B200",
+            "sub": "H200 仅贵 15%，B200 FP4 最低",
+            "emph": true
+          },
+          {
+            "label": "避开 PCIe 低带宽卡",
+            "sub": "L40S 70B 读权重即 32.7 ms"
+          }
+        ]
+      },
+      {
+        "label": "离线批 / 小模型",
+        "sub": "无紧 TPOT 约束",
+        "tone": "base",
+        "children": [
+          {
+            "label": "Batch API (5 折)",
+            "sub": "OpenAI/Claude 异步半价"
+          },
+          {
+            "label": "L40S / A100 / Spot",
+            "sub": "吞吐优先，容忍回收"
+          }
+        ]
+      },
+      {
+        "label": "大规模同步训练",
+        "sub": "成本 ∝ 1/(MFU×ETTR)",
+        "tone": "extra",
+        "children": [
+          {
+            "label": "优先投 ETTR ≥ 92%",
+            "sub": "千卡单任务省 $1.43M (按需)",
+            "emph": true
+          },
+          {
+            "label": "长租承诺 / 自建",
+            "sub": "连续满载避开高溢价按需"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 2–4 章公式与 calc/19.py"
+}

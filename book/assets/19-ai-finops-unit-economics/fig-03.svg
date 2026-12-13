@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 500" width="1200" height="500">
+<rect x="0" y="0" width="1200" height="500" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">自建 H100 含冗余为 $2.59/卡·时，较云按需低逾六成</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">8×H100 节点按单 GPU 小时全口径折算（自建为 4 年直折示意，云价核对于 2026 年 12 月）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#BBBFC4"/>
+<text x="60" y="155.9" font-size="14" fill="#646A73" font-weight="bold">自建构成：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">名义 $17.62/节点·h 中：服务器折旧 52.1%、运维备件 18.2%、机柜液冷 13.5%、网储 10.4%、电费 5.8%</text>
+<text x="224" y="216.9" font-size="14" fill="#1F2329" text-anchor="end">自建 8×H100 (名义满时)</text>
+<rect x="238" y="198" width="922" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="238" y="198" width="118.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="364.9" y="216.5" font-size="13" fill="#646A73">2.2 $/GPU·h</text>
+<text x="452.6" y="216.5" font-size="13" fill="#646A73">· $17.62/节点·h</text>
+<text x="224" y="258.9" font-size="14" fill="#1F2329" text-anchor="end">自建 8×H100 (含15%冗余)</text>
+<rect x="238" y="240" width="922" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="238" y="240" width="140" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="386" y="258.5" font-size="13" fill="#2EA121" font-weight="bold">2.59 $/GPU·h</text>
+<text x="505.6" y="258.5" font-size="13" fill="#646A73">· $20.73/节点·h</text>
+<text x="224" y="300.9" font-size="14" fill="#1F2329" text-anchor="end">Azure ND96isr (3年RI)</text>
+<rect x="238" y="282" width="922" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="238" y="282" width="291.9" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="537.9" y="300.5" font-size="13" fill="#245BDB" font-weight="bold">5.4 $/GPU·h</text>
+<text x="647.6" y="300.5" font-size="13" fill="#646A73">· $43.16/节点·h</text>
+<text x="224" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">AWS p5.48xlarge (按需)</text>
+<rect x="238" y="324" width="922" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="238" y="324" width="371.8" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="617.9" y="342.5" font-size="13" fill="#D46B08" font-weight="bold">6.88 $/GPU·h</text>
+<text x="737.5" y="342.5" font-size="13" fill="#646A73">· $55.04/节点·h</text>
+<text x="224" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">Azure ND96isr (1年RI)</text>
+<rect x="238" y="366" width="922" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="238" y="366" width="425.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="671.4" y="384.5" font-size="13" fill="#646A73">7.87 $/GPU·h</text>
+<text x="766.8" y="384.5" font-size="13" fill="#646A73">· $62.92/节点·h</text>
+<text x="224" y="426.9" font-size="14" fill="#1F2329" text-anchor="end">Azure ND96isr (按需)</text>
+<rect x="238" y="408" width="922" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="238" y="408" width="664.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="910.3" y="426.5" font-size="13" fill="#D83931" font-weight="bold">12.29 $/GPU·h</text>
+<text x="1039.8" y="426.5" font-size="13" fill="#646A73">· $98.32/节点·h</text>
+<text x="40" y="476" font-size="12" fill="#646A73" data-role="source">来源：AWS EC2 静态定价 JSON、Azure Retail Prices API (2026-12) 与 calc/19.py</text>
+</svg>

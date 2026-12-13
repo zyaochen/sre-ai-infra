@@ -1,0 +1,65 @@
+{
+  "type": "table",
+  "title": "同样显示近 100% GPU-Util，有效产出与单位成本差出量级",
+  "subtitle": "AWS p5.48xlarge ($6.88/GPU·h) 下四种 H100 负载的 NVML、DCGM 与单位成本对照",
+  "columns": [
+    "H100 负载场景",
+    "GPU-Util",
+    "SM / Tensor / DRAM",
+    "功耗",
+    "有效吞吐",
+    "USD/1M 输出"
+  ],
+  "rows": [
+    [
+      "单 SM 空转微内核 (1/132)",
+      "100%",
+      "0.008 / 0.000 / 0.010",
+      "115 W",
+      "0 tok/s",
+      {
+        "text": "无穷大",
+        "tone": "risk",
+        "bold": true
+      }
+    ],
+    [
+      "NCCL Spin-wait 通信卡死",
+      "100%",
+      "0.120 / 0.000 / 0.030",
+      "185 W",
+      "0 tok/s",
+      {
+        "text": "无穷大",
+        "tone": "risk",
+        "bold": true
+      }
+    ],
+    [
+      "低批 Decode (70B, B=8)",
+      "96%",
+      "0.550 / 0.070 / 0.580",
+      "390 W",
+      "110.0 tok/s",
+      {
+        "text": "$17.37",
+        "tone": "contrast"
+      }
+    ],
+    [
+      "甜区混批 (70B, B=64+分块)",
+      "99%",
+      "0.910 / 0.420 / 0.720",
+      "610 W",
+      "610.75 tok/s",
+      {
+        "text": "$3.13",
+        "tone": "good",
+        "bold": true
+      }
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "good",
+  "source": "来源：NVML/DCGM 官方定义、AI-09 吞吐基线与 calc/19.py 算例 1"
+}
