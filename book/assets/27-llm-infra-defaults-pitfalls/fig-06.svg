@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">ACS 与缺 peermem 静默主机二跳，14 天多烧 8,986 GPU-h</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">8 节点 64×H100（400 Gb/s IB, 70B BF16 TP=8/DP=8）单步耗时（ms）、MFU 与 14 天额外算力税</text>
+<text x="323.4" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">健康 GDR (peermem/DMA-BUF, ACS关)</text>
+<rect x="337.4" y="146.4" width="822.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="337.4" y="146.4" width="204.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="550.1" y="164.9" font-size="13" fill="#2EA121" font-weight="bold">1,400 ms</text>
+<text x="631.6" y="164.9" font-size="13" fill="#646A73">· NIC 380 Gb/s · 通信 644.7 ms · MFU 46.0% · +0 GPU-h</text>
+<text x="323.4" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">PCIe 平台误开 GDR_READ=1</text>
+<rect x="337.4" y="188.4" width="822.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="337.4" y="188.4" width="204.7" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="550.1" y="206.9" font-size="13" fill="#D46B08" font-weight="bold">1,400 ms</text>
+<text x="631.6" y="206.9" font-size="13" fill="#646A73">· NIC 315 Gb/s · 通信 789.8 ms（贴 840 ms 边，易外露）</text>
+<text x="323.4" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">ACS SrcValid+ / 缺 peermem</text>
+<rect x="337.4" y="230.4" width="822.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="337.4" y="230.4" width="290.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="635.7" y="248.9" font-size="13" fill="#D83931" font-weight="bold">1,985 ms</text>
+<text x="717.1" y="248.9" font-size="13" fill="#646A73">· NIC 175 Gb/s · +41.8% · MFU 32.4% · +8,985.6 GPU-h</text>
+<text x="323.4" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">跨 NUMA 强设 GDR_LEVEL=SYS</text>
+<rect x="337.4" y="272.4" width="822.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="337.4" y="272.4" width="342.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="688.3" y="290.9" font-size="13" fill="#D83931" font-weight="bold">2,345 ms</text>
+<text x="769.7" y="290.9" font-size="13" fill="#646A73">· NIC 140 Gb/s · +67.5% · MFU 27.5% · +14,515.2 GPU-h</text>
+<line x1="542.1" y1="140.4" x2="542.1" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="542.1" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">健康 GDR 步时基线 1,400 ms (MFU 46.0%，通信全隐藏)</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA NCCL 文档、NVIDIA/nccl #1392 与 calc/27.py §4 复算</text>
+</svg>

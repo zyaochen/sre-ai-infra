@@ -1,0 +1,22 @@
+{
+  "type": "table",
+  "title": "DCGM 采集与刮取错配造出 6× 重复样本，60 秒直接破 TFU 窗",
+  "subtitle": "五种 collect_interval (-c) × Prometheus scrape_interval 组合在 10 秒硬件脉冲下的对账",
+  "aspect": "wide",
+  "columns": ["采集 / 刮取组合", "10s 脉冲捕获", "平均检出延迟", "重复样本因子", "TSDB 写入倍率", "SM 扰动 / TFU 有效"],
+  "highlight_row": 2,
+  "tone": "good",
+  "rows": [
+    ["激进高频 (c=1s, s=1s, 全PROF)", "100.0%", "1.0 s", "1.0×", {"text": "30.0×", "tone": "risk"}, {"text": "1.40% · TFU 有效", "tone": "risk"}],
+    ["错配空转 (c=30s, s=5s)", {"text": "33.3%", "tone": "contrast"}, "17.5 s", {"text": "6.0×", "tone": "risk"}, {"text": "6.0×", "tone": "contrast"}, "0.03% · TFU 有效"],
+    [{"text": "推荐对齐 (c=15s, s=15s, 精简PROF)", "bold": true}, {"text": "66.7%", "tone": "good", "bold": true}, "15.0 s", {"text": "1.0×", "tone": "good"}, "2.0×", {"text": "0.03% · TFU 有效", "tone": "good"}],
+    ["默认对齐 (c=30s, s=30s)", {"text": "33.3%", "tone": "contrast"}, "30.0 s", "1.0×", "1.0×", "0.03% · TFU 有效"],
+    ["过长失明 (c=60s, s=60s)", {"text": "16.7%", "tone": "risk"}, {"text": "60.0 s", "tone": "risk"}, "1.0×", "0.5×", {"text": "0.03% · 破 30s 窗", "tone": "risk"}]
+  ],
+  "callout": {
+    "label": "高密度 MIG 宿主 CPU 陷阱",
+    "text": "8×A100 切 56 份 MIG 时，旧版 PodMapper 每次刮取同步调 K8s API 吃满 10+ 核 CPU；升级 v4.8.2+（PR #626 SharedInformer 缓存）压回 2–3 核。",
+    "tone": "main"
+  },
+  "source": "来源：NVIDIA/dcgm-exporter PR #626 与 calc/27.py §6 复算"
+}

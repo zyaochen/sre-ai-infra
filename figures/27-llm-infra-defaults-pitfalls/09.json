@@ -1,0 +1,22 @@
+{
+  "type": "bars",
+  "title": "256 卡复合默认雪崩 24 小时失血 34.1%，护栏净省 1,899 GPU-h",
+  "subtitle": "示意推演（256×H100 = 6,144 GPU-h/天）：四项合法默认叠加失血 vs 显式护栏与幂等存证夹具损耗（GPU-h）",
+  "unit": " GPU-h",
+  "series": [
+    {"name": "未设护栏（合法默认叠加：总损 2,094.7 GPU-h / 34.1%）", "tone": "risk"},
+    {"name": "显式护栏 + 幂等夹具（总损 196.0 GPU-h / 3.2%）", "tone": "good"}
+  ],
+  "rows": [
+    {"label": "Kueue timeout=5m + Never 回收", "values": [786.0, 112.0]},
+    {"label": "Xid 94 盲重启 + Exporter 误驱逐", "values": [544.0, 46.0]},
+    {"label": "新节点 ACS SrcValid+ 静默二跳", "values": [452.7, 0.0]},
+    {"label": "MPS 50% 硬顶 + 虚构 BACKOFF 连坐", "values": [312.0, 38.0]}
+  ],
+  "callout": {
+    "label": "单日综合收益",
+    "text": "集群有效 Goodput 由 65.9% 升至 96.8%（+1,898.7 GPU-h/天）；推理 P99 越线从 148 min 压至 9 min；根因定位耗时从 215 min 缩至 18 min。",
+    "tone": "good"
+  },
+  "source": "来源：calc/27.py §7（第 5.5 节 256×H100 示意推演复算）"
+}

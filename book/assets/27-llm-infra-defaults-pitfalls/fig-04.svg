@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 612" width="1200" height="612">
+<rect x="0" y="0" width="1200" height="612" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Kueue 默认借用加 Never 回收把高优 P95 拖至 41.9 分钟</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">128 卡（Queue A 64 + Queue B 64）潮汐 Cohort 在三种借用与回收策略下的对账</text>
+<rect x="40" y="128" width="357.3" height="364" rx="12" fill="#FEF1F1" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">✗ 默认：不限借用 +</text>
+<text x="90" y="199.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">Never</text>
+<rect x="90" y="212" width="72.9" height="24" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="pill"/>
+<text x="126.4" y="228.2" font-size="12" fill="#D83931" text-anchor="middle" data-role="pill">高优饥饿</text>
+<text x="90" y="254.6" font-size="13" fill="#646A73">lendingLimit 留空 · 不抢占回收</text>
+<line x1="60" y1="276" x2="377.3" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">可借出空闲卡</text>
+<text x="377.3" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">56 卡 (100%)</text>
+<line x1="60" y1="324" x2="377.3" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">Queue A P95 等待</text>
+<rect x="281.1" y="333" width="96.3" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="348" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">41.9 min</text>
+<line x1="60" y1="362" x2="377.3" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">Queue A SLA 达标</text>
+<rect x="216" y="371" width="161.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="386" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">79.1% (-208.3h)</text>
+<line x1="60" y1="400" x2="377.3" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">日抢占回滚损耗</text>
+<text x="377.3" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0.0 GPU-h</text>
+<line x1="60" y1="438" x2="377.3" y2="438" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="462" font-size="14" fill="#646A73">集群有效利用率</text>
+<text x="377.3" y="462" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">100.0% (假繁荣)</text>
+<rect x="421.3" y="128" width="357.3" height="364" rx="12" fill="#FFF5EB" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#D46B08" font-weight="bold" data-role="card-title">不限借用 + 即时回收</text>
+<rect x="471.3" y="181" width="72.9" height="24" rx="12" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1" data-role="pill"/>
+<text x="507.8" y="197.2" font-size="12" fill="#D46B08" text-anchor="middle" data-role="pill">边界抖动</text>
+<text x="471.3" y="223.6" font-size="13" fill="#646A73">LowerPriority 无迟滞</text>
+<line x1="441.3" y1="276" x2="758.7" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="310" font-size="14" fill="#646A73">可借出空闲卡</text>
+<text x="758.7" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">56 卡 (100%)</text>
+<line x1="441.3" y1="324" x2="758.7" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="348" font-size="14" fill="#646A73">Queue A P95 等待</text>
+<text x="758.7" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">3.2 min</text>
+<line x1="441.3" y1="362" x2="758.7" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="386" font-size="14" fill="#646A73">Queue A SLA 达标</text>
+<text x="758.7" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">98.7% (-13.4h)</text>
+<line x1="441.3" y1="400" x2="758.7" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="424" font-size="14" fill="#646A73">日抢占回滚损耗</text>
+<rect x="638.4" y="409" width="120.3" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="750.7" y="424" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">80.6 GPU-h</text>
+<line x1="441.3" y1="438" x2="758.7" y2="438" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="462" font-size="14" fill="#646A73">集群有效利用率</text>
+<text x="758.7" y="462" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">96.9%</text>
+<rect x="802.7" y="128" width="357.3" height="364" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#34C724" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">✓ 推荐：75% 限借 +</text>
+<text x="852.7" y="199.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">迟滞</text>
+<rect x="852.7" y="212" width="72.9" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="889.1" y="228.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">稳态推荐</text>
+<text x="852.7" y="254.6" font-size="13" fill="#646A73">lending=75% · LowerPriority + 迟滞</text>
+<line x1="822.7" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="310" font-size="14" fill="#646A73">可借出空闲卡</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">42 卡 (留 14 卡缓冲)</text>
+<line x1="822.7" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="348" font-size="14" fill="#646A73">Queue A P95 等待</text>
+<rect x="1054.4" y="333" width="85.6" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="348" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">4.0 min</text>
+<line x1="822.7" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="386" font-size="14" fill="#646A73">Queue A SLA 达标</text>
+<rect x="989.3" y="371" width="150.7" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="386" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">98.8% (-12.1h)</text>
+<line x1="822.7" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="424" font-size="14" fill="#646A73">日抢占回滚损耗</text>
+<rect x="953" y="409" width="187" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="424" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">15.1 GPU-h (-81%)</text>
+<line x1="822.7" y1="438" x2="1140" y2="438" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="462" font-size="14" fill="#646A73">集群有效利用率</text>
+<text x="1140" y="462" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">94.7% (+12.2pp vs 禁借)</text>
+<rect x="40" y="510" width="1120" height="38" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" stroke-dasharray="6 4" data-role="footline"/>
+<text x="60" y="531.9" font-size="14" fill="#1F2329">若启用 FairSharing 陷入跨 Flavor 抢占循环（Kueue #16666）：每小时 4 次驱逐即令 Goodput 腰斩至 46.7%，6 次/小时仅剩 20.0%，7.5+ 次/小时归零。</text>
+<text x="40" y="588" font-size="12" fill="#646A73" data-role="source">来源：Kueue ClusterQueue/FairSharing 文档与 calc/27.py §2A–§2B 复算</text>
+</svg>

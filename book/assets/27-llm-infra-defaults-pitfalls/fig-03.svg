@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 660" width="1200" height="660">
+<rect x="0" y="0" width="1200" height="660" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">MPS 线程硬顶设 50% 把突发 Prefill P99 拉高 5.04×</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10 RPS 突发下按 CUDA_MPS_ACTIVE_THREAD_PERCENTAGE 扫描的 Prefill P99 与平均排队等待（ms）</text>
+<rect x="40" y="128" width="1120" height="68" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="68" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">隐蔽双盲区：</text>
+<text x="164.8" y="155.9" font-size="14" fill="#1F2329">① SM 硬顶不隔 HBM 带宽，同卡并发 Decode 仍退化 +51.5%–58.0%；② NVIDIA 不存在 CUDA_MPS_ERROR_BACKOFF，单端故障触发全卡</text>
+<text x="164.8" y="177.9" font-size="14" fill="#1F2329">FAULT 连坐。</text>
+<text x="40" y="232" font-size="12" fill="#646A73">延迟（ms）</text>
+<line x1="90.6" y1="544" x2="939.7" y2="544" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="548" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="484" x2="939.7" y2="484" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="488" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="424" x2="939.7" y2="424" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="428" font-size="12" fill="#646A73" text-anchor="end">2,000</text>
+<line x1="90.6" y1="364" x2="939.7" y2="364" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="368" font-size="12" fill="#646A73" text-anchor="end">3,000</text>
+<line x1="90.6" y1="304" x2="939.7" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="308" font-size="12" fill="#646A73" text-anchor="end">4,000</text>
+<line x1="90.6" y1="244" x2="939.7" y2="244" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="248" font-size="12" fill="#646A73" text-anchor="end">5,000</text>
+<text x="90.6" y="566" font-size="12" fill="#646A73" text-anchor="middle">40%</text>
+<text x="302.9" y="566" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="515.2" y="566" font-size="12" fill="#646A73" text-anchor="middle">65%</text>
+<text x="727.4" y="566" font-size="12" fill="#646A73" text-anchor="middle">80%</text>
+<text x="939.7" y="566" font-size="12" fill="#646A73" text-anchor="middle">100%</text>
+<text x="515.2" y="590" font-size="12" fill="#646A73" text-anchor="middle">CUDA_MPS_ACTIVE_THREAD_PERCENTAGE 硬上限（25% 时 rho=1.235 发散）</text>
+<polyline points="90.6,279.6 302.9,452.7 515.2,500.6 727.4,516.5 939.7,525.9" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="279.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="98.6" y="269.6" font-size="12" fill="#D83931" font-weight="bold">4,406ms</text>
+<circle cx="302.9" cy="452.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="310.9" y="442.7" font-size="12" fill="#D83931" font-weight="bold">1521.8ms</text>
+<circle cx="515.2" cy="500.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="515.2" y="522.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">722.8ms</text>
+<circle cx="727.4" cy="516.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="727.4" y="504.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">459ms</text>
+<circle cx="939.7" cy="525.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,490.1 302.9,527.1 515.2,537 727.4,540 939.7,541.7" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="490.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="98.6" y="480.1" font-size="12" fill="#245BDB" font-weight="bold">898.4ms</text>
+<circle cx="302.9" cy="527.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="302.9" y="515.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">281.2ms</text>
+<circle cx="515.2" cy="537" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="727.4" cy="540" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="719.4" y="530" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">66.2ms</text>
+<circle cx="939.7" cy="541.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="951.7" y="526.9" font-size="13" fill="#D83931" font-weight="bold">突发 Prefill P99 停留时间</text>
+<text x="951.7" y="542.9" font-size="12" fill="#D83931">302ms</text>
+<text x="951.7" y="560.9" font-size="13" fill="#245BDB" font-weight="bold">平均排队等待 E[W]</text>
+<text x="951.7" y="576.9" font-size="12" fill="#245BDB">38ms</text>
+<text x="40" y="636" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA MPS 文档与 calc/27.py §1B（M/G/1, S_100=42 ms, 10 RPS, cv²=1.5）</text>
+</svg>

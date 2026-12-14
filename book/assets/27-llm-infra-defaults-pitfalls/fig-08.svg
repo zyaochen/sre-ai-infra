@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 538" width="1300" height="538">
+<rect x="0" y="0" width="1300" height="538" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">DCGM 采集与刮取错配造出 6× 重复样本，60 秒直接破 TFU 窗</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">五种 collect_interval (-c) × Prometheus scrape_interval 组合在 10 秒硬件脉冲下的对账</text>
+<rect x="40" y="128" width="1220" height="68" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="68" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">高密度 MIG 宿主 CPU 陷阱：</text>
+<text x="291.4" y="155.9" font-size="14" fill="#1F2329">8×A100 切 56 份 MIG 时，旧版 PodMapper 每次刮取同步调 K8s API 吃满 10+ 核 CPU；升级 v4.8.2+（PR #626 SharedInformer 缓存）压回</text>
+<text x="291.4" y="177.9" font-size="14" fill="#1F2329">2–3 核。</text>
+<rect x="40" y="220" width="1220" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="221" width="1218" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="252" width="1218" height="12" fill="#F5F6F7"/>
+<rect x="41" y="348" width="1218" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="264" x2="1260" y2="264" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="306" x2="1259" y2="306" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="348" x2="1259" y2="348" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="390" x2="1259" y2="390" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="432" x2="1259" y2="432" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="348" x2="1259" y2="348" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="390" x2="1259" y2="390" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="220" width="1220" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="247" font-size="14" fill="#1F2329" font-weight="bold">采集 / 刮取组合</text>
+<text x="468.3" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">10s 脉冲捕获</text>
+<text x="626.6" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">平均检出延迟</text>
+<text x="783.3" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重复样本因子</text>
+<text x="950.1" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TSDB 写入倍率</text>
+<text x="1056.5" y="247" font-size="14" fill="#1F2329" font-weight="bold">SM 扰动 / TFU 有效</text>
+<text x="58" y="289.9" font-size="14" fill="#1F2329">激进高频 (c=1s, s=1s, 全PROF)</text>
+<text x="468.3" y="289.9" font-size="14" fill="#1F2329" text-anchor="middle">100.0%</text>
+<text x="626.6" y="289.9" font-size="14" fill="#1F2329" text-anchor="middle">1.0 s</text>
+<text x="783.3" y="289.9" font-size="14" fill="#1F2329" text-anchor="middle">1.0×</text>
+<text x="950.1" y="289.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">30.0×</text>
+<text x="1056.5" y="289.9" font-size="14" fill="#D83931" font-weight="bold">1.40% · TFU 有效</text>
+<text x="58" y="331.9" font-size="14" fill="#1F2329">错配空转 (c=30s, s=5s)</text>
+<text x="468.3" y="331.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">33.3%</text>
+<text x="626.6" y="331.9" font-size="14" fill="#1F2329" text-anchor="middle">17.5 s</text>
+<text x="783.3" y="331.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">6.0×</text>
+<text x="950.1" y="331.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">6.0×</text>
+<text x="1056.5" y="331.9" font-size="14" fill="#1F2329">0.03% · TFU 有效</text>
+<text x="58" y="373.9" font-size="14" fill="#2EA121" font-weight="bold">推荐对齐 (c=15s, s=15s, 精简PROF)</text>
+<text x="468.3" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">66.7%</text>
+<text x="626.6" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">15.0 s</text>
+<text x="783.3" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">1.0×</text>
+<text x="950.1" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">2.0×</text>
+<text x="1056.5" y="373.9" font-size="14" fill="#2EA121" font-weight="bold">0.03% · TFU 有效</text>
+<text x="58" y="415.9" font-size="14" fill="#1F2329">默认对齐 (c=30s, s=30s)</text>
+<text x="468.3" y="415.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">33.3%</text>
+<text x="626.6" y="415.9" font-size="14" fill="#1F2329" text-anchor="middle">30.0 s</text>
+<text x="783.3" y="415.9" font-size="14" fill="#1F2329" text-anchor="middle">1.0×</text>
+<text x="950.1" y="415.9" font-size="14" fill="#1F2329" text-anchor="middle">1.0×</text>
+<text x="1056.5" y="415.9" font-size="14" fill="#1F2329">0.03% · TFU 有效</text>
+<text x="58" y="457.9" font-size="14" fill="#1F2329">过长失明 (c=60s, s=60s)</text>
+<text x="468.3" y="457.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">16.7%</text>
+<text x="626.6" y="457.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">60.0 s</text>
+<text x="783.3" y="457.9" font-size="14" fill="#1F2329" text-anchor="middle">1.0×</text>
+<text x="950.1" y="457.9" font-size="14" fill="#1F2329" text-anchor="middle">0.5×</text>
+<text x="1056.5" y="457.9" font-size="14" fill="#D83931" font-weight="bold">0.03% · 破 30s 窗</text>
+<text x="40" y="514" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA/dcgm-exporter PR #626 与 calc/27.py §6 复算</text>
+</svg>
