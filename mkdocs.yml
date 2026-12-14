@@ -82,6 +82,7 @@ extra:
     在线推理集群: 在线推理集群
     模型网关与治理: 模型网关与治理
     Agent 与 AI 经济性: Agent 与 AI 经济性
+    运维与治理: 运维与治理
     索引: 索引
   social:
     - icon: fontawesome/brands/github
