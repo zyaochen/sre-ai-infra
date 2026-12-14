@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">70B 推理上下文越过 10K 拐点，CPU Swap 才开始快过 Recompute</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Llama 3.1 70B BF16（4×H100 TP=4）单条被抢占请求重算与散页 PCIe 交换往返耗时对比</text>
+<text x="40" y="140" font-size="12" fill="#646A73">单请求恢复耗时（ms）</text>
+<line x1="97.8" y1="452" x2="927.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="87.8" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="97.8" y1="352" x2="927.6" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="87.8" y="356" font-size="12" fill="#646A73" text-anchor="end">5,000</text>
+<line x1="97.8" y1="252" x2="927.6" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="87.8" y="256" font-size="12" fill="#646A73" text-anchor="end">10,000</text>
+<line x1="97.8" y1="152" x2="927.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="87.8" y="156" font-size="12" fill="#646A73" text-anchor="end">15,000</text>
+<text x="97.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">2K</text>
+<text x="263.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">4K</text>
+<text x="429.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">8K</text>
+<text x="595.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">16K</text>
+<text x="761.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">32K</text>
+<text x="927.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">64K</text>
+<text x="512.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">被抢占请求已计算上下文长度 S (tokens)</text>
+<polyline points="97.8,448.9 263.8,445.4 429.8,437.4 595.7,416.9 761.7,358.3 927.6,170.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="97.8" cy="448.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="105.8" y="438.9" font-size="12" fill="#D83931" font-weight="bold">155ms</text>
+<circle cx="263.8" cy="445.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="263.8" y="433.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">329ms</text>
+<circle cx="429.8" cy="437.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="429.8" y="425.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">731ms</text>
+<circle cx="595.7" cy="416.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="587.7" y="406.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">1,755ms</text>
+<circle cx="761.7" cy="358.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="753.7" y="348.3" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">4,683ms</text>
+<circle cx="927.6" cy="170.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="97.8,446.2 263.8,442.9 429.8,436.2 595.7,422.8 761.7,395.9 927.6,342.2" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="97.8" cy="446.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="263.8" cy="442.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="429.8" cy="436.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="595.7" cy="422.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="761.7" cy="395.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="927.6" cy="342.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="97.8,447.9 263.8,446.2 429.8,442.9 595.7,436.2 761.7,422.8 927.6,395.9" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="97.8" cy="447.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="263.8" cy="446.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="429.8" cy="442.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="595.7" cy="436.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="761.7" cy="422.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="927.6" cy="395.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="939.6" y="171.8" font-size="13" fill="#D83931" font-weight="bold">BF16 RECOMPUTE</text>
+<text x="939.6" y="187.8" font-size="12" fill="#D83931">14,058ms</text>
+<text x="939.6" y="343.2" font-size="13" fill="#245BDB" font-weight="bold">BF16 CPU SWAP</text>
+<text x="939.6" y="359.2" font-size="12" fill="#245BDB">5,489ms</text>
+<text x="939.6" y="400.4" font-size="13" fill="#2EA121" font-weight="bold">FP8 CPU SWAP</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/25.py 第 3b 节（4×H100 TP=4，散页有效换入/换出 2.0 GB/s/卡）</text>
+</svg>

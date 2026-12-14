@@ -1,0 +1,19 @@
+{
+  "type": "bars",
+  "title": "默认桶几何不同，同批流量在 vLLM 偏高 35.1%、SGLang 偏高 18.2%",
+  "subtitle": "同一批 20,000 条模拟请求经 Prometheus histogram_quantile 插值后的相对真值误差（%）",
+  "series": [
+    {"name": "vLLM v0.35 默认桶", "tone": "risk"},
+    {"name": "SGLang v1.0 默认桶", "tone": "contrast"},
+    {"name": "Native Histogram (s=3)", "tone": "good"}
+  ],
+  "rows": [
+    {"label": "快前缀 TTFT P50 (真值 44.8 ms)", "values": [2.6, 15.8, 0.2]},
+    {"label": "快前缀 TTFT P99 (真值 127.8 ms)", "values": [63.6, 35.7, 0.4]},
+    {"label": "交互 ITL P95 (真值 34.6 ms)", "values": [35.1, 0.5, 0.2]},
+    {"label": "交互 ITL P99 (真值 135.6 ms)", "values": [2.7, 18.2, 0.3]}
+  ],
+  "unit": "%",
+  "ref": {"value": 5.0, "label": "5% 校准红线"},
+  "source": "来源：vllm/v1/metrics/buckets.py、sglang metrics_collector.py 与 calc/24.py（P99 Native 取绝对误差 0.3%）"
+}

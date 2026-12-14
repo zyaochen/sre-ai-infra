@@ -1,0 +1,21 @@
+{
+  "type": "bars",
+  "title": "Runbook 快路径把八起案例止血耗时平均压低 84.3%",
+  "subtitle": "自由排障（含虚假归因弯路）vs Runbook 快路径从告警到止血总耗时（分钟，示意口径）",
+  "unit": " min",
+  "series": [
+    {"name": "自由排障（含弯路）", "tone": "risk"},
+    {"name": "Runbook 快路径", "tone": "good"}
+  ],
+  "rows": [
+    {"label": "C1 KV 拐点", "values": [48, 8]},
+    {"label": "C2 Mode 回归", "values": [240, 30]},
+    {"label": "C3 前缀塌缩", "values": [80, 12]},
+    {"label": "C4 4× 粗预扣", "values": [48, 7]},
+    {"label": "C5 正则回溯", "values": [50, 8]},
+    {"label": "C6 集群碎片", "values": [95, 21]},
+    {"label": "C7 PD 2:1", "values": [57, 9]},
+    {"label": "C8 Bigbang", "values": [62, 8]}
+  ],
+  "source": "来源：calc/26.py 八起案例延误代价与止血耗时对照模型（示意）"
+}

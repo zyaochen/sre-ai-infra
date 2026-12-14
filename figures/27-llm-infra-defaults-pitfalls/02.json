@@ -1,0 +1,16 @@
+{
+  "type": "bars",
+  "title": "MIG 1g.10gb 把 Decode 延迟放大 7.30×，且全系禁用跨卡 NVLink",
+  "subtitle": "80 GiB SXM GPU 各 MIG 规格相对整卡的 Decode ITL（ms）对比、总显存折损与跨卡 NVLink 可用性",
+  "unit": " ms",
+  "ref": {"value": 12.0, "label": "整卡基线 Decode ITL 12.0 ms (NVLink=通)"},
+  "rows": [
+    {"label": "1g.10gb (7份·70G)", "value": 87.6, "tone": "risk", "note": "7.30× · 显存损 12.5% · 1/8 带宽 · 无跨卡 NVLink"},
+    {"label": "2g.20gb (3份·60G)", "value": 44.4, "tone": "contrast", "note": "3.70× · 显存损 25.0% · 1/4 带宽 · 无跨卡 NVLink"},
+    {"label": "3g.40gb (2份·80G)", "value": 22.8, "tone": "main", "note": "1.90× · 显存损 0.0% · 1/2 带宽 · 推荐 MIG 切法"},
+    {"label": "4g.40gb (1份·40G)", "value": 22.8, "tone": "risk", "note": "1.90× · 显存损 50.0% · 仅 1 份 · 严重浪费显存"},
+    {"label": "7g.80gb (1份·MIG开)", "value": 12.0, "tone": "base", "note": "1.00× · 显存损 0.0% · 但仍禁用跨卡 NVLink/P2P"},
+    {"label": "Full GPU (关闭 MIG)", "value": 12.0, "tone": "good", "note": "1.00× · 显存损 0.0% · 跨卡 NVLink/P2P 全通"}
+  ],
+  "source": "来源：NVIDIA MIG User Guide（R620）规格与 calc/27.py §1A 复算"
+}

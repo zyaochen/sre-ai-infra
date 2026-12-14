@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 660" width="1200" height="660">
+<rect x="0" y="0" width="1200" height="660" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">8 节点 Gang 就绪 P99 达 10.26 分钟，5 分钟超时白烧 59.8%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">64 卡 Gang 作业（单机中位 2.9m, sigma=0.42）按 waitForPodsReady.timeout 扫描的首次成功率与冷启浪费比</text>
+<rect x="40" y="128" width="1120" height="68" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="68" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">双向悬崖：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">3m–5m 触发整批驱逐风暴（3m 达 150.38 次/1,486m）；30m 新默认虽零误驱逐，却在真坏机时锁死配额 30 分钟，推荐 15m 配</text>
+<text x="148" y="177.9" font-size="14" fill="#1F2329">backoffLimitCount=4。</text>
+<text x="40" y="232" font-size="12" fill="#646A73">占比（%）</text>
+<line x1="79.6" y1="544" x2="977.3" y2="544" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="548" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="484" x2="977.3" y2="484" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="488" font-size="12" fill="#646A73" text-anchor="end">25</text>
+<line x1="79.6" y1="424" x2="977.3" y2="424" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="428" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="364" x2="977.3" y2="364" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="368" font-size="12" fill="#646A73" text-anchor="end">75</text>
+<line x1="79.6" y1="304" x2="977.3" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="308" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="244" x2="977.3" y2="244" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="248" font-size="12" fill="#646A73" text-anchor="end">125</text>
+<text x="79.6" y="566" font-size="12" fill="#646A73" text-anchor="middle">3m</text>
+<text x="229.2" y="566" font-size="12" fill="#646A73" text-anchor="middle">5m</text>
+<text x="378.8" y="566" font-size="12" fill="#646A73" text-anchor="middle">7m</text>
+<text x="528.5" y="566" font-size="12" fill="#646A73" text-anchor="middle">10m</text>
+<text x="678.1" y="566" font-size="12" fill="#646A73" text-anchor="middle">15m</text>
+<text x="827.7" y="566" font-size="12" fill="#646A73" text-anchor="middle">20m</text>
+<text x="977.3" y="566" font-size="12" fill="#646A73" text-anchor="middle">30m</text>
+<text x="528.5" y="590" font-size="12" fill="#646A73" text-anchor="middle">waitForPodsReady.timeout 设置</text>
+<polyline points="79.6,542.3 229.2,437.7 378.8,336.2 528.5,306.9 678.1,304 827.7,304 977.3,304" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="542.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="229.2" cy="437.7" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="237.2" y="457.7" font-size="12" fill="#2EA121" font-weight="bold">44.3%</text>
+<circle cx="378.8" cy="336.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="378.8" y="324.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">86.6%</text>
+<circle cx="528.5" cy="306.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="528.5" y="294.9" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">98.8%</text>
+<circle cx="678.1" cy="304" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="678.1" y="292" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">100%</text>
+<circle cx="827.7" cy="304" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="827.7" y="292" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">100%</text>
+<circle cx="977.3" cy="304" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,305.4 229.2,400.5 378.8,501.3 528.5,538.5 678.1,543.8 827.7,544 977.3,544" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="305.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="295.4" font-size="12" fill="#D83931" font-weight="bold">99.4%</text>
+<circle cx="229.2" cy="400.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="221.2" y="420.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">59.8%</text>
+<circle cx="378.8" cy="501.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="378.8" y="523.3" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">17.8%</text>
+<circle cx="528.5" cy="538.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="528.5" y="526.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">2.3%</text>
+<circle cx="678.1" cy="543.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="678.1" y="531.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.1%</text>
+<circle cx="827.7" cy="544" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="827.7" y="532" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0%</text>
+<circle cx="977.3" cy="544" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="989.3" y="305" font-size="13" fill="#2EA121" font-weight="bold">首次就绪成功率</text>
+<text x="989.3" y="321" font-size="12" fill="#2EA121">100%</text>
+<text x="989.3" y="545" font-size="13" fill="#D83931" font-weight="bold">冷启浪费 GPU-h 占比</text>
+<text x="989.3" y="561" font-size="12" fill="#D83931">0%</text>
+<text x="678.1" y="326" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">15m 甜蜜点：1.00 次即成，耗时 5.4m</text>
+<text x="40" y="636" font-size="12" fill="#646A73" data-role="source">来源：calc/27.py §3（20,000 次蒙特卡洛）与 Kueue PR #15701</text>
+</svg>

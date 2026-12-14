@@ -1,0 +1,52 @@
+{
+  "type": "timeline",
+  "title": "手册三分权与预授权止血把 P50 响应从 19.7 分钟压到 3.4 分钟",
+  "subtitle": "三条泳道对比阶段 P50 耗时（秒）；红色竖线为 99.9% 月 Error Budget（43.2 分钟）的 15% 警戒线（389 s）",
+  "source": "来源：calc/25.py 第 2 节（N=20,000 次蒙特卡洛模拟阶段 P50）",
+  "aspect": "wide",
+  "axis": {
+    "min": 0,
+    "max": 2000,
+    "ticks": [0, 200, 500, 1000, 1500, 2000],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "B. 三分权手册",
+      "spans": [
+        {"start": 0, "end": 40, "text": "检出", "tone": "base"},
+        {"start": 40, "end": 115, "text": "首查 75s", "tone": "main"},
+        {"start": 115, "end": 150, "text": "决策", "tone": "contrast"},
+        {"start": 150, "end": 195, "text": "切换 45s", "tone": "good", "emph": true}
+      ]
+    },
+    {
+      "label": "A. 无手册盲查",
+      "spans": [
+        {"start": 0, "end": 150, "text": "检出 150s", "tone": "base"},
+        {"start": 150, "end": 570, "text": "盲查定界 420s", "tone": "contrast"},
+        {"start": 570, "end": 811, "text": "会商 241s", "tone": "contrast"},
+        {"start": 811, "end": 1090, "text": "重建 279s", "tone": "risk"}
+      ]
+    },
+    {
+      "label": "C. 探针自杀放大",
+      "spans": [
+        {"start": 0, "end": 150, "text": "检出 150s", "tone": "base"},
+        {"start": 150, "end": 689, "text": "混杂排查 539s", "tone": "contrast"},
+        {"start": 689, "end": 1047, "text": "升级 358s", "tone": "contrast"},
+        {"start": 1047, "end": 1813, "text": "误杀循环与恢复 766s", "tone": "risk", "emph": true}
+      ]
+    }
+  ],
+  "markers": [
+    {"at": 389, "label": "单次 15% 预算线", "tone": "risk"}
+  ],
+  "legend": [
+    {"label": "告警检出", "tone": "base"},
+    {"label": "结构化定界", "tone": "main"},
+    {"label": "盲查 / 审批", "tone": "contrast"},
+    {"label": "预授权快速止血", "tone": "good"},
+    {"label": "慢重建 / 故障放大", "tone": "risk"}
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "type": "tree",
+  "title": "八类线上症状经首查三联命令在三步内定界到故障域",
+  "subtitle": "先用 kubectl + DCGM + vLLM 三联信号拆出三类大域，再进入八条专用处置分支",
+  "source": "来源：本文第 2 章症状决策树",
+  "aspect": "wide",
+  "root": {
+    "label": "线上症状触发",
+    "sub": "首查三联 ≤ 75 s",
+    "tone": "main",
+    "children": [
+      {
+        "label": "可用性与基础设施域",
+        "sub": "Xid / Pod 状态 / 探针",
+        "tone": "risk",
+        "children": [
+          {"label": "① 一切下落", "sub": "掉卡 / OOM / 崩溃"},
+          {"label": "⑤ 超时与流断", "sub": "504 / SSE / NIXL"},
+          {"label": "⑧ 头阻与自杀", "sub": "探针误杀 / 抢占循环"}
+        ]
+      },
+      {
+        "label": "队列、显存与配额域",
+        "sub": "SM_ACTIVE / KV / 429",
+        "tone": "contrast",
+        "children": [
+          {"label": "② 慢 (尾延迟)", "sub": "TTFT / ITL / 限频"},
+          {"label": "④ 总量 429", "sub": "双桶限流 / 配额打满"}
+        ]
+      },
+      {
+        "label": "正确性与分布漂移域",
+        "sub": "HTTP 200 下的静默异常",
+        "tone": "good",
+        "children": [
+          {"label": "③ 幻觉与乱码", "sub": "SDC / 脏页 / 模板"},
+          {"label": "⑥ 量化漂移", "sub": "FP8 累加 / 升级掉点"},
+          {"label": "⑦ 模式漂移", "sub": "长尾 / Prefix / α 跌"}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "type": "graph",
+  "title": "幂等存证隔离夹具用 90 秒换 98% 取证率，月损压降 82%",
+  "subtitle": "1,024 卡集群按 Xid 94/95/64 与 Exporter 断流分级响应的幂等状态机（月损 518.7 → 93.2 GPU-h）",
+  "aspect": "wide",
+  "stages": [
+    {
+      "name": "异常触发源",
+      "nodes": [
+        {"id": "x94", "title": "Xid 94 (已隔离)", "sub": "单应用受影响 · 余 7 卡健康", "tone": "contrast"},
+        {"id": "x95", "title": "Xid 95 (未隔离)", "sub": "全卡污染 · 须立即 Reset", "tone": "risk"},
+        {"id": "x64", "title": "Xid 64 (重映射败)", "sub": "备用行耗尽 · 须 RMA", "tone": "risk"},
+        {"id": "exp", "title": "Exporter up==0", "sub": "遥测故障 · 非硬件坏", "tone": "base"}
+      ]
+    },
+    {
+      "name": "幂等锁与止入",
+      "nodes": [
+        {"id": "lock", "title": "事件哈希幂等锁", "sub": "防多路告警并发重入", "tone": "main", "emph": true},
+        {"id": "taint", "title": "打隔离污点止入", "sub": "forensic:NoSchedule", "tone": "main"},
+        {"id": "guard", "title": "遥测守卫告警", "sub": "零业务驱逐 · 零误杀", "tone": "good"}
+      ]
+    },
+    {
+      "name": "90 秒抢救取证",
+      "nodes": [
+        {"id": "snap", "title": "限时 90s 存证四件套", "sub": "dmesg/smi -q/bug-report/InfoROM", "tone": "good", "emph": true}
+      ]
+    },
+    {
+      "name": "分级闭环处置",
+      "nodes": [
+        {"id": "act94", "title": "Xid 94：单启+边界重置", "sub": "月损 9.6 GPU-h (降 96%)", "tone": "good"},
+        {"id": "act95", "title": "Xid 95：Drain+Reset", "sub": "dcgmi diag 清零复池 · 53.9h", "tone": "main"},
+        {"id": "act64", "title": "Xid 64：带证永久 RMA", "sub": "阻断 3× 回流毒杀 · 29.7h", "tone": "contrast"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "x94", "to": "lock"},
+    {"from": "x95", "to": "lock"},
+    {"from": "x64", "to": "lock"},
+    {"from": "exp", "to": "guard", "label": "解耦"},
+    {"from": "lock", "to": "taint", "label": "首次"},
+    {"from": "taint", "to": "snap", "label": "90s 熔断"},
+    {"from": "snap", "to": "act94"},
+    {"from": "snap", "to": "act95"},
+    {"from": "snap", "to": "act64"}
+  ],
+  "callout": {
+    "label": "30 天对账（1,024 卡）",
+    "text": "盲重启损 518.7 GPU-h（取证 12%/MTTR 185m）；仅重启容器损 504.7 GPU-h（漏重置毒杀 4–5 个 Gang）；幂等夹具压至 93.2 GPU-h（取证 98%/MTTR 22m）。",
+    "tone": "good"
+  },
+  "source": "来源：NVIDIA Xid / A100 Memory Error Mgmt 文档与 calc/27.py §5 复算"
+}

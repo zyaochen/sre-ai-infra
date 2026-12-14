@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 748" width="1300" height="748">
+<rect x="0" y="0" width="1300" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">八类线上症状经首查三联命令在三步内定界到故障域</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先用 kubectl + DCGM + vLLM 三联信号拆出三类大域，再进入八条专用处置分支</text>
+<rect x="190" y="376.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="290" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">线上症状触发</text>
+<text x="290" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">首查三联 ≤ 75 s</text>
+<polyline points="390,406 470,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="470,228.5 470,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="470,228.5 550,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="550" y="199" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="650" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">可用性与基础设施域</text>
+<text x="650" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">Xid / Pod 状态 / 探针</text>
+<polyline points="750,228.5 830,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="830,157.5 830,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="830,157.5 910,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1010" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">① 一切下落</text>
+<text x="1010" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">掉卡 / OOM / 崩溃</text>
+<polyline points="830,228.5 910,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1010" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">⑤ 超时与流断</text>
+<text x="1010" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">504 / SSE / NIXL</text>
+<polyline points="830,299.5 910,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1010" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">⑧ 头阻与自杀</text>
+<text x="1010" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">探针误杀 / 抢占循环</text>
+<polyline points="470,406 550,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="550" y="376.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="650" y="401.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">队列、显存与配额域</text>
+<text x="650" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">SM_ACTIVE / KV / 429</text>
+<polyline points="750,406 830,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="830,370.5 830,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="830,370.5 910,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="1010" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">② 慢 (尾延迟)</text>
+<text x="1010" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">TTFT / ITL / 限频</text>
+<polyline points="830,441.5 910,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="1010" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">④ 总量 429</text>
+<text x="1010" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">双桶限流 / 配额打满</text>
+<polyline points="470,583.5 550,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="550" y="554" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="650" y="578.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">正确性与分布漂移域</text>
+<text x="650" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">HTTP 200 下的静默异常</text>
+<polyline points="750,583.5 830,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="830,512.5 830,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="830,512.5 910,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1010" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">③ 幻觉与乱码</text>
+<text x="1010" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">SDC / 脏页 / 模板</text>
+<polyline points="830,583.5 910,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1010" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">⑥ 量化漂移</text>
+<text x="1010" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">FP8 累加 / 升级掉点</text>
+<polyline points="830,654.5 910,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="910" y="625" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1010" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">⑦ 模式漂移</text>
+<text x="1010" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">长尾 / Prefix / α 跌</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：本文第 2 章症状决策树</text>
+</svg>

@@ -1,0 +1,57 @@
+{
+  "type": "compare",
+  "title": "vLLM 与 SGLang 指标同名不同义，直方图与缓存须经规则对齐",
+  "subtitle": "两套主流推理引擎 Prometheus /metrics 导出语义与统一校准层对比",
+  "aspect": "wide",
+  "cards": [
+    {
+      "id": "①",
+      "title": "vLLM v0.35.0",
+      "subtitle": "vllm:* 命名空间",
+      "tone": "contrast",
+      "verdict": "缺细 ITL 桶",
+      "rows": [
+        ["KV 水位", "kv_cache_usage_perc (0–1)"],
+        ["运行/排队", "requests_running / waiting"],
+        ["抢占/退回", "num_preemptions (Counter)"],
+        ["前缀命中", "hits / queries 双 Counter"],
+        ["ITL 桶数", "19 桶 (10→25→50 ms)"],
+        ["高发隐患", "/tmp 500 · OTLP 零 Span"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "SGLang v1.0.0",
+      "subtitle": "sglang:* 命名空间",
+      "tone": "base",
+      "verdict": "TTFT 起桶粗",
+      "rows": [
+        ["KV 水位", "token_usage + evictable"],
+        ["运行/排队", "running / queue_reqs"],
+        ["抢占/退回", "retracted_requests_total"],
+        ["前缀命中", "cache_hit_rate (Gauge)"],
+        ["ITL 桶数", "23 桶 (TTFT 100 ms 起)"],
+        ["高发隐患", "阻塞事件循环 · 漏 dp_rank"]
+      ]
+    },
+    {
+      "id": "③",
+      "title": "统一 Recording Rules",
+      "subtitle": "llm_infer:* 规范层",
+      "tone": "main",
+      "primary": true,
+      "icon": "✓",
+      "verdict": "推荐校准层",
+      "rows": [
+        ["KV 水位", "kv_active_ratio (0–1)"],
+        ["运行/排队", "reqs_running / waiting"],
+        ["抢占/退回", "preempt_rate_1m (1/s)"],
+        ["前缀命中", "按 Token 速率加权比值"],
+        ["ITL 桶数", "16 统一桶 / Native 直方图"],
+        ["高发隐患", "up==0 与刮取延迟门禁"]
+      ]
+    }
+  ],
+  "footline": "结论：切忌把 vLLM 与 SGLang 原始指标直接塞进同一 Grafana 面板，须先过 Recording Rules 统一单位与分母。",
+  "source": "来源：vLLM v0.35.0 loggers.py、SGLang v1.0.0 metrics_collector.py 源码核验"
+}

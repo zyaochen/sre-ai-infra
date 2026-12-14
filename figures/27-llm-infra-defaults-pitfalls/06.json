@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "ACS 与缺 peermem 静默主机二跳，14 天多烧 8,986 GPU-h",
+  "subtitle": "8 节点 64×H100（400 Gb/s IB, 70B BF16 TP=8/DP=8）单步耗时（ms）、MFU 与 14 天额外算力税",
+  "unit": " ms",
+  "ref": {"value": 1400, "label": "健康 GDR 步时基线 1,400 ms (MFU 46.0%，通信全隐藏)"},
+  "rows": [
+    {"label": "健康 GDR (peermem/DMA-BUF, ACS关)", "value": 1400, "tone": "good", "note": "NIC 380 Gb/s · 通信 644.7 ms · MFU 46.0% · +0 GPU-h"},
+    {"label": "PCIe 平台误开 GDR_READ=1", "value": 1400, "tone": "contrast", "note": "NIC 315 Gb/s · 通信 789.8 ms（贴 840 ms 边，易外露）"},
+    {"label": "ACS SrcValid+ / 缺 peermem", "value": 1985, "tone": "risk", "note": "NIC 175 Gb/s · +41.8% · MFU 32.4% · +8,985.6 GPU-h"},
+    {"label": "跨 NUMA 强设 GDR_LEVEL=SYS", "value": 2345, "tone": "risk", "note": "NIC 140 Gb/s · +67.5% · MFU 27.5% · +14,515.2 GPU-h"}
+  ],
+  "source": "来源：NVIDIA NCCL 文档、NVIDIA/nccl #1392 与 calc/27.py §4 复算"
+}

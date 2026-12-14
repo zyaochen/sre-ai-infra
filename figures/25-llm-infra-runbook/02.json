@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "上线与应急按审查闸门、分层分流、二分保护依次执行",
+  "subtitle": "顺位三分权用预授权红线替代临时会商；绿色是手册目标时延预算（calc/25.py 场景 B）",
+  "source": "来源：calc/25.py 场景 B 阶段 P50 耗时模型",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "第一权：审查闸门",
+      "lines": [
+        "核 Xid 154 与 KV 容量",
+        "确认是否冻结变更"
+      ],
+      "metric": "≤ 40 s",
+      "tone": "base"
+    },
+    {
+      "title": "第二权：症状分流",
+      "lines": [
+        "跑首查三联命令",
+        "硬切硬件 / 引擎 / 质量域"
+      ],
+      "metric": "75 s",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "第三权：二分决策",
+      "lines": [
+        "按门限选降档或隔离",
+        "按 J_victim 选定被害者"
+      ],
+      "metric": "35 s",
+      "tone": "contrast"
+    },
+    {
+      "title": "执行切换与保盘",
+      "lines": [
+        "热备切流或 Sleep 唤醒",
+        "P0 租户 SLA 零越线"
+      ],
+      "metric": "45 s",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "告警触发",
+    "锁定故障域",
+    "预授权止血"
+  ]
+}

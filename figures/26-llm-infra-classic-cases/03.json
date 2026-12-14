@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "L2 主机 RAM 卸载把 128 并发吞吐拉升 3.94×，打破 L1 拐点",
+  "subtitle": "llm-d + SGLang HiCache 实测 GLM-5.2（H200、并发 128）输出吞吐对比与中位 TTFT",
+  "unit": " tok/s",
+  "ref": {"value": 319, "label": "16 卡 L1 裸跑拐点 319 tok/s (TTFT 174.2 s)"},
+  "rows": [
+    {"label": "16×H200 仅 L1 HBM", "value": 319, "tone": "risk", "note": "TTFT 174.2 s · 折合 $58.52/1M 出词"},
+    {"label": "16×H200 L1 + L2 RAM", "value": 1257, "tone": "main", "note": "3.94× · TTFT 20.1 s (-88.5%) · 命中 85%–95%"},
+    {"label": "32×H200 双 P + L3 共享", "value": 1903, "tone": "good", "note": "5.97× · TTFT 3.43 s · 接管命中 99.94%"}
+  ],
+  "source": "来源：llm-d 官方实测（2026-11-23）与 calc/26.py 单位成本复算"
+}

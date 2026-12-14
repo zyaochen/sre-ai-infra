@@ -1,0 +1,25 @@
+{
+  "type": "line",
+  "title": "70B 推理上下文越过 10K 拐点，CPU Swap 才开始快过 Recompute",
+  "subtitle": "Llama 3.1 70B BF16（4×H100 TP=4）单条被抢占请求重算与散页 PCIe 交换往返耗时对比",
+  "x": {
+    "title": "被抢占请求已计算上下文长度 S (tokens)",
+    "labels": ["2K", "4K", "8K", "16K", "32K", "64K"]
+  },
+  "y": {
+    "title": "单请求恢复耗时",
+    "min": 0,
+    "max": 15000,
+    "unit": " ms"
+  },
+  "series": [
+    {"name": "BF16 RECOMPUTE", "values": [155, 329, 731, 1755, 4683, 14058], "tone": "risk", "labels": true},
+    {"name": "BF16 CPU SWAP", "values": [288, 456, 791, 1462, 2804, 5489], "tone": "main", "labels": true},
+    {"name": "FP8 CPU SWAP", "values": [204, 288, 456, 791, 1462, 2804], "tone": "good"}
+  ],
+  "notes": [
+    {"series": 0, "index": 2, "text": "BF16 拐点 S*=10,220"},
+    {"series": 1, "index": 4, "text": "32K 默认 4GiB 仅容 1 条"}
+  ],
+  "source": "来源：calc/25.py 第 3b 节（4×H100 TP=4，散页有效换入/换出 2.0 GB/s/卡）"
+}

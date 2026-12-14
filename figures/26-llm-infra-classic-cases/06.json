@@ -1,0 +1,23 @@
+{
+  "type": "line",
+  "title": "嵌套正则在 102 字符处耗时跃至 319.07 s，每增 16 字符翻 23.8×",
+  "subtitle": "vLLM CVE-2025-48887（GHSA-w6q7-j642-7c25）`pythonic_tool_parser.py` 官方 PoC 匹配耗时",
+  "x": {
+    "title": "畸形工具调用字符串长度（字符）",
+    "labels": ["22", "38", "54", "70", "86", "102"]
+  },
+  "y": {
+    "title": "单次正则匹配阻塞时长",
+    "min": 0,
+    "max": 350,
+    "unit": " s"
+  },
+  "series": [
+    {"name": "嵌套量词 re 阻塞时长", "values": [0.00, 0.001, 0.025, 0.52, 13.27, 319.07], "tone": "risk", "area": true, "labels": true}
+  ],
+  "notes": [
+    {"series": 0, "index": 4, "text": "86 字符：13.27 s（心跳超时）"},
+    {"series": 0, "index": 5, "text": "102 字符：319.07 s（锁死 KV）"}
+  ],
+  "source": "来源：vLLM GHSA-w6q7-j642-7c25 官方 PoC 实测与 calc/26.py 拟合"
+}

@@ -1,0 +1,21 @@
+{
+  "type": "line",
+  "title": "8 节点 Gang 就绪 P99 达 10.26 分钟，5 分钟超时白烧 59.8%",
+  "subtitle": "64 卡 Gang 作业（单机中位 2.9m, sigma=0.42）按 waitForPodsReady.timeout 扫描的首次成功率与冷启浪费比",
+  "x": {"labels": ["3m", "5m", "7m", "10m", "15m", "20m", "30m"], "title": "waitForPodsReady.timeout 设置"},
+  "y": {"title": "占比", "min": 0, "max": 105, "unit": "%"},
+  "series": [
+    {"name": "首次就绪成功率", "values": [0.7, 44.3, 86.6, 98.8, 100.0, 100.0, 100.0], "tone": "good", "labels": true},
+    {"name": "冷启浪费 GPU-h 占比", "values": [99.4, 59.8, 17.8, 2.3, 0.1, 0.0, 0.0], "tone": "risk", "labels": true}
+  ],
+  "notes": [
+    {"series": 1, "index": 1, "text": "5m 旧默认：尝试 2.26 次，浪费 6.7 GPU-h"},
+    {"series": 0, "index": 4, "text": "15m 甜蜜点：1.00 次即成，耗时 5.4m"}
+  ],
+  "callout": {
+    "label": "双向悬崖",
+    "text": "3m–5m 触发整批驱逐风暴（3m 达 150.38 次/1,486m）；30m 新默认虽零误驱逐，却在真坏机时锁死配额 30 分钟，推荐 15m 配 backoffLimitCount=4。",
+    "tone": "main"
+  },
+  "source": "来源：calc/27.py §3（20,000 次蒙特卡洛）与 Kueue PR #15701"
+}

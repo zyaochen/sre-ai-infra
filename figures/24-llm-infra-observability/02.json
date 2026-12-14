@@ -1,0 +1,66 @@
+{
+  "type": "table",
+  "title": "DCGM 4.9/4.10 重命名 23 项字段并切换 11 项量纲",
+  "subtitle": "对照 nvidia-smi、DCGM Exporter ≤4.8.4 与 4.9.0/4.10.0 的核心指标名、量纲与升级风险",
+  "aspect": "wide",
+  "density": "compact",
+  "columns": [
+    "硬件信号",
+    "DCGM ≤4.8.4 旧名与量纲",
+    "DCGM 4.9/4.10 新名与量纲",
+    "直接混算后果"
+  ],
+  "rows": [
+    [
+      "设备利用率",
+      "DCGM_FI_DEV_GPU_UTIL (0–100%)",
+      "DCGM_FI_DEV_GPU_UTIL_RATIO (0–1)",
+      {"text": "阈值 >85 永不触发", "tone": "risk", "bold": true}
+    ],
+    [
+      "Tensor 活跃度",
+      "DCGM_FI_PROF_PIPE_TENSOR_ACTIVE (0–1)",
+      "DCGM_FI_PROF_TENSOR_UTIL_RATIO (0–1)",
+      {"text": "空转告警静默断线", "tone": "risk"}
+    ],
+    [
+      "HBM 带宽占比",
+      "DCGM_FI_PROF_DRAM_ACTIVE (0–1)",
+      "DCGM_FI_PROF_DRAM_UTIL_RATIO (0–1)",
+      {"text": "Decode 面板无曲线", "tone": "contrast"}
+    ],
+    [
+      "显存已用容量",
+      "DCGM_FI_DEV_FB_USED (MiB)",
+      "DCGM_FI_DEV_FB_USED_BYTES (Bytes)",
+      {"text": "量纲差 1,048,576 倍", "tone": "risk", "bold": true}
+    ],
+    [
+      "板卡实时功耗",
+      "DCGM_FI_DEV_POWER_USAGE (W)",
+      "DCGM_FI_DEV_BOARD_POWER_WATTS (W)",
+      {"text": "物理防伪线失效", "tone": "contrast"}
+    ],
+    [
+      "SM 时钟与温度",
+      "DEV_SM_CLOCK (MHz) / GPU_TEMP (°C)",
+      "SM_CLOCK_HERTZ (Hz) / TEMP_CELSIUS",
+      {"text": "时钟差 10^6 倍", "tone": "contrast"}
+    ],
+    [
+      "NVLink 吞吐",
+      "PROF_NVLINK_TX_BYTES (B/s)",
+      "PROF_NVLINK_TX_BYTES_PER_SECOND (B/s)",
+      {"text": "4.10.0 改名断面板", "tone": "contrast"}
+    ],
+    [
+      "Xid 故障事件",
+      "DCGM_FI_DEV_XID_ERRORS (Gauge)",
+      "DEV_XID_ERROR + EXP_XID_ERRORS_TOTAL",
+      {"text": "旧 Gauge 漏计脉冲", "tone": "good"}
+    ]
+  ],
+  "highlight_row": 0,
+  "tone": "risk",
+  "source": "来源：NVIDIA/dcgm-exporter 4.9.0 与 4.10.0 Release Notes 及 dcp-metrics-included.csv"
+}

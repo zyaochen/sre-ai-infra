@@ -1,0 +1,44 @@
+{
+  "type": "graph",
+  "title": "4× 粗预扣锁死 75.3% 桶容，无抖动重试再将入口流量放大 2.22×",
+  "subtitle": "案例 4（示意）：32×H100 真实输出负载仅 63.3%，却被静态 max_tokens 预扣与客户端重试打入 429 雪崩",
+  "stages": [
+    {
+      "name": "客户端与 SDK",
+      "nodes": [
+        {"id": "sdk", "title": "正常业务流量", "sub": "1,200 req/min · 均值 380 tok", "tone": "base"},
+        {"id": "retry", "title": "无抖动 2× 重试", "sub": "入口放大至 2,663 req/min", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "模型网关准入桶",
+      "nodes": [
+        {"id": "reserve", "title": "4.04× 静态预扣", "sub": "按 max_tokens=1,536 占坑", "tone": "contrast", "emph": true},
+        {"id": "reject", "title": "假枯竭 429 拒单", "sub": "拒单率 60.9% · 75.3% 死区", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "32×H100 推理池",
+      "nodes": [
+        {"id": "gpu", "title": "真实算力严重空转", "sub": "仅用 24.7% 输出带宽", "tone": "main"}
+      ]
+    },
+    {
+      "name": "快路径阻断",
+      "nodes": [
+        {"id": "fix", "title": "P75 动态预扣 + 释桶", "sub": "520 tok 预扣 · 429 归零", "tone": "good"}
+      ]
+    }
+  ],
+  "aspect": "wide",
+  "edges": [
+    {"from": "sdk", "to": "reserve"},
+    {"from": "retry", "to": "reserve", "label": "2.22×"},
+    {"from": "reserve", "to": "gpu", "label": "469/m"},
+    {"from": "reserve", "to": "reject", "label": "超桶"},
+    {"from": "reject", "to": "retry", "label": "重发", "dashed": true},
+    {"from": "gpu", "to": "fix"},
+    {"from": "reject", "to": "fix", "label": "止血"}
+  ],
+  "source": "来源：calc/26.py 案例 4（示意）模型复算"
+}
