@@ -1,0 +1,42 @@
+{
+  "type": "table",
+  "title": "四起观测失效覆盖环境无告警、Exporter 暴露与引擎指标失明",
+  "subtitle": "第 5 章三起真实一手公开案例与一组 512 卡示意推演的失效层级与治理防线对照",
+  "aspect": "wide",
+  "density": "compact",
+  "columns": [
+    "案例与标签",
+    "失效环节",
+    "关键实测/公开数字",
+    "核心对冲防线"
+  ],
+  "rows": [
+    [
+      "Nebius us-central1\n【公开事故】2026-08",
+      "温升有数无告警 + 同区监控共命运 + 误判健康检查",
+      "09:15 温升至 10:15 才响，峰温 58.5°C，全事件 21h 32m",
+      {"text": "带外环境告警 + 异区监控", "tone": "risk"}
+    ],
+    [
+      "NVIDIA DCGM Exporter\n【厂商公告】2026-07/12",
+      "CVE-2026-47483 pprof DoS、4.9 改名改量纲、#777/#788",
+      "CVSS 8.2，改名 23 项/11 项换单位，空文件 0 指标绿探针",
+      {"text": "关 pprof + absent 探活 + 升 4.10", "tone": "contrast"}
+    ],
+    [
+      "vLLM & SGLang\n【审计报告】2026-06/12",
+      "vLLM OTLP 零 Span/#49983 500；SGLang 刮取阻塞/#32475",
+      "vLLM MFU >2^53 丢精度；SGLang /metrics 饿死 /health",
+      {"text": "本地 tmpfs + 异步刮取 + CI 验 Span", "tone": "contrast"}
+    ],
+    [
+      "512 卡训推混合集群\n【示意】calc/24.py",
+      "64× 高基数爆内存 + 双引擎桶漂移 + 单卡 1.75× 掉队",
+      "序列 192.4万→3.05万 (-98.4%)，月费 $49,859→$791",
+      {"text": "标签白名单 + 统一桶 + 迟滞 Flag", "tone": "good", "bold": true}
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "good",
+  "source": "来源：Nebius 官方复盘、MITRE CVE、NVIDIA/vLLM/SGLang GitHub 与 calc/24.py"
+}

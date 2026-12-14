@@ -1,0 +1,41 @@
+{
+  "type": "graph",
+  "title": "训练监控须守双口径：分离 MFU/HFU 并对齐全局归约 Loss",
+  "subtitle": "避免 Rank-0 局部采样与全量重计算 HFU 掩盖单卡损坏、Loss 尖刺与通信挂死",
+  "stages": [
+    {
+      "name": "单 Rank 原始信号",
+      "nodes": [
+        {"id": "micro", "title": "微批前反向", "sub": "Rank 本地 Loss / GradNorm", "tone": "base"},
+        {"id": "step", "title": "CUDA Event 计时", "sub": "计算/通信/数据三段拆解", "tone": "base"},
+        {"id": "nccl", "title": "NCCL 环形缓冲", "sub": "Flight Recorder 2,000 事件", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "全局归约与对账",
+      "nodes": [
+        {"id": "allred", "title": "全局归约 Loss", "sub": "AllReduce 均值+Max Rank", "tone": "main", "emph": true},
+        {"id": "strag", "title": "StragglerDetector", "sub": "跨 Rank Min/Max RTT 与 Etpt", "tone": "main"},
+        {"id": "dump", "title": "超时自动转储", "sub": "TORCH_FR_DUMP_ON_TIMEOUT", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "双口径输出",
+      "nodes": [
+        {"id": "loss_out", "title": "Loss 双轨判据", "sub": "训练滑窗 + 独立验证 + Scale", "tone": "good"},
+        {"id": "mfu_out", "title": "MFU 与 HFU 分列", "sub": "6ND 有效进度 vs 8ND 硬件", "tone": "good"},
+        {"id": "cusum", "title": "Page CUSUM", "sub": "10.2 步抓 +1σ 步时漂移", "tone": "risk"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "micro", "to": "allred", "label": "AllReduce"},
+    {"from": "step", "to": "strag", "label": "按步汇总"},
+    {"from": "nccl", "to": "dump", "label": "挂死触发"},
+    {"from": "allred", "to": "loss_out", "label": "防单卡漏报"},
+    {"from": "strag", "to": "mfu_out", "label": "剥离重算"},
+    {"from": "strag", "to": "cusum", "label": "步时 z 值"},
+    {"from": "dump", "to": "cusum", "label": "定界坏卡"}
+  ],
+  "source": "来源：Megatron-LM StragglerDetector、PyTorch Flight Recorder 与 calc/24.py"
+}

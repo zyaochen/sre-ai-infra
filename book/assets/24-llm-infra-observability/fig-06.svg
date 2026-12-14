@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 540" width="1200" height="540">
+<rect x="0" y="0" width="1200" height="540" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">训练监控须守双口径：分离 MFU/HFU 并对齐全局归约 Loss</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">避免 Rank-0 局部采样与全量重计算 HFU 掩盖单卡损坏、Loss 尖刺与通信挂死</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">单 Rank 原始信号</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">全局归约与对账</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">双口径输出</text>
+<polyline points="294,200 476,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,194 486,200 476,206" fill="#8F959E"/>
+<polyline points="294,330 476,330" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,324 486,330 476,336" fill="#8F959E"/>
+<polyline points="294,434 476,434" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,428 486,434 476,440" fill="#8F959E"/>
+<polyline points="714,200 896,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,194 906,200 896,206" fill="#8F959E"/>
+<polyline points="714,330 837.5,330 837.5,304 896,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,298 906,304 896,310" fill="#8F959E"/>
+<polyline points="714,330 837.5,330 837.5,408 896,408" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,402 906,408 896,414" fill="#8F959E"/>
+<polyline points="714,434 776.5,434 776.5,408 896,408" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,402 906,408 896,414" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">微批前反向</text>
+<text x="180" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">Rank 本地 Loss / GradNorm</text>
+<rect x="70" y="288" width="220" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="325.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CUDA Event 计时</text>
+<text x="180" y="345.2" font-size="12" fill="#646A73" text-anchor="middle">计算/通信/数据三段拆解</text>
+<rect x="70" y="392" width="220" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="429.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NCCL 环形缓冲</text>
+<text x="180" y="449.2" font-size="12" fill="#646A73" text-anchor="middle">Flight Recorder 2,000 事件</text>
+<rect x="490" y="158" width="220" height="84" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="600" y="195.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">全局归约 Loss</text>
+<text x="600" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">AllReduce 均值+Max Rank</text>
+<rect x="490" y="288" width="220" height="84" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="600" y="325.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">StragglerDetector</text>
+<text x="600" y="345.2" font-size="12" fill="#646A73" text-anchor="middle">跨 Rank Min/Max RTT 与 Etpt</text>
+<rect x="490" y="392" width="220" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="419.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">超时自动转储</text>
+<text x="600" y="439.7" font-size="12" fill="#646A73" text-anchor="middle">TORCH_FR_DUMP_ON_TIMEOU</text>
+<text x="600" y="458.7" font-size="12" fill="#646A73" text-anchor="middle">T</text>
+<rect x="910" y="158" width="220" height="84" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Loss 双轨判据</text>
+<text x="1020" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">训练滑窗 + 独立验证 + Scale</text>
+<rect x="910" y="262" width="220" height="84" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="299.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">MFU 与 HFU 分列</text>
+<text x="1020" y="319.2" font-size="12" fill="#646A73" text-anchor="middle">6ND 有效进度 vs 8ND 硬件</text>
+<rect x="910" y="366" width="220" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="403.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Page CUSUM</text>
+<text x="1020" y="423.2" font-size="12" fill="#646A73" text-anchor="middle">10.2 步抓 +1σ 步时漂移</text>
+<text x="385" y="191" font-size="12" fill="#646A73" text-anchor="middle">AllReduce</text>
+<text x="385" y="321" font-size="12" fill="#646A73" text-anchor="middle">按步汇总</text>
+<text x="385" y="425" font-size="12" fill="#646A73" text-anchor="middle">挂死触发</text>
+<text x="805" y="191" font-size="12" fill="#646A73" text-anchor="middle">防单卡漏报</text>
+<text x="775.8" y="321" font-size="12" fill="#646A73" text-anchor="middle">剥离重算</text>
+<text x="775.8" y="348" font-size="12" fill="#646A73" text-anchor="middle">步时 z 值</text>
+<text x="836.2" y="426" font-size="12" fill="#646A73" text-anchor="middle">定界坏卡</text>
+<text x="40" y="516" font-size="12" fill="#646A73" data-role="source">来源：Megatron-LM StragglerDetector、PyTorch Flight Recorder 与 calc/24.py</text>
+</svg>

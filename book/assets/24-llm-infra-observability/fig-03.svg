@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 584" width="1200" height="584">
+<rect x="0" y="0" width="1200" height="584" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">默认桶几何不同，同批流量在 vLLM 偏高 35.1%、SGLang 偏高 18.2%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一批 20,000 条模拟请求经 Prometheus histogram_quantile 插值后的相对真值误差（%）</text>
+<rect x="292.3" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="310.3" y="141" font-size="13" fill="#646A73">vLLM v0.35 默认桶</text>
+<rect x="462.2" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="480.2" y="141" font-size="13" fill="#646A73">SGLang v1.0 默认桶</text>
+<rect x="634.7" y="130" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="652.7" y="141" font-size="13" fill="#646A73">Native Histogram (s=3)</text>
+<text x="278.3" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">快前缀 TTFT P50 (真值 44.8 ms)</text>
+<rect x="292.3" y="160" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="160" width="32.6" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="332.9" y="174.5" font-size="13" fill="#646A73">2.6%</text>
+<rect x="292.3" y="184" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="184" width="197.8" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="498.2" y="198.5" font-size="13" fill="#646A73">15.8%</text>
+<rect x="292.3" y="208" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="208" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="304.3" y="222.5" font-size="13" fill="#646A73">0.2%</text>
+<text x="278.3" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">快前缀 TTFT P99 (真值 127.8 ms)</text>
+<rect x="292.3" y="248" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="248" width="796.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1096.7" y="262.5" font-size="13" fill="#646A73">63.6%</text>
+<rect x="292.3" y="272" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="272" width="447" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="747.3" y="286.5" font-size="13" fill="#646A73">35.7%</text>
+<rect x="292.3" y="296" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="296" width="5" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="305.3" y="310.5" font-size="13" fill="#646A73">0.4%</text>
+<text x="278.3" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">交互 ITL P95 (真值 34.6 ms)</text>
+<rect x="292.3" y="336" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="336" width="439.5" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="739.8" y="350.5" font-size="13" fill="#646A73">35.1%</text>
+<rect x="292.3" y="360" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="360" width="6.3" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="306.6" y="374.5" font-size="13" fill="#646A73">0.5%</text>
+<rect x="292.3" y="384" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="384" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="304.3" y="398.5" font-size="13" fill="#646A73">0.2%</text>
+<text x="278.3" y="462.9" font-size="14" fill="#1F2329" text-anchor="end">交互 ITL P99 (真值 135.6 ms)</text>
+<rect x="292.3" y="424" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="424" width="33.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="334.1" y="438.5" font-size="13" fill="#646A73">2.7%</text>
+<rect x="292.3" y="448" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="448" width="227.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="528.2" y="462.5" font-size="13" fill="#646A73">18.2%</text>
+<rect x="292.3" y="472" width="867.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="292.3" y="472" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="304.3" y="486.5" font-size="13" fill="#646A73">0.3%</text>
+<line x1="354.9" y1="154" x2="354.9" y2="158" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="354.9" y1="182" x2="354.9" y2="422" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="354.9" y1="446" x2="354.9" y2="498" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="354.9" y="516" font-size="12" fill="#646A73" text-anchor="middle">5% 校准红线</text>
+<text x="40" y="560" font-size="12" fill="#646A73" data-role="source">来源：vllm/v1/metrics/buckets.py、sglang metrics_collector.py 与 calc/24.py（P99 Native 取绝对误差 0.3%）</text>
+</svg>

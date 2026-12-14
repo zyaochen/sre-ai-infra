@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">注入 64 倍租户标签让 512 卡序列暴涨 63 倍、月费冲至 5 万美元</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">512×H100 混合集群四类采集配置下的 Prometheus 月度托管摄取成本（对数坐标，按 USD 0.15 / 1M 样本示意）</text>
+<text x="386" y="158.9" font-size="14" fill="#1F2329" text-anchor="end">精简治理基线 (15s · 3.05万序列 · 0.12 GiB)</text>
+<rect x="400" y="140" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="140" width="249.8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="657.8" y="158.5" font-size="13" fill="#2EA121" font-weight="bold">791 USD</text>
+<text x="386" y="200.9" font-size="14" fill="#1F2329" text-anchor="end">默认双引擎全量桶 (15s · 6.89万序列 · 0.26 GiB)</text>
+<rect x="400" y="182" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="182" width="327.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="735.7" y="200.5" font-size="13" fill="#646A73">1,785 USD</text>
+<text x="386" y="242.9" font-size="14" fill="#1F2329" text-anchor="end">5s 高频盲采 (DCGM 30s · 83.3% 重复样本)</text>
+<rect x="400" y="224" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="224" width="432.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="840.9" y="242.5" font-size="13" fill="#D46B08" font-weight="bold">5,355 USD</text>
+<text x="386" y="273.9" font-size="14" fill="#1F2329" text-anchor="end">64× 租户/LoRA 高基数 (15s · 192.4万序列 ·</text>
+<text x="386" y="295.9" font-size="14" fill="#1F2329" text-anchor="end">7.34 GiB)</text>
+<rect x="400" y="266" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="266" width="646.6" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1054.6" y="284.5" font-size="13" fill="#D83931" font-weight="bold">49,859 USD</text>
+<line x1="738.6" y1="134" x2="738.6" y2="180" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="738.6" y1="212" x2="738.6" y2="316" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="738.6" y="334" font-size="12" fill="#646A73" text-anchor="middle">单集群观测预算红线</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Prometheus TSDB 官方 1–2 B/sample 存储模型与 calc/24.py</text>
+</svg>

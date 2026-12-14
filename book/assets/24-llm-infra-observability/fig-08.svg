@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 424" width="1200" height="424">
+<rect x="0" y="0" width="1200" height="424" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三信号复合判据与迟滞 Flag 环把误报和抖动压到零</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从刮取健康探活、三信号挂死识别到带 5 分钟冷却的 KPI 自适应观测开关闭环</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">核心防线：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">自动化回收器必须串联 telemetry_healthy 门禁：当 DCGM Profiling 静默归零或 /metrics 500 时自动锁定回收，严禁误杀满载作业。</text>
+<rect x="40" y="198" width="238" height="162" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="224" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="254" y="228.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">刮取与活性防线</text>
+<text x="60" y="267.9" font-size="14" fill="#646A73">up==0 (165 s) 拦 500/超时</text>
+<text x="60" y="289.9" font-size="14" fill="#646A73">absent() (495 s) 拦空文件</text>
+<text x="60" y="311.9" font-size="14" fill="#646A73">Power＞350W &amp; Tensor=0</text>
+<text x="60" y="333.9" font-size="14" fill="#646A73">锁回收</text>
+<rect x="334" y="198" width="238" height="162" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="548" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="548" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">三信号挂死检测</text>
+<text x="354" y="267.9" font-size="14" fill="#646A73">Util＞85% &amp; Tensor＜0.05</text>
+<text x="354" y="289.9" font-size="14" fill="#646A73">且 Power＜260W (210 s)</text>
+<text x="354" y="311.9" font-size="14" fill="#646A73">精度 59.7% → 100.0%</text>
+<rect x="628" y="198" width="238" height="162" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="842" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="842" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">迟滞 Flag 控制</text>
+<text x="648" y="267.9" font-size="14" fill="#646A73">ITL≥50ms 提 Trace 至 25%</text>
+<text x="648" y="289.9" font-size="14" fill="#646A73">Scrape≥200ms 切轻量指标</text>
+<text x="648" y="311.9" font-size="14" fill="#646A73">温度≥80°C 提 DCGM 至 5s</text>
+<rect x="922" y="198" width="238" height="162" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">防抖与成本封顶</text>
+<text x="942" y="267.9" font-size="14" fill="#646A73">5 min 最小驻留 + 迟滞带</text>
+<text x="942" y="289.9" font-size="14" fill="#646A73">60 min 翻转 22 次 → 8 次</text>
+<text x="942" y="311.9" font-size="14" fill="#646A73">均摊采集开销锁在 1.24×</text>
+<polyline points="284,279 318,279" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,273 328,279 318,285" fill="#8F959E"/>
+<polyline points="578,279 612,279" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,273 622,279 612,285" fill="#8F959E"/>
+<polyline points="872,279 906,279" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,273 916,279 906,285" fill="#8F959E"/>
+<text x="40" y="400" font-size="12" fill="#646A73" data-role="source">来源：calc/24.py 第 4–5 节 2,000 窗与 60 分钟动态仿真</text>
+</svg>

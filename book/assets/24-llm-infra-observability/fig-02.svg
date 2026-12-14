@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 688" width="1300" height="688">
+<rect x="0" y="0" width="1300" height="688" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">DCGM 4.9/4.10 重命名 23 项字段并切换 11 项量纲</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对照 nvidia-smi、DCGM Exporter ≤4.8.4 与 4.9.0/4.10.0 的核心指标名、量纲与升级风险</text>
+<rect x="40" y="128" width="1220" height="496" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1218" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1218" height="12" fill="#F5F6F7"/>
+<rect x="41" y="172" width="1218" height="40" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1260" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="212" x2="1259" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="274" x2="1259" y2="274" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="336" x2="1259" y2="336" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="398" x2="1259" y2="398" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="438" x2="1259" y2="438" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="500" x2="1259" y2="500" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="562" x2="1259" y2="562" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="172" x2="1259" y2="172" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="212" x2="1259" y2="212" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1220" height="496" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">硬件信号</text>
+<text x="211.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">DCGM ≤4.8.4 旧名与量纲</text>
+<text x="642.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">DCGM 4.9/4.10 新名与量纲</text>
+<text x="1080.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">直接混算后果</text>
+<text x="58" y="196.9" font-size="14" fill="#D83931" font-weight="bold">设备利用率</text>
+<text x="211.9" y="196.9" font-size="14" fill="#D83931" font-weight="bold">DCGM_FI_DEV_GPU_UTIL (0–100%)</text>
+<text x="642.4" y="196.9" font-size="14" fill="#D83931" font-weight="bold">DCGM_FI_DEV_GPU_UTIL_RATIO (0–1)</text>
+<text x="1080.7" y="196.9" font-size="14" fill="#D83931" font-weight="bold">阈值 ＞85 永不触发</text>
+<text x="58" y="236.9" font-size="14" fill="#1F2329">Tensor 活</text>
+<text x="58" y="258.9" font-size="14" fill="#1F2329">跃度</text>
+<text x="211.9" y="236.9" font-size="14" fill="#1F2329">DCGM_FI_PROF_PIPE_TENSOR_ACTIVE</text>
+<text x="211.9" y="258.9" font-size="14" fill="#1F2329">(0–1)</text>
+<text x="642.4" y="247.9" font-size="14" fill="#1F2329">DCGM_FI_PROF_TENSOR_UTIL_RATIO (0–1)</text>
+<text x="1080.7" y="247.9" font-size="14" fill="#D83931" font-weight="bold">空转告警静默断线</text>
+<text x="58" y="298.9" font-size="14" fill="#1F2329">HBM 带宽</text>
+<text x="58" y="320.9" font-size="14" fill="#1F2329">占比</text>
+<text x="211.9" y="309.9" font-size="14" fill="#1F2329">DCGM_FI_PROF_DRAM_ACTIVE (0–1)</text>
+<text x="642.4" y="309.9" font-size="14" fill="#1F2329">DCGM_FI_PROF_DRAM_UTIL_RATIO (0–1)</text>
+<text x="1080.7" y="309.9" font-size="14" fill="#D46B08" font-weight="bold">Decode 面板无曲线</text>
+<text x="58" y="371.9" font-size="14" fill="#1F2329">显存已用容量</text>
+<text x="211.9" y="371.9" font-size="14" fill="#1F2329">DCGM_FI_DEV_FB_USED (MiB)</text>
+<text x="642.4" y="371.9" font-size="14" fill="#1F2329">DCGM_FI_DEV_FB_USED_BYTES (Bytes)</text>
+<text x="1080.7" y="360.9" font-size="14" fill="#D83931" font-weight="bold">量纲差</text>
+<text x="1080.7" y="382.9" font-size="14" fill="#D83931" font-weight="bold">1,048,576 倍</text>
+<text x="58" y="422.9" font-size="14" fill="#1F2329">板卡实时功耗</text>
+<text x="211.9" y="422.9" font-size="14" fill="#1F2329">DCGM_FI_DEV_POWER_USAGE (W)</text>
+<text x="642.4" y="422.9" font-size="14" fill="#1F2329">DCGM_FI_DEV_BOARD_POWER_WATTS (W)</text>
+<text x="1080.7" y="422.9" font-size="14" fill="#D46B08" font-weight="bold">物理防伪线失效</text>
+<text x="58" y="462.9" font-size="14" fill="#1F2329">SM 时钟与</text>
+<text x="58" y="484.9" font-size="14" fill="#1F2329">温度</text>
+<text x="211.9" y="473.9" font-size="14" fill="#1F2329">DEV_SM_CLOCK (MHz) / GPU_TEMP (°C)</text>
+<text x="642.4" y="473.9" font-size="14" fill="#1F2329">SM_CLOCK_HERTZ (Hz) / TEMP_CELSIUS</text>
+<text x="1080.7" y="473.9" font-size="14" fill="#D46B08" font-weight="bold">时钟差 10^6 倍</text>
+<text x="58" y="535.9" font-size="14" fill="#1F2329">NVLink 吞吐</text>
+<text x="211.9" y="535.9" font-size="14" fill="#1F2329">PROF_NVLINK_TX_BYTES (B/s)</text>
+<text x="642.4" y="524.9" font-size="14" fill="#1F2329">PROF_NVLINK_TX_BYTES_PER_SECOND</text>
+<text x="642.4" y="546.9" font-size="14" fill="#1F2329">(B/s)</text>
+<text x="1080.7" y="535.9" font-size="14" fill="#D46B08" font-weight="bold">4.10.0 改名断面板</text>
+<text x="58" y="597.9" font-size="14" fill="#1F2329">Xid 故障事件</text>
+<text x="211.9" y="597.9" font-size="14" fill="#1F2329">DCGM_FI_DEV_XID_ERRORS (Gauge)</text>
+<text x="642.4" y="586.9" font-size="14" fill="#1F2329">DEV_XID_ERROR +</text>
+<text x="642.4" y="608.9" font-size="14" fill="#1F2329">EXP_XID_ERRORS_TOTAL</text>
+<text x="1080.7" y="597.9" font-size="14" fill="#2EA121" font-weight="bold">旧 Gauge 漏计脉冲</text>
+<text x="40" y="664" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA/dcgm-exporter 4.9.0 与 4.10.0 Release Notes 及 dcp-metrics-included.csv</text>
+</svg>

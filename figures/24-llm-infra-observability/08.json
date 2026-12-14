@@ -1,0 +1,53 @@
+{
+  "type": "flow",
+  "title": "三信号复合判据与迟滞 Flag 环把误报和抖动压到零",
+  "subtitle": "从刮取健康探活、三信号挂死识别到带 5 分钟冷却的 KPI 自适应观测开关闭环",
+  "numbered": true,
+  "direction": "right",
+  "per_row": 4,
+  "steps": [
+    {
+      "title": "刮取与活性防线",
+      "lines": [
+        "up==0 (165 s) 拦 500/超时",
+        "absent() (495 s) 拦空文件",
+        "Power>350W & Tensor=0 锁回收"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "三信号挂死检测",
+      "lines": [
+        "Util>85% & Tensor<0.05",
+        "且 Power<260W (210 s)",
+        "精度 59.7% → 100.0%"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "迟滞 Flag 控制",
+      "lines": [
+        "ITL≥50ms 提 Trace 至 25%",
+        "Scrape≥200ms 切轻量指标",
+        "温度≥80°C 提 DCGM 至 5s"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "防抖与成本封顶",
+      "lines": [
+        "5 min 最小驻留 + 迟滞带",
+        "60 min 翻转 22 次 → 8 次",
+        "均摊采集开销锁在 1.24×"
+      ],
+      "tone": "base"
+    }
+  ],
+  "callout": {
+    "label": "核心防线",
+    "text": "自动化回收器必须串联 telemetry_healthy 门禁：当 DCGM Profiling 静默归零或 /metrics 500 时自动锁定回收，严禁误杀满载作业。",
+    "tone": "main"
+  },
+  "source": "来源：calc/24.py 第 4–5 节 2,000 窗与 60 分钟动态仿真"
+}

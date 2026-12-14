@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 644" width="1200" height="644">
+<rect x="0" y="0" width="1200" height="644" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单卡 NVLink 退化 1.75×，令 512 卡步时涨 55.6%、全群浪费 35.6%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">512×H100 跑 70.55B 同步训练（4M Token/步、基线 8.37 s）在单颗掉队卡五档降速下的步时与全群空转占比</text>
+<rect x="198.1" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="216.1" y="141" font-size="13" fill="#646A73">步时膨胀 (%)</text>
+<rect x="326.3" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="344.3" y="141" font-size="13" fill="#646A73">全群空转算力 (%)</text>
+<rect x="482.1" y="130" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="500.1" y="141" font-size="13" fill="#646A73">实得 MFU (%)</text>
+<text x="184.1" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">健康基线 (1.00×)</text>
+<rect x="198.1" y="160" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="160" width="4" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="210.1" y="174.5" font-size="13" fill="#646A73">0%</text>
+<rect x="198.1" y="184" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="184" width="4" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="210.1" y="198.5" font-size="13" fill="#646A73">0%</text>
+<rect x="198.1" y="208" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="208" width="332.1" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="538.2" y="222.5" font-size="13" fill="#646A73">41.9%</text>
+<text x="184.1" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">轻度热限频 (1.15×)</text>
+<rect x="198.1" y="248" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="248" width="88" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="294.1" y="262.5" font-size="13" fill="#646A73">11.1%</text>
+<rect x="198.1" y="272" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="272" width="79.3" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="285.4" y="286.5" font-size="13" fill="#646A73">10%</text>
+<rect x="198.1" y="296" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="296" width="298.8" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="504.9" y="310.5" font-size="13" fill="#646A73">37.7%</text>
+<text x="184.1" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">功率降档 (1.35×)</text>
+<rect x="198.1" y="336" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="336" width="205.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="411.4" y="350.5" font-size="13" fill="#646A73">25.9%</text>
+<rect x="198.1" y="360" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="360" width="162.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="368.6" y="374.5" font-size="13" fill="#646A73">20.5%</text>
+<rect x="198.1" y="384" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="384" width="264" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="470.1" y="398.5" font-size="13" fill="#646A73">33.3%</text>
+<text x="184.1" y="462.9" font-size="14" fill="#1F2329" text-anchor="end">NVLink 退化 (1.75×)</text>
+<rect x="198.1" y="424" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="424" width="440.7" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="646.8" y="438.5" font-size="13" fill="#646A73">55.6%</text>
+<rect x="198.1" y="448" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="448" width="282.2" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="488.3" y="462.5" font-size="13" fill="#646A73">35.6%</text>
+<rect x="198.1" y="472" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="472" width="213.2" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="419.3" y="486.5" font-size="13" fill="#646A73">26.9%</text>
+<text x="184.1" y="550.9" font-size="14" fill="#1F2329" text-anchor="end">PCIe 降级 (2.50×)</text>
+<rect x="198.1" y="512" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="512" width="880.6" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1086.7" y="526.5" font-size="13" fill="#646A73">111.1%</text>
+<rect x="198.1" y="536" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="536" width="416.1" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="622.3" y="550.5" font-size="13" fill="#646A73">52.5%</text>
+<rect x="198.1" y="560" width="961.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="198.1" y="560" width="156.9" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="363.1" y="574.5" font-size="13" fill="#646A73">19.8%</text>
+<text x="40" y="620" font-size="12" fill="#646A73" data-role="source">来源：calc/24.py 训练同步木桶算术（512×H100 SXM, BF16 989 TFLOPS）</text>
+</svg>

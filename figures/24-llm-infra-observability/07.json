@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "注入 64 倍租户标签让 512 卡序列暴涨 63 倍、月费冲至 5 万美元",
+  "subtitle": "512×H100 混合集群四类采集配置下的 Prometheus 月度托管摄取成本（对数坐标，按 USD 0.15 / 1M 样本示意）",
+  "log": true,
+  "rows": [
+    {"label": "精简治理基线 (15s · 3.05万序列 · 0.12 GiB)", "value": 791, "tone": "good"},
+    {"label": "默认双引擎全量桶 (15s · 6.89万序列 · 0.26 GiB)", "value": 1785, "tone": "base"},
+    {"label": "5s 高频盲采 (DCGM 30s · 83.3% 重复样本)", "value": 5355, "tone": "contrast"},
+    {"label": "64× 租户/LoRA 高基数 (15s · 192.4万序列 · 7.34 GiB)", "value": 49859, "tone": "risk"}
+  ],
+  "unit": " USD",
+  "ref": {"value": 2000, "label": "单集群观测预算红线"},
+  "source": "来源：Prometheus TSDB 官方 1–2 B/sample 存储模型与 calc/24.py"
+}
