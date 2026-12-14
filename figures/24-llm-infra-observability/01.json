@@ -48,7 +48,7 @@
       "GPU-Util 假满载",
       "默认桶插值漂移",
       "高基数 TSDB 爆内存",
-      "刮取 500 告警静默"
+      "抓取 500 告警静默"
     ]
   },
   "source": "来源：DCGM 4.10、vLLM v0.35、SGLang v1.0 与 OTel GenAI 规范整理"

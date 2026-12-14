@@ -18,8 +18,8 @@
       "title": "重点加固（低频×整池）",
       "items": [
         "Kueue WaitForPodsReady 30m",
-        "NCCL 心跳 480–600s 空晾整群",
-        "vLLM gpu_memory_utilization 0.90"
+        "NCCL 心跳 480s / 超时 600s 空晾",
+        "vLLM gpu_memory_utilization 0.92/1.0"
       ],
       "tone": "contrast"
     },

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">被害者切换选 Sleep L1 或热备，比冷启重建快 5 至 11 倍</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">故障节点切换选 Sleep L1 或热备，比冷启重建快 5 至 11 倍</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">4×H100 运行 Llama 3.1 70B FP8（67.68 GiB）五种切换路径端到端耗时；参考线为 60 s SLA 止血线</text>
 <text x="188.5" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">对象存储冷启重建</text>
 <rect x="202.5" y="129.6" width="957.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>

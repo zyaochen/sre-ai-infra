@@ -15,7 +15,7 @@
 <polyline points="830,157.5 830,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="830,157.5 910,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="910" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="1010" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">① 一切下落</text>
+<text x="1010" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">① 吞吐骤降</text>
 <text x="1010" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">掉卡 / OOM / 崩溃</text>
 <polyline points="830,228.5 910,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="910" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
@@ -23,7 +23,7 @@
 <text x="1010" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">504 / SSE / NIXL</text>
 <polyline points="830,299.5 910,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="910" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="1010" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">⑧ 头阻与自杀</text>
+<text x="1010" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">⑧ 队头阻塞与误杀</text>
 <text x="1010" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">探针误杀 / 抢占循环</text>
 <polyline points="470,406 550,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="550" y="376.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
@@ -37,7 +37,7 @@
 <text x="1010" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">TTFT / ITL / 限频</text>
 <polyline points="830,441.5 910,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="910" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
-<text x="1010" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">④ 总量 429</text>
+<text x="1010" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">④ 突发大量 429</text>
 <text x="1010" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">双桶限流 / 配额打满</text>
 <polyline points="470,583.5 550,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="550" y="554" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>

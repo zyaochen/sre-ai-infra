@@ -1,13 +1,13 @@
 {
   "type": "flow",
   "title": "三信号复合判据与迟滞 Flag 环把误报和抖动压到零",
-  "subtitle": "从刮取健康探活、三信号挂死识别到带 5 分钟冷却的 KPI 自适应观测开关闭环",
+  "subtitle": "从抓取健康探活、三信号挂死识别到带 5 分钟冷却的 KPI 自适应观测开关闭环",
   "numbered": true,
   "direction": "right",
   "per_row": 4,
   "steps": [
     {
-      "title": "刮取与活性防线",
+      "title": "抓取与活性防线",
       "lines": [
         "up==0 (165 s) 拦 500/超时",
         "absent() (495 s) 拦空文件",

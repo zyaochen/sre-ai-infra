@@ -2,22 +2,22 @@
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">L2 主机 RAM 卸载把 128 并发吞吐拉升 3.94×，打破 L1 拐点</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">llm-d + SGLang HiCache 实测 GLM-5.2（H200、并发 128）输出吞吐对比与中位 TTFT</text>
-<text x="211.8" y="182.1" font-size="14" fill="#1F2329" text-anchor="end">16×H200 仅 L1 HBM</text>
-<rect x="225.8" y="163.2" width="934.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="225.8" y="163.2" width="82.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="316.8" y="181.7" font-size="13" fill="#D83931" font-weight="bold">319 tok/s</text>
-<text x="404.7" y="181.7" font-size="13" fill="#646A73">· TTFT 174.2 s · 折合 $58.52/1M 出词</text>
-<text x="211.8" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">16×H200 L1 + L2 RAM</text>
-<rect x="225.8" y="205.2" width="934.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="225.8" y="205.2" width="326.8" height="28" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="560.6" y="223.7" font-size="13" fill="#245BDB" font-weight="bold">1,257 tok/s</text>
-<text x="663.7" y="223.7" font-size="13" fill="#646A73">· 3.94× · TTFT 20.1 s (-88.5%) · 命中 85%–95%</text>
-<text x="211.8" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">32×H200 双 P + L3 共享</text>
-<rect x="225.8" y="247.2" width="934.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="225.8" y="247.2" width="494.7" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="204.4" y="182.1" font-size="14" fill="#1F2329" text-anchor="end">16×H200 仅 L1 HBM</text>
+<rect x="218.4" y="163.2" width="941.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.4" y="163.2" width="84.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="310.6" y="181.7" font-size="13" fill="#D83931" font-weight="bold">319 tok/s</text>
+<text x="398.5" y="181.7" font-size="13" fill="#646A73">· TTFT 174.2 s · 折合 $58.52/1M 出词</text>
+<text x="204.4" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">16×H200 L1 + L2 RAM</text>
+<rect x="218.4" y="205.2" width="941.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.4" y="205.2" width="331.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="558.1" y="223.7" font-size="13" fill="#245BDB" font-weight="bold">1,257 tok/s</text>
+<text x="661.2" y="223.7" font-size="13" fill="#646A73">· 3.94× · TTFT 20.1 s (-88.5%) · 命中 85%–95%</text>
+<text x="204.4" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">32×H200 双 P (L1+L2)</text>
+<rect x="218.4" y="247.2" width="941.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.4" y="247.2" width="502.1" height="28" rx="4" fill="#34C724" data-role="bar"/>
 <text x="728.6" y="265.7" font-size="13" fill="#2EA121" font-weight="bold">1,903 tok/s</text>
-<text x="831.6" y="265.7" font-size="13" fill="#646A73">· 5.97× · TTFT 3.43 s · 接管命中 99.94%</text>
-<line x1="308.8" y1="157.2" x2="308.8" y2="281.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="308.8" y="299.2" font-size="12" fill="#646A73" text-anchor="middle">16 卡 L1 裸跑拐点 319 tok/s (TTFT 174.2 s)</text>
+<text x="831.6" y="265.7" font-size="13" fill="#646A73">· 5.97× · TTFT 3.43 s · 挂 L3 接管 99.94%</text>
+<line x1="302.6" y1="157.2" x2="302.6" y2="281.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="302.6" y="299.2" font-size="12" fill="#646A73" text-anchor="middle">16 卡 L1 裸跑拐点 319 tok/s (TTFT 174.2 s)</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：llm-d 官方实测（2026-11-23）与 calc/26.py 单位成本复算</text>
 </svg>

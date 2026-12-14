@@ -7,7 +7,7 @@
   "rows": [
     {"label": "16×H200 仅 L1 HBM", "value": 319, "tone": "risk", "note": "TTFT 174.2 s · 折合 $58.52/1M 出词"},
     {"label": "16×H200 L1 + L2 RAM", "value": 1257, "tone": "main", "note": "3.94× · TTFT 20.1 s (-88.5%) · 命中 85%–95%"},
-    {"label": "32×H200 双 P + L3 共享", "value": 1903, "tone": "good", "note": "5.97× · TTFT 3.43 s · 接管命中 99.94%"}
+    {"label": "32×H200 双 P (L1+L2)", "value": 1903, "tone": "good", "note": "5.97× · TTFT 3.43 s · 挂 L3 接管 99.94%"}
   ],
   "source": "来源：llm-d 官方实测（2026-11-23）与 calc/26.py 单位成本复算"
 }

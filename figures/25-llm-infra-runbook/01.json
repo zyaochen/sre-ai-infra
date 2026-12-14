@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "GPU 线上值班靠三分权、八类首查与二分止血闭环",
+  "title": "GPU 线上值班靠三段预授权、八类首查与二分止血闭环",
   "subtitle": "从上线准入闸门、首查三联定界、手动高危边界到默认配置校正的运行控制栈",
   "arrows": true,
   "layers": [
@@ -9,7 +9,7 @@
       "tone": "main",
       "items": [
         {"label": "四类二分门限", "sub": "保留现场 / Swap / 降档 / 换机"},
-        {"label": "被害者切换", "sub": "热备 15s / Sleep L1 34s"},
+        {"label": "故障节点切换", "sub": "热备 15s / Sleep L1 34s"},
         {"label": "P0 租户保护", "sub": "按 J_victim 低分优先驱逐"}
       ]
     },
@@ -32,7 +32,7 @@
       ]
     },
     {
-      "name": "准入审查闸门",
+      "name": "准入闸门",
       "tone": "base",
       "items": [
         {"label": "硬件与 Xid 154", "sub": "DBE/NVLink 预检零带病上线"},

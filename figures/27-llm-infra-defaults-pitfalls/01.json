@@ -8,7 +8,7 @@
       "name": "GPU 切分与共享层",
       "tone": "contrast",
       "items": [
-        {"label": "MIG 细切与设空", "sub": "1g.10gb ITL 7.30× · 禁跨卡 NVLink"},
+        {"label": "MIG 细切与全卡开 MIG", "sub": "1g.10gb ITL 7.30× · 禁跨卡 NVLink"},
         {"label": "MPS 50% 线程硬顶", "sub": "突发 P99 5.04× · 不隔 HBM 带宽"},
         {"label": "虚构 ERROR_BACKOFF", "sub": "无效环境变量 · 单端 FAULT 全卡连坐"}
       ]
@@ -35,7 +35,7 @@
       "name": "遥测采样与保护现场",
       "tone": "good",
       "items": [
-        {"label": "DCGM 采集/刮取错配", "sub": "c=30s/s=5s 6× 重复 · 60s 破 TFU 窗"},
+        {"label": "DCGM 采集/抓取错配", "sub": "c=30s/s=5s 6× 重复 · 60s 破 TFU 窗"},
         {"label": "幂等存证隔离夹具", "sub": "90s 取证 + 分级处置 · 月损降 82%"},
         {"label": "Exporter 活性解耦", "sub": "up==0 仅告警 · 严禁触发业务驱逐"}
       ]

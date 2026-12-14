@@ -1,14 +1,14 @@
-# AI-27｜运维与治理｜常见二分选项与保护现场：Default 镸跟限额、一问二选择题与何幼殃
+# AI-27｜运维与治理｜默认配置陷阱与故障现场保护：MIG/MPS、Kueue 队列、RDMA 退化与遥测错配
 
-> **一句话**：AI 基础设施最昂贵的长尾损耗，常源于「语法合法、上线全绿、却在拐点反向放大」的默认配置与一问二选择题——把 MIG 细切、MPS 线程硬顶与虚构 `CUDA_MPS_ERROR_BACKOFF`、Kueue Cohort 无限借出加 `Never` 回收、FairSharing 跨 Flavor 抢占循环、`waitForPodsReady` 双向悬崖、GPUDirect RDMA 静默主机二跳、Xid 94/95 粗暴处置与 DCGM 采样错配收束进「现状边界 → 现场复算 → 覆写门禁 → 事后核对」四步框架后，1,024 卡集群 30 天硬件容错损耗可从 518.7 压至 93.2 GPU-h（-82.0%）、取证率由 12% 升至 98%；256×H100 复合默认雪崩推演单日失血从 34.1% 降至 3.2%（净省 1,898.7 GPU-h）。
+> **一句话**：AI 基础设施最昂贵的长尾损耗，常源于「语法合法、上线全绿、却在拐点反向放大」的默认配置与两难运维抉择——把 MIG 细切、MPS 线程硬顶与虚构 `CUDA_MPS_ERROR_BACKOFF`、Kueue Cohort 无限借出加 `Never` 回收、FairSharing 跨 Flavor 抢占循环、`waitForPodsReady` 双向悬崖、GPUDirect RDMA 静默主机二跳、Xid 94/95 粗暴处置与 DCGM 采样错配收束进「现状边界 → 现场复算 → 覆写门禁 → 事后核对」四步框架后，1,024 卡集群 30 天硬件容错损耗可从 518.7 压至 93.2 GPU-h（-82.0%）、取证率由 12% 升至 98%；256×H100 复合默认雪崩推演单日失血从 34.1% 降至 3.2%（净省 1,898.7 GPU-h）。
 >
-> 🎯 **这篇文档解决什么问题**：GPU 平台上线反复踩中七类合法默认与二分陷阱。80 GiB 卡切 7 份 `1g.10gb` 折损 12.5% 显存、把 Decode ITL 放大 7.30× 且全系 MIG 禁跨卡 NVLink；换 MPS 设 `50%` 线程硬顶把突发 Prefill P99 推高 5.04× 仍不隔 HBM 带宽，还写进根本不存在的 `CUDA_MPS_ERROR_BACKOFF` 致单端 FAULT 全卡连坐；Kueue 留空 `lendingLimit` 加 `Never` 回收让高优 P95 等 41.9 min，多 Flavor FairSharing 未修 `#16666` 时 6 次/h 抢占把 Goodput 打到 20%，`waitForPodsReady` 5 m 白烧 59.8% 冷启而 30 m 坏机锁配额半小时；BIOS PCIe ACS `SrcValid+` 或缺 `nvidia-peermem` 令 400 Gb/s IB 静默主机二跳（14 天多烧 8,985.6 GPU-h），强设 `GDR_LEVEL=SYS` 多烧 14,515.2 GPU-h；Xid 94/95 盲重启洗掉取证现场或仅重启容器反复毒杀后续作业；DCGM `-c 30000` 配 5 s 刮取造 6× 重复样本，60 s 直接打破 TFU 30 秒计数窗。
+> 🎯 **这篇文档解决什么问题**：GPU 平台上线反复踩中七类合法默认与二分陷阱。80 GiB 卡切 7 份 `1g.10gb` 折损 12.5% 显存、把 Decode ITL 放大 7.30× 且全系 MIG 禁跨卡 NVLink；换 MPS 设 `50%` 线程硬顶把突发 Prefill P99 推高 5.04× 仍不隔 HBM 带宽，还写进根本不存在的 `CUDA_MPS_ERROR_BACKOFF` 致单端 FAULT 全卡连坐；Kueue 留空 `lendingLimit` 加 `Never` 回收让高优 P95 等 41.9 min，多 Flavor FairSharing 未修 `#16666` 时 6 次/h 抢占把 Goodput 打到 20%，`waitForPodsReady` 5 m 白烧 59.8% 冷启而 30 m 坏机锁配额半小时；BIOS PCIe ACS `SrcValid+` 或缺 `nvidia-peermem` 令 400 Gb/s IB 静默主机二跳（14 天多烧 8,985.6 GPU-h），强设 `GDR_LEVEL=SYS` 多烧 14,515.2 GPU-h；Xid 94/95 盲重启洗掉取证现场或仅重启容器反复毒杀后续作业；DCGM `-c 30000` 配 5 s 抓取造 6× 重复样本，60 s 直接打破 TFU 30 秒计数窗。
 >
 > 使用方式：第 1 章拆 GPU 切分与共享三类二分陷阱；第 2 章拆 Kueue 借用回收、FairSharing 区域边界与 `waitForPodsReady` 悬崖；第 3 章拆 GPUDirect RDMA 静默二跳、Xid 94/95/63/64 分级与 90 s 幂等存证夹具；第 4 章拆 DCGM 采样错配、高密 MIG PodMapper 与跨层准入覆写表；第 5 章复盘 3 起厂商公告、1 起公开事件·审计报告与 256 卡复合示意推演；第 6 章提供 12 项 Runbook。公开资料核对于 2026 年 12 月，算例由 `python3 calc/27.py` 复算。
 
 ## 导读 · 先给结论
 
-- **MIG 吃带宽与 NVLink，MPS 硬顶吃突发尾延迟且无错误退避**：80 GiB SXM 卡切 7 份 `1g.10gb` 折损 12.5% 显存，1/8 带宽把 Decode ITL 从 12.0 ms 拉至 87.6 ms（7.30×），且全系 MIG（含 `7g.80gb`）禁跨卡 NVLink P2P[[1]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/deployment-considerations.html)。MPS 设 50% 非功保硬顶把 10 RPS 突发 Prefill P99 从 302.0 ms 推至 1,521.8 ms（5.04×），25% 发散（$`\rho=1.235`$），且不隔 HBM 带宽（同卡 Decode 退化 +51.5%–58.0%）；NVIDIA 官方仅 8 个 `CUDA_MPS_*` 变量，无 `CUDA_MPS_ERROR_BACKOFF`[[4]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)，单端异常必触发全卡 FAULT[[3]](https://docs.nvidia.com/deploy/mps/architecture.html)。
+- **MIG 吃带宽与 NVLink，MPS 硬顶吃突发尾延迟且无错误退避**：80 GiB SXM 卡切 7 份 `1g.10gb` 折损 12.5% 显存，1/8 带宽把 Decode ITL 从 12.0 ms 拉至 87.6 ms（7.30×），且全系 MIG（含 `7g.80gb`）禁跨卡 NVLink P2P[[1]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/deployment-considerations.html)。MPS 设 50% 非功保硬顶把 10 RPS 突发 Prefill P99 从 302.0 ms 推至 1,521.8 ms（5.04×），25% 发散（$`\rho=1.235`$），且不隔 HBM 带宽（同卡 Decode 退化 +51.5%–58.0%）；NVIDIA 官方仅 8 个 `CUDA_MPS_*` 变量，无 `CUDA_MPS_ERROR_BACKOFF`[[4]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)，单端致命异常会触发全卡 FAULT[[3]](https://docs.nvidia.com/deploy/mps/architecture.html)。
 - **Kueue 默认借用饥饿高优，多 Flavor FairSharing 须锁 PR `#16738`**：128 卡（64+64）Cohort 中，留空 `lendingLimit` + `Never` 回收让高优 P95 等 41.9 m、SLA 跌至 79.1%（-208.3 h）；即时无迟滞日损 80.6 GPU-h；`75%` + `LowerPriority` 迟滞把高优 P95 锁在 4.0 m、SLA 98.8%、日损降至 15.1 GPU-h、有效利用率 94.7%。多 Flavor 层次 FairSharing 未修 `#16666` 时会陷抢占循环（4 次/h 剩 46.7%、6 次/h 剩 20.0% Goodput）[[8]](https://github.com/kubernetes-sigs/kueue/issues/16666)[[9]](https://github.com/kubernetes-sigs/kueue/pull/16738)。
 - **`waitForPodsReady.timeout` 避开 5 m 风暴与 30 m 坏机锁死**：20,000 次蒙特卡洛复算 8 节点 64 卡 Gang 就绪 P50 5.18 m、P95 8.20 m、P99 10.26 m。旧 5 m 首次仅 44.3% 成、重排 2.26 次、浪费 59.8%（6.7 GPU-h）；PR `#15701` 新默认 30 m 坏机锁配额半小时[[11]](https://github.com/kubernetes-sigs/kueue/pull/15701)；推荐 `15m`（首次 100.0%、耗时 5.4 m）配 `recoveryTimeout: 5m` 与 `backoffLimitCount: 4`[[10]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)。
 - **GPUDirect RDMA 静默二跳与盲目自愈制造万卡级失血**：8 节点 64×H100 70B 训练中，PCIe ACS `SrcValid+` 或缺 `peermem` 使 400 Gb/s IB 跌至 175 Gb/s，步时 +41.8%（1,985 ms）、MFU 46.0%→32.4%、14 天多烧 8,985.6 GPU-h；强设 `GDR_LEVEL=SYS` 更至 +67.5%（+14,515.2 GPU-h）[[12]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。1,024 卡 30 天对账：盲重启损 518.7 GPU-h（取证 12%），仅重启容器损 504.7 GPU-h；90 s 幂等存证夹具压至 93.2 GPU-h（-82.0%，取证 98%、MTTR 22 m）[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)。
@@ -23,7 +23,7 @@
 | 第 1 章 | MIG 细切、MPS 50% 硬顶、虚构 `ERROR_BACKOFF` | 1g.10gb ITL 7.30×；MPS 50% P99 5.04×；仅 8 项合法变量 | 图 2、3 |
 | 第 2 章 | Cohort 借用回收、FairSharing 区域与循环、`waitForPodsReady` | 高优 P95 41.9 m；6 次/h 剩 20% 吞吐；5 m 浪费 59.8% | 图 4、5 |
 | 第 3 章 | RDMA 二跳、`GDR_LEVEL=SYS`、Xid 94/95/64 与 90 s 夹具 | ACS +8,985.6 h；SYS +14,515.2 h；夹具月损降 82% | 图 6、7 |
-| 第 4 章 | DCGM `-c`/刮取错配、TFU 30 s 窗、PodMapper、准入总表 | 30s/5s 6× 重复；60 s 破 TFU 窗；九项准入覆写表 | 图 8 |
+| 第 4 章 | DCGM `-c`/抓取错配、TFU 30 s 窗、PodMapper、准入总表 | 30s/5s 6× 重复；60 s 破 TFU 窗；九项准入覆写表 | 图 8 |
 | 第 5 章 | 3 起厂商公告 + 1 起公开事件·审计报告 + 256 卡复合推演 | Xid/MIG、Kueue、DCGM、NCCL #1392；日省 1,898.7 GPU-h | 图 9 |
 | 第 6 章 | 默认配置覆写、二分门限与保护现场 12 项 Runbook | 12 条带 CLI/PromQL/红线的可执行检查单 | 收口 |
 
@@ -99,7 +99,7 @@ CUDA MPS 让多进程经 MPS Server 共享 GPU 上下文与 SM，既保留跨卡
 
 不少部署模板里流传着 `CUDA_MPS_ERROR_BACKOFF=5`（或 `1000`），寄望单客户端崩溃时 MPS 自动退避保住同卡其他副本。核验 NVIDIA 官方 MPS 环境变量附录[[4]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)，全部合法 `CUDA_MPS_*` 变量只有 8 项：`CUDA_MPS_PIPE_DIRECTORY`、`CUDA_MPS_LOG_DIRECTORY`、`CUDA_MPS_ACTIVE_THREAD_PERCENTAGE`、`CUDA_MPS_PINNED_DEVICE_MEM_LIMIT`、`CUDA_MPS_DEVICE_MEM_LIMIT`、`CUDA_MPS_ENABLE_PER_CTX_DEVICE_MULTIPROCESSOR_PARTITIONING`、`CUDA_MPS_CLIENT_PRIORITY` 与 `CUDA_MPS_SM_PARTITION`。`CUDA_MPS_ERROR_BACKOFF` 根本不存在，Linux 进程静默透传且零告警，成为典型的「安慰剂配置」。
 
-NVIDIA MPS 架构文档明示：同卡客户端共用 MPS Server 上下文，任一客户端触发致命 GPU 异常（如越界写 Xid 31 MMU Fault 或硬件未隔离错），MPS Server 会立即置 `FAULT` 态并向该卡全部活动客户端返回粘滞错误，直到所有受损进程退出并重建 Server 上下文[[3]](https://docs.nvidia.com/deploy/mps/architecture.html)。第 5.5 节 256 卡推演中，仅两次单端 FAULT 连坐叠加 50% 硬顶，24 小时便损耗 `312.0 GPU-h`。
+NVIDIA MPS 架构文档明示：在 Volta 及后续架构上，虽各客户端拥有独立 GPU 地址空间，但任一客户端触发致命 GPU 异常（如越界写 Xid 31 MMU Fault 或硬件未隔离错）时，该异常会广播给共享该卡的全部客户端且不指明肇事者，MPS Server 立即切入 `FAULT` 态并以 `CUDA_ERROR_MPS_SERVER_NOT_READY` 拒绝新连接，直到所有受影响客户端退出断开后 Server 才恢复 `ACTIVE`（pre-Volta 则直接关闭并重建 Server）[[3]](https://docs.nvidia.com/deploy/mps/architecture.html)。第 5.5 节 256 卡推演中，仅两次单端 FAULT 连坐叠加 50% 硬顶，24 小时便损耗 `312.0 GPU-h`。
 
 #### 稳态指引、覆写门禁与事后核对
 
@@ -143,7 +143,7 @@ GPU 入池后，多团队配额调度多交由 Kueue 管理（[AI-02](./02-gang-
 | `lending` 不限 + `LowerPriority` 即时 | 56 卡 | `3.2 min` | `98.7%` (-13.4 h) | `80.6 GPU-h` | `96.9%` |
 | 推荐：`lending=75%` + `LowerPriority` + 迟滞 | 42 卡 | `4.0 min` | `98.8%` (-12.1 h) | `15.1 GPU-h` | `94.7%` |
 
-默认策略看似跑出 `100.0%` 利用率与零抢占，实则是用 Queue A 每天 `208.3 GPU-h` 排队阻塞和 `41.9 min` P95 换来的假繁荣；硬隔离禁借又白丢 17.5% 利用率（82.5%）；全量借出加无迟滞即时回收在峰谷边缘抖动（1.8× 事件）每天白烧 `80.6 GPU-h` 回滚税；而 `lendingLimit=75%`（留 14 卡本地吸收毛刺）配 `LowerPriority` 迟滞把高优 P95 稳在 `4.0 min`、SLA 达 `98.8%`、日抢占损耗砍掉 81% 至 `15.1 GPU-h`，集群有效利用率达 `94.7%`（较硬隔离 +12.2 pp）。
+默认策略看似跑出 `100.0%` 利用率与零抢占，实则是用 Queue A 每天 `208.3 GPU-h` 排队阻塞和 `41.9 min` P95 换来的假繁荣；硬隔离禁借又白丢 17.5% 利用率（82.5%）；全量借出加无迟滞即时回收在峰谷边缘抖动（1.8× 事件）每天白烧 `80.6 GPU-h` 回滚税；而按空闲 56 卡的 75% 设绝对值 `lendingLimit: 42`（留 14 卡本地吸收毛刺，该字段为 Quantity 而非百分比）配 `LowerPriority` 迟滞把高优 P95 稳在 `4.0 min`、SLA 达 `98.8%`、日抢占损耗砍掉 81% 至 `15.1 GPU-h`，集群有效利用率达 `94.7%`（较硬隔离 +12.2 pp）。
 
 #### 稳态指引、覆写门禁与事后核对
 
@@ -217,9 +217,8 @@ GPU 入池后，多团队配额调度多交由 Kueue 管理（[AI-02](./02-gang-
 - **按 `1.5 × P99` 定制超时并封顶重试**：8–16 节点常规池显式设 `timeout: 15m`、`recoveryTimeout: 5m`、`blockAdmission: false`、`timestamp: Eviction`、`backoffBaseSeconds: 60`、`backoffMaxSeconds: 1800`、`backoffLimitCount: 4`（连败 4 次自动 `Deactivate` 转排查）；冷启过慢优先治镜像预热与 P2P/NVMe 加载（[AI-12](./12-model-weight-distribution-scaling.md)），详见 Runbook #5。
 
 ```yaml
-# Kueue controller_manager_config.yaml 推荐片段（规避旧 5m 风暴与新 30m 坏机锁死）
+# Kueue v1beta2 controller_manager_config.yaml 推荐片段（v1beta2 默认启用，无 enable 字段；旧 v1beta1 才需 enable: true）
 waitForPodsReady:
-  enable: true
   timeout: 15m
   recoveryTimeout: 5m
   blockAdmission: false
@@ -238,7 +237,7 @@ waitForPodsReady:
 
 #### 现状与通用适用边界
 
-8×H100 + 8×400 Gb/s IB/RoCE 节点靠 GPUDirect RDMA（DMA-BUF 或 `nvidia-peermem`）让 NIC 直连 GPU HBM[[14]](https://docs.nvidia.com/cuda/gpudirect-rdma/)。NCCL 默认「保活优先」：遇 BIOS 遗留 PCIe ACS `SrcValid+` 强制将 P2P 绕回 CPU Root Complex，或内核漏载 `nvidia-peermem` 且未走通 DMA-BUF 时，作业不报错退出，只在日志打印 `GPU Direct RDMA Disabled` 并静默退回宿主内存二跳[[13]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)[[15]](https://github.com/NVIDIA/nccl/issues/1392)。
+8×H100 + 8×400 Gb/s IB/RoCE 节点靠 GPUDirect RDMA（DMA-BUF 或 `nvidia-peermem`）让 NIC 直连 GPU HBM[[14]](https://docs.nvidia.com/cuda/gpudirect-rdma/)。NCCL 默认「保活优先」：遇 BIOS 遗留 PCIe ACS `SrcValid+` 强制将 P2P 绕回 CPU Root Complex，或内核漏载 `nvidia-peermem` 且未走通 DMA-BUF 时，作业不报错退出，只在日志打印 `GPU Direct RDMA Disabled` 并静默退回宿主内存二跳[[13]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html)[[15]](https://github.com/NVIDIA/nccl/issues/1392)。
 
 对称的误区是盲抄过时环境变量：NVIDIA NCCL 手册指出，留空 `NCCL_NET_GDR_LEVEL` 时 NCCL 按物理拓扑自动择优，强配 `SYS` 会逼迫跨 NUMA 流量挤爆 CPU 根复合体；`NCCL_NET_GDR_READ=1` 在部分 PCIe 拓扑上反而劣化读路径[[12]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。同时，`NCCL_IB_HCA` 默认做前缀匹配，`mlx5_1` 会把 `mlx5_10`、`mlx5_11`（异交换机或管理网口）一并拉入通信，必须加 `=` 精确前缀才安全[[12]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)[[15]](https://github.com/NVIDIA/nccl/issues/1392)。
 
@@ -266,14 +265,14 @@ waitForPodsReady:
 
 ### 3.2 Xid 94（Contained）与 Xid 95（Uncontained）及 Xid 63/64 的 ECC 边界
 
-从 A100 起，NVIDIA 引入硬件错误隔离（Error Containment）与动态行重映射（Row Remapping）[[17]](https://docs.nvidia.com/deploy/a100-gpu-mem-error-mgmt/error-containment.html)。核对 NVIDIA 官方 Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)与健康校验规范[[24]](https://docs.nvidia.com/health-validation/)，五类核心 Xid 必须分层响应，不可混为一谈：
+从 A100 起，NVIDIA 引入硬件错误隔离（Error Containment）与动态行重映射（Row Remapping）[[17]](https://docs.nvidia.com/deploy/a100-gpu-mem-error-mgmt/error-containment.html)。核对 NVIDIA 官方 Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)与健康校验规范[[24]](https://docs.nvidia.com/health-validation/v0.4/reference/checks/xid)，五类核心 Xid 必须分层响应，不可混为一谈：
 
 | Xid 编号 | 官方符号名 | 隔离语义 | 官方即时动作 | 后续动作 | 误判典型后果 |
 |---|---|---|---|---|---|
 | Xid 94 | `ROBUST_CHANNEL_CONTAINED_ERROR` | 错误严格限于单受损应用通道，同机余 7 卡健康 | `RESTART_APP` | `IGNORE`（伴 Xid 63 则检查点边界 Reset） | 整机重启无辜打断 64 卡训练 |
 | Xid 95 | `ROBUST_CHANNEL_UNCONTAINED_ERROR` | 错误越界或落共享路径，全卡上下文已污染 | `RESET_GPU` | `IGNORE`（Reset 后过 `dcgmi diag` 复池） | 仅重启 Pod 漏 Reset，毒杀后续 4 个 Gang |
 | Xid 63 | `INFOROM_DRAM_RETIREMENT_EVENT` | 硬件登记待重映射行，待下次 Reset 生效 | `RESET_GPU_DEFERRED` | `RESET_GPU_DEFERRED` | 长期忽视拖成 Xid 64 |
-| Xid 64 | `INFOROM_DRAM_RETIREMENT_FAILURE` | 备用行耗尽或重映射失败（`ROW_REMAP_FAILED==1`） | `RESET_GPU` 后禁回池 | `CONTACT_SUPPORT`（带证送 RMA） | 盲重启洗日志，坏卡回流复发 3–5 次 |
+| Xid 64 | `INFOROM_DRAM_RETIREMENT_FAILURE` | 备用行耗尽或重映射失败（`DCGM_FI_DEV_ROW_REMAP_FAILED==1`） | `RESET_GPU` 后禁回池 | `CONTACT_SUPPORT`（带证送 RMA） | 盲重启洗日志，坏卡回流复发 3–5 次 |
 | Xid 154 | `GPU_RECOVERY_ACTION_CHANGED` | 伴随其他 Xid 的统一恢复指令汇总 | 覆盖单条旧规则执行 | 留存原始伴随 Xid 审计 | 忽略 Xid 154 导致处置降级 |
 
 ---
@@ -300,7 +299,7 @@ waitForPodsReady:
 
 1. **事件哈希幂等锁与止入污点**：以 `sha256(node + gpu_uuid + xid_code + floor(ts/300))` 写入节点 Annotation/Lease，防 NPD、DCGM Alert 与作业心跳多路并发抢跑；首获锁即打 `ai.sre/forensic-quarantine=true:NoSchedule` 止入。
 2. **90 秒硬熔断存证四件套**：所有命令套 `timeout -k`，回传独立取证桶 `s3://gpu-forensics/<node>/<event_id>/` 后即释放：① `dmesg -T` / `journalctl -k`（10 s）；② `nvidia-smi -q` 与 ECC/Row Remap CSV（15 s）；③ `nvidia-bug-report.sh --safe-mode`（45 s，避开读死卡寄存器进内核 D 态挂死）；④ Flight Recorder dump 与容器尾日志。
-3. **分级闭环与事后核对**：有 Xid 154 先遵 Xid 154[[24]](https://docs.nvidia.com/health-validation/)；纯 Xid 94 仅单启并在检查点窗口延迟 Reset；Xid 95 排空 `nvidia-smi --gpu-reset` 并过 `dcgmi diag -r 2` 再摘污点；Xid 64 永久留污点携证据链提 RMA。每季在隔离机演练 `nvidia-smi` 挂起注入验 90 s 熔断（Runbook #7–#8）。
+3. **分级闭环与事后核对**：有 Xid 154 先遵 Xid 154[[24]](https://docs.nvidia.com/health-validation/v0.4/reference/checks/xid)；纯 Xid 94 仅单启并在检查点窗口延迟 Reset；Xid 95 排空 `nvidia-smi --gpu-reset` 并过 `dcgmi diag -r 2` 再摘污点；Xid 64 永久留污点携证据链提 RMA。每季在隔离机演练 `nvidia-smi` 挂起注入验 90 s 熔断（Runbook #7–#8）。
 
 ```bash
 #!/usr/bin/env bash
@@ -321,7 +320,7 @@ ls -lh "${OUT_DIR}" > "${OUT_DIR}/manifest.txt"
 echo "captured_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${OUT_DIR}/DONE"
 ```
 
-## 第 4 章 · 遥测采样周期的二分陷阱：DCGM Exporter `collect_interval`、刮取错配与 TFU 30 秒硬窗
+## 第 4 章 · 遥测采样周期的二分陷阱：DCGM Exporter `collect_interval`、抓取错配与 TFU 30 秒硬窗
 
 第 3 章分级处置依赖准确区分硬件故障、性能退化与遥测失联。DCGM Exporter 的采样周期默认与 Pod 映射方式隐藏着直接影响算力效率对账与控制面稳定的三处陷阱（联动 [AI-24](./24-llm-infra-observability.md)）。
 
@@ -339,9 +338,9 @@ $$\text{TFU} = \text{TPA} \times \min\!\left(1,\; \frac{f_{\text{SM}}}{f_{\text{
 
 `calc/27.py` §6 对五档组合在 10 秒硬件脉冲下核算捕获率、平均检出延迟（$`t_c/2 + t_s/2`$）、重复样本因子（$`\max(1, t_c/t_s)`$）、相对 30 s 的 TSDB 写入倍率、SM Profiling 扰动与 TFU 窗有效性：
 
-![DCGM 采集与刮取错配造出 6× 重复样本，60 秒直接破 TFU 窗](assets/27-llm-infra-defaults-pitfalls/fig-08.svg)
+![DCGM 采集与抓取错配造出 6× 重复样本，60 秒直接破 TFU 窗](assets/27-llm-infra-defaults-pitfalls/fig-08.svg)
 
-| 采集 / 刮取组合 | 10s 脉冲捕获 | 平均检出延迟 | 重复样本因子 | TSDB 写入倍率 | SM 扰动 | TFU 30s 窗有效 |
+| 采集 / 抓取组合 | 10s 脉冲捕获 | 平均检出延迟 | 重复样本因子 | TSDB 写入倍率 | SM 扰动 | TFU 30s 窗有效 |
 |---|---:|---:|---:|---:|---:|---|
 | 激进高频（`c=1s, s=1s`，全 PROF） | `100.0%` | `1.0 s` | `1.0×` | `30.0×` | `1.40%` | 有效（代价过高） |
 | 错配空转（`c=30s, s=5s`） | `33.3%` | `17.5 s` | `6.0×` | `6.0×` | `0.03%` | 有效（6× 白烧） |
@@ -355,8 +354,8 @@ $$\text{TFU} = \text{TPA} \times \min\!\left(1,\; \frac{f_{\text{SM}}}{f_{\text{
 
 ### 4.2 高密度 MIG 宿主 CPU 陷阱与 Exporter 活性解耦
 
-- **高密度 MIG PodMapper 同步 API 风暴（PR `#626`）**：8×A100/H100 切 56 份 MIG 并开 `-k` Pod 映射时，旧版 `PodMapper` 每次刮取都对节点上每个 Pod 顺序发起同步 `CoreV1().Pods(...).Get(...)` 调用且局部 `metadataCache` 随刮取消毁，单机吃满 10+ 核 CPU 并冲击 API Server[[21]](https://github.com/NVIDIA/dcgm-exporter/pull/626)。NVIDIA 于 2026 年 2 月合入 PR `#626`（随 `v4.5.3-4.8.2` 发布）改用 `SharedInformer` 持久缓存，把宿主 CPU 压回 2–3 核[[21]](https://github.com/NVIDIA/dcgm-exporter/pull/626)。
-- **Exporter 活性严禁联动业务驱逐（Issue `#777`、`#702`）**：`dcgm-exporter v4.9.0` 在无 NVLink 桥接端口的 RTX A6000/A4500 上启用 `DCGM_FI_PROF_NVLINK_{RX,TX}_BYTES` 时触发初始化崩溃进入 `CrashLoopBackOff`（Issue `#777`）[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/777)；`v4.4.2` 因内存泄漏在 24–48 h 内 `anon-rss` 冲至 517 MB 撞破 512 MiB 限额周期性 OOMKilled（Issue `#702`）[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/702)。两起缺陷印证 `up{job="dcgm-exporter"} == 0` 只能触发遥测守卫告警并冻结自动扩缩/回收，严禁联动业务节点驱逐。
+- **高密度 MIG PodMapper 同步 API 风暴（PR `#626`）**：8×A100/H100 切 56 份 MIG 并开 `-k` Pod 映射时，旧版 `PodMapper` 每次抓取都对节点上每个 Pod 顺序发起同步 `CoreV1().Pods(...).Get(...)` 调用且局部 `metadataCache` 随抓取消毁，单机吃满 10+ 核 CPU 并冲击 API Server[[21]](https://github.com/NVIDIA/dcgm-exporter/pull/626)。NVIDIA 于 2026 年 2 月合入 PR `#626`（随 `v4.5.3-4.8.2` 发布）改用 `SharedInformer` 持久缓存，把宿主 CPU 压回 2–3 核[[21]](https://github.com/NVIDIA/dcgm-exporter/pull/626)。
+- **Exporter 活性严禁联动业务驱逐（Issue `#777`、`#702`）**：`dcgm-exporter v4.9.0` 在无 NVLink 桥接端口的 RTX A6000/A4500 上启用 `DCGM_FI_PROF_NVLINK_{RX,TX}_BYTES` 时触发初始化崩溃进入 `CrashLoopBackOff`（Issue `#777`）[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/777)；`v4.4.2-4.7.1`（DCGM 4.4.2 / Exporter 4.7.1）因内存泄漏在 24–48 h 内 `anon-rss` 冲至 517 MB 撞破 512 MiB 限额周期性 OOMKilled（Issue `#702`）[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/702)。两起缺陷印证 `up{job="dcgm-exporter"} == 0` 只能触发遥测守卫告警并冻结自动扩缩/回收，严禁联动业务节点驱逐。
 
 ---
 
@@ -367,7 +366,7 @@ $$\text{TFU} = \text{TPA} \times \min\!\left(1,\; \frac{f_{\text{SM}}}{f_{\text{
 | GPU 切分 | MIG 规格与开启态 | `1g.10gb` 跑对话 / 多卡开 `7g.80gb` | 流式底线 `3g.40gb`；TP≥2 强制 `MIG=Disabled` | 节点标签准入 + `topo -m` |
 | GPU 共享 | `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` | 在线主力设 `50%` 对称硬顶 | 在线 `80%–100%` + `PINNED_DEVICE_MEM_LIMIT` | OPA/Kyverno 准入 |
 | GPU 共享 | `CUDA_MPS_ERROR_BACKOFF` | 写虚构变量充当单端容错 | 静态拦截删除；跨信任域改 MIG/整卡 | `^CUDA_MPS_` 8 项白名单 |
-| 队列借用 | `lendingLimit` + `reclaimWithinCohort` | 留空（无限借）+ `Never` | `lendingLimit: 75%` + `LowerPriority` 迟滞 | ClusterQueue GitOps 校验 |
+| 队列借用 | `lendingLimit` + `reclaimWithinCohort` | 留空（无限借）+ `Never` | `lendingLimit`（按空闲 75% 设绝对数量）+ `LowerPriority` 迟滞 | ClusterQueue GitOps 校验 |
 | 公平共享 | Kueue FairSharing（多 Flavor 树） | 异构多 Flavor 未修 `#16666` | 锁含 PR `#16738` 版本或按 SKU 拆根 Cohort | 镜像版本门禁 + 抢占告警 |
 | 整批就绪 | `waitForPodsReady` & `backoffLimitCount` | 旧 `5m` 或新 `30m` + 无限重试 | `timeout: 15m`、`recovery: 5m`、`limit: 4` | Kueue ConfigMap + P99 对账 |
 | 跨机通信 | ACS / `peermem` / `GDR_LEVEL` / `IB_HCA` | `SrcValid+` / 缺模块 / `SYS` / 无 `=` | `SrcValid-`、验 GDRDMA、删 `SYS`、`IB_HCA==` | 上架预检 + 首 10 步断言 |
@@ -378,7 +377,7 @@ $$\text{TFU} = \text{TPA} \times \min\!\left(1,\; \frac{f_{\text{SM}}}{f_{\text{
 
 ### 5.1 【厂商公告】NVIDIA Xid 94/95/63/64/154 分级与 MIG/MPS 隔离边界
 
-NVIDIA Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)、A100+ 内存错误管理[[17]](https://docs.nvidia.com/deploy/a100-gpu-mem-error-mgmt/error-containment.html)与健康校验规范[[24]](https://docs.nvidia.com/health-validation/)确立两条硬件铁律：ECC 故障按 Xid 94（`RESTART_APP`）、Xid 63（`RESET_GPU_DEFERRED`）、Xid 95（`RESET_GPU`）与 Xid 64（`CONTACT_SUPPORT` RMA）四级响应，同窗出现 Xid 154 时无条件以 Xid 154 动作封顶；MIG 全系不支持跨卡 P2P 且须关 MNNVL[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/deployment-considerations.html)，MPS 单端异常触发全卡 `FAULT` 且官方 8 项变量不含 `CUDA_MPS_ERROR_BACKOFF`[[3]](https://docs.nvidia.com/deploy/mps/architecture.html)[[4]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
+NVIDIA Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)、A100+ 内存错误管理[[17]](https://docs.nvidia.com/deploy/a100-gpu-mem-error-mgmt/error-containment.html)与健康校验规范[[24]](https://docs.nvidia.com/health-validation/v0.4/reference/checks/xid)确立两条硬件铁律：ECC 故障按 Xid 94（`RESTART_APP`）、Xid 63（`RESET_GPU_DEFERRED`）、Xid 95（`RESET_GPU`）与 Xid 64（`CONTACT_SUPPORT` RMA）四级响应，同窗出现 Xid 154 时无条件以 Xid 154 动作封顶；MIG 全系不支持跨卡 P2P 且须关 MNNVL[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/deployment-considerations.html)，MPS 单端异常触发全卡 `FAULT` 且官方 8 项变量不含 `CUDA_MPS_ERROR_BACKOFF`[[3]](https://docs.nvidia.com/deploy/mps/architecture.html)[[4]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
 
 ### 5.2 【厂商公告】Kueue `waitForPodsReady` 默认演进（PR `#15701`）与 FairSharing 死循环（`#16666` / `#16738`）
 
@@ -386,7 +385,7 @@ NVIDIA Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-
 
 ### 5.3 【厂商公告】NVIDIA DCGM Exporter PodMapper（PR `#626`）、TFU 30 秒窗与活性缺陷（`#777`、`#702`）
 
-2026 年 DCGM Exporter 三项公开记录覆盖遥测全链：PR `#626`（v4.8.2）用 `SharedInformer` 替代逐 Pod 同步 `Pods.Get()` 化解高密 MIG 吃满 10+ 核 CPU[[21]](https://github.com/NVIDIA/dcgm-exporter/pull/626)；12 月 4 日 TFU 公告与 `arXiv:2605.20799` 将采集/刮取硬锁在 `<= 30s`[[19]](https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/)[[20]](https://arxiv.org/abs/2605.20799)；Issue `#777`（v4.9.0 无 NVLink 桥接端口采 1011/1012 致 `CrashLoopBackOff`）与 `#702`（v4.4.2 内存泄漏周期 OOM）确立了 Exporter `up==0` 严禁联动节点驱逐的红线[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/777)[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/702)。
+2026 年 DCGM Exporter 三项公开记录覆盖遥测全链：PR `#626`（v4.8.2）用 `SharedInformer` 替代逐 Pod 同步 `Pods.Get()` 化解高密 MIG 吃满 10+ 核 CPU[[21]](https://github.com/NVIDIA/dcgm-exporter/pull/626)；12 月 4 日 TFU 公告与 `arXiv:2605.20799` 将采集/抓取硬锁在 `<= 30s`[[19]](https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/)[[20]](https://arxiv.org/abs/2605.20799)；Issue `#777`（v4.9.0 无 NVLink 桥接端口采 1011/1012 致 `CrashLoopBackOff`）与 `#702`（v4.4.2-4.7.1，即 DCGM 4.4.2 / Exporter 4.7.1 内存泄漏周期 OOM）确立了 Exporter `up==0` 严禁联动节点驱逐的红线[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/777)[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/702)。
 
 ### 5.4 【公开事件·审计报告】Kubernetes 多机训练 RDMA 静默退化与 `NCCL_IB_HCA` 误配（`NVIDIA/nccl#1392`）
 
@@ -417,7 +416,7 @@ NVIDIA Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-
 
 - [ ] **1. MIG 规格折损与多卡池 NVLink 审计**：跑 `kubectl get nodes -l nvidia.com/gpu.present=true -o custom-columns=NODE:.metadata.name,MIG:.metadata.labels.nvidia\.com/mig\.config,POOL:.metadata.labels.ai\.sre/pool` 与 `nvidia-smi -q | grep -E 'MIG Mode|Current'` 及 `nvidia-smi topo -m`。判据：流式 LLM 池见 `1g.10gb`/`2g.20gb`/`4g.40gb`，或 TP≥2/训练池 `MIG Mode: Enabled`（含 `7g.80gb`）即拦发；重划前须排空零进程。
 - [ ] **2. MPS 线程硬顶与 `CUDA_MPS_*` 白名单清零**：跑第 1.3 节 `jq` 校验脚本并核查 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 与 `CUDA_MPS_PINNED_DEVICE_MEM_LIMIT`。判据：出现 `CUDA_MPS_ERROR_BACKOFF` 等非官方 8 项白名单变量即删拦；在线主力线程上限 `< 80%`、缺显存硬限或与不可信作业同卡混跑即打回。
-- [ ] **3. Kueue Cohort `lendingLimit` 与 `reclaimWithinCohort` 审计**：跑 `kubectl get clusterqueues -o json | jq -r '.items[] | "\(.metadata.name) cohort=\(.spec.cohort // "none") reclaim=\(.spec.preemption.reclaimWithinCohort // "Never") lend=\([.spec.resourceGroups[].flavors[].resources[] | "\(.name):\(.lendingLimit // "UNLIMITED")"] | join(","))"'`。判据：高优生产队列留空 `lendingLimit` 或维持 `Never` 即覆写为 `lendingLimit=75%` + `LowerPriority` 迟滞回收。
+- [ ] **3. Kueue Cohort `lendingLimit` 与 `reclaimWithinCohort` 审计**：跑 `kubectl get clusterqueues -o json | jq -r '.items[] | "\(.metadata.name) cohort=\(.spec.cohortName // .spec.cohort // "none") reclaim=\(.spec.preemption.reclaimWithinCohort // "Never") lend=\([.spec.resourceGroups[].flavors[].resources[] | "\(.name):\(.lendingLimit // "UNLIMITED")"] | join(","))"'`。判据：高优生产队列留空 `lendingLimit` 或维持 `Never` 即按空闲峰谷差 75% 折算绝对卡数覆写 `lendingLimit`（Quantity 类型）+ `LowerPriority` 迟滞回收。
 - [ ] **4. Kueue FairSharing 版本基线（PR `#16738`）与抢占震荡熔断**：查 `kubectl -n kueue-system get deploy kueue-controller-manager -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'` 与 PromQL `sum by (cluster_queue)(rate(kueue_evicted_workloads_total{reason="Preempted"}[30m])) * 3600`。判据：多 Flavor 层次 Cohort 未含 `#16738` 剪枝修复即按 SKU 拆独立根 Cohort；任一队列抢占 `> 2 次/小时` 立即告警熔断。
 - [ ] **5. Kueue `waitForPodsReady.timeout` 与退避上限对账**：查 `kubectl -n kueue-system get cm kueue-manager-config -o yaml | grep -A12 waitForPodsReady` 并核对近 7 天 Gang 就绪 P99。判据：`timeout <= 5m` 或 `>= 30m` 且缺 `backoffLimitCount` 即覆写为 `timeout: 15m`、`recoveryTimeout: 5m`、`timestamp: Eviction`、`backoffLimitCount: 4`、`backoffMaxSeconds: 1800`。
 - [ ] **6. 节点入池 GPUDirect RDMA、PCIe ACS 与 `NCCL_IB_HCA` 硬检**：新机跑 `lspci -vvv | grep -E '^[0-9a-f]|ACSCtl:' | grep -B1 'SrcValid+'`、`lsmod | grep nvidia_peermem` 与双机 `NCCL_DEBUG=INFO all_reduce_perf -b 64M -e 2G -f 2 -g 8 | grep -E 'GDRDMA|Disabled|Avg bus bandwidth'`。判据：现 `SrcValid+`、`GPU Direct RDMA Disabled`、`GDR_LEVEL=SYS` 或 `NCCL_IB_HCA` 缺 `=` 精确前缀即打污点拒接。
@@ -430,8 +429,8 @@ NVIDIA Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-
 
 ## 延伸阅读
 
-- 📎 [AI-24｜运维与治理｜推理训练统一观测与理点](./24-llm-infra-observability.md)：DCGM 4.9/4.10 量纲校准、双引擎直方图误差与遥测守卫。
-- 📎 [AI-25｜运维与治理｜GPU 上线运行手册](./25-llm-infra-runbook.md) 与 [AI-26｜运维与治理｜八起经典推理运维案例回放](./26-llm-infra-classic-cases.md)：上线三分权、八类首查三联、被害者切换与七步战情室回放。
+- 📎 [AI-24｜运维与治理｜推理训练统一观测与口径校准](./24-llm-infra-observability.md)：DCGM 4.9/4.10 量纲校准、双引擎直方图误差与遥测守卫。
+- 📎 [AI-25｜运维与治理｜GPU 线上值班运行手册](./25-llm-infra-runbook.md) 与 [AI-26｜运维与治理｜八起经典推理运维事故回放](./26-llm-infra-classic-cases.md)：上线三段预授权、八类首查三联、故障节点切换与七步战情室回放。
 - 📎 [AI-01｜算力池化与调度｜GPU 算力池化、虚拟化与碎片算术](./01-gpu-pooling-fragmentation.md) 与 [AI-02｜算力池化与调度｜Gang Scheduling 与多租户配额](./02-gang-scheduling-quotas.md)：MIG/MPS 碎片与多租户配额基础。
 - 📎 [AI-03｜算力池化与调度｜拓扑感知调度与异构集群](./03-topology-aware-placement.md)、[AI-05｜大规模训练运维｜大规模分布式训练容错](./05-distributed-training-fault-tolerance.md) 与 [AI-09｜在线推理集群｜推理服务的排队论与显存动力学](./09-inference-queueing-kv-memory.md)：Rail 对齐、Flight Recorder 与显存队列模型。
 
@@ -461,7 +460,7 @@ NVIDIA Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-
 
 [12] NVIDIA. NCCL — Environment Variables [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)
 
-[13] NVIDIA. NCCL — Troubleshooting [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)
+[13] NVIDIA. NCCL — GPU Troubleshooting (ACS & GPUDirect RDMA) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html)
 
 [14] NVIDIA. GPUDirect RDMA Guide [https://docs.nvidia.com/cuda/gpudirect-rdma/](https://docs.nvidia.com/cuda/gpudirect-rdma/)
 
@@ -483,8 +482,8 @@ NVIDIA Xid 目录[[16]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-
 
 [23] NVIDIA/dcgm-exporter Issue #702 (2026-06-29) [https://github.com/NVIDIA/dcgm-exporter/issues/702](https://github.com/NVIDIA/dcgm-exporter/issues/702)
 
-[24] NVIDIA. Health Validation & Xid 154 [https://docs.nvidia.com/health-validation/](https://docs.nvidia.com/health-validation/)
+[24] NVIDIA. Health Validation — Xid Checks (Xid 64/94/95/154) [https://docs.nvidia.com/health-validation/v0.4/reference/checks/xid](https://docs.nvidia.com/health-validation/v0.4/reference/checks/xid)
 
 ---
 
-上一篇：[AI-26｜运维与治理｜八起经典推理运维案例回放：从环境标写到诉求现场](./26-llm-infra-classic-cases.md) · [目录](./README.md)
+上一篇：[AI-26｜运维与治理｜八起经典推理运维事故回放：从现场定界、弯路复盘到架构修复](./26-llm-infra-classic-cases.md) · [目录](./README.md)

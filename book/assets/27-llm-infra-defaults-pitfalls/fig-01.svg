@@ -5,7 +5,7 @@
 <rect x="40" y="128" width="870.1" height="156" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="212.3" font-size="18" fill="#D46B08" font-weight="bold">GPU 切分与共享层</text>
 <rect x="280" y="144" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="430.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MIG 细切与设空</text>
+<text x="430.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MIG 细切与全卡开 MIG</text>
 <text x="430.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">1g.10gb ITL 7.30× · 禁跨卡 NVLink</text>
 <rect x="593" y="144" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
 <text x="743.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MPS 50% 线程硬顶</text>
@@ -44,7 +44,7 @@
 <rect x="40" y="680" width="870.1" height="156" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="764.3" font-size="18" fill="#2EA121" font-weight="bold">遥测采样与保护现场</text>
 <rect x="280" y="696" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="430.5" y="719" font-size="14" fill="#1F2329" text-anchor="middle">DCGM 采集/刮取错配</text>
+<text x="430.5" y="719" font-size="14" fill="#1F2329" text-anchor="middle">DCGM 采集/抓取错配</text>
 <text x="430.5" y="739" font-size="12" fill="#646A73" text-anchor="middle">c=30s/s=5s 6× 重复 · 60s 破 TFU 窗</text>
 <rect x="593" y="696" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
 <text x="743.6" y="719" font-size="14" fill="#1F2329" text-anchor="middle">幂等存证隔离夹具</text>
