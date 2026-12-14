@@ -1,0 +1,53 @@
+{
+  "type": "matrix",
+  "title": "十大误解默认配置中，采集盲区与探针误杀后果最烈",
+  "subtitle": "横轴为线上触发频度，纵轴为单次故障放大半径；右上角需在上线闸门强制覆写",
+  "source": "来源：本文第 4 章十条默认配置审计（Kueue / DCGM / K8s / vLLM / PyTorch）",
+  "x": {
+    "label": "线上触发频度",
+    "low": "低频",
+    "high": "高频"
+  },
+  "y": {
+    "label": "故障放大半径",
+    "low": "局部",
+    "high": "整池"
+  },
+  "quadrants": [
+    {
+      "title": "重点加固（低频×整池）",
+      "items": [
+        "Kueue WaitForPodsReady 30m",
+        "NCCL 心跳 480–600s 空晾整群",
+        "vLLM gpu_memory_utilization 0.90"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "上线必覆写（高频×整池）",
+      "items": [
+        "livenessProbe 1s/3 次误杀",
+        "DCGM 30s 采集 + 漏开 SM_ACTIVE",
+        "HTTP 200 误当质量 SLI"
+      ],
+      "tone": "risk",
+      "highlight": true
+    },
+    {
+      "title": "按长窗核验（低频×局部）",
+      "items": [
+        "vLLM swap_space 4 GiB 溢出",
+        "TORCH_NCCL_ASYNC_ERROR_HANDLING=3"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "随业务调优（高频×局部）",
+      "items": [
+        "terminationGracePeriodSeconds 30s",
+        "max_num_seqs / batched_tokens 动态默认"
+      ],
+      "tone": "main"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">上线与应急按审查闸门、分层分流、二分保护依次执行</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">顺位三分权用预授权红线替代临时会商；绿色是手册目标时延预算（calc/25.py 场景 B）</text>
+<rect x="40" y="144.8" width="214.3" height="186" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="230.3" cy="170.8" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="230.3" y="175.3" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">第一权：审查</text>
+<text x="60" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">闸门</text>
+<text x="60" y="249.9" font-size="26" fill="#646A73" font-weight="bold">≤ 40 s</text>
+<text x="60" y="282.7" font-size="14" fill="#646A73">核 Xid 154 与 KV 容量</text>
+<text x="60" y="304.7" font-size="14" fill="#646A73">确认是否冻结变更</text>
+<rect x="341.9" y="144.8" width="214.3" height="186" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="532.2" cy="170.8" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="532.2" y="175.3" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="361.9" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">第二权：症状</text>
+<text x="361.9" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">分流</text>
+<text x="361.9" y="249.9" font-size="26" fill="#245BDB" font-weight="bold">75 s</text>
+<text x="361.9" y="282.7" font-size="14" fill="#646A73">跑首查三联命令</text>
+<text x="361.9" y="304.7" font-size="14" fill="#646A73">硬切硬件 / 引擎 / 质量域</text>
+<rect x="643.8" y="144.8" width="214.3" height="186" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="834.1" cy="170.8" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="834.1" y="175.3" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="663.8" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">第三权：二分</text>
+<text x="663.8" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">决策</text>
+<text x="663.8" y="249.9" font-size="26" fill="#D46B08" font-weight="bold">35 s</text>
+<text x="663.8" y="282.7" font-size="14" fill="#646A73">按门限选降档或隔离</text>
+<text x="663.8" y="304.7" font-size="14" fill="#646A73">按 J_victim 选定被害者</text>
+<rect x="945.7" y="144.8" width="214.3" height="186" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="170.8" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="175.3" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="965.7" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">执行切换与</text>
+<text x="965.7" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">保盘</text>
+<text x="965.7" y="249.9" font-size="26" fill="#2EA121" font-weight="bold">45 s</text>
+<text x="965.7" y="282.7" font-size="14" fill="#646A73">热备切流或 Sleep 唤醒</text>
+<text x="965.7" y="304.7" font-size="14" fill="#646A73">P0 租户 SLA 零越线</text>
+<polyline points="260.3,237.8 325.9,237.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="325.9,231.8 335.9,237.8 325.9,243.8" fill="#8F959E"/>
+<text x="298.1" y="228.8" font-size="12" fill="#646A73" text-anchor="middle">告警触发</text>
+<polyline points="562.2,237.8 627.8,237.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="627.8,231.8 637.8,237.8 627.8,243.8" fill="#8F959E"/>
+<text x="600" y="228.8" font-size="12" fill="#646A73" text-anchor="middle">锁定故障域</text>
+<polyline points="864.1,237.8 929.7,237.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="929.7,231.8 939.7,237.8 929.7,243.8" fill="#8F959E"/>
+<text x="901.9" y="228.8" font-size="12" fill="#646A73" text-anchor="middle">预授权止血</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/25.py 场景 B 阶段 P50 耗时模型</text>
+</svg>
