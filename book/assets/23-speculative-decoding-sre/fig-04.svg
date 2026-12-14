@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">并发越过拐点，W8A16 FP8 在 B=48 率先出现投机倒挂</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Llama 3.1 70B（H100 SXM、4K 上下文、EAGLE-3 K=4、α=0.55）三段 Roofline 相对纯 Decode 加速比</text>
+<text x="40" y="140" font-size="12" fill="#646A73">相对无投机加速比（×）</text>
+<line x1="76.2" y1="452" x2="868.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="66.2" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="76.2" y1="377" x2="868.6" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="381" font-size="12" fill="#646A73" text-anchor="end">0.5</text>
+<line x1="76.2" y1="302" x2="868.6" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="306" font-size="12" fill="#646A73" text-anchor="end">1</text>
+<line x1="76.2" y1="227" x2="868.6" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="231" font-size="12" fill="#646A73" text-anchor="end">1.5</text>
+<line x1="76.2" y1="152" x2="868.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="156" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<text x="76.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="164.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="252.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="340.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">24</text>
+<text x="428.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">32</text>
+<text x="516.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">48</text>
+<text x="604.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">64</text>
+<text x="692.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">80</text>
+<text x="780.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">96</text>
+<text x="868.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">112</text>
+<text x="472.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">活跃并发批大小 B</text>
+<polyline points="76.2,201.5 164.3,198.5 252.3,197 340.4,194 428.4,192.5 516.4,221 604.5,251 692.5,272 780.6,285.5 868.6,296" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="76.2" cy="201.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="164.3" cy="198.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="252.3" cy="197" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="340.4" cy="194" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="428.4" cy="192.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="516.4" cy="221" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="604.5" cy="251" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="692.5" cy="272" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="780.6" cy="285.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="868.6" cy="296" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="76.2,210.5 164.3,207.5 252.3,204.5 340.4,203 428.4,200 516.4,240.5 604.5,269 692.5,287 780.6,300.5 868.6,311" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="76.2" cy="210.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="164.3" cy="207.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="252.3" cy="204.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="340.4" cy="203" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="428.4" cy="200" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="516.4" cy="240.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="604.5" cy="269" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="692.5" cy="287" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="780.6" cy="300.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="868.6" cy="311" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="76.2,230 164.3,227 252.3,224 340.4,246.5 428.4,273.5 516.4,308 604.5,327.5 692.5,341 780.6,348.5 868.6,350" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="76.2" cy="230" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="84.2" y="250" font-size="12" fill="#D83931" font-weight="bold">1.48×</text>
+<circle cx="164.3" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="164.3" y="249" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">1.5×</text>
+<circle cx="252.3" cy="224" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="252.3" y="246" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">1.52×</text>
+<circle cx="340.4" cy="246.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="340.4" y="234.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">1.37×</text>
+<circle cx="428.4" cy="273.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="436.4" y="263.5" font-size="12" fill="#D83931" font-weight="bold">1.19×</text>
+<circle cx="516.4" cy="308" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="516.4" y="330" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.96×</text>
+<circle cx="604.5" cy="327.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="604.5" y="315.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.83×</text>
+<circle cx="692.5" cy="341" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="692.5" y="329" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.74×</text>
+<circle cx="780.6" cy="348.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="780.6" y="336.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.69×</text>
+<circle cx="868.6" cy="350" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="880.6" y="300.5" font-size="13" fill="#245BDB" font-weight="bold">BF16 TP=4</text>
+<text x="880.6" y="334.5" font-size="13" fill="#646A73" font-weight="bold">W8A8 FP8 TP=2（半数卡）</text>
+<text x="880.6" y="365" font-size="13" fill="#D83931" font-weight="bold">W8A16 FP8 TP=4</text>
+<text x="880.6" y="381" font-size="12" fill="#D83931">0.68×</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py 三段 Roofline 模型（对齐 AI-09 / AI-15 硬件口径，示意）</text>
+</svg>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">投机解码线上化靠草稿选型、算术边界与漂移门禁闭环</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从草稿与无损拒绝采样、Roofline 与 KV 容量边界，到在线漂移监控与组合发布门禁的 SRE 控制栈</text>
+<rect x="40" y="128" width="895.3" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">发布与熔断</text>
+<rect x="196" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="312.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">组合回归门禁</text>
+<text x="312.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">MTP×前缀×文法×FP8 四联测</text>
+<rect x="441.1" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="557.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">动态步长 K*</text>
+<text x="557.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">高并发/低 α 自动降档至 K=0</text>
+<rect x="686.2" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="802.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">PD 重配比</text>
+<text x="802.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">Decode 提速后同步增扩 P 池</text>
+<polyline points="487.6,219 487.6,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="481.6,231 487.6,241 493.6,231" fill="#8F959E"/>
+<rect x="40" y="244" width="895.3" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#2EA121" font-weight="bold">漂移监控</text>
+<rect x="196" y="260" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="312.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">逐位接受率</text>
+<text x="312.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">per_pos accepted / verified</text>
+<rect x="441.1" y="260" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="557.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">SPRT / CUSUM</text>
+<text x="557.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">67 词 / 4.6 步抓 α 下滑</text>
+<rect x="686.2" y="260" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="802.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">伪满率护栏</text>
+<text x="802.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">拦截 100% 异常满率与崩溃前兆</text>
+<polyline points="487.6,335 487.6,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="481.6,347 487.6,357 493.6,347" fill="#8F959E"/>
+<rect x="40" y="360" width="895.3" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#D46B08" font-weight="bold">排队与显存</text>
+<rect x="196" y="376" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="312.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">三段 Roofline</text>
+<text x="312.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">线性+注意力+BF16 lm_head</text>
+<rect x="441.1" y="376" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="557.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">并发拐点 B*</text>
+<text x="557.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">W8A16 在 B=48 率先倒挂</text>
+<rect x="686.2" y="376" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="802.7" y="399" font-size="14" fill="#1F2329" text-anchor="middle">KV 面积博弈</text>
+<text x="802.7" y="419" font-size="12" fill="#646A73" text-anchor="middle">草稿显存税 vs 缩短驻留面积</text>
+<polyline points="487.6,451 487.6,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="481.6,463 487.6,473 493.6,463" fill="#8F959E"/>
+<rect x="40" y="476" width="895.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#646A73" font-weight="bold">草稿与验证</text>
+<rect x="196" y="492" width="215" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="303.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">无损拒绝采样</text>
+<text x="303.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">p(x)/q(x) 严格守住目标分布</text>
+<rect x="423" y="492" width="259" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="552.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">EAGLE-3 / 3.1</text>
+<text x="552.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">多层特征融合 + post-norm 稳长窗</text>
+<rect x="694" y="492" width="225.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="806.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">原生 MTP 头</text>
+<text x="806.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">主模型共训、零独立草稿服务</text>
+<rect x="947.3" y="128" width="212.7" height="436" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1053.6" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">线上常见盲区</text>
+<rect x="963.3" y="184" width="180.7" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1053.6" y="211" font-size="14" fill="#1F2329" text-anchor="middle">只看 B=1 论文加速比</text>
+<rect x="963.3" y="238" width="180.7" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1053.6" y="265" font-size="14" fill="#1F2329" text-anchor="middle">高并发固定 K=4 反慢</text>
+<rect x="963.3" y="292" width="180.7" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1053.6" y="319" font-size="14" fill="#1F2329" text-anchor="middle">前缀污染致 AL 缓跌</text>
+<rect x="963.3" y="346" width="180.7" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1053.6" y="373" font-size="14" fill="#1F2329" text-anchor="middle">状态机失步仍 HTTP 200</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：vLLM / SGLang 官方文档与本文架构梳理</text>
+</svg>

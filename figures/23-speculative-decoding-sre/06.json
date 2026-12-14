@@ -1,0 +1,17 @@
+{
+  "type": "bars",
+  "title": "B=48 下 α 跌破 0.55，百万 Token 成本反涨至 1.62 美元",
+  "subtitle": "4×H100 W8A16 FP8（$14/hr 示意、K=4、4K 上下文）不同接受率 α 下的每百万输出 Token 成本",
+  "unit": " $",
+  "ref": {"value": 1.05, "label": "无投机基线 $1.05/1M"},
+  "rows": [
+    {"label": "α = 0.90 (AL 4.10)", "value": 0.56, "tone": "good", "note": "-46.4% · 浪费验证 18.1%"},
+    {"label": "α = 0.80 (AL 3.36)", "value": 0.69, "tone": "good", "note": "-34.7% · 浪费验证 32.8%"},
+    {"label": "α = 0.70 (AL 2.77)", "value": 0.83, "tone": "main", "note": "-20.9% · 浪费验证 44.5%"},
+    {"label": "α = 0.60 (AL 2.31)", "value": 1.00, "tone": "contrast", "note": "-4.9% · 临界盈亏带"},
+    {"label": "α = 0.50 (AL 1.94)", "value": 1.19, "tone": "risk", "note": "+13.2% · 算力膨胀 2.64×"},
+    {"label": "α = 0.40 (AL 1.65)", "value": 1.40, "tone": "risk", "note": "+33.0% · 算力膨胀 3.10×"},
+    {"label": "α = 0.30 (AL 1.43)", "value": 1.62, "tone": "risk", "note": "+53.9% · 算力膨胀 3.58×"}
+  ],
+  "source": "来源：calc/23.py 自加速成本与每百万 Token 经济性模型（示意）"
+}

@@ -1,0 +1,55 @@
+{
+  "type": "layers",
+  "title": "投机解码线上化靠草稿选型、算术边界与漂移门禁闭环",
+  "subtitle": "从草稿与无损拒绝采样、Roofline 与 KV 容量边界，到在线漂移监控与组合发布门禁的 SRE 控制栈",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "发布与熔断",
+      "tone": "main",
+      "items": [
+        {"label": "组合回归门禁", "sub": "MTP×前缀×文法×FP8 四联测"},
+        {"label": "动态步长 K*", "sub": "高并发/低 α 自动降档至 K=0"},
+        {"label": "PD 重配比", "sub": "Decode 提速后同步增扩 P 池"}
+      ]
+    },
+    {
+      "name": "漂移监控",
+      "tone": "good",
+      "items": [
+        {"label": "逐位接受率", "sub": "per_pos accepted / verified"},
+        {"label": "SPRT / CUSUM", "sub": "67 词 / 4.6 步抓 α 下滑"},
+        {"label": "伪满率护栏", "sub": "拦截 100% 异常满率与崩溃前兆"}
+      ]
+    },
+    {
+      "name": "排队与显存",
+      "tone": "contrast",
+      "items": [
+        {"label": "三段 Roofline", "sub": "线性+注意力+BF16 lm_head"},
+        {"label": "并发拐点 B*", "sub": "W8A16 在 B=48 率先倒挂"},
+        {"label": "KV 面积博弈", "sub": "草稿显存税 vs 缩短驻留面积"}
+      ]
+    },
+    {
+      "name": "草稿与验证",
+      "tone": "base",
+      "items": [
+        {"label": "无损拒绝采样", "sub": "p(x)/q(x) 严格守住目标分布"},
+        {"label": "EAGLE-3 / 3.1", "sub": "多层特征融合 + post-norm 稳长窗"},
+        {"label": "原生 MTP 头", "sub": "主模型共训、零独立草稿服务"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "线上常见盲区",
+    "tone": "risk",
+    "items": [
+      "只看 B=1 论文加速比",
+      "高并发固定 K=4 反慢",
+      "前缀污染致 AL 缓跌",
+      "状态机失步仍 HTTP 200"
+    ]
+  },
+  "source": "来源：vLLM / SGLang 官方文档与本文架构梳理"
+}

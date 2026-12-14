@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "轻量头让稳态容量涨 2.55×，独立 8B 草稿把并发砍到 71 条",
+  "subtitle": "4×H100 BF16 TP=4（Llama 3.1 70B、输入 1K/输出 1K、B=16、K=4）稳态到达率上限相对基线倍数",
+  "unit": "×",
+  "ref": {"value": 1.0, "label": "无投机基线 1.00× (15.81 req/s)"},
+  "rows": [
+    {"label": "无投机基线 (K=0)", "value": 1.00, "tone": "base", "note": "4K上限 112 条 · 面积 8.89 GiB·s"},
+    {"label": "独立 8B 草稿模型", "value": 1.14, "tone": "risk", "note": "4K上限砍至 71 条 · 面积 6.95 GiB·s"},
+    {"label": "N-gram / Suffix", "value": 1.67, "tone": "contrast", "note": "4K上限 112 条 · 面积 5.32 GiB·s"},
+    {"label": "原生 MTP 头", "value": 2.52, "tone": "good", "note": "4K上限 109 条 · 面积 3.49 GiB·s"},
+    {"label": "EAGLE-3 头", "value": 2.55, "tone": "main", "note": "4K上限 109 条 · 面积 3.45 GiB·s"}
+  ],
+  "source": "来源：calc/23.py KV 池与二次显存时间面积复算（示意）"
+}
