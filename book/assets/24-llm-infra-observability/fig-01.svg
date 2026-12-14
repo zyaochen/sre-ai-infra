@@ -61,6 +61,6 @@
 <rect x="972.8" y="292" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
 <text x="1058.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">高基数 TSDB 爆内存</text>
 <rect x="972.8" y="346" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
-<text x="1058.4" y="373" font-size="14" fill="#1F2329" text-anchor="middle">刮取 500 告警静默</text>
+<text x="1058.4" y="373" font-size="14" fill="#1F2329" text-anchor="middle">抓取 500 告警静默</text>
 <text x="40" y="672" font-size="12" fill="#646A73" data-role="source">来源：DCGM 4.10、vLLM v0.35、SGLang v1.0 与 OTel GenAI 规范整理</text>
 </svg>

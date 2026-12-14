@@ -1,57 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 696" width="1200" height="696">
 <rect x="0" y="0" width="1200" height="696" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">GPU 线上值班靠三分权、八类首查与二分止血闭环</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">GPU 线上值班靠三段预授权、八类首查与二分止血闭环</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从上线准入闸门、首查三联定界、手动高危边界到默认配置校正的运行控制栈</text>
 <rect x="40" y="128" width="859.9" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">止血与切换</text>
-<rect x="217.6" y="144" width="236.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="335.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">四类二分门限</text>
-<text x="335.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">保留现场 / Swap / 降档 / 换机</text>
-<rect x="465.7" y="144" width="197.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="564.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">被害者切换</text>
-<text x="564.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">热备 15s / Sleep L1 34s</text>
-<rect x="675.3" y="144" width="208.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="779.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">P0 租户保护</text>
-<text x="779.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">按 J_victim 低分优先驱逐</text>
+<rect x="196" y="144" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="306.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">四类二分门限</text>
+<text x="306.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">保留现场 / Swap / 降档 / 换机</text>
+<rect x="429.3" y="144" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="539.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">故障节点切换</text>
+<text x="539.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">热备 15s / Sleep L1 34s</text>
+<rect x="662.6" y="144" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="773.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">P0 租户保护</text>
+<text x="773.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">按 J_victim 低分优先驱逐</text>
 <polyline points="469.9,219 469.9,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="463.9,231 469.9,241 475.9,231" fill="#8F959E"/>
 <rect x="40" y="244" width="859.9" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="294.3" font-size="18" fill="#2EA121" font-weight="bold">症状首查</text>
-<rect x="217.6" y="260" width="214.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="324.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">首查三联命令</text>
-<text x="324.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">kubectl + DCGM + vLLM</text>
-<rect x="443.7" y="260" width="214.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="550.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">八类症状树</text>
-<text x="550.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">3 步定界硬件 / 队列 / 质量</text>
-<rect x="669.8" y="260" width="214.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="776.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">噪声深度校正</text>
-<text x="776.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">ε 降至 0.05，步数减 74%</text>
+<rect x="196" y="260" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="306.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">首查三联命令</text>
+<text x="306.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">kubectl + DCGM + vLLM</text>
+<rect x="429.3" y="260" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="539.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">八类症状树</text>
+<text x="539.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">3 步定界硬件 / 队列 / 质量</text>
+<rect x="662.6" y="260" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="773.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">噪声深度校正</text>
+<text x="773.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">ε 降至 0.05，步数减 74%</text>
 <polyline points="469.9,335 469.9,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="463.9,347 469.9,357 475.9,347" fill="#8F959E"/>
 <rect x="40" y="360" width="859.9" height="156" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="444.3" font-size="18" fill="#D46B08" font-weight="bold">变更与配置</text>
-<rect x="217.6" y="376" width="327.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="381.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">六项高危操作</text>
-<text x="381.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">MIG / MPS / TP / MTP / KV / PD</text>
-<rect x="556.7" y="376" width="327.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="720.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">十大默认陷阱</text>
-<text x="720.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">Kueue 30m / DCGM 30s / 探针 1s</text>
-<rect x="217.6" y="444" width="666.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="550.7" y="467" font-size="14" fill="#1F2329" text-anchor="middle">排空与回滚</text>
-<text x="550.7" y="487" font-size="12" fill="#646A73" text-anchor="middle">grace≥120s 压截断至 3.6%</text>
+<rect x="196" y="376" width="337.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="365" y="399" font-size="14" fill="#1F2329" text-anchor="middle">六项高危操作</text>
+<text x="365" y="419" font-size="12" fill="#646A73" text-anchor="middle">MIG / MPS / TP / MTP / KV / PD</text>
+<rect x="545.9" y="376" width="337.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="714.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">十大默认陷阱</text>
+<text x="714.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">Kueue 30m / DCGM 30s / 探针 1s</text>
+<rect x="196" y="444" width="687.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="539.9" y="467" font-size="14" fill="#1F2329" text-anchor="middle">排空与回滚</text>
+<text x="539.9" y="487" font-size="12" fill="#646A73" text-anchor="middle">grace≥120s 压截断至 3.6%</text>
 <polyline points="469.9,519 469.9,531" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="463.9,531 469.9,541 475.9,531" fill="#8F959E"/>
 <rect x="40" y="544" width="859.9" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="594.3" font-size="18" fill="#646A73" font-weight="bold">准入审查闸门</text>
-<rect x="217.6" y="560" width="214.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="324.6" y="583" font-size="14" fill="#1F2329" text-anchor="middle">硬件与 Xid 154</text>
-<text x="324.6" y="603" font-size="12" fill="#646A73" text-anchor="middle">DBE/NVLink 预检零带病上线</text>
-<rect x="443.7" y="560" width="214.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="550.7" y="583" font-size="14" fill="#1F2329" text-anchor="middle">KV 池一致性</text>
-<text x="550.7" y="603" font-size="12" fill="#646A73" text-anchor="middle">实配 KV ≥ 广告上下文窗口</text>
-<rect x="669.8" y="560" width="214.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="776.8" y="583" font-size="14" fill="#1F2329" text-anchor="middle">拓扑与碎片审查</text>
-<text x="776.8" y="603" font-size="12" fill="#646A73" text-anchor="middle">NVLink 对齐 + 禁止盲目扩容</text>
+<text x="60" y="594.3" font-size="18" fill="#646A73" font-weight="bold">准入闸门</text>
+<rect x="196" y="560" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="306.6" y="583" font-size="14" fill="#1F2329" text-anchor="middle">硬件与 Xid 154</text>
+<text x="306.6" y="603" font-size="12" fill="#646A73" text-anchor="middle">DBE/NVLink 预检零带病上线</text>
+<rect x="429.3" y="560" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="539.9" y="583" font-size="14" fill="#1F2329" text-anchor="middle">KV 池一致性</text>
+<text x="539.9" y="603" font-size="12" fill="#646A73" text-anchor="middle">实配 KV ≥ 广告上下文窗口</text>
+<rect x="662.6" y="560" width="221.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="773.2" y="583" font-size="14" fill="#1F2329" text-anchor="middle">拓扑与碎片审查</text>
+<text x="773.2" y="603" font-size="12" fill="#646A73" text-anchor="middle">NVLink 对齐 + 禁止盲目扩容</text>
 <rect x="911.9" y="128" width="248.1" height="504" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
 <text x="1035.9" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">值班高频陷阱</text>
 <rect x="927.9" y="184" width="216.1" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>

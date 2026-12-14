@@ -106,7 +106,7 @@ def mps_thread_cap_slo(
     (12% fixed host/launch/memory overhead, 88% SM-compute bound).
     Uses Pollaczek-Khinchine mean wait + Gamma/exponential heavy-tail P99 proxy:
       E[W] = (rho / (1 - rho)) * ((1 + cv2) / 2) * E[S]
-      P99(T) = E[S] * (1 + 2.33 * sqrt(cv2) * 0.45) + E[W] * ln(100)
+      P99(T) = E[S] * (1 + 1.65 * sqrt(cv2)) + E[W] * ln(100)
     (For rho >= 1.0, queue diverges -> marked unstable.)
     Also reports concurrent decode ITL multiplier when peer saturates shared HBM bandwidth
     (showing SM cap fails to isolate HBM bandwidth).

@@ -14,20 +14,20 @@
     [
       "Nebius us-central1\n【公开事故】2026-08",
       "温升有数无告警 + 同区监控共命运 + 误判健康检查",
-      "09:15 温升至 10:15 才响，峰温 58.5°C，全事件 21h 32m",
+      "09:15 温升至 10:15 才响，峰温 58.5°C，全事件 21h 33m",
       {"text": "带外环境告警 + 异区监控", "tone": "risk"}
     ],
     [
       "NVIDIA DCGM Exporter\n【厂商公告】2026-07/12",
       "CVE-2026-47483 pprof DoS、4.9 改名改量纲、#777/#788",
       "CVSS 8.2，改名 23 项/11 项换单位，空文件 0 指标绿探针",
-      {"text": "关 pprof + absent 探活 + 升 4.10", "tone": "contrast"}
+      {"text": "关 pprof + absent 探活 + config validate", "tone": "contrast"}
     ],
     [
       "vLLM & SGLang\n【审计报告】2026-06/12",
-      "vLLM OTLP 零 Span/#49983 500；SGLang 刮取阻塞/#32475",
+      "vLLM OTLP 零 Span/#49983 500；SGLang 抓取阻塞/#32475",
       "vLLM MFU >2^53 丢精度；SGLang /metrics 饿死 /health",
-      {"text": "本地 tmpfs + 异步刮取 + CI 验 Span", "tone": "contrast"}
+      {"text": "本地 tmpfs + 异步抓取 + CI 验 Span", "tone": "contrast"}
     ],
     [
       "512 卡训推混合集群\n【示意】calc/24.py",

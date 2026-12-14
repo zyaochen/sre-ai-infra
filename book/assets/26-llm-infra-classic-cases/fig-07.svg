@@ -18,16 +18,16 @@
 <polygon points="183.6,237 189.6,227 195.6,237" fill="#8F959E"/>
 <rect x="40" y="158" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
 <text x="150" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prefill Rank 0</text>
-<text x="150" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">KV Heads 0–15 · req_dst=1</text>
+<text x="150" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">KV Heads 0–3 · req_dst=1</text>
 <rect x="40" y="243" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
 <text x="150" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prefill Rank 1</text>
-<text x="150" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">KV Heads 16–31 · req_dst=1</text>
+<text x="150" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">KV Heads 4–7 · req_dst=1</text>
 <rect x="373.3" y="200.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
 <text x="483.3" y="228.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">连接队列冲突溢出</text>
 <text x="483.3" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">256 并发写同会话 · 端口争用</text>
 <rect x="706.7" y="200.5" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
 <text x="816.7" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Decode Rank 0</text>
-<text x="816.7" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">须拉全 32 Heads · 2× 载荷</text>
+<text x="816.7" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">须拉全 8 KV Heads · 2× 载荷</text>
 <rect x="1040" y="200.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="1150" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">threshold=1 拉黑</text>
 <text x="1150" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">双端互报 dead · 全池雪崩</text>

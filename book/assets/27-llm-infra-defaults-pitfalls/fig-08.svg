@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 538" width="1300" height="538">
 <rect x="0" y="0" width="1300" height="538" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">DCGM 采集与刮取错配造出 6× 重复样本，60 秒直接破 TFU 窗</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">DCGM 采集与抓取错配造出 6× 重复样本，60 秒直接破 TFU 窗</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">五种 collect_interval (-c) × Prometheus scrape_interval 组合在 10 秒硬件脉冲下的对账</text>
 <rect x="40" y="128" width="1220" height="68" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="68" rx="2" fill="#3370FF"/>
 <text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">高密度 MIG 宿主 CPU 陷阱：</text>
-<text x="291.4" y="155.9" font-size="14" fill="#1F2329">8×A100 切 56 份 MIG 时，旧版 PodMapper 每次刮取同步调 K8s API 吃满 10+ 核 CPU；升级 v4.8.2+（PR #626 SharedInformer 缓存）压回</text>
+<text x="291.4" y="155.9" font-size="14" fill="#1F2329">8×A100 切 56 份 MIG 时，旧版 PodMapper 每次抓取同步调 K8s API 吃满 10+ 核 CPU；升级 v4.8.2+（PR #626 SharedInformer 缓存）压回</text>
 <text x="291.4" y="177.9" font-size="14" fill="#1F2329">2–3 核。</text>
 <rect x="40" y="220" width="1220" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="221" width="1218" height="43" rx="11" fill="#F5F6F7"/>
@@ -19,7 +19,7 @@
 <line x1="41" y1="348" x2="1259" y2="348" stroke="#8EE085" stroke-width="1"/>
 <line x1="41" y1="390" x2="1259" y2="390" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="220" width="1220" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
-<text x="58" y="247" font-size="14" fill="#1F2329" font-weight="bold">采集 / 刮取组合</text>
+<text x="58" y="247" font-size="14" fill="#1F2329" font-weight="bold">采集 / 抓取组合</text>
 <text x="468.3" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">10s 脉冲捕获</text>
 <text x="626.6" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">平均检出延迟</text>
 <text x="783.3" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重复样本因子</text>

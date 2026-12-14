@@ -46,10 +46,10 @@ GPU 算力池化、万卡同步训练、自回归在线推理、多模型网关�
 | 19 | Agent 与 AI 经济性 | [AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md) | 9 | 4.5 万 |
 | 20 | Agent 与 AI 经济性 | [GPU 机群容量规划与多区域容灾：交付周期、配额枯竭、跨区流量切换与架构演进](./20-gpu-fleet-capacity-planning.md) | 9 | 3.8 万 |
 | 23 | 在线推理集群 | [投机解码线上化：草稿模型与 MTP/EAGLE 路线、接受率量化与发布门禁](./23-speculative-decoding-sre.md) | 9 | 4.1 万 |
-| 24 | 运维与治理 | [推理训练统一观测与理点：DCGM/Prometheus/Grafana 与 vLLM/SGLang exporter 口径齐校准](./24-llm-infra-observability.md) | 9 | 4.4 万 |
-| 25 | 运维与治理 | [GPU 上线运行手册：常见二分选项、被害者切换与第一件事先查什么](./25-llm-infra-runbook.md) | 9 | 4.2 万 |
-| 26 | 运维与治理 | [八起经典推理运维案例回放：从环境标写到诉求现场](./26-llm-infra-classic-cases.md) | 9 | 4.1 万 |
-| 27 | 运维与治理 | [常见二分选项与保护现场：Default 镸跟限额、一问二选择题与何幼殃](./27-llm-infra-defaults-pitfalls.md) | 9 | 4.3 万 |
+| 24 | 运维与治理 | [推理训练统一观测与口径校准：DCGM/Prometheus/Grafana 与 vLLM/SGLang 指标对齐](./24-llm-infra-observability.md) | 9 | 4.4 万 |
+| 25 | 运维与治理 | [GPU 线上值班运行手册：故障定界、节点切换与上线准入红线](./25-llm-infra-runbook.md) | 9 | 4.2 万 |
+| 26 | 运维与治理 | [八起经典推理运维事故回放：从现场定界、弯路复盘到架构修复](./26-llm-infra-classic-cases.md) | 9 | 4.1 万 |
+| 27 | 运维与治理 | [默认配置陷阱与故障现场保护：MIG/MPS、Kueue 队列、RDMA 退化与遥测错配](./27-llm-infra-defaults-pitfalls.md) | 9 | 4.3 万 |
 | 21 | 索引 | [AI 基础设施 Runbook 总表与公开事故案例库](./21-ai-runbook-index.md) | 9 | 4.3 万 |
 | 22 | 索引 | [AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式](./22-ai-arithmetic.md) | 9 | 4.4 万 |
 

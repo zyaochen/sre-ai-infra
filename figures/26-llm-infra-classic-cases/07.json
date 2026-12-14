@@ -6,8 +6,8 @@
     {
       "name": "Prefill 节点 (TP=2)",
       "nodes": [
-        {"id": "p0", "title": "Prefill Rank 0", "sub": "KV Heads 0–15 · req_dst=1", "tone": "contrast"},
-        {"id": "p1", "title": "Prefill Rank 1", "sub": "KV Heads 16–31 · req_dst=1", "tone": "contrast"}
+        {"id": "p0", "title": "Prefill Rank 0", "sub": "KV Heads 0–3 · req_dst=1", "tone": "contrast"},
+        {"id": "p1", "title": "Prefill Rank 1", "sub": "KV Heads 4–7 · req_dst=1", "tone": "contrast"}
       ]
     },
     {
@@ -19,7 +19,7 @@
     {
       "name": "Decode 节点 (TP=1)",
       "nodes": [
-        {"id": "d0", "title": "Decode Rank 0", "sub": "须拉全 32 Heads · 2× 载荷", "tone": "main"}
+        {"id": "d0", "title": "Decode Rank 0", "sub": "须拉全 8 KV Heads · 2× 载荷", "tone": "main"}
       ]
     },
     {

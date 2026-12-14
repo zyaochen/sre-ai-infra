@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">上线与应急按审查闸门、分层分流、二分保护依次执行</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">顺位三分权用预授权红线替代临时会商；绿色是手册目标时延预算（calc/25.py 场景 B）</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">上线与应急按准入闸门、分层分流、二分保护依次执行</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三段预授权机制用预授权红线替代临时会商；绿色是手册目标时延预算（calc/25.py 场景 B）</text>
 <rect x="40" y="144.8" width="214.3" height="186" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="230.3" cy="170.8" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="230.3" y="175.3" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
-<text x="60" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">第一权：审查</text>
+<text x="60" y="185.1" font-size="18" fill="#1F2329" font-weight="bold">第一权：准入</text>
 <text x="60" y="213.1" font-size="18" fill="#1F2329" font-weight="bold">闸门</text>
 <text x="60" y="249.9" font-size="26" fill="#646A73" font-weight="bold">≤ 40 s</text>
 <text x="60" y="282.7" font-size="14" fill="#646A73">核 Xid 154 与 KV 容量</text>

@@ -14,9 +14,9 @@
         "sub": "Xid / Pod 状态 / 探针",
         "tone": "risk",
         "children": [
-          {"label": "① 一切下落", "sub": "掉卡 / OOM / 崩溃"},
+          {"label": "① 吞吐骤降", "sub": "掉卡 / OOM / 崩溃"},
           {"label": "⑤ 超时与流断", "sub": "504 / SSE / NIXL"},
-          {"label": "⑧ 头阻与自杀", "sub": "探针误杀 / 抢占循环"}
+          {"label": "⑧ 队头阻塞与误杀", "sub": "探针误杀 / 抢占循环"}
         ]
       },
       {
@@ -25,7 +25,7 @@
         "tone": "contrast",
         "children": [
           {"label": "② 慢 (尾延迟)", "sub": "TTFT / ITL / 限频"},
-          {"label": "④ 总量 429", "sub": "双桶限流 / 配额打满"}
+          {"label": "④ 突发大量 429", "sub": "双桶限流 / 配额打满"}
         ]
       },
       {

@@ -466,7 +466,7 @@ CASE_PROFILES: list[CaseOpsProfile] = [
     ),
     CaseOpsProfile(
         case_id="C3",
-        short_name="细量下滑 (前缀塌缩)",
+        short_name="前缀塌缩 (命中下滑)",
         tag="公开事件·审计报告",
         burn_usd_per_min=115.0,
         bad_req_per_min=600.0,
@@ -554,7 +554,7 @@ CASE_PROFILES: list[CaseOpsProfile] = [
     ),
     CaseOpsProfile(
         case_id="C7",
-        short_name="通行两下 (PD 2:1)",
+        short_name="非对称 TP 死锁 (PD 2:1)",
         tag="公开事件·审计报告",
         burn_usd_per_min=130.0,
         bad_req_per_min=880.0,
