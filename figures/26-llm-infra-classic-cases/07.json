@@ -1,0 +1,41 @@
+{
+  "type": "graph",
+  "title": "Prefill TP=2 向 Decode TP=1 双路扇入，单次失败即引爆双向拉黑",
+  "subtitle": "SGLang #15674（Qwen3-32B 非 MLA）：128 并发变 256 冲突连接，p=1% 下单波触发拉黑概率达 92.4%",
+  "stages": [
+    {
+      "name": "Prefill 节点 (TP=2)",
+      "nodes": [
+        {"id": "p0", "title": "Prefill Rank 0", "sub": "KV Heads 0–15 · req_dst=1", "tone": "contrast"},
+        {"id": "p1", "title": "Prefill Rank 1", "sub": "KV Heads 16–31 · req_dst=1", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "Mooncake 传输层",
+      "nodes": [
+        {"id": "mc", "title": "连接队列冲突溢出", "sub": "256 并发写同会话 · 端口争用", "tone": "risk", "emph": true}
+      ]
+    },
+    {
+      "name": "Decode 节点 (TP=1)",
+      "nodes": [
+        {"id": "d0", "title": "Decode Rank 0", "sub": "须拉全 32 Heads · 2× 载荷", "tone": "main"}
+      ]
+    },
+    {
+      "name": "激进熔断反噬",
+      "nodes": [
+        {"id": "blk", "title": "threshold=1 拉黑", "sub": "双端互报 dead · 全池雪崩", "tone": "risk"}
+      ]
+    }
+  ],
+  "aspect": "wide",
+  "edges": [
+    {"from": "p0", "to": "mc"},
+    {"from": "p1", "to": "mc"},
+    {"from": "mc", "to": "d0", "label": "2× TTFT"},
+    {"from": "d0", "to": "blk", "label": "ret!=0"},
+    {"from": "blk", "to": "p0", "label": "互判死亡", "dashed": true}
+  ],
+  "source": "来源：SGLang GitHub Issue #15674 源码分析与 calc/26.py 概率复算"
+}

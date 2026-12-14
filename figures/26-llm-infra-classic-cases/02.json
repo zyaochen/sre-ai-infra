@@ -1,0 +1,30 @@
+{
+  "type": "sequence",
+  "title": "多角色按分钟分工定界，可把平均止血从 85 分钟压至 12.9 分钟",
+  "subtitle": "推理战情室四类一线角色在 T+0 至 T+15 分钟内的并行查证、否决误区与阻断交接",
+  "actors": [
+    {"name": "指挥官 IC", "sub": "定级与止血决策", "tone": "main"},
+    {"name": "网关值班", "sub": "429/重试/路由", "tone": "contrast"},
+    {"name": "引擎值班", "sub": "KV/前缀/CPU/PD", "tone": "good"},
+    {"name": "算力值班", "sub": "K8s/F8/节点", "tone": "base"}
+  ],
+  "sections": [
+    {"at": 0, "label": "T+0–T+3 min：拉齐症状与切分故障域"},
+    {"at": 4, "label": "T+3–T+8 min：并行跑首条定界命令并否决虚假归因"},
+    {"at": 8, "label": "T+8–T+15 min：先断放大器再验证恢复"}
+  ],
+  "messages": [
+    {"from": "指挥官 IC", "to": "网关值班", "text": "核 4xx/5xx、重试占比与 30 min 变更"},
+    {"from": "指挥官 IC", "to": "引擎值班", "text": "核 KV 水位、前缀命中、CPU 心跳与 PD"},
+    {"from": "指挥官 IC", "to": "算力值班", "text": "核 Pending Pod、F8 碎片与节点就绪"},
+    {"from": "指挥官 IC", "to": "指挥官 IC", "text": "冻结非应急发布，开启战情时间线"},
+    {"from": "网关值班", "to": "指挥官 IC", "text": "回报：是否 4× 粗预扣或路由误推", "reply": true},
+    {"from": "引擎值班", "to": "指挥官 IC", "text": "回报：命中 KV/前缀/正则/TP 2:1", "reply": true},
+    {"from": "算力值班", "to": "指挥官 IC", "text": "回报：排除硬故障或确认 F8 搁浅", "reply": true},
+    {"from": "指挥官 IC", "to": "指挥官 IC", "text": "否决假因，按 Runbook 选第一止血动作"},
+    {"from": "指挥官 IC", "to": "网关值班", "text": "限重试 ≤10% / 降载 / 回滚路由配置"},
+    {"from": "指挥官 IC", "to": "引擎值班", "text": "隔离毒样本 / 重启或切对等 TP 池"},
+    {"from": "引擎值班", "to": "指挥官 IC", "text": "TTFT/ITL/命中率回基线，转根治验收", "reply": true}
+  ],
+  "source": "来源：Google SRE 事故指挥模型与 calc/26.py 八案平均耗时复算"
+}

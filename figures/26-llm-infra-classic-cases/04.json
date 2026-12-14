@@ -1,0 +1,44 @@
+{
+  "type": "timeline",
+  "title": "三次变更错峰叠加 47 天，底层 API 全绿却令质量持续下滑",
+  "subtitle": "Anthropic Claude Code 2026-03-04（第 0 天）至 04-23（第 50 天）三起独立变更暴露窗口",
+  "axis": {"min": 0, "max": 50, "ticks": [0, 10, 22, 34, 37, 43, 47, 50], "unit": "天"},
+  "lanes": [
+    {
+      "label": "变更 1：默认 effort 降 medium",
+      "spans": [
+        {"start": 0, "end": 34, "text": "03-04 → 04-07 (34 天 · Sonnet/Opus 4.6)", "tone": "contrast"}
+      ]
+    },
+    {
+      "label": "变更 2：旧思考块每轮误清除",
+      "spans": [
+        {"start": 22, "end": 37, "text": "03-26 → 04-10 (15 天 · 缓存失效)", "tone": "risk", "emph": true}
+      ]
+    },
+    {
+      "label": "变更 3：系统提示强压精简度",
+      "spans": [
+        {"start": 43, "end": 47, "text": "04-16 → 04-20 (4 天)", "tone": "main"}
+      ]
+    },
+    {
+      "label": "底层 API / 推理层状态",
+      "spans": [
+        {"start": 0, "end": 50, "text": "全程 HTTP 200 未受影响（形成排查盲区）", "tone": "base", "dashed": true}
+      ]
+    }
+  ],
+  "markers": [
+    {"at": 22, "label": "03-26 双重叠加", "tone": "risk"},
+    {"at": 34, "label": "04-07 回退变更 1", "tone": "good"},
+    {"at": 50, "label": "04-23 全员重置配额", "tone": "main"}
+  ],
+  "legend": [
+    {"label": "默认模式降档", "tone": "contrast"},
+    {"label": "缓存每轮清空（主配额损耗）", "tone": "risk"},
+    {"label": "提示词退化", "tone": "main"},
+    {"label": "底层 API 绿盘", "tone": "base", "style": "dashed"}
+  ],
+  "source": "来源：Anthropic April 23, 2026 Postmortem 与 calc/26.py 时间窗核对"
+}

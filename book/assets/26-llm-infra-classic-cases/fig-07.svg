@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 426" width="1300" height="426">
+<rect x="0" y="0" width="1300" height="426" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Prefill TP=2 向 Decode TP=1 双路扇入，单次失败即引爆双向拉黑</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">SGLang #15674（Qwen3-32B 非 MLA）：128 并发变 256 冲突连接，p=1% 下单波触发拉黑概率达 92.4%</text>
+<text x="150" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Prefill 节点 (TP=2)</text>
+<text x="483.3" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Mooncake 传输层</text>
+<text x="816.7" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Decode 节点 (TP=1)</text>
+<text x="1150" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">激进熔断反噬</text>
+<polyline points="264,190.5 313.7,190.5 313.7,233 359.3,233" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="359.3,227 369.3,233 359.3,239" fill="#8F959E"/>
+<polyline points="264,275.5 313.7,275.5 313.7,233 359.3,233" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="359.3,227 369.3,233 359.3,239" fill="#8F959E"/>
+<polyline points="597.3,233 692.7,233" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="692.7,227 702.7,233 692.7,239" fill="#8F959E"/>
+<polyline points="930.7,233 1026,233" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1026,227 1036,233 1026,239" fill="#8F959E"/>
+<polyline points="1110.4,269.5 1110.4,334 189.6,334 189.6,237" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="183.6,237 189.6,227 195.6,237" fill="#8F959E"/>
+<rect x="40" y="158" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="150" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prefill Rank 0</text>
+<text x="150" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">KV Heads 0–15 · req_dst=1</text>
+<rect x="40" y="243" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="150" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prefill Rank 1</text>
+<text x="150" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">KV Heads 16–31 · req_dst=1</text>
+<rect x="373.3" y="200.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="483.3" y="228.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">连接队列冲突溢出</text>
+<text x="483.3" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">256 并发写同会话 · 端口争用</text>
+<rect x="706.7" y="200.5" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="816.7" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Decode Rank 0</text>
+<text x="816.7" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">须拉全 32 Heads · 2× 载荷</text>
+<rect x="1040" y="200.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1150" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">threshold=1 拉黑</text>
+<text x="1150" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">双端互报 dead · 全池雪崩</text>
+<text x="645" y="224" font-size="12" fill="#646A73" text-anchor="middle">2× TTFT</text>
+<text x="978.3" y="224" font-size="12" fill="#646A73" text-anchor="middle">ret!=0</text>
+<text x="650" y="325" font-size="12" fill="#646A73" text-anchor="middle">互判死亡</text>
+<text x="40" y="402" font-size="12" fill="#646A73" data-role="source">来源：SGLang GitHub Issue #15674 源码分析与 calc/26.py 概率复算</text>
+</svg>

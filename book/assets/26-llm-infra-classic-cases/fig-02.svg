@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 871" width="1200" height="871">
+<rect x="0" y="0" width="1200" height="871" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">多角色按分钟分工定界，可把平均止血从 85 分钟压至 12.9 分钟</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">推理战情室四类一线角色在 T+0 至 T+15 分钟内的并行查证、否决误区与阻断交接</text>
+<line x1="180" y1="186" x2="180" y2="807" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">指挥官 IC</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">定级与止血决策</text>
+<line x1="460" y1="186" x2="460" y2="807" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">网关值班</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">429/重试/路由</text>
+<line x1="740" y1="186" x2="740" y2="807" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">引擎值班</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">KV/前缀/CPU/PD</text>
+<line x1="1020" y1="186" x2="1020" y2="807" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">算力值班</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">K8s/F8/节点</text>
+<rect x="40" y="204" width="241" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="160.5" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">T+0–T+3 min：拉齐症状与切分故障域</text>
+<line x1="289" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">核 4xx/5xx、重试占比与 30 min 变更</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="190" y="295.6" font-size="13" fill="#1F2329">核 KV 水位、前缀命中、CPU 心跳与 PD</text>
+<polyline points="180,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="190" y="336.6" font-size="13" fill="#1F2329">核 Pending Pod、F8 碎片与节点就绪</text>
+<polyline points="180,345 1008,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,339 1018,345 1008,351" fill="#8F959E"/>
+<text x="190" y="377.6" font-size="13" fill="#1F2329">冻结非应急发布，开启战情时间线</text>
+<polyline points="180,386 206,386 206,404 194,404" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,398 184,404 194,410" fill="#8F959E"/>
+<rect x="40" y="428" width="317.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="198.7" y="444.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">T+3–T+8 min：并行跑首条定界命令并否决虚假归因</text>
+<line x1="365.3" y1="440" x2="1160" y2="440" stroke="#EFF0F1" stroke-width="1"/>
+<text x="450" y="478.6" font-size="13" fill="#1F2329" text-anchor="end">回报：是否 4× 粗预扣或路由误推</text>
+<polyline points="460,487 192,487" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,481 182,487 192,493" fill="#8F959E"/>
+<text x="730" y="519.5" font-size="13" fill="#1F2329" text-anchor="end">回报：命中 KV/前缀/正则/TP 2:1</text>
+<polyline points="740,528 192,528" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,522 182,528 192,534" fill="#8F959E"/>
+<text x="1010" y="560.5" font-size="13" fill="#1F2329" text-anchor="end">回报：排除硬故障或确认 F8 搁浅</text>
+<polyline points="1020,569 192,569" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,563 182,569 192,575" fill="#8F959E"/>
+<text x="190" y="601.5" font-size="13" fill="#1F2329">否决假因，按 Runbook 选第一止血动作</text>
+<polyline points="180,610 206,610 206,628 194,628" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,622 184,628 194,634" fill="#8F959E"/>
+<rect x="40" y="652" width="248.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="164.1" y="668.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">T+8–T+15 min：先断放大器再验证恢复</text>
+<line x1="296.2" y1="664" x2="1160" y2="664" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="702.5" font-size="13" fill="#1F2329">限重试 ≤10% / 降载 / 回滚路由配置</text>
+<polyline points="180,711 448,711" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,705 458,711 448,717" fill="#8F959E"/>
+<text x="190" y="743.5" font-size="13" fill="#1F2329">隔离毒样本 / 重启或切对等 TP 池</text>
+<polyline points="180,752 728,752" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,746 738,752 728,758" fill="#8F959E"/>
+<text x="730" y="784.5" font-size="13" fill="#1F2329" text-anchor="end">TTFT/ITL/命中率回基线，转根治验收</text>
+<polyline points="740,793 192,793" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,787 182,793 192,799" fill="#8F959E"/>
+<text x="40" y="847" font-size="12" fill="#646A73" data-role="source">来源：Google SRE 事故指挥模型与 calc/26.py 八案平均耗时复算</text>
+</svg>
