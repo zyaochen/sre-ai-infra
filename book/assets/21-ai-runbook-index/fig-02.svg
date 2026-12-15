@@ -1,36 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四维里时延与显存和正确性与韧性最多，各 6 份 72 项</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四维里正确性与韧性最多（9 份 108 项），时延与显存次之</text>
 <rect x="40" y="117.6" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="118.6" width="1118" height="43" rx="11" fill="#F5F6F7"/>
 <rect x="41" y="149.6" width="1118" height="12" fill="#F5F6F7"/>
-<rect x="41" y="203.6" width="1118" height="42" fill="#F0F4FF"/>
+<rect x="41" y="245.6" width="1118" height="42" fill="#F0F4FF"/>
 <line x1="40" y1="161.6" x2="1160" y2="161.6" stroke="#DEE0E3" stroke-width="1"/>
 <line x1="41" y1="203.6" x2="1159" y2="203.6" stroke="#EFF0F1" stroke-width="1"/>
 <line x1="41" y1="245.6" x2="1159" y2="245.6" stroke="#EFF0F1" stroke-width="1"/>
 <line x1="41" y1="287.6" x2="1159" y2="287.6" stroke="#EFF0F1" stroke-width="1"/>
-<line x1="41" y1="203.6" x2="1159" y2="203.6" stroke="#82A7FC" stroke-width="1"/>
 <line x1="41" y1="245.6" x2="1159" y2="245.6" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="287.6" x2="1159" y2="287.6" stroke="#82A7FC" stroke-width="1"/>
 <rect x="40" y="117.6" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="144.6" font-size="14" fill="#1F2329" font-weight="bold">核心维度</text>
-<text x="268.9" y="144.6" font-size="14" fill="#1F2329" font-weight="bold">篇数 / 项数</text>
-<text x="477" y="144.6" font-size="14" fill="#1F2329" font-weight="bold">对应篇目</text>
-<text x="799.1" y="144.6" font-size="14" fill="#1F2329" font-weight="bold">一线先查</text>
+<text x="245.7" y="144.6" font-size="14" fill="#1F2329" font-weight="bold">篇数 / 项数</text>
+<text x="441.3" y="144.6" font-size="14" fill="#1F2329" font-weight="bold">对应篇目</text>
+<text x="804.9" y="144.6" font-size="14" fill="#1F2329" font-weight="bold">一线先查</text>
 <text x="58" y="187.5" font-size="14" fill="#1F2329">算力与拓扑</text>
-<text x="268.9" y="187.5" font-size="14" fill="#1F2329">5 份 / 60 项</text>
-<text x="477" y="187.5" font-size="14" fill="#1F2329">AI-01/02/03/07/08</text>
-<text x="799.1" y="187.5" font-size="14" fill="#1F2329">F8 碎片、Gang、NVLink、ETTR</text>
-<text x="58" y="229.5" font-size="14" fill="#245BDB" font-weight="bold">时延与显存</text>
-<text x="268.9" y="229.5" font-size="14" fill="#245BDB" font-weight="bold">6 份 / 72 项</text>
-<text x="477" y="229.5" font-size="14" fill="#245BDB" font-weight="bold">AI-09/10/11/12/13/17</text>
-<text x="799.1" y="229.5" font-size="14" fill="#245BDB" font-weight="bold">KV 池对账、抢占率、冷启壁钟</text>
-<text x="58" y="271.5" font-size="14" fill="#1F2329">正确性与韧性</text>
-<text x="268.9" y="271.5" font-size="14" fill="#1F2329">6 份 / 72 项</text>
-<text x="477" y="271.5" font-size="14" fill="#1F2329">AI-05/06/14/15/16/18</text>
-<text x="799.1" y="271.5" font-size="14" fill="#1F2329">NCCL 超时、SDC、金丝雀、熔断</text>
+<text x="245.7" y="187.5" font-size="14" fill="#1F2329">6 份 / 72 项</text>
+<text x="441.3" y="187.5" font-size="14" fill="#1F2329">AI-01/02/03/07/08/27</text>
+<text x="804.9" y="187.5" font-size="14" fill="#1F2329">F8 碎片、Gang、NVLink、90s 存证</text>
+<text x="58" y="229.5" font-size="14" fill="#1F2329">时延与显存</text>
+<text x="245.7" y="229.5" font-size="14" fill="#1F2329">7 份 / 84 项</text>
+<text x="441.3" y="229.5" font-size="14" fill="#1F2329">AI-09/10/11/12/13/17/23</text>
+<text x="804.9" y="229.5" font-size="14" fill="#1F2329">KV 池对账、抢占率、投机拐点</text>
+<text x="58" y="271.5" font-size="14" fill="#245BDB" font-weight="bold">正确性与韧性</text>
+<text x="245.7" y="271.5" font-size="14" fill="#245BDB" font-weight="bold">9 份 / 108 项</text>
+<text x="441.3" y="271.5" font-size="14" fill="#245BDB" font-weight="bold">AI-05/06/14/15/16/18/24–26</text>
+<text x="804.9" y="271.5" font-size="14" fill="#245BDB" font-weight="bold">NCCL、SDC、观测口径、值班定界</text>
 <text x="58" y="313.5" font-size="14" fill="#1F2329">效能与经济性</text>
-<text x="268.9" y="313.5" font-size="14" fill="#1F2329">3 份 / 36 项</text>
-<text x="477" y="313.5" font-size="14" fill="#1F2329">AI-04/19/20</text>
-<text x="799.1" y="313.5" font-size="14" fill="#1F2329">Tensor 活性、单位成本、物理预留</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：全书 20 篇正文 Runbook 主维度归类</text>
+<text x="245.7" y="313.5" font-size="14" fill="#1F2329">3 份 / 36 项</text>
+<text x="441.3" y="313.5" font-size="14" fill="#1F2329">AI-04/19/20</text>
+<text x="804.9" y="313.5" font-size="14" fill="#1F2329">Tensor 活性、单位成本、物理预留</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：全书 25 篇正文 Runbook 主维度归类</text>
 </svg>

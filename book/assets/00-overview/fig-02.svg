@@ -2,65 +2,65 @@
 <rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按 AI 平台的线上怪现象定位维度，再翻对应篇目</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先判断问题落在算力碎片、显存时延、正确性韧性还是成本容量，再按叶子篇号跳读</text>
-<rect x="134.5" y="376.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
-<text x="234.5" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">AI 平台出异常</text>
-<text x="234.5" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">22 篇 · 264 项检查</text>
-<polyline points="334.5,406 414.5,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="414.5,193 414.5,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="414.5,193 494.5,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="494.5" y="163.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
-<text x="594.5" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">空卡却排不上</text>
-<text x="594.5" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">算力与拓扑</text>
-<polyline points="694.5,193 774.5,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,157.5 774.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,157.5 854.5,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="128" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<rect x="120" y="376.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="220" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">AI 平台出异常</text>
+<text x="220" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">27 篇 · 324 项检查</text>
+<polyline points="320,406 400,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 400,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 480,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="163.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">空卡却排不上</text>
+<text x="580" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">算力与拓扑</text>
+<polyline points="680,193 760,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,157.5 760,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,157.5 840,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">高分配率却缺整机</text>
-<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">AI-01 / AI-02</text>
-<polyline points="774.5,228.5 854.5,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="199" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">AI-01 / AI-02 / AI-27</text>
+<polyline points="760,228.5 840,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">同卡数步时差数倍</text>
 <text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">AI-03 / AI-04</text>
-<polyline points="414.5,335 494.5,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="494.5" y="305.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
-<text x="594.5" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">吐字慢或显存爆</text>
-<text x="594.5" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">时延与显存</text>
-<polyline points="694.5,335 774.5,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,299.5 774.5,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,299.5 854.5,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="270" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
-<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">抢占重算锁死 ITL</text>
-<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">AI-09 / AI-10</text>
-<polyline points="774.5,370.5 854.5,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="341" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<polyline points="400,335 480,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="305.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">吐字慢或显存爆</text>
+<text x="580" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">时延与显存</text>
+<polyline points="680,335 760,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,299.5 760,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,299.5 840,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">抢占重算或投机倒挂</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">AI-09 / AI-10 / AI-23</text>
+<polyline points="760,370.5 840,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">扩容慢或前缀难命中</text>
-<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">AI-11 / AI-12</text>
-<polyline points="414.5,477 494.5,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="494.5" y="447.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="594.5" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">挂死乱码或失控</text>
-<text x="594.5" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">正确性与韧性</text>
-<polyline points="694.5,477 774.5,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,441.5 774.5,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,441.5 854.5,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="412" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">万卡挂起掉队与 SDC</text>
-<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">AI-05 / AI-06 / AI-07</text>
-<polyline points="774.5,512.5 854.5,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="483" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">HTTP 200 变傻或循环</text>
-<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">AI-15 / AI-16 / AI-18</text>
-<polyline points="414.5,619 494.5,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="494.5" y="589.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
-<text x="594.5" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">贵得离谱或切不动</text>
-<text x="594.5" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">效能与经济性</text>
-<polyline points="694.5,619 774.5,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,583.5 774.5,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="774.5,583.5 854.5,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="554" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">AI-11 / AI-12 / AI-26</text>
+<polyline points="400,477 480,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="447.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="580" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">挂死乱码或失控</text>
+<text x="580" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">正确性与韧性</text>
+<polyline points="680,477 760,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,441.5 760,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,441.5 840,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="412" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">万卡挂起掉队与观测失真</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">AI-05 / AI-06 / AI-24</text>
+<polyline points="760,512.5 840,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="483" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">HTTP 200 变傻与现场定界</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">AI-15 / AI-18 / AI-25</text>
+<polyline points="400,619 480,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="589.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">贵得离谱或切不动</text>
+<text x="580" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">效能与经济性</text>
+<polyline points="680,619 760,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,583.5 760,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,583.5 840,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="554" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">单 Token 成本虚高</text>
 <text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">AI-13 / AI-19</text>
-<polyline points="774.5,654.5 854.5,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="854.5" y="625" width="211" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<polyline points="760,654.5 840,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="625" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="960" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">单区故障扩不出卡</text>
 <text x="960" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">AI-14 / AI-20</text>
 <text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-AI Infra 阅读路径与 AI-21 清单总表</text>

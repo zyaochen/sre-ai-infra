@@ -373,8 +373,8 @@ def kv_pool_and_area_analysis(
     configs = [
         ("无投机基线 (K=0)", 0.0, 0.0, 0, "none"),
         ("N-gram / Suffix (K=4)", 0.0, 0.0, k, "ngram"),
-        ("EAGLE-3 头 (K=4)", 1.72, 1.0 / 80.0, k, "eagle3"),
-        ("原生 MTP 头 (K=4)", 1.84, 1.0 / 80.0, k, "mtp"),
+        ("EAGLE-3 头 (K=4)", 1.60, 1.0 / 80.0, k, "eagle3"),
+        ("原生 MTP 头 (K=4)", 1.71, 1.0 / 80.0, k, "mtp"),
         ("独立 8B 草稿模型 (K=4)", 14.96, 0.40, k, "draft_8b"),
     ]
 

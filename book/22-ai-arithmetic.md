@@ -1,10 +1,10 @@
 # AI-22｜索引｜AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式
 
-> **一句话**：全书前 20 篇正文用到的 AI 基础设施可靠性算式收成五组、28 个子命令，全部封装在 `tools/arith.py` 中，并保留 `run NN` 入口直调各篇 `calc/01..20.py` 完整仿真；每条公式均写明出处、成立前提、失效边界以及一行可复跑的精确命令。
+> **一句话**：全书核心算式收成五组、28 个子命令，全部封装在 `tools/arith.py` 中，并保留 `run NN` 入口直调全书 25 篇正文（`calc/01..20.py` 与扩展专题 `calc/23..27.py`）完整仿真；每条公式均写明出处、成立前提、失效边界以及一行可复跑的精确命令。
 >
 > 🎯 **这篇文档解决什么问题**：评审 GPU 平台、分布式训练、在线推理与 Agent 系统时，常见五类反直觉算术陷阱。64 节点 × 8 卡集群在 37.5% 分配率下尚余 320 张空卡，按 `spread` 打散后整机 8 卡可用数为 0；万卡训练中 1 张卡慢 25% 每天白耗 48,000 卡时，1 小时 MTBI 下同步落盘（60 s）令 ETTR 跌至 76.74%；单条输出从 512 拉长到 4,000 Token（7.8 倍），KV 显存面积扩大 18.5 倍（110.76 GiB·s）；语义缓存命中率 35%、纠错代价 50 倍时，误召回率达 2.00% 净收益即归零；20 轮 Agent 累计输入 135,000 Token，是末轮的 11.74 倍。
 >
-> 使用方式：第 1–5 章按五阶段列公式、出处、失效前提与真实输出；第 6 章列脚本签名、`calc/01..20.py` 委托表、精度口径对账与五类误算陷阱；评审核对直接翻到第 7 章。文中公开资料核对于 2026 年 12 月。
+> 使用方式：第 1–5 章按五阶段列公式、出处、失效前提与真实输出；第 6 章列脚本签名、全书 25 篇 `calc/NN.py` 委托表、精度口径对账与五类误算陷阱；评审核对直接翻到第 7 章。文中公开资料核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
@@ -612,7 +612,7 @@ net_BW=48.87 Gbps, provisioned(@80%eff)=61.08 Gbps
 
 ```text
 $ python3 tools/arith.py --selftest
-arith.py selftest OK (28 formulas + chapter runner)
+arith.py selftest OK (28 formulas + 25 chapter scripts)
 ```
 
 | 组 | 子命令与参数（方括号为默认值） |
@@ -623,7 +623,7 @@ arith.py selftest OK (28 formulas + chapter runner)
 | 4 | `slo_union <p1> <p2> ...`、`failover <a1> <a2> [loss=0]`、`samplesize <p0> <p1> [α=0.05] [power=0.80]`、`semcache <hit> <fp> <mult>` |
 | 5 | `agent_chain <p> <k> [r=0]`、`agent_quad <S0> <Δ> <k>`、`cost_1m <$/h> <tok/s>`、`dr_rpo <GiB> <RPO_s> [eff=0.80]` |
 
-通过 `python3 tools/arith.py run <NN|all>` 可直接执行全书 20 篇配套精算与离散事件仿真脚本：
+通过 `python3 tools/arith.py run <NN|all>` 可直接执行全书 25 篇正文（AI-01..20 与 AI-23..27）配套精算与离散事件仿真脚本：
 
 | 委托命令 | 对应篇 | 扩展仿真 |
 |---|---|---|
@@ -647,6 +647,11 @@ arith.py selftest OK (28 formulas + chapter runner)
 | `run 18` | [AI-18](./18-agent-runtime-reliability.md) | 重试剪刀差、缓存盈亏与沙箱池 |
 | `run 19` | [AI-19](./19-ai-finops-unit-economics.md) | 8×H100 TCO、峰谷溢出与五代拐点 |
 | `run 20` | [AI-20](./20-gpu-fleet-capacity-planning.md) | 安全库存、RPO 带宽与三区保底 |
+| `run 23` | [AI-23](./23-speculative-decoding-sre.md) | 投机解码接受长度、Roofline 拐点与 SPRT |
+| `run 24` | [AI-24](./24-llm-infra-observability.md) | 抓取混叠、直方图口径与 CUSUM 失真仿真 |
+| `run 25` | [AI-25](./25-llm-infra-runbook.md) | 75 s 定界、留现场门限与换机/SSE 截断 |
+| `run 26` | [AI-26](./26-llm-infra-classic-cases.md) | 八起经典推理事故量化模型与演练成本 |
+| `run 27` | [AI-27](./27-llm-infra-defaults-pitfalls.md) | MIG/MPS 折损、Kueue 抢占与 RDMA 退化 |
 
 ### 6.2 单位口径与章节精算差异对账
 
