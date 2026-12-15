@@ -53,7 +53,7 @@
 <text x="854" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 0.03</text>
 <line x1="632" y1="293" x2="854" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="317" font-size="14" fill="#646A73">权重税</text>
-<text x="854" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1.72 GiB</text>
+<text x="854" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1.60 GiB</text>
 <line x1="632" y1="331" x2="854" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="355" font-size="14" fill="#646A73">KV 增幅</text>
 <text x="854" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">+1.25%</text>
@@ -72,7 +72,7 @@
 <text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 0.04</text>
 <line x1="918" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="918" y="317" font-size="14" fill="#646A73">权重税</text>
-<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1.84 GiB</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1.71 GiB</text>
 <line x1="918" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="918" y="355" font-size="14" fill="#646A73">KV 增幅</text>
 <text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">+1.25%</text>

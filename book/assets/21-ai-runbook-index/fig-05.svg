@@ -1,42 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 468" width="1200" height="468">
-<rect x="0" y="0" width="1200" height="468" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">57 起公开案例里审计报告占 36 起，三层分布均衡</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">另有 20 组示意推演，全书案例库合计 77 个案例</text>
-<rect x="252.2" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
-<text x="270.2" y="141" font-size="13" fill="#646A73">公开事故</text>
-<rect x="355.3" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
-<text x="373.3" y="141" font-size="13" fill="#646A73">厂商公告</text>
-<rect x="458.4" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
-<text x="476.4" y="141" font-size="13" fill="#646A73">公开事件·审计报告</text>
-<text x="238.2" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">算力与训练 (AI-01..08)</text>
-<rect x="252.2" y="160" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="160" width="282.5" height="20" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="542.7" y="174.5" font-size="13" fill="#646A73">5 起</text>
-<rect x="252.2" y="184" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="184" width="226" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="486.2" y="198.5" font-size="13" fill="#646A73">4 起</text>
-<rect x="252.2" y="208" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="208" width="734.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="994.6" y="222.5" font-size="13" fill="#646A73">13 起</text>
-<text x="238.2" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">推理与网关 (AI-09..16)</text>
-<rect x="252.2" y="248" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="248" width="282.5" height="20" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="542.7" y="262.5" font-size="13" fill="#646A73">5 起</text>
-<rect x="252.2" y="272" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="272" width="169.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="429.7" y="286.5" font-size="13" fill="#646A73">3 起</text>
-<rect x="252.2" y="296" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="296" width="847.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 556" width="1200" height="556">
+<rect x="0" y="0" width="1200" height="556" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">76 起公开案例里审计报告占 42 起，覆盖全部六大正文阶段</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">另有 26 组示意推演，全书案例库合计 102 个案例</text>
+<rect x="253.3" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="271.3" y="141" font-size="13" fill="#646A73">公开事故</text>
+<rect x="356.4" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="374.4" y="141" font-size="13" fill="#646A73">厂商公告</text>
+<rect x="459.5" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="477.5" y="141" font-size="13" fill="#646A73">公开事件·审计报告</text>
+<text x="239.3" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">算力与训练 (AI-01..08)</text>
+<rect x="253.3" y="160" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="160" width="282.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="543.4" y="174.5" font-size="13" fill="#646A73">5 起</text>
+<rect x="253.3" y="184" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="184" width="225.7" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="487" y="198.5" font-size="13" fill="#646A73">4 起</text>
+<rect x="253.3" y="208" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="208" width="733.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="994.8" y="222.5" font-size="13" fill="#646A73">13 起</text>
+<text x="239.3" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">推理与网关 (AI-09..16)</text>
+<rect x="253.3" y="248" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="248" width="282.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="543.4" y="262.5" font-size="13" fill="#646A73">5 起</text>
+<rect x="253.3" y="272" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="272" width="169.3" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="430.6" y="286.5" font-size="13" fill="#646A73">3 起</text>
+<rect x="253.3" y="296" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="296" width="846.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
 <text x="1107.6" y="310.5" font-size="13" fill="#646A73">15 起</text>
-<text x="238.2" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">多模态/Agent/容灾 (17..20)</text>
-<rect x="252.2" y="336" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="336" width="169.5" height="20" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="429.7" y="350.5" font-size="13" fill="#646A73">3 起</text>
-<rect x="252.2" y="360" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="360" width="56.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="316.7" y="374.5" font-size="13" fill="#646A73">1 起</text>
-<rect x="252.2" y="384" width="907.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="252.2" y="384" width="452" height="20" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="712.1" y="398.5" font-size="13" fill="#646A73">8 起</text>
-<text x="40" y="444" font-size="12" fill="#646A73" data-role="source">来源：本书 AI-01..20 第 5 章案例标签实数</text>
+<text x="239.3" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">多模态/Agent/容灾 (17..20)</text>
+<rect x="253.3" y="336" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="336" width="169.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="430.6" y="350.5" font-size="13" fill="#646A73">3 起</text>
+<rect x="253.3" y="360" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="360" width="56.4" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="317.7" y="374.5" font-size="13" fill="#646A73">1 起</text>
+<rect x="253.3" y="384" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="384" width="451.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="712.7" y="398.5" font-size="13" fill="#646A73">8 起</text>
+<text x="239.3" y="462.9" font-size="14" fill="#1F2329" text-anchor="end">投机解码与运维治理 (23..27)</text>
+<rect x="253.3" y="424" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="424" width="282.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="543.4" y="438.5" font-size="13" fill="#646A73">5 起</text>
+<rect x="253.3" y="448" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="448" width="451.4" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="712.7" y="462.5" font-size="13" fill="#646A73">8 起</text>
+<rect x="253.3" y="472" width="906.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.3" y="472" width="338.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="599.8" y="486.5" font-size="13" fill="#646A73">6 起</text>
+<text x="40" y="532" font-size="12" fill="#646A73" data-role="source">来源：本书 AI-01..20 与 AI-23..27 案例标签实数</text>
 </svg>

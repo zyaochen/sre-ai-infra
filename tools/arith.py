@@ -39,8 +39,9 @@
   python3 tools/arith.py cost_1m 4.0 800                # $/1M tokens from GPU $/hr and goodput tok/s/GPU
   python3 tools/arith.py dr_rpo 4096 1800               # Cross-region 4 TiB checkpoint sync BW for RPO (s)
 
-  # Chapter scripts runner
+  # Chapter scripts runner (AI-01..20 and AI-23..27, 25 scripts total)
   python3 tools/arith.py run 09                         # Execute calc/09.py (or `run all`)
+  python3 tools/arith.py run 23                         # Execute calc/23.py (AI-23..27)
 
 Standard library only.
 """
@@ -331,7 +332,7 @@ def run_chapter_script(target):
     """Run one or all chapter calc/NN.py scripts under <repo>/calc/."""
     calc_dir = ROOT / "calc"
     scripts = (
-        sorted(calc_dir.glob("[0-2][0-9].py"))
+        sorted(calc_dir.glob("[0-9][0-9].py"))
         if target == "all"
         else [calc_dir / f"{int(target):02d}.py"]
     )
@@ -344,7 +345,7 @@ def run_chapter_script(target):
 
 
 def selftest():
-    """Smoke-test every formula subcommand."""
+    """Smoke-test every formula subcommand and chapter calc script registry."""
     assert frag(64, 8, 192, "spread")[4] == 1.0
     assert frag(64, 8, 192, "binpack")[4] == 0.0
     assert abs(deadlock(6, 4)[0] - 4 / 7) < 1e-9
@@ -354,7 +355,9 @@ def selftest():
     assert abs(cost_1m(4.0, 800.0) - 1.388888888) < 1e-4
     assert abs(agent_chain(0.98, 10, 0)[1] - 0.98**10) < 1e-9
     assert agent_quad(2000, 500, 10)[0] == 42500.0
-    print("arith.py selftest OK (28 formulas + chapter runner)")
+    calc_scripts = sorted((ROOT / "calc").glob("[0-9][0-9].py"))
+    assert len(calc_scripts) == 25, f"expected 25 calc scripts, got {len(calc_scripts)}"
+    print("arith.py selftest OK (28 formulas + 25 chapter scripts)")
 
 
 def main(argv=None):

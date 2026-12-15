@@ -5,7 +5,7 @@
   "source": "来源：SRE-AI Infra 阅读路径与 AI-21 清单总表",
   "root": {
     "label": "AI 平台出异常",
-    "sub": "22 篇 · 264 项检查",
+    "sub": "27 篇 · 324 项检查",
     "tone": "main",
     "children": [
       {
@@ -13,7 +13,7 @@
         "sub": "算力与拓扑",
         "tone": "base",
         "children": [
-          { "label": "高分配率却缺整机", "sub": "AI-01 / AI-02" },
+          { "label": "高分配率却缺整机", "sub": "AI-01 / AI-02 / AI-27" },
           { "label": "同卡数步时差数倍", "sub": "AI-03 / AI-04" }
         ]
       },
@@ -22,8 +22,8 @@
         "sub": "时延与显存",
         "tone": "base",
         "children": [
-          { "label": "抢占重算锁死 ITL", "sub": "AI-09 / AI-10" },
-          { "label": "扩容慢或前缀难命中", "sub": "AI-11 / AI-12" }
+          { "label": "抢占重算或投机倒挂", "sub": "AI-09 / AI-10 / AI-23" },
+          { "label": "扩容慢或前缀难命中", "sub": "AI-11 / AI-12 / AI-26" }
         ]
       },
       {
@@ -31,8 +31,8 @@
         "sub": "正确性与韧性",
         "tone": "risk",
         "children": [
-          { "label": "万卡挂起掉队与 SDC", "sub": "AI-05 / AI-06 / AI-07" },
-          { "label": "HTTP 200 变傻或循环", "sub": "AI-15 / AI-16 / AI-18" }
+          { "label": "万卡挂起掉队与观测失真", "sub": "AI-05 / AI-06 / AI-24" },
+          { "label": "HTTP 200 变傻与现场定界", "sub": "AI-15 / AI-18 / AI-25" }
         ]
       },
       {
