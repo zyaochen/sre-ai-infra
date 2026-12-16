@@ -1,14 +1,10 @@
 # AI-26｜运维与治理｜八起经典推理运维事故回放：从现场定界、弯路复盘到架构修复
 
-> **一句话**：在线推理集群的重大事故很少源于全新未知的底层原理，而多源于已知物理约束在生产参数、客户端行为与发布流程里的跨层咬合——把 KV 拐点、多次模式回归、前缀塌缩、4× 粗预扣重试、后处理正则回溯、集群碎片、PD 非对称传输与全量路由误推放进「初始环境 → 多角色演进 → 虚假归因 → 真因复算 → CLI 阻断 → 架构修复 → 事后验收」七步回放后，八案平均止血耗时可从自由排障的 85.0 分钟压至 Runbook 快路径的 12.9 分钟（下降 84.3%），单轮少烧弯路费 USD 48,225、总止损 USD 88,215；配套季度轻量沙箱（单轮 USD 679）加年度全栈演练（年投入 USD 10,800），对冲单次事故的投资回报率达 8.17×。
->
-> 🎯 **这篇文档解决什么问题**：一线值班在凌晨真正卡壳的，往往是教科书里的机制怎么在一套具体集群上同时亮起矛盾信号：H200 未报 OOM 却把中位 TTFT 拖到 174.2 s；底层 API 全程 HTTP 200，用户却在 47 天里反复投诉质量下滑；只换了 `/v1/responses` 路径，前缀命中率就从 97% 掉到 6%、Prefill 算力放大 71.77×；32 卡池真实输出负载仅 63.3%，网关却拒绝 60.9% 请求并把入口放大 2.22×；一条 102 字符畸形工具输出在 319.07 s 内冻死整个 8 卡副本事件循环并锁死 KV；512 卡分配率 89.1% 却卡死新 TP=8 扩容；Prefill TP=2 配 Decode TP=1 高并发下瞬间双向拉黑；一次未灰度的路由全量推送在 37 分钟断流后又拖出 95 分钟回流惊群。本篇不重复前文推导，逐案还原从初始配置到战情室多角色交接的完整现场。
->
-> 使用方式：第 1 章定义七步回放契约、四角色分工与复算口径；第 2 章回放状态、语义与配额退化四案（案例 1–4）；第 3 章回放同步阻塞、碎片、跨池传输与全量发布四案（案例 5–8）；第 4 章用 `calc/26.py` 横向对账延误代价、五因子演练难度与轻/终极演练选型；第 5 章提供 12 项可执行 Runbook。文中公开资料核对于 2026 年 12 月，算例由 `python3 calc/26.py` 复算。
+> 在线推理集群的重大事故，多数源于已知物理约束在生产参数、客户端行为与发布流程里的跨层叠加。本文以「初始环境 → 多角色演进 → 虚假归因 → 真因复算 → CLI 阻断 → 架构修复 → 事后验收」七步回放八起经典事故，量化虚假归因弯路的延误代价，并给出轻量化沙箱与全栈红蓝演练选型方案（公开资料核对于 2026 年 12 月，算例由 `python3 calc/26.py` 复算）。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **跨层误判比故障本身更贵，八案虚假归因弯路吃掉 54.7% 的总可节省损失**：`calc/26.py` 核算显示，八起案例自由排障平均耗时 85.0 分钟，仅追错方向（把 L1 驱逐当硬件降频、把 Harness 变更当量化漂移、把 4× 粗预扣当算力不足、把正则回溯当 CUDA 死锁）就烧掉 USD 48,225；走 Runbook 首条定界与预授权阻断后平均缩至 12.9 分钟（-84.3%），八案单轮共省 USD 88,215。
+- **跨层误判比故障本身更贵，八案虚假归因弯路吃掉 54.7% 的总可节省损失**：`calc/26.py` 核算显示，八起案例自由排障平均耗时 85.0 分钟，仅追错方向（把 L1 驱逐当硬件降频、把 Harness 变更当量化漂移、把 4× 粗预扣当算力不足、把正则回溯当 CUDA 死锁）就烧掉 USD 48,225。走 Runbook 首条定界与预授权阻断后平均缩至 12.9 分钟（-84.3%），八案单轮共省 USD 88,215。
 - **八案覆盖请求自上而下的四层耦合，信息源严格 2+2+2+2 配平**：两起公开事故（Anthropic Claude Code 47 天三次变更叠加、OpenAI 2026-09-03 路由全量中断）、两起公开事件·审计报告（SGLang `#49550` 前缀塌缩、SGLang `#15674` PD 非对称 TP 2:1 级联拉黑）、两起厂商公告（`llm-d` + SGLang HiCache H200 KV 拐点、vLLM `CVE-2025-48887` 正则回溯）与两起按真实参数构造的示意推演（4× 粗预扣重试风暴、512 卡 $`F_8=85.71\%`$ 碎片）。
 - **每个案例绑定 60 秒可运行阻断命令与前文坐标**：机制推导交回 [AI-01](./01-gpu-pooling-fragmentation.md)、[AI-09](./09-inference-queueing-kv-memory.md)、[AI-10](./10-prefill-decode-disaggregation.md)、[AI-11](./11-kv-cache-prefix-routing.md)、[AI-13](./13-llm-slo-token-rate-limiting.md)、[AI-14](./14-model-gateway-routing-fallback.md)、[AI-15](./15-quantization-drift-eval-gates.md)、[AI-16](./16-semantic-cache-structured-output.md)、[AI-24](./24-llm-infra-observability.md) 与 [AI-25](./25-llm-infra-runbook.md)，本篇聚焦战情室交接与止血命令。
 - **五因子分层演练把常态化排练压进低成本沙箱**：C3/C4/C5 属 L1 入门沙箱（0–1 卡、USD 28–67、保真 88%–95%），C1/C2 属 L2 单池灰度（0–2 卡、USD 84–107），仅 C6/C7（L3）与 C8（L4）需跨层或全栈对抗；季度轻量 + 年度终极全年 USD 10,800，单案 ROI 3.1×–20.0×，组合 ROI 8.17×。
@@ -51,13 +47,13 @@
 
 前四案共享同一类欺骗性表象：无 Pod 崩溃、无掉卡、无 OOM，服务却在显存驱逐、产品默认模式、提示词重排或网关粗预扣的咬合下丧失可用性。
 
-### 2.1 案例 1【厂商公告】：KV 拐点——16×H200 L1 驱逐悬崖与分级卸载（`llm-d` + SGLang HiCache）
+### 2.1 案例 1【厂商公告】：KV 拐点（16×H200 L1 驱逐拐点与分级卸载，`llm-d` + SGLang HiCache）
 
 #### 初始环境与基线参数
 
 2026 年 11 月 23 日，`llm-d` 与 SGLang 社区公布在 GKE A3 Ultra（8×H200、ConnectX-7 RoCE、9,000 GiB Managed Lustre RWX 卷）上部署长上下文 Agent 模型 `GLM-5.2-FP8`（Wide-EP DEP8、MLA + EAGLE MTP）的实测基准[[1]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)。最小拓扑为 `1P1D`（16×H200：1 个 8 卡 Prefill Pod + 1 个 8 卡 Decode Pod），扩展拓扑为 `p2w1d1w2`（32×H200：2 个 8 卡 Prefill + 2 节点 16 卡 Decode）。
 
-每张 H200 可用 HBM 为 `140.4 GiB`，DEP8 权重占去 `111.1 GiB`，单卡留给 L1 KV/DSA 索引器仅 `261,000` tokens，整台 8 卡 Prefill Pod 的 L1 预算为 `2,088,000` tokens（约 2.09M）[[1]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)。按仓库级编程 Agent 单会话 `80,000` tokens（70K–100K，96% 轮次复用 ≥ 90% 历史）核算，单 Pod L1 最多常驻 `26.1` 个活跃会话。裸跑 L1 且未开 HiCache L2 卸载时，并发一过 32 即触及容量悬崖。
+每张 H200 可用 HBM 为 `140.4 GiB`，DEP8 权重占去 `111.1 GiB`，单卡留给 L1 KV/DSA 索引器仅 `261,000` tokens，整台 8 卡 Prefill Pod 的 L1 预算为 `2,088,000` tokens（约 2.09M）[[1]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)。按仓库级编程 Agent 单会话 `80,000` tokens（70K–100K，96% 轮次复用 ≥ 90% 历史）核算，单 Pod L1 最多常驻 `26.1` 个活跃会话。裸跑 L1 且未开 HiCache L2 卸载时，并发一过 32 即触及容量拐点。
 
 #### 多角色演进时间线
 
@@ -65,7 +61,7 @@
 - **T+2 min · 网关**：入口无 429，`llm-d` Prefix-Aware Router 仍将同会话粘滞发往同一 Prefill Pod，排队积压全落在 Prefill 侧。
 - **T+4 min · 引擎**：查 SGLang `/metrics`[[18]](https://docs.sglang.ai/references/production_metrics.html)，并发越过 32 后 RadixCache 命中率断崖跌至 `6.0%`，GPU 满算力重算历史前缀。
 - **T+6 min · 算力**：DCGM 无 Xid、无降频、RoCE 无丢包，HBM 贴上限但无 OOMKilled。
-- **T+8 min · IC 与引擎**：确认工作集击穿 2.09M L1 墙，网关先按会话限流止血，引擎切流至启用 HiCache L2（每 Rank 98.4 GiB 锁页宿主 RAM）的灰度池。
+- **T+8 min · IC 与引擎**：确认工作集超出 2.09M L1 上限，网关先按会话限流止血，引擎切流至启用 HiCache L2（每 Rank 98.4 GiB 锁页宿主 RAM）的灰度池。
 
 #### 虚假归因与弯路代价
 
@@ -101,11 +97,11 @@ kubectl -n ai-gateway patch cm llm-d-router-policy --type merge \
 
 ---
 
-### 2.2 案例 2【公开事故】：多轮模式回归——47 天三次独立变更错峰叠加（Anthropic Claude Code 2026-03 至 04）
+### 2.2 案例 2【公开事故】：多轮模式回归（47 天三次独立变更错峰叠加，Anthropic Claude Code 2026-03 至 04）
 
 #### 初始环境与基线参数
 
-2026 年 4 月 23 日，Anthropic 发布工程复盘《An update on recent Claude Code quality reports》，回应 3–4 月间 Claude Code、Agent SDK 与 Cowork 的持续质量投诉[[3]](https://www.anthropic.com/engineering/april-23-postmortem)。最反直觉的环境事实是：底层模型权重、推理集群与 API 服务层全程健康、零变更。真正改写线上行为的是推送到产品封装层（Harness）的三项独立开关——默认推理投入度（`effort`）、闲置恢复清缓存标记与系统提示词长度限制——三者分属不同发布流水线，未共用长会话回归评测门禁。
+2026 年 4 月 23 日，Anthropic 发布工程复盘《An update on recent Claude Code quality reports》，回应 3–4 月间 Claude Code、Agent SDK 与 Cowork 的持续质量投诉[[3]](https://www.anthropic.com/engineering/april-23-postmortem)。最反直觉的环境事实是：底层模型权重、推理集群与 API 服务层全程健康、零变更。真正改写线上行为的是推送到产品封装层（Harness）的三项独立开关（默认推理投入度 `effort`、闲置恢复清缓存标记与系统提示词长度限制），三者分属不同发布流水线，未共用长会话回归评测门禁。
 
 #### 多角色演进时间线
 
@@ -142,12 +138,12 @@ curl -sG "http://prometheus.monitoring:9090/api/v1/query" --data-urlencode \
 kubectl -n ai-harness set env deploy/agent-harness DEFAULT_REASONING_EFFORT=high PROMPT_PROFILE=golden-prev CLEAR_THINKING_ON_RESUME=once_strict
 ```
 
-- **架构修复**：落实官方复盘四项制度[[3]](https://www.anthropic.com/engineering/april-23-postmortem)——Harness 的 `effort`、缓存策略与 `prompt_sha` 并入推理统一变更日历与遥测标签；系统提示词变更强制过消融评测（核心编码掉点 > 0.5 pp 即阻断）；影子回放加入「闲置 > 1 小时多轮追问」幂等性用例；影响智能表现的变更强制浸泡期与灰度放量。
-- **事后验收**：72 小时灰度内 `idle > 1h` 桶缓存命中率与常规桶差值 `<= 5 pp`，全模型黄金编码集无显著掉点，单轮均耗偏移 `<= ±8%`。
+- **架构修复**：落实官方复盘四项制度[[3]](https://www.anthropic.com/engineering/april-23-postmortem)：将 Harness 的 `effort`、缓存策略与 `prompt_sha` 并入推理统一变更日历与遥测标签；系统提示词变更强制过消融评测（核心编码掉点 > 0.5 pp 即阻断）；影子回放加入「闲置 > 1 小时多轮追问」幂等性用例；影响智能表现的变更强制浸泡期与灰度放量。
+- **事后验收**：72 小时灰度内 `idle > 1h` 桶缓存命中率与常规桶差值 `<= 5 pp`，全模型黄金编码集无明显掉点，单轮均耗偏移 `<= ±8%`。
 
 ---
 
-### 2.3 案例 3【公开事件·审计报告】：前缀命中塌缩——`/v1/responses` 晚到系统消息引发 97%→6% 前缀塌缩（SGLang `#49550`）
+### 2.3 案例 3【公开事件·审计报告】：前缀命中塌缩（`/v1/responses` 晚到系统消息引发 97%→6% 塌缩，SGLang `#49550`）
 
 #### 初始环境与基线参数
 
@@ -160,7 +156,7 @@ kubectl -n ai-harness set env deploy/agent-harness DEFAULT_REASONING_EFFORT=high
 - **T+0 min · IC**：切流 `/v1/responses` 后无 5xx，但 Prefill 队列与 TTFT 持续爬坡、集群有效吞吐渐进下滑。
 - **T+3 min · 引擎**：查 SGLang `/metrics`[[18]](https://docs.sglang.ai/references/production_metrics.html)，Token 加权前缀命中率从 `97%` 跌至 `6%`，中位未缓存 Prefill 从 `960` 暴涨至 `68,903` tokens[[4]](https://github.com/sgl-project/sglang/issues/49550)。
 - **T+6 min · 网关**：比对同会话连续两轮 JSON，客户端未改动前 70K 历史，仅在每次工具结果后追加了一条 `system`/`developer` 角色的 `<total_tokens>` 提醒。
-- **T+9 min · 双端**：调用 `/tokenize` 比对渲染后 Token IDs，首个分叉点竟落在开头系统块末尾——本应在 74K 位置的动态计数被搬到第 2K 位置，击穿整棵 RadixTree。
+- **T+9 min · 双端**：调用 `/tokenize` 比对渲染后 Token IDs，首个分叉点竟落在开头系统块末尾：本应在 74K 位置的动态计数被搬到第 2K 位置，使整棵 RadixTree 失效。
 - **T+12 min · 网关**：代理层热启规则，将第 0 条之后的晚到 `system`/`developer` 原地改写为 `user`；3 分钟内命中率回升至 `97%`。
 
 #### 虚假归因与弯路代价
@@ -173,7 +169,7 @@ RadixAttention 依赖连续前缀一致（[AI-11](./11-kv-cache-prefix-routing.m
 
 $$A_{\text{prefill}} = \frac{68,903}{960} = 71.77\times$$
 
-按 8×H100 Prefill 池 `40,000 tok/s` 核算：健康态（960 tok）单轮 Prefill 仅 `0.024 s`、10 路突发排队 TTFT `0.24 s`、极限 `41.67 turns/s`；塌缩态（68,903 tok）单轮涨至 `1.723 s`、10 路突发排队 TTFT 达 `17.23 s`、极限跌至 `0.58 turns/s`——等量算力的有效服务能力蒸发 `98.6%`。
+按 8×H100 Prefill 池 `40,000 tok/s` 核算：健康态（960 tok）单轮 Prefill 仅 `0.024 s`、10 路突发排队 TTFT `0.24 s`、极限 `41.67 turns/s`；塌缩态（68,903 tok）单轮涨至 `1.723 s`、10 路突发排队 TTFT 达 `17.23 s`、极限跌至 `0.58 turns/s`，等量算力的有效服务能力蒸发 `98.6%`。
 
 #### 快路径阻断与架构修复
 
@@ -192,7 +188,7 @@ kubectl -n ai-gateway patch cm responses-adapter --type merge -p '{"data":{"rewr
 
 ---
 
-### 2.4 案例 4【示意】：4× 粗预扣与无抖动重试风暴——63.3% 真实负载下的 60.9% 假 429 锁死
+### 2.4 案例 4【示意】：4× 粗预扣与无抖动重试风暴（63.3% 真实负载下的 60.9% 假 429 锁死）
 
 #### 初始环境与基线参数
 
@@ -208,7 +204,7 @@ kubectl -n ai-gateway patch cm responses-adapter --type merge -p '{"data":{"rewr
 
 #### 虚假归因与弯路代价
 
-见 429 飙升与入口 QPS 翻倍，值班极易误判为突发流量打穿 32 卡算力而盲扩副本（冷启需 3 分钟以上，详见 [AI-12](./12-model-weight-distribution-scaling.md)），或盲目放宽 TPM 桶却保留 4× 粗预扣埋下后续 OOM 隐患。`calc/26.py` 计入 28 分钟弯路（白烧 USD 2,660），总自由排障 48 分钟，快路径仅 7 分钟（省 USD 3,895）。
+见 429 飙升与入口 QPS 翻倍，值班极易误判为突发流量超出 32 卡算力而盲扩副本（冷启需 3 分钟以上，详见 [AI-12](./12-model-weight-distribution-scaling.md)），或盲目放宽 TPM 桶却保留 4× 粗预扣埋下后续 OOM 隐患。`calc/26.py` 计入 28 分钟弯路（白烧 USD 2,660），总自由排障 48 分钟，快路径仅 7 分钟（省 USD 3,895）。
 
 #### 真正根因与可复算机理
 
@@ -232,14 +228,14 @@ kubectl -n ai-gateway patch cm token-limiter-cfg --type merge \
   -p '{"data":{"reserve_mode":"dynamic_p75","default_reserve_tokens":"520","streaming_reconcile_step":"64","retry_budget_ratio":"0.10"}}'
 ```
 
-- **架构修复**：永久废除客户端 `max_tokens` 静态锁死，按 `(tenant, model, route)` 滑动 P75 预扣并流式分段结算；所有 429 强制附带随机抖动 `Retry-After`，SDK 强制 Full Jitter 退避且全链路共享 10% 重试预算[[7]](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。
+- **架构修复**：永久废除客户端 `max_tokens` 静态锁死，按 `(tenant, model, route)` 滑动 P75 预扣并流式分段结算；所有 429 强制附带随机抖动 `Retry-After`，SDK 强制 Full Jitter 退避且端到端共享 10% 重试预算[[7]](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。
 - **事后验收**：0 卡 Mock 流式压测（1,200 req/min、均长 380、声明 1,536、2× 重试）下 `reserved / actual <= 1.45`、死区 `<= 30%`、429 为 `0%`、真过载时重试占比 `<= 10%`。
 
 ## 第 3 章 · 同步阻塞、碎片、跨池传输与全量发布回放（案例 5–8）
 
 后四案演进为硬中断：一条 102 字符文本冻死事件循环 5 分钟、离散装箱搁浅 48 张空闲 H100、非对称 TP 2:1 在传输层双向拉黑、路由全量推送把全站打成 404。
 
-### 3.1 案例 5【厂商公告】：后处理过重——嵌套正则回溯 319 秒冻死事件循环并锁死 KV（vLLM `CVE-2025-48887`）
+### 3.1 案例 5【厂商公告】：后处理过重（嵌套正则回溯 319 秒冻死事件循环并锁死 KV，vLLM `CVE-2025-48887`）
 
 #### 初始环境与基线参数
 
@@ -269,7 +265,7 @@ kubectl -n ai-gateway patch cm token-limiter-cfg --type merge \
 |---:|---:|---:|---|
 | `22 / 38 / 54` 字符 | `0.0000 / 0.0010 / 0.0250 s` | `25.00×` (38→54) | 无感或轻微抖动 |
 | `70` 字符 | `0.5185 s` | `20.74×` | 单副本 ITL 500 ms 尖刺 |
-| `86` 字符 | `13.2703 s` | `25.59×` | 击穿 `/metrics` 与探针心跳 |
+| `86` 字符 | `13.2703 s` | `25.59×` | 超时阻塞 `/metrics` 与探针心跳 |
 | `102` 字符 | `319.0717 s` | `24.04×` | 冻死事件循环 5.3 分钟并锁死在途 KV |
 
 四段几何平均增长倍率为每 +16 字符 `23.77×`，即每增加 3.50 个字符耗时翻倍。单次 102 字符命中打在 8×H100 副本（USD 28/h、3,000 tok/s）上直接空转 `319.07 s`（直接闲置算力 USD 2.48、损失 `957,215` 输出 Token），叠加无熔断重试可在数分钟内放倒整池。
@@ -290,7 +286,7 @@ kubectl -n ai-infer set image deploy/vllm-tool-pool vllm=vllm/vllm-openai:v0.9.0
 
 ---
 
-### 3.2 案例 6【示意】：集群碎片——89.1% 分配率下 $`F_8=85.71\%`$ 卡死 TP=8 扩容
+### 3.2 案例 6【示意】：集群碎片（89.1% 分配率下 $`F_8=85.71\%`$ 卡死 TP=8 扩容）
 
 #### 初始环境与基线参数
 
@@ -299,7 +295,7 @@ kubectl -n ai-infer set image deploy/vllm-tool-pool vllm=vllm/vllm-openai:v0.9.0
 #### 多角色演进时间线
 
 - **T+0 min · IC**：晚高峰主力 TP=8 服务 HPA 扩容 4 副本持续 `Pending` 15 分钟，事件报错 `0/64 nodes are available: 64 Insufficient nvidia.com/gpu`，大盘却显示空闲 `56` 卡。
-- **T+3 min · 算力**：跑空卡直方图——25 台满载（8/0）、32 台剩 1 卡（7/1）、4 台剩 2 卡（6/2）、2 台剩 4 卡（4/4）、仅 1 台整机空闲（0/8）。
+- **T+3 min · 算力**：跑空卡直方图，分布为 25 台满载（8/0）、32 台剩 1 卡（7/1）、4 台剩 2 卡（6/2）、2 台剩 4 卡（4/4）、仅 1 台整机空闲（0/8）。
 - **T+6 min · 引擎**：核对 56 张空闲卡理论可拼 7 槽 TP=8，实际仅 `1` 槽可用，其余 `48` 张空卡被小卡钉子户切碎，$`F_8 = 48 / 56 = 85.71\%`$。
 - **T+10 min · IC 与算力**：按 [AI-25](./25-llm-infra-runbook.md) 被害者评分 $`J_{\text{victim}}`$ 挑出 5 台运行无状态 1–4 卡小模型 Pod 的碎片节点，先打污点阻断新小卡，再将其小卡 Pod 优雅迁出并填满其余剩 1–2 卡节点的空槽。
 - **T+21 min · 双端**：腾出 5 台整机空节点（合计 6 槽 TP=8），Pending 主力大副本全部调度就绪。
@@ -342,12 +338,12 @@ kubectl taint nodes <frag-node-1> ai.sre/defrag=true:NoSchedule
 kubectl drain <frag-node-1> --pod-selector='workload-tier in (batch,p2-small)' --ignore-daemonsets --delete-emptydir-data --grace-period=120
 ```
 
-- **架构修复**：`kube-scheduler` 切 `NodeResourcesFit` 的 `MostAllocated` 策略且 `nvidia.com/gpu` 权重 ≥ 3× CPU/内存[[11]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)；按卡数硬拆 `tp8-exclusive`（节点带 `gpu-granularity=tp8:NoSchedule` 污点）与 `subnode-shared` 双池；上线带 PDB 护栏的夜间低损重排控制器。
+- **架构修复**：`kube-scheduler` 切 `NodeResourcesFit` 的 `MostAllocated` 策略且 `nvidia.com/gpu` 权重 ≥ 3× CPU/内存[[11]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)；按卡数硬拆 `tp8-exclusive`（节点带 `gpu-granularity=tp8:NoSchedule` 污点）与 `subnode-shared` 双池；上线带 PDB 限制的夜间低损重排控制器。
 - **事后验收**：用零 GPU 仿真器 KWOK（`kubernetes-sigs/kwok`）[[21]](https://github.com/kubernetes-sigs/kwok) 建 64 节点虚拟集群（USD 80、30 min、保真 86%），89% 分配率混合回放须满足 $`F_8 <= 20\%`$、TP=8 `Pending < 15 s`。
 
 ---
 
-### 3.3 案例 7【公开事件·审计报告】：非对称 TP 传输死锁——PD 非对称 TP 2:1 引发 Mooncake 冲突与双向拉黑（SGLang `#15674`）
+### 3.3 案例 7【公开事件·审计报告】：非对称 TP 传输死锁（PD 非对称 TP 2:1 引发 Mooncake 冲突与双向拉黑，SGLang `#15674`）
 
 #### 初始环境与基线参数
 
@@ -369,7 +365,7 @@ kubectl drain <frag-node-1> --pod-selector='workload-tier in (batch,p2-small)' -
 
 ![Prefill TP=2 向 Decode TP=1 双路扇入，单次失败即引爆双向拉黑](assets/26-llm-infra-classic-cases/fig-07.svg)
 
-社区分析指出三段连锁咬合[[12]](https://github.com/sgl-project/sglang/issues/15674)：① Decode 需收齐 2 份响应（`required_prefill_response_num = 2`），而 `common/conn.py:308-336` 中每个 Prefill Rank 独立判断 `required_dst_info_num == 1` 后同时冲向同一 Decode Session，128 并发变 `256` 条冲突连接（MLA 模型跨 Rank KV 相同故仅选单一 Rank 传输）；② `mooncake/conn.py:776-784` 将熔断阈值硬设为 `1`，单次传输失败即永久拉黑 Session 引发级联崩塌；③ `calc/26.py` 概率复算显示，单连接冲突率 $`p = 0.5\%`$ 时 256 连接单波拉黑率已达 `72.29%`，$`p = 1.0\%`$ 时高达 `92.37%`（期望 2.56 次冲突），而将熔断阈值升至 `5` 可将同样 $`p = 1.0\%`$ 下的单波误拉黑率压低至 `11.60%`。需客观补注：SGLang 核心维护者在 `#15674`/`#15665` 讨论中明确表示非混合线性层的标准 GQA 模型在正常 RDMA 下支持非对称 TP，`#15665` 崩溃实因容器回落 TCP 传输触发，`#15674` 后于 2026-03-28 被 stale bot 关闭——但生产中「非对称 2:1 扇入 + TCP 回落 + `threshold=1` 永久拉黑」的叠加风险依然成立。
+社区分析指出三段连锁咬合[[12]](https://github.com/sgl-project/sglang/issues/15674)。① Decode 需收齐 2 份响应（`required_prefill_response_num = 2`），而 `common/conn.py:308-336` 中每个 Prefill Rank 独立判断 `required_dst_info_num == 1` 后同时冲向同一 Decode Session，128 并发变成 `256` 条冲突连接（MLA 模型跨 Rank KV 相同，仅选单一 Rank 传输）。② `mooncake/conn.py:776-784` 将熔断阈值硬设为 `1`，单次传输失败即永久拉黑 Session，引发级联崩塌。③ `calc/26.py` 概率复算显示，单连接冲突率 $`p = 0.5\%`$ 时 256 连接单波拉黑率已达 `72.29%`，$`p = 1.0\%`$ 时高达 `92.37%`（期望 2.56 次冲突），而将熔断阈值升至 `5` 可将同等 $`p = 1.0\%`$ 下的单波误拉黑率压低至 `11.60%`。需客观补注：SGLang 核心维护者在 `#15674`/`#15665` 讨论中明确表示非混合线性层的标准 GQA 模型在正常 RDMA 下支持非对称 TP，`#15665` 崩溃实因容器回落 TCP 传输触发，`#15674` 后于 2026-03-28 被 stale bot 关闭；但在生产中，「非对称 2:1 扇入 + TCP 回落 + `threshold=1` 永久拉黑」的叠加风险依然成立。
 
 #### 快路径阻断与架构修复
 
@@ -387,7 +383,7 @@ kubectl -n ai-infer patch deploy sglang-decode --type json \
 
 ---
 
-### 3.4 案例 8【公开事故】：Bigbang 全局中断——路由全量误推 37 分钟断流与 95 分钟回流惊群（OpenAI 2026-09-03）
+### 3.4 案例 8【公开事故】：Bigbang 全局中断（路由全量误推 37 分钟断流与 95 分钟回流惊群，OpenAI 2026-09-03）
 
 #### 初始环境与基线参数
 
@@ -423,10 +419,10 @@ kubectl -n ai-gateway patch cm edge-route-active --type merge \
   -p '{"data":{"active_bundle":"lkg-pinned","recovery_ramp_pct":"25","recovery_ramp_step_sec":"120","shed_retry_ratio":"0.15"}}'
 ```
 
-- **架构修复**：落实复盘四项改进[[16]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)——数据面保留 Last-Known-Good（健康后端骤降 > 10% 拒载新配置，单非活跃目标不连坐）；强制四环推送（1%→5%→25%→100%）加 404/5xx 自动回滚；恢复期内置 25%→50%→80%→100% 阶梯斜坡防惊群；补齐非工作时段独立告警与 3 分钟自动升级。
+- **架构修复**：落实复盘四项改进[[16]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)：数据面保留 Last-Known-Good（健康后端骤降 > 10% 拒载新配置，单非活跃目标不连坐）；强制四环推送（1%→5%→25%→100%）加 404/5xx 自动回滚；恢复期内置 25%→50%→80%→100% 阶梯斜坡防惊群；补齐非工作时段独立告警与 3 分钟自动升级。
 - **事后验收**：预发 0 卡演练（USD 180、45 min）注入坏配置验证 LKG 拒载与 Ring 0 自动回滚 `<= 120 s`；半年一次 L4 全栈演练（32 卡、240 min）验证断流后回流斜坡无二级过载。
 
-## 第 4 章 · 横向对账与红蓝演练矩阵：延误代价、五因子难度分级与轻/终极演练选型
+## 第 4 章 · 横向对账与红蓝演练分档：延误代价、五因子难度分级与轻/终极演练选型
 
 单案回放解决「出事怎么救」，横向对账解决「有限预算与人力先练哪几起、用多大规格」。本章全部数字由 `python3 calc/26.py` 复算。
 
@@ -446,7 +442,7 @@ kubectl -n ai-gateway patch cm edge-route-active --type merge \
 | C8 Bigbang | `USD 4,200` | `32,000` | `23.1%` | `62 m` | `22 m` (USD 9,240) | `8 m` | `-87.1%` | `USD 22,680` |
 | 八案汇总/均值 | — | — | — | 均 `85.0 m` | 合 `USD 48,225` | 均 `12.9 m` | 均 `-84.3%` | 合 `USD 88,215` |
 
-三条关键发现：① 隐蔽长尾事故的单次止损不输全局断流——C8 单分钟最贵（`USD 4,200/10m`、占 `23.1%` 月预算），但 C2 因底层全绿耗时拖长，快路径以 `USD 29,400` 居单次节省榜首；② 虚假归因弯路（USD 48,225）占总节省（USD 88,215）的 `54.7%`，说明「并行首查否决假因」比单兵手速更值钱；③ C8（23.1%）、C7（20.8%）、C5（18.5%）与 C1（17.4%）拖延 20 分钟即可吃掉近半月 99.9% 预算。
+三条关键发现如下。① 隐蔽长尾事故的单次止损不输全局断流：C8 单分钟最贵（`USD 4,200/10m`、占 `23.1%` 月预算），但 C2 因底层全绿耗时拖长，快路径以 `USD 29,400` 居单次节省榜首。② 虚假归因弯路（USD 48,225）占总节省（USD 88,215）的 `54.7%`，说明「并行首查否决假因」比单兵手速更值钱。③ C8（23.1%）、C7（20.8%）、C5（18.5%）与 C1（17.4%）拖延 20 分钟即可吃掉近半月 99.9% 预算。
 
 ### 4.2 五因子演练难度分级与轻/终极版演练选型
 
@@ -474,7 +470,7 @@ $$S_{\text{diff}} = 0.20\,f_{\text{hw}} + 0.25\,f_{\text{blast}} + 0.20\,f_{\tex
 
 ## 第 5 章 · Runbook：八起经典推理事故快路径拦截与分级演练 12 项检查清单
 
-以下 12 项清单覆盖八案一线拦截（#1–#8）与战情室/演练闭环（#9–#12），写操作先经测试池核验并遵守 [AI-25](./25-llm-infra-runbook.md) 变更冻结纪律。
+以下 12 项清单覆盖八案一线拦截（#1–#8）与战情室/演练流程（#9–#12），写操作先经测试池核验并遵守 [AI-25](./25-llm-infra-runbook.md) 变更冻结纪律。
 
 - [ ] **1. C1 KV 拐点定界与 HiCache 开关审计**：执行 `kubectl -n ai-infer exec deploy/sglang-prefill -- curl -sS http://127.0.0.1:30000/metrics | grep -E 'sglang:(cache_hit_rate|token_usage|num_queue_reqs)'` 并核查启动参数是否含 `--enable-hierarchical-cache` 与 `--hicache-size`。判据：长上下文并发跨拐点且命中率 `< 30%`、GPU 满载无 Xid 时，网关封顶单副本长会话并发并切流 HiCache L2 池；稳态单副本仅用 L1+L2，抗驱逐/多副本接管再挂 Shared L3。
 - [ ] **2. C2 静默模式回归三联审计（Harness + 缓存 + 提示词）**：底层 HTTP 200 却出现质量或配额投诉时，核查 `kubectl -n ai-harness get cm,deploy -o yaml | grep -E 'EFFORT|PROMPT_SHA|CLEAR_THINKING'` 与 `sum by (session_idle_bucket)(rate(gateway_prompt_cache_read_tokens_total[15m])) / clamp_min(sum by (session_idle_bucket)(rate(gateway_prompt_input_tokens_total[15m])), 1)`。判据：`idle > 1h` 桶命中率低于常规桶 `> 15 pp` 或存在未消融变更时，立即回滚黄金配置并补齐长会话评测。
@@ -487,14 +483,14 @@ $$S_{\text{diff}} = 0.20\,f_{\text{hw}} + 0.25\,f_{\text{blast}} + 0.20\,f_{\tex
 - [ ] **9. 战情室 T+0–T+15 分钟四角色交接与误区否决单**：P0/P1 响起后 IC 立即冻结发布，T+3 min 并行派发网关、引擎、算力首查三联，T+8 min 汇总并口头否决无证据假设，先断放大器再查深因，全过程在独立战情文档留痕。
 - [ ] **10. L1–L2 轻量化沙箱季度自动化演练（0–2 卡，单轮 USD 319；含 L3–L4 轻量预检八案合 USD 679）**：每季自动跑通 C2 影子长会话评测（0 卡）、C3 `/tokenize` 首分叉校验（1 卡）、C4 Mock 网关双桶压测（0 卡）、C5 畸形正则 Fuzz（1 卡）与 C1 2 卡缩比 HiCache 压测，任一红灯阻断月度发版。
 - [ ] **11. L3–L4 跨层与全栈红蓝演练（轻量先行 + 半年实战）**：执行 C6/C7/C8 实机演练前须先过 KWOK 64 节点仿真（C6）、单机 3 卡非对称拦发（C7）与预发 LKG 拒载（C8），验证回滚时钟 `<= 120 s` 后再在非高峰窗口开展 16–64 卡联合对抗。
-- [ ] **12. 复盘闭环与 `calc/26.py` 延误代价归档**：每次 P0/P1 事故或演练 48 小时内运行 `python3 calc/26.py --selftest`，按真实观测更新 MTTD、弯路分钟数、MTTC 与月度 99.9% 错误预算占比，并确认本次弯路已沉淀为新的 CI 校验或 Runbook 首查条目。
+- [ ] **12. 复盘归档与 `calc/26.py` 延误代价核对**：每次 P0/P1 事故或演练 48 小时内运行 `python3 calc/26.py --selftest`，按真实观测更新 MTTD、弯路分钟数、MTTC 与月度 99.9% 错误预算占比，并确认本次弯路已沉淀为新的 CI 校验或 Runbook 首查条目。
 
 ## 延伸阅读
 
-- 📎 [AI-24｜运维与治理｜推理训练统一观测与口径校准](./24-llm-infra-observability.md) 与 [AI-25｜运维与治理｜GPU 线上值班运行手册](./25-llm-infra-runbook.md)：统一遥测校准、三段预授权止血与八类症状首查三联。
-- 📎 [AI-01｜算力池化与调度｜GPU 算力池化、虚拟化与碎片算术](./01-gpu-pooling-fragmentation.md) 与 [AI-09｜在线推理集群｜推理服务的排队论与显存动力学](./09-inference-queueing-kv-memory.md)：碎片率 $`F_k`$ 与 KV 抢占活锁机理。
-- 📎 [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署](./10-prefill-decode-disaggregation.md) 与 [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由](./11-kv-cache-prefix-routing.md)：PD 传输与分级卸载盈亏边界。
-- 📎 [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流](./13-llm-slo-token-rate-limiting.md)、[AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏](./14-model-gateway-routing-fallback.md) 与 [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移](./15-quantization-drift-eval-gates.md)：双桶预扣、重试预算、灰度回滚与评测门禁。
+- [AI-24｜运维与治理｜推理训练统一观测与口径校准](./24-llm-infra-observability.md) 与 [AI-25｜运维与治理｜GPU 线上值班运行手册](./25-llm-infra-runbook.md)：统一遥测校准、三段预授权止血与八类症状首查三联。
+- [AI-01｜算力池化与调度｜GPU 算力池化、虚拟化与碎片算术](./01-gpu-pooling-fragmentation.md) 与 [AI-09｜在线推理集群｜推理服务的排队论与显存动力学](./09-inference-queueing-kv-memory.md)：碎片率 $`F_k`$ 与 KV 抢占活锁机理。
+- [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署](./10-prefill-decode-disaggregation.md) 与 [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由](./11-kv-cache-prefix-routing.md)：PD 传输与分级卸载盈亏边界。
+- [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流](./13-llm-slo-token-rate-limiting.md)、[AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏](./14-model-gateway-routing-fallback.md) 与 [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移](./15-quantization-drift-eval-gates.md)：双桶预扣、重试预算、灰度回滚与评测门禁。
 
 ## 参考文献
 

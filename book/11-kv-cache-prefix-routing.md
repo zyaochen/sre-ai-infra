@@ -1,18 +1,14 @@
 # AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜
 
-> **一句话**：KV Cache 前缀复用把推理状态从单卡瞬时显存改造成横跨 GPU HBM、主机 DRAM、本地 NVMe 与分布式池的四层存储-路由系统；无状态负载均衡会把集群有效缓存打碎回单副本容量，低速链路或稀疏 MoE 下的远端拉取反而慢于直接重算 Prefill，而缺乏负载上界的纯前缀哈希会让单条热前缀击穿单个副本的排队上限。
->
-> 🎯 **这篇文档解决什么问题**：线上推理集群开启前缀缓存后常出现四个反直觉现象。单机压测命中率超 90%，扩到 16 副本后滑落到 6%–52%，Prefill 算力几乎没省；系统提示词只多插了一个精确到秒的时间戳，原本 42.3 ms 的 8K 复用立刻退回 670.0 ms 重算；接上跨机 KV 缓存池后，长上下文 TTFT 反而慢于关闭卸载；切到一致性前缀哈希后全局命中率达 95.2%、集群平均利用率不到一半，TTFT P99 却爬升到 83.9 秒。
->
-> 使用方式：第 1 章拆解单节点 RadixAttention 与链式哈希块及 1-Token 失效边界；第 2 章算清 16 副本下轮询与前缀感知路由的容量扩张与控制面路径；第 3 章推导多级卸载的带宽-算力盈亏线；第 4 章仿真 40% 热键倾斜下的纯哈希队爆、有界负载与 EPP 滞后羊群效应；第 5 章复核三起开源静默缺陷与一组热键推演。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> KV Cache 前缀复用把推理状态从单卡瞬时显存改造成横跨 GPU HBM、主机 DRAM、本地 NVMe 与分布式池的四层存储-路由系统。本文基于 16 副本集群算例、九档介质盈亏带宽线与 40% 热键倾斜仿真，给出前缀路由、多级卸载与热键防过载的工程基线（公开资料核对于 2026 年 12 月）。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **单节点前缀复用用极小显存换取高倍 Prefill 削减，但对头部 1-Token 变动零容忍**：SGLang RadixAttention[[1]](https://arxiv.org/abs/2312.07104)与 vLLM Automatic Prefix Caching（APC）[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)借因果注意力跳过重复前缀计算。在 4×H100 SXM（TP=4、有效算力 1,978 TFLOPS、有效 HBM3 带宽 9,380 GB/s）跑 Llama 3.1 70B BF16（320 KiB/tok、净余 KV 池 140.58 GiB）时，8,192 Token 共享前缀仅占 2.50 GiB（池容 1.78%），即可将 8,704 Token 请求的 Prefill 从 671.1 ms 压至 42.3 ms（提速 15.88 倍），10 轮对话总 Prefill 从 2,733.6 ms 压至 377.0 ms（节省 86.21%）；但在位置 16 插入 1 个动态 Token，可复用前缀即跌至 16 Token（0.20%），耗时回弹至 670.0 ms。
-- **无状态负载均衡把多副本缓存压回单机容量，前缀感知路由将其线性放大 N 倍**：每副本留 70% KV 预算（98.41 GiB）可存 39 个 8K 前缀。扩至 $`N=16`$ 副本时，轮询或最少连接让每台机器重复缓存同一批热点，集群唯一容量仍困在 39 个，均匀工作集（$`K=624`$）命中率跌至 $`1/N = 6.25\%`$，10 轮对话紧邻轮次命中亦仅 6.25%；切换前缀感知路由（Preble[[12]](https://arxiv.org/abs/2407.00023)或 Kubernetes GAIE / llm-d Router[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)）后唯一容量扩至 624 个，Zipf($`\alpha=1.0`$, $`K=2{,}000`$) 命中率从 52.01% 升至 85.76%（64 副本达 100.00%），每千请求 Prefill 耗卡由 1,376.2 GPU·s 降至 527.1 GPU·s（省 61.7%）。
-- **多级 KV 卸载存在刚性带宽盈亏线，低于阈值时远端拉取慢于重算**：对 Llama 3.1 70B BF16（TP=4），4K / 32K / 128K 前缀的盈亏带宽为 4.42 / 3.52 / 2.07 GB/s（FP8 KV 减半至 2.21 / 1.76 / 1.04 GB/s），而 16B 激活参数的 FP8 MoE（3,958 TFLOPS）在 4K 处盈亏线高达 29.91 GB/s。L2 PCIe Gen5 DRAM（128 GB/s，4K 拉取 11.0 ms）与 L3 无拥塞 400GbE RDMA（40 GB/s，4K 拉取 35.1 ms）大幅跑赢 303.3 ms 重算，但 25GbE TCP（2.5 GB/s）在 88.1K 内慢于重算，100GbE 出现 8 路并发争抢（单流 1.25 GB/s）时在 128K 内全线落败。
+- **单节点前缀复用用极小显存换取高倍 Prefill 削减，但对头部 1-Token 变动零容忍**：SGLang RadixAttention[[1]](https://arxiv.org/abs/2312.07104)与 vLLM Automatic Prefix Caching（APC）[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)借因果注意力跳过重复前缀计算。在 4×H100 SXM（TP=4、有效算力 1,978 TFLOPS、有效 HBM3 带宽 9,380 GB/s）跑 Llama 3.1 70B BF16（320 KiB/tok、净余 KV 池 140.58 GiB）时，8,192 Token 共享前缀仅占 2.50 GiB（池容 1.78%），即可将 8,704 Token 请求的 Prefill 从 671.1 ms 压至 42.3 ms（提速 15.88 倍）。10 轮对话总 Prefill 从 2,733.6 ms 压至 377.0 ms（节省 86.21%）；但在位置 16 插入 1 个动态 Token，可复用前缀即跌至 16 Token（0.20%），耗时回弹至 670.0 ms。
+- **无状态负载均衡把多副本缓存压回单机容量，前缀感知路由将其线性放大 N 倍**：每副本留 70% KV 预算（98.41 GiB）可存 39 个 8K 前缀。扩至 $`N=16`$ 副本时，轮询或最少连接让每台机器重复缓存同一批热点，集群唯一容量仍困在 39 个，均匀工作集（$`K=624`$）命中率跌至 $`1/N = 6.25\%`$，10 轮对话紧邻轮次命中亦仅 6.25%。切换前缀感知路由后，唯一容量扩至 624 个，常用实现包括 Preble[[12]](https://arxiv.org/abs/2407.00023) 与 Kubernetes GAIE / llm-d Router[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。此时 Zipf($`\alpha=1.0`$, $`K=2{,}000`$) 命中率从 52.01% 升至 85.76%（64 副本达 100.00%），每千请求 Prefill 耗卡由 1,376.2 GPU·s 降至 527.1 GPU·s（省 61.7%）。
+- **多级 KV 卸载存在刚性带宽盈亏线，低于阈值时远端拉取慢于重算**：对 Llama 3.1 70B BF16（TP=4），4K / 32K / 128K 前缀的盈亏带宽为 4.42 / 3.52 / 2.07 GB/s（FP8 KV 减半至 2.21 / 1.76 / 1.04 GB/s）；而 16B 激活参数的 FP8 MoE（3,958 TFLOPS）在 4K 处盈亏线高达 29.91 GB/s。L2 PCIe Gen5 DRAM（128 GB/s，4K 拉取 11.0 ms）与 L3 无拥塞 400GbE RDMA（40 GB/s，4K 拉取 35.1 ms）远快于 303.3 ms 重算，但 25GbE TCP（2.5 GB/s）在 88.1K 内慢于重算，100GbE 出现 8 路并发争抢（单流 1.25 GB/s）时在 128K 内全线落败。
 - **纯前缀哈希抵御不了热键倾斜，有界负载与实时复合评分缺一不可**：Mirrokni 等人指出无上界一致性哈希会产生 $`\Theta(\log n / \log\log n)`$ 倾斜[[13]](https://arxiv.org/abs/1608.01350)。在 16 副本、32 req/s、单热前缀占 40% 流量仿真中，纯哈希命中率虽达 95.2%，却把 43.9% 流量灌入单副本（利用率 100.0%），将 TTFT P99 推到 83,866 ms（83.9 s）、Goodput 跌至 56.1%；有界负载（$`c=1.25\text{–}2.00`$）将热前缀自动溢出到多副本，P99 压回 1,824–2,065 ms、Goodput 恢复 98.7%–99.3%；实时 EPP 复合评分可压至 1,144 ms（Goodput 100.0%），但 1.5 s 遥测滞后会引发羊群效应，把 P99 拉回 5,835 ms。
-- **前缀缓存与卸载层的线上缺陷高度隐蔽，多数返回 HTTP 200 却静默出错**：2026 年公开的 vLLM PR #51899/#59335[[18]](https://github.com/vllm-project/vllm/pull/51899)[[19]](https://github.com/vllm-project/vllm/pull/59335)暴露 `extra_keys` 未加源标签碰撞与同名 LoRA 重载污染，SGLang PR #24198[[20]](https://github.com/sgl-project/sglang/pull/24198)记录 RadixCache 切分路径漏传 FP8 缩放因子致次次请求静默乱码，LMCache Issue #7340[[21]](https://github.com/LMCache/LMCache/issues/7340)记录 L1 主机内存近满时 L2 加载静默退化重算并丢弃写入分块。
+- **前缀缓存与卸载层的线上缺陷高度隐蔽，多数返回 HTTP 200 却静默出错**：2026 年公开的 vLLM PR #51899/#59335[[18]](https://github.com/vllm-project/vllm/pull/51899)[[19]](https://github.com/vllm-project/vllm/pull/59335)暴露了 `extra_keys` 未加源标签碰撞与同名 LoRA 重载污染。SGLang PR #24198[[20]](https://github.com/sgl-project/sglang/pull/24198)记录了 RadixCache 切分路径漏传 FP8 缩放因子致次次请求静默乱码；LMCache Issue #7340[[21]](https://github.com/LMCache/LMCache/issues/7340)则记录了 L1 主机内存近满时 L2 加载静默退化重算并丢弃写入分块。
 
 本篇沿全书四个核心维度衔接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md)：在「时延与显存」维度建立从单卡 HBM 到分布式 KV 池的容量、带宽与 TTFT 边界；在「算力与拓扑」维度把单副本缓存池拼成集群协同池，并分析 PCIe/RDMA 争抢约束（机内互联见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，无损 RDMA 见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）；在「正确性与韧性」维度拆解哈希碰撞、FP8 缩放漏传、暂存失压与热键队爆四类失效；在「效能与经济性」维度量化 Prefill GPU·s 节省与卸载回本线。底层 Redis 与分布式 KV 引擎内部见 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，语义缓存见 [AI-16](./16-semantic-cache-structured-output.md)，链路埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
 
@@ -35,7 +31,7 @@
 
 生产集群的前缀重叠主要来自四类流量：平台统一系统指令与 JSON/工具定义（常为 2K–16K Token）；逐轮累加历史上下文的多轮对话；高并发检索同一文档快照的 RAG 问答；以及在同一任务根上下文上展开多步工具调用或树状采样的 Agent 轨迹[[1]](https://arxiv.org/abs/2312.07104)。
 
-延续 [AI-09](./09-inference-queueing-kv-memory.md) 基准，核对 Meta Llama 3.1 70B Instruct `config.json`[[17]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)与 NVIDIA H100 SXM 80GB 规格[[16]](https://www.nvidia.com/en-us/data-center/h100/)：模型精确参数量 $`N = 70{,}553{,}706{,}496`$（70.55B，BF16 权重 131.42 GiB），$`L=80`$、$`H=8{,}192`$、$`n_{\text{kv}}=8`$、$`d_h=128`$，单 Token BF16 KV 占 $`m_{\text{kv}} = 320\text{ KiB}`$（327,680 B）；4×H100 SXM（TP=4、按 80.0 GiB 预算基数与 0.90 利用率及每卡 4.00 GiB 预留）净余 KV 池 140.58 GiB（460,663 个 BF16 Token），有效 BF16 算力 $`C_{\text{eff}} = 1{,}978.0\text{ TFLOPS}`$（50% MFU），有效聚合 HBM3 带宽 9,380 GB/s（70% 有效率）。
+延续 [AI-09](./09-inference-queueing-kv-memory.md) 基准，核对 Meta Llama 3.1 70B Instruct `config.json`[[17]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)与 NVIDIA H100 SXM 80GB 规格[[16]](https://www.nvidia.com/en-us/data-center/h100/)：模型精确参数量 $`N = 70{,}553{,}706{,}496`$（70.55B，BF16 权重 131.42 GiB），$`L=80`$、$`H=8{,}192`$、$`n_{\text{kv}}=8`$、$`d_h=128`$，单 Token BF16 KV 占 $`m_{\text{kv}} = 320\text{ KiB}`$（327,680 B）。在 4×H100 SXM（TP=4、80.0 GiB 预算基数、0.90 利用率及每卡 4.00 GiB 预留）上，净余 KV 池 140.58 GiB（460,663 个 BF16 Token）；有效 BF16 算力 $`C_{\text{eff}} = 1{,}978.0\text{ TFLOPS}`$（50% MFU），有效聚合 HBM3 带宽 9,380 GB/s（70% 有效率）。
 
 总长 $`S`$ 的请求命中长度为 $`P`$ 的缓存前缀、仅余 $`U = S - P`$ 个未缓存后缀时，后缀仍需与全长前缀做因果注意力计算，精确浮点量与耗时为：
 
@@ -52,7 +48,7 @@ $$\text{FLOPs}_{\text{suffix}}(S, P) = 2 N (S - P) + 2 L H (S^2 - P^2), \qquad T
 
 路线一为 SGLang RadixAttention（压缩前缀树）。Zheng 等人在 NeurIPS 2024 提出 SGLang[[1]](https://arxiv.org/abs/2312.07104)，请求结束后不立即释放 KV 显存，而在主机侧维护一棵基数树（Radix Tree），每条边记录连续 Token 序列与非连续分页显存（单 Token 页粒度）的映射。新请求沿根节点做最长前缀匹配；若在某边中途分叉，该边原地分裂为公共父边与两条子边，实现任意变长前缀复用。显存吃紧时按 LRU 逐叶裁剪，优先保全被多路分支共享的高频根节点。配合结构化输出压缩有限状态机，SGLang 论文在 Agent 控制、多轮对话、RAG 与 few-shot 基准上测得最高 6.4 倍吞吐提升[[1]](https://arxiv.org/abs/2312.07104)。
 
-路线二为 vLLM Automatic Prefix Caching（链式哈希块表）。vLLM 直接在 PagedAttention 固定物理块（历史默认 16 Token/块，2026 年 11 月起上游默认调为 64 Token/块，部分后端仍偏好 16；Llama 3.1 70B BF16 跨 TP=4 时 16/64 Token 块分别占 5.0/20.0 MiB）上挂载全局哈希表，仅缓存满块，尾块不入表[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。第 $`i`$ 块键由前驱块哈希、本块 Token 与额外元数据链式生成：
+路线二为 vLLM Automatic Prefix Caching（链式哈希块表）。vLLM 直接在 PagedAttention 固定物理块上挂载全局哈希表，仅缓存满块，尾块不入表[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。块大小历史默认 16 Token/块，2026 年 11 月起上游默认调为 64 Token/块（部分后端仍偏好 16）；Llama 3.1 70B BF16 跨 TP=4 时 16/64 Token 块分别占 5.0/20.0 MiB。第 $`i`$ 块键由前驱块哈希、本块 Token 与额外元数据链式生成：
 
 $$h_i = \text{Hash}\!\left(h_{i-1},\ \text{tokens}[B_i],\ \text{extra\_keys}(B_i)\right)$$
 
@@ -62,7 +58,7 @@ $$h_i = \text{Hash}\!\left(h_{i-1},\ \text{tokens}[B_i],\ \text{extra\_keys}(B_i
 
 两者权衡清晰：RadixAttention 零块对齐浪费，并通过 HiRadixTree 延展至 L1/L2/L3 分级缓存[[5]](https://docs.sglang.io/docs/advanced_features/hicache_design)；vLLM APC 凭借 $`O(1)`$ 块哈希表天然对接 LMCache、Mooncake 等外部键值存储[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)[[10]](https://docs.lmcache.ai/)。
 
-### 1.3 前缀复用的物理边界与 1-Token 缓存杀手
+### 1.3 前缀复用的物理边界与 1-Token 失效模式
 
 因果注意力决定了前缀缓存的刚性约束：位置 $`p`$ 的任意 1 个 Token 改变，位置 $`p`$ 及之后的全部 KV 块都因上下文变化而作废。vLLM 文档明确说明 APC 仅复用起始最长连续满块，单 Token 差异即迫使该块及之后全部块重算[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)。
 
@@ -86,7 +82,7 @@ $$h_i = \text{Hash}\!\left(h_{i-1},\ \text{tokens}[B_i],\ \text{extra\_keys}(B_i
 
 $$C_{\text{rep}} = \left\lfloor \frac{98.41\text{ GiB}}{2.50\text{ GiB}} \right\rfloor = 39\text{ 个 8K 前缀}$$
 
-使用无状态轮询或最少连接时，全部副本收到统计同分布的流量，于是 16 台机器各自缓存相同的 Top-39 热点——消耗 1,574.5 GiB 集群 HBM，换来的有效唯一容量依然只有 39 个前缀（16 倍重复浪费）；而只落在单台副本上的会话历史或中尾文档，下一轮撞回原副本的概率仅为 $`1/N = 1/16 = 6.25\%`$。改用前缀感知路由后，集群唯一容量线性扩张 16 倍至 $`16 \times 39 = 624`$ 个 8K 前缀。`python3 calc/11.py` 给出 $`N=16`$ 副本三类负载对照：
+使用无状态轮询或最少连接时，全部副本收到统计同分布的流量，于是 16 台机器各自缓存相同的 Top-39 热点：消耗 1,574.5 GiB 集群 HBM，换来的有效唯一容量依然只有 39 个前缀（16 倍重复浪费）。而只落在单台副本上的会话历史或中尾文档，下一轮撞回原副本的概率仅为 $`1/N = 1/16 = 6.25\%`$。改用前缀感知路由后，集群唯一容量线性扩张 16 倍至 $`16 \times 39 = 624`$ 个 8K 前缀。`python3 calc/11.py` 给出 $`N=16`$ 副本三类负载对照：
 
 | 工作负载（$`N=16`$ 副本，4×H100 TP=4） | 路由策略 | 前缀命中率 | 单请求平均 Prefill (ms) | 每千请求耗卡 (GPU·s) | Prefill 算力节省 |
 |---|---|---:|---:|---:|---:|
@@ -113,12 +109,12 @@ $$C_{\text{rep}} = \left\lfloor \frac{98.41\text{ GiB}}{2.50\text{ GiB}} \right\
 
 ### 2.2 集群前缀感知路由的两条控制面架构
 
-社区已在 Kubernetes Gateway API Inference Extension（GAIE）与 `llm-d` Router 上收敛出标准架构[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。Kubernetes SIG Network 维护的 GAIE 定义了 `InferencePool` API 与基于 Envoy `ext_proc` 的 Endpoint Picker Protocol，完整的生产级 Endpoint Picker（EPP）以及 `InferenceObjective`、`InferenceModelRewrite` 已并入 `llm-d/llm-d-router` 仓库[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。学术界提出的 Preble 同样采用「全局请求级前缀树 + 单机迭代级调度」分层结构，通过 E2（Exploitation + Exploration）算法协同优化最长前缀复用与负载均摊[[12]](https://arxiv.org/abs/2407.00023)。
+社区已在 Kubernetes Gateway API Inference Extension（GAIE）与 `llm-d` Router 上收敛出标准架构[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。Kubernetes SIG Network 维护的 GAIE 定义了 `InferencePool` API 与基于 Envoy `ext_proc` 的 Endpoint Picker Protocol；完整的生产级 Endpoint Picker（EPP）以及 `InferenceObjective`、`InferenceModelRewrite` 已并入 `llm-d/llm-d-router` 仓库[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。学术界提出的 Preble 同样采用「全局请求级前缀树 + 单机迭代级调度」分层结构，通过 E2（Exploitation + Exploration）算法协同优化最长前缀复用与负载均摊[[12]](https://arxiv.org/abs/2407.00023)。
 
 路由器获知各副本前缀分布有两条路径：
 
 1. **近似滚动哈希（Approximate Prefix Routing）**：无需连接推理引擎事件流或挂载 Tokenizer，收到请求体后按固定字符-Token 估算比例切分块（如 `llm-d` 默认 64 Token 块），逐块计算滚动哈希并在路由器本地维护「块哈希 → 最近派发 Pod」的 LRU 索引。优点是零侵入、亚毫秒路由；缺点是存在驱逐漂移（不知道后端何时 LRU 淘汰了块）、字符块与真实 Token 块错位以及多路由实例状态分裂。
-2. **精确事件索引（Precise KVEvents Indexer）**：推理引擎（vLLM/SGLang）在写入（`BlockStored`）与驱逐物理块时经 ZeroMQ 推送轻量 `KVEvents`[[15]](https://github.com/llm-d/llm-d-router)[[18]](https://github.com/vllm-project/vllm/pull/51899)，路由器侧索引器结合真实 Token ID 维护全局精确块位置（含 L1/L2/L3 分层标记），消除「幽灵命中」，代价是增加 ZMQ 订阅拓扑与事件传播延迟治理复杂度。
+2. **精确事件索引（Precise KVEvents Indexer）**：推理引擎（vLLM/SGLang）在写入（`BlockStored`）与驱逐物理块时经 ZeroMQ 推送轻量 `KVEvents`[[15]](https://github.com/llm-d/llm-d-router)[[18]](https://github.com/vllm-project/vllm/pull/51899)。路由器侧索引器结合真实 Token ID 维护全局精确块位置（含 L1/L2/L3 分层标记），消除假命中；代价是增加 ZMQ 订阅拓扑与事件传播延迟治理复杂度。
 
 ![近似哈希零依赖低延迟，精确事件索引消除驱逐漂移](assets/11-kv-cache-prefix-routing/fig-05.svg)
 
@@ -126,7 +122,7 @@ $$C_{\text{rep}} = \left\lfloor \frac{98.41\text{ GiB}}{2.50\text{ GiB}} \right\
 
 ### 2.3 多活网关同步与滚动发布期的缓存抖动
 
-高可用网关通常部署 3–6 个 EPP 实例。若近似模式各实例独立维护本地 LRU，相邻两轮请求经不同 EPP 进入会相互失忆；轻量解法是以确定性前缀一致性哈希定出相同首选序列，再叠加实时队列深度决定溢出；精确模式则让各 EPP 共同消费 `KVEvents` 或查询共享内存索引。扩缩容与发布时，普通取模哈希在 16→17 扩容瞬间会令约 94% 前缀失效，采用虚拟节点一致性哈希环可把迁移压低至 $`1/N`$（6.25%），配合 ≤ 15% 滚动发布批次与预热探针，可将冷启动抖动锁在可控区间（冷启动本身见 [AI-12](./12-model-weight-distribution-scaling.md)）。
+高可用网关通常部署 3–6 个 EPP 实例。若近似模式各实例独立维护本地 LRU，相邻两轮请求经不同 EPP 进入会相互失忆；轻量解法是以确定性前缀一致性哈希定出相同首选序列，再叠加实时队列深度决定溢出；精确模式则让各 EPP 共同消费 `KVEvents` 或查询共享内存索引。扩缩容与发布时，普通取模哈希在 16→17 扩容时会令约 94% 前缀失效，采用虚拟节点一致性哈希环可把迁移压低至 $`1/N`$（6.25%），配合 ≤ 15% 滚动发布批次与预热探针，可将冷启动抖动锁在可控区间（冷启动本身见 [AI-12](./12-model-weight-distribution-scaling.md)）。
 
 ## 第 3 章 · 多级 KV 卸载的带宽-算力盈亏算术：什么时候拉取不如重算
 
@@ -148,9 +144,9 @@ $$T_{\text{recompute}}(S) = \frac{2 N S + 2 L H S^2}{C_{\text{eff}}}, \qquad T_{
 
 $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}$$
 
-公式直接揭示三条选型规律：第一，前缀越长，$`2 L H S`$ 使单 Token 计算越重，盈亏带宽单调下降，超长上下文天然利于卸载；第二，启用 FP8 KV 使 $`m_{\text{kv}}`$ 减半，盈亏带宽同步砍半（精度门禁见 [AI-15](./15-quantization-drift-eval-gates.md)）；第三，稀疏 MoE 激活参数 $`N`$ 小且 FP8 算力 $`C_{\text{eff}}`$ 翻倍，重算极快，若 KV 体积未同比压缩，盈亏带宽会大幅抬高。
+公式直接揭示三条选型规律：第一，前缀越长，$`2 L H S`$ 使单 Token 计算越重，盈亏带宽单调下降，超长上下文天然利于卸载；第二，启用 FP8 KV 使 $`m_{\text{kv}}`$ 减半，盈亏带宽同步砍半（精度门禁见 [AI-15](./15-quantization-drift-eval-gates.md)）；第三，稀疏 MoE 激活参数 $`N`$ 小且 FP8 算力 $`C_{\text{eff}}`$ 翻倍，重算极快，若 KV 体积未同比压缩，盈亏带宽会成倍抬高。
 
-`python3 calc/11.py` 给出四类模型在 2K–128K 的精确重算耗时与最小盈亏带宽（4×H100 BF16 有效 1,978 TFLOPS、FP8 有效 3,958 TFLOPS，1×H100 BF16 有效 494.5 TFLOPS；MoE 为 16B 激活参数、64 层、$`H=5{,}120`$、8 KV 头、256 KiB/tok BF16 KV 示意模型）：
+`python3 calc/11.py` 给出四类模型在 2K–128K 的精确重算耗时与最小盈亏带宽。硬件口径为 4×H100 BF16 有效 1,978 TFLOPS、FP8 有效 3,958 TFLOPS，1×H100 BF16 有效 494.5 TFLOPS；MoE 为 16B 激活参数、64 层、$`H=5{,}120`$、8 KV 头、256 KiB/tok BF16 KV 示意模型：
 
 | 前缀长度 $`S`$ | 70B BF16 重算 / 盈亏带宽 | 70B FP8 KV 盈亏带宽 | 8B BF16 (1 卡) 重算 / 盈亏带宽 | MoE-16B 激活 FP8 重算 / 盈亏带宽 |
 |---:|---:|---:|---:|---:|
@@ -162,17 +158,17 @@ $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}
 | 65,536 | 7,521.3 ms / 2.86 GB/s | 1.43 GB/s | 4,405.3 ms / 1.95 GB/s | 1,241.0 ms / 13.84 GB/s |
 | 131,072 | 20,734.7 ms / 2.07 GB/s | 1.04 GB/s | 13,364.4 ms / 1.29 GB/s | 3,904.3 ms / 8.80 GB/s |
 
-对 70B BF16 跑 128K 长文，只需 2.07 GB/s 就能跑赢重算；而对 16B 激活 FP8 MoE（BF16 KV）跑 4K 短提示，重算只需 35.9 ms，远端拉取需要 29.91 GB/s 以上有效聚合带宽才能打平——普通 100GbE 网卡哪怕零争抢也在 64K 以下全面落后重算。这解释了为何现代稀疏 MoE 架构高度依赖 MLA 低秩压缩或 FP8 KV 来压低 $`m_{\text{kv}}`$。
+对 70B BF16 跑 128K 长文，只需 2.07 GB/s 就能跑赢重算；而对 16B 激活 FP8 MoE（BF16 KV）跑 4K 短提示，重算只需 35.9 ms，远端拉取需要 29.91 GB/s 以上有效聚合带宽才能打平。普通 100GbE 网卡哪怕零争抢也在 64K 以下全面落后重算，这解释了为何现代稀疏 MoE 架构高度依赖 MLA 低秩压缩或 FP8 KV 来压低 $`m_{\text{kv}}`$。
 
 ![MoE FP8 需 29.9 GB/s 才跑赢重算，70B 长文仅需 2.07 GB/s](assets/11-kv-cache-prefix-routing/fig-06.svg)
 
 ### 3.3 九档存储介质对账、翻转长度与并发争抢陷阱
 
-将 Llama 3.1 70B BF16（4×H100 TP=4）的 4K（1.34 GB，重算 303.3 ms）、16K（5.37 GB，重算 1,346.7 ms）、32K（10.74 GB，重算 3,049.1 ms）与 128K（42.95 GB，重算 20,734.7 ms）落到九档真实存储/网络介质（含 0.5–8.0 ms 固定 RTT/I/O 开销），`python3 calc/11.py` 得出完整耗时对账：
+以 Llama 3.1 70B BF16（4×H100 TP=4）的四档上下文体积与重算耗时为基线：4K 占 1.34 GB（重算 303.3 ms）、16K 占 5.37 GB（重算 1,346.7 ms）、32K 占 10.74 GB（重算 3,049.1 ms）、128K 占 42.95 GB（重算 20,734.7 ms）。将其落到九档真实存储或网络介质（含 0.5–8.0 ms 固定 RTT/I/O 开销），`python3 calc/11.py` 得出完整耗时对账：
 
-- **稳赢五档**：L1 GPU HBM3（9,380 GB/s）原地访问 4K / 32K / 128K 耗时 0.1 / 1.1 / 4.6 ms；L2 主机 DRAM 走 PCIe Gen5 x16（4 卡聚合 128 GB/s，RTT 0.5 ms）分别耗时 11.0 / 84.4 / 336.0 ms（快 27.6x–61.7x）；PCIe Gen4 x16（64 GB/s）耗时 21.5 / 168.3 / 671.6 ms（快 14.1x–30.9x）；L3 无拥塞 400GbE / NDR IB RDMA（40 GB/s，RTT 1.5 ms）耗时 35.1 / 269.9 / 1,075.2 ms（快 8.7x–19.3x）；L2.5 4×NVMe RAID-0（18 GB/s，RTT 2.0 ms）耗时 76.6 / 598.5 / 2,388.1 ms（快 4.0x–8.7x）。
+- **稳赢五档**：L1 GPU HBM3（9,380 GB/s）原地访问 4K / 32K / 128K 耗时 0.1 / 1.1 / 4.6 ms。L2 主机 DRAM 走 PCIe Gen5 x16（4 卡聚合 128 GB/s，RTT 0.5 ms）耗时 11.0 / 84.4 / 336.0 ms（快 27.6x–61.7x），PCIe Gen4 x16（64 GB/s）耗时 21.5 / 168.3 / 671.6 ms（快 14.1x–30.9x）。L3 无拥塞 400GbE / NDR IB RDMA（40 GB/s，RTT 1.5 ms）耗时 35.1 / 269.9 / 1,075.2 ms（快 8.7x–19.3x），L2.5 4×NVMe RAID-0（18 GB/s，RTT 2.0 ms）耗时 76.6 / 598.5 / 2,388.1 ms（快 4.0x–8.7x）。
 - **生死贴边档**：Llama 3.1 70B BF16 零长度渐近盈亏带宽为 $`\text{BW}_{\min}(0) = 4.59\text{ GB/s}`$。单盘 NVMe Gen4（5.0 GB/s，RTT 2.0 ms）4K / 32K / 128K 耗时 270.4 / 2,149.5 / 8,591.9 ms，在 4K 仅快 1.12 倍；一旦随机读写把吞吐拖到 3.5 GB/s，翻转长度 $`S^*`$ 即升至 33,719 Token（32.9K），32K 内反输重算。
-- **反超重算的负优化区**：25GbE TCP / Valkey（2.5 GB/s，RTT 5.0 ms）4K / 32K / 128K 分别耗时 541.9 / 4,300.0 / 17,184.9 ms，精确翻转长度 $`S^* = 90{,}227`$ Token（88.1K），88.1K 以下均慢于重算；100GbE 网卡发生 8 路并发争抢时单流有效带宽跌至 1.25 GB/s（RTT 4.0 ms），4K / 32K / 128K 耗时 1,077.7 / 8,593.9 / 34,363.7 ms（$`S^* = 287{,}965`$ Token 即 281.2K），128K 窗口内全输；10GbE TCP / S3（1.0 GB/s，RTT 8.0 ms）耗时 1,350.2 / 10,745.4 / 42,957.7 ms（$`S^* = 386{,}875`$ Token 即 377.8K），全线慢于本地重算。
+- **反超重算的负优化区**：25GbE TCP / Valkey（2.5 GB/s，RTT 5.0 ms）4K / 32K / 128K 分别耗时 541.9 / 4,300.0 / 17,184.9 ms，精确翻转长度 $`S^* = 90{,}227`$ Token（88.1K），88.1K 以下均慢于重算。100GbE 网卡发生 8 路并发争抢时单流有效带宽跌至 1.25 GB/s（RTT 4.0 ms），4K / 32K / 128K 耗时 1,077.7 / 8,593.9 / 34,363.7 ms（$`S^* = 287{,}965`$ Token 即 281.2K），128K 窗口内全输。10GbE TCP / S3（1.0 GB/s，RTT 8.0 ms）耗时 1,350.2 / 10,745.4 / 42,957.7 ms（$`S^* = 386{,}875`$ Token 即 377.8K），全线慢于本地重算。
 
 ![100GbE 8 路争抢和 25GbE TCP 在 32K 内均慢于直接重算](assets/11-kv-cache-prefix-routing/fig-07.svg)
 
@@ -182,11 +178,11 @@ $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}
 
 解决第 2 章的「1/N 碎裂」后，系统会立刻面临反向风险：线上前缀热度极度偏斜，官网默认入口、统一编码助手提示词或爆款 Agent 工作流常让单条热前缀占据 30%–50% 总流量。只追最长前缀匹配的纯哈希路由会把这股流量全砸向唯一归属副本。
 
-### 4.1 为什么纯一致性前缀哈希容易被热键击穿
+### 4.1 为什么纯一致性前缀哈希容易被热键过载
 
 Mirrokni、Thorup 与 Zadimoghaddam 证明，经典一致性哈希在负载均衡上不优于随机分配，即使键值均匀，将 $`n`$ 客户端映射到 $`n`$ 服务器也会出现 $`\Theta(\log n / \log\log n)`$ 热点过载[[13]](https://arxiv.org/abs/1608.01350)。叠加单热前缀倾斜后，过载直接越过排队稳态边界。
 
-以 $`N=16`$ 副本集群承受 $`\Lambda = 32.0\text{ req/s}`$（均摊 2.0 req/s/副本）为例：8,192 前缀 + 512 提问在 4×H100 副本上计入调度、批处理切换与并发 Decode 干扰后的仿真等效 Prefill 槽位占用时间为冷未命中 695 ms（1.44 req/s）、热命中 115 ms（8.70 req/s）（对应第 1 章纯算力基线 671.1 ms / 42.3 ms）。当 1 条热前缀占 40% 流量（12.8 req/s）、余下 60%（19.2 req/s）分散在 400 个温前缀时，纯哈希把 $`12.8 + 19.2/16 = 14.0\text{ req/s}`$ 全部灌入唯一热副本，负载因子：
+以 $`N=16`$ 副本集群承受 $`\Lambda = 32.0\text{ req/s}`$（均摊 2.0 req/s/副本）为例：8,192 前缀 + 512 提问在 4×H100 副本上计入调度、批处理切换与并发 Decode 干扰后，仿真等效 Prefill 槽位占用时间为冷未命中 695 ms（1.44 req/s）、热命中 115 ms（8.70 req/s），对应第 1 章纯算力基线 671.1 ms / 42.3 ms。当 1 条热前缀占 40% 流量（12.8 req/s）、余下 60%（19.2 req/s）分散在 400 个温前缀时，纯哈希把 $`12.8 + 19.2/16 = 14.0\text{ req/s}`$ 全部灌入唯一热副本，负载因子：
 
 $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 
@@ -194,7 +190,7 @@ $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 
 ### 4.2 算例 3：40% 热键倾斜下五种路由策略的离散事件仿真
 
-`calc/11.py` 构造了 16 副本离散事件仿真器（120 s 全周期，前 20 s 预热，后 100 s 评估 3,057 条泊松请求；每副本 39 个 8K 前缀 LRU 容量，单请求活跃占用含 Prefill 耗时及 2.0 s Decode 驻留，Goodput 要求 $`\text{TTFT} \le 2.0\text{ s}`$），同口径对比五套策略：无状态轮询、纯前缀哈希、有界负载一致性哈希（按 Mirrokni 等人[[13]](https://arxiv.org/abs/1608.01350)设 $`C_{\text{cap}} = \max(4, \lceil c \cdot (L_{\text{total}} + 1) / N \rceil)`$ 顺时针线性溢出）、EPP 复合评分器（实时信号：$`\text{Score}(i) = w_{\text{cache}} \cdot \text{hit}(i) - w_{\text{load}} \cdot \text{load\_norm}(i)`$）以及带 1.5 s 遥测滞后的 EPP 评分器：
+`calc/11.py` 构造了 16 副本离散事件仿真器：全周期 120 s，前 20 s 预热，后 100 s 评估 3,057 条泊松请求；每副本设 39 个 8K 前缀 LRU 容量，单请求活跃占用含 Prefill 耗时及 2.0 s Decode 驻留，Goodput 要求 $`\text{TTFT} \le 2.0\text{ s}`$。同口径对比五套策略：无状态轮询、纯前缀哈希、有界负载一致性哈希、实时 EPP 复合评分器以及带 1.5 s 遥测滞后的 EPP 评分器。有界负载按 Mirrokni 等人[[13]](https://arxiv.org/abs/1608.01350)设 $`C_{\text{cap}} = \max(4, \lceil c \cdot (L_{\text{total}} + 1) / N \rceil)`$ 顺时针线性溢出；EPP 复合评分采用 $`\text{Score}(i) = w_{\text{cache}} \cdot \text{hit}(i) - w_{\text{load}} \cdot \text{load\_norm}(i)`$。
 
 | 路由策略（$`N=16`$，32 req/s，40% 热键） | 命中率 | TTFT P50 (ms) | TTFT P95 (ms) | TTFT P99 (ms) | Goodput (≤2 s) | 最热副本占比 | 最热副本利用率 | 负载 Gini |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -205,7 +201,7 @@ $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 | EPP 复合评分（实时信号） | 95.2% | 115 | 695 | 1,144 | 100.0% | 14.1% | 49.5% | 0.246 |
 | EPP 复合评分（1.5 s 遥测滞后） | 92.5% | 242 | 3,475 | 5,835 | 89.0% | 12.2% | 56.8% | 0.250 |
 
-五组仿真清晰刻画了各策略的失效边界：轮询虽实现 6.3% 完美均摊（Gini 0.000），却因 60% 温前缀碎裂使命中率跌至 45.2%，把最热副本利用率推到 92.2%、TTFT P99 推至 2,494 ms；纯前缀哈希制造出极具迷惑性的监控幻觉——集群命中 95.2%、平均利用率不到 40%，但最热副本吃下 43.9% 流量并钉死 100.0% 利用率（Gini 0.417），P95 达 77,975 ms、P99 达 83,866 ms（83.9 s），Goodput 跌至 56.1%；有界负载在 $`c=1.25\text{–}2.00`$ 间自动把热前缀复制到少数邻近副本，将 P99 压回 1,824–2,065 ms、Goodput 恢复 98.7%–99.3%；实时 EPP 评分将 P99 进一步压至 1,144 ms（Goodput 100.0%），但 1.5 s 遥测滞后使同窗并发请求全部看中同一台过时「最闲命中副本」形成羊群效应，把 P95 放大 5.0 倍至 3,475 ms、P99 放大 5.1 倍至 5,835 ms（Goodput 降至 89.0%）。
+五组仿真清晰刻画了各策略的失效边界。轮询虽实现 6.3% 绝对均摊（Gini 0.000），却因 60% 温前缀碎裂使命中率跌至 45.2%，把最热副本利用率推到 92.2%、TTFT P99 推至 2,494 ms。纯前缀哈希制造出极具迷惑性的监控假象：集群命中 95.2%、平均利用率不到 40%，但最热副本吃下 43.9% 流量并钉死 100.0% 利用率（Gini 0.417），P95 达 77,975 ms、P99 达 83,866 ms（83.9 s），Goodput 跌至 56.1%。有界负载在 $`c=1.25\text{–}2.00`$ 间自动把热前缀复制到少数邻近副本，将 P99 压回 1,824–2,065 ms、Goodput 恢复 98.7%–99.3%。实时 EPP 评分将 P99 进一步压至 1,144 ms（Goodput 100.0%），但 1.5 s 遥测滞后使同窗并发请求全部看中同一台过时「最闲命中副本」形成羊群效应，把 P95 放大 5.0 倍至 3,475 ms、P99 放大 5.1 倍至 5,835 ms（Goodput 降至 89.0%）。
 
 ![纯哈希把热副本 P99 推到 83.9 秒，有界负载将其压回 2 秒](assets/11-kv-cache-prefix-routing/fig-08.svg)
 
@@ -222,7 +218,7 @@ $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 | 2.00 | 88.6% | 115 | 1,824 | 99.3% | 13.8% | 73.9% |
 | 3.00 | 91.8% | 131 | 3,695 | 96.9% | 19.4% | 82.6% |
 
-$`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未命中，拉慢 P50 至 335–672 ms；$`c`$ 过松（3.00）重新退化为单副本过载（占比 19.4%、利用率 82.6%），P99 反弹至 3,695 ms；`1.25–2.00` 为稳健甜区。将热键占比从 5% 扫至 50%：纯哈希 P99 在 10% / 20% / 30% / 40% / 50% 分别冲至 7,202 / 16,242 / 47,462 / 83,866 / 120,067 ms（Goodput 由 96.7% 滑至 47.9%），而有界负载（$`c=1.25`$）全区间将 P99 稳在 2,065–2,961 ms，40%–50% 高倾斜下 Goodput 维持 98.4%–98.7%。消除 EPP 羊群效应的工程要点，是在网关内存维护「本地派发未返回请求数」，路由决策瞬间立即累加，待新鲜后端指标回流再校准，并在多活网关间以 Power-of-Two 随机化打破并发平局。
+$`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未命中，拉慢 P50 至 335–672 ms；$`c`$ 过松（3.00）重新退化为单副本过载（占比 19.4%、利用率 82.6%），P99 反弹至 3,695 ms；`1.25–2.00` 为稳健甜区。将热键占比从 5% 扫至 50%，纯哈希 P99 在 10% / 20% / 30% / 40% / 50% 分别冲至 7,202 / 16,242 / 47,462 / 83,866 / 120,067 ms（Goodput 由 96.7% 滑至 47.9%）。相比之下，有界负载（$`c=1.25`$）全区间将 P99 稳在 2,065–2,961 ms，40%–50% 高倾斜下 Goodput 维持 98.4%–98.7%。消除 EPP 羊群效应的工程要点，是在网关内存维护「本地派发未返回请求数」，路由决策时立即累加，待新鲜后端指标回流再校准，并在多活网关间以 Power-of-Two 随机化打破并发平局。
 
 ## 第 5 章 · 典型故障与公开事故：静默污染、数值错乱、卸载失压与热键雪崩
 
@@ -234,9 +230,9 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 2026 年 8 月至 10 月，vLLM 连续合并两项核心修复 PR，披露了多租户与动态 LoRA 场景下的两起静默跨权重 KV 污染缺陷。
 
-第一起由 PR #51899（2026 年 8 月 11 日提交，9 月 30 日合并关闭，修复 Issue #44701）记录[[18]](https://github.com/vllm-project/vllm/pull/51899)。此前块哈希把 LoRA 适配器名、`cache_salt`、多模态标识符与 `prompt_embeds` 摘要混拼进无类型标签的 `extra_keys` 元组：当一条 LoRA 请求指定适配器名 `foo`，而另一条基础模型请求传入 `cache_salt="foo"` 且前缀 Token 相同，二者会算出完全一致的首块哈希，导致一方直接复用另一方权重算出的 KV 块，调用方仅凭指定 `cache_salt` 即可撞进特定 LoRA 命名空间。修复方案为四类键加上显式源标签——`("lora", name)`、`("cache_salt", salt)`、`("mm", identifier, offset)` 与 `("prompt_embeds", digest)`[[18]](https://github.com/vllm-project/vllm/pull/51899)。
+第一起由 PR #51899 记录，该 PR 于 2026 年 8 月 11 日提交、9 月 30 日合并关闭，修复 Issue #44701[[18]](https://github.com/vllm-project/vllm/pull/51899)。此前块哈希把 LoRA 适配器名、`cache_salt`、多模态标识符与 `prompt_embeds` 摘要混拼进无类型标签的 `extra_keys` 元组。当一条 LoRA 请求指定适配器名 `foo`，而另一条基础模型请求传入 `cache_salt="foo"` 且前缀 Token 相同，二者会算出完全一致的首块哈希，导致一方直接复用另一方权重算出的 KV 块，调用方仅凭指定 `cache_salt` 即可撞进特定 LoRA 命名空间。修复方案为四类键加上显式源标签：`("lora", name)`、`("cache_salt", salt)`、`("mm", identifier, offset)` 与 `("prompt_embeds", digest)`[[18]](https://github.com/vllm-project/vllm/pull/51899)。
 
-第二起由 PR #59335（2026 年 9 月 30 日提交，10 月 1 日合并关闭，关联 Issue #42125 与 #30931）记录[[19]](https://github.com/vllm-project/vllm/pull/59335)。即便加上 `"lora"` 标签，块哈希仍只认适配器名 `name`：若卸载后以同名重载新路径权重或调用 `load_inplace` 重指向，后续请求会持续复用旧适配器 KV 直至块被驱逐。PR #59335 将键改为 `("lora", name, path)`，既保持跨实例确定性又不增加请求路径文件 I/O，同时提醒在相同路径原地覆写文件仍需更换带版本号的路径规避[[19]](https://github.com/vllm-project/vllm/pull/59335)。两项 PR 均注明，块哈希变更会使旧版持久化到外部存储（LMCache / Mooncake）的带额外键 KV 在升级瞬间全部失效未命中，灰度滚动升级时需预留 Prefill 余量[[18]](https://github.com/vllm-project/vllm/pull/51899)[[19]](https://github.com/vllm-project/vllm/pull/59335)。
+第二起由 PR #59335 记录，于 2026 年 9 月 30 日提交、10 月 1 日合并关闭，关联 Issue #42125 与 #30931[[19]](https://github.com/vllm-project/vllm/pull/59335)。即便加上 `"lora"` 标签，块哈希仍只认适配器名 `name`：若卸载后以同名重载新路径权重或调用 `load_inplace` 重指向，后续请求会持续复用旧适配器 KV 直至块被驱逐。PR #59335 将键改为 `("lora", name, path)`，既保持跨实例确定性又不增加请求路径文件 I/O，同时提醒在相同路径原地覆写文件仍需更换带版本号的路径规避[[19]](https://github.com/vllm-project/vllm/pull/59335)。两项 PR 均注明，块哈希变更会使旧版持久化到外部存储（LMCache / Mooncake）的带额外键 KV 在升级后全部失效未命中，灰度滚动升级时需预留 Prefill 余量[[18]](https://github.com/vllm-project/vllm/pull/51899)[[19]](https://github.com/vllm-project/vllm/pull/59335)。
 
 ### 5.2 【公开事件·审计报告】SGLang PR #24198（2026 年 5–8 月）：RadixCache 命中切分路径漏传 FP8 KV 缩放因子致静默乱码
 
@@ -246,7 +242,7 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 ### 5.3 【公开事件·审计报告】LMCache Issue #7340（2026 年 12 月）：L1 主机内存近满时加载静默退化重算与分块静默丢失
 
-2026 年 12 月 9 日提交的 LMCache Issue #7340 揭示了多级卸载中间暂存层的容量失配隐患[[21]](https://github.com/LMCache/LMCache/issues/7340)。现场为 LMCache MP server（`0.5.7.dev0`）配 Valkey L2 后端与 8×B200 vLLM 集群，主机内存 L1 配额 255 GB，单条 512K–1M 超长提示词 KV 体积在混合管理器下为 34–65.5 GB（关闭时高达 250 GB），驱逐配置为 `--eviction-trigger-watermark 0.98` 与 `--eviction-ratio 0.2`，单次驱逐仅腾出约 51 GB，装不下 1 条 1M 上下文请求[[21]](https://github.com/LMCache/LMCache/issues/7340)。
+2026 年 12 月 9 日提交的 LMCache Issue #7340 揭示了多级卸载中间暂存层的容量失配隐患[[21]](https://github.com/LMCache/LMCache/issues/7340)。现场为 LMCache MP server（`0.5.7.dev0`）配 Valkey L2 后端与 8×B200 vLLM 集群，主机内存 L1 配额 255 GB，单条 512K–1M 超长提示词 KV 体积在混合管理器下为 34–65.5 GB（关闭时高达 250 GB）。驱逐配置设为 `--eviction-trigger-watermark 0.98` 与 `--eviction-ratio 0.2`，单次驱逐仅腾出约 51 GB，装不下 1 条 1M 上下文请求[[21]](https://github.com/LMCache/LMCache/issues/7340)。
 
 当 L1 接近写满时，系统无报错地发生两类静默退化[[21]](https://github.com/LMCache/LMCache/issues/7340)：
 
@@ -259,15 +255,15 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 以下为按机制构造的示意场景，数字为算例（取自 `calc/11.py` 第 4 章仿真）。某在线代码助手集群运行 16 个 4×H100（TP=4）Llama 3.1 70B BF16 副本，稳态流量 32.0 req/s，TTFT SLO 2.0 s。为提升 8K 系统提示命中率，入口由轮询切换为无上界纯前缀哈希。
 
-1. **触发与盲区现场**：新版统一插件令单条 8K 热前缀占比跃升至 40%（12.8 req/s），连同 1.2 req/s 温前缀全部导向归属副本 Pod-07（$`\rho = 14.0 / 8.70 = 1.61`$）。集群大盘显示命中率从 45.2% 升至 95.2%、全集群平均利用率不足 40%，但热键用户大面积超时——拉出单副本指标才看到 Pod-07 承接 43.9% 流量、利用率钉死 100.0%（Gini 0.417），TTFT P95 达 77,975 ms、P99 达 83,866 ms，Goodput 跌至 56.1%。
-2. **止损与根治**：值班先在网关开启有界溢出（$`c=1.25`$），热前缀沿哈希环顺时针溢出分散至多个邻近副本（仿真中主体落在 8–10 个副本、最多触及 12 个副本），最热副本占比降至 9.5%、利用率回落至 68.9%，P99 压回 2,065 ms、Goodput 恢复 98.7%；长期切至带本地在途计数的 EPP 评分器（或调优 $`c=2.00`$，命中 88.6%、P99 1,824 ms、Goodput 99.3%），并上线「单副本流量 > 2.5× 均值」一等告警。
+1. **触发与盲区现场**：新版统一插件令单条 8K 热前缀占比跃升至 40%（12.8 req/s），连同 1.2 req/s 温前缀全部导向归属副本 Pod-07（$`\rho = 14.0 / 8.70 = 1.61`$）。集群大盘显示命中率从 45.2% 升至 95.2%、全集群平均利用率不足 40%，但热键用户大面积超时。拉出单副本指标才看到 Pod-07 承接 43.9% 流量、利用率钉死 100.0%（Gini 0.417），TTFT P95 达 77,975 ms、P99 达 83,866 ms，Goodput 跌至 56.1%。
+2. **止损与根治**：值班先在网关开启有界溢出（$`c=1.25`$），热前缀沿哈希环顺时针溢出分散至多个邻近副本（仿真中主体落在 8–10 个副本、最多触及 12 个副本），最热副本占比降至 9.5%、利用率回落至 68.9%，P99 压回 2,065 ms、Goodput 恢复 98.7%。长期切至带本地在途计数的 EPP 评分器，或将 $`c`$ 调至 2.00（命中 88.6%、P99 1,824 ms、Goodput 99.3%），并上线「单副本流量 > 2.5× 均值」一等告警。
 
 ## 第 6 章 · Runbook：KV Cache 分级复用与 Prefix-Aware 路由排障清单
 
 以下 12 条检查项对齐 4×H100 Llama 3.1 70B BF16（TP=4）基线与 vLLM Prometheus 口径[[4]](https://docs.vllm.ai/en/stable/usage/metrics/)（Counter 导出通常带 `_total` 后缀）；其它模型或卡型先运行 `python3 calc/11.py` 重算容量与盈亏带宽。
 
 - [ ] **1. 核查集群与单副本前缀命中率**：PromQL `sum(increase(vllm:prefix_cache_hits[5m])) / clamp_min(sum(increase(vllm:prefix_cache_queries[5m])), 1)` 并按 `by (instance)` 拆方差[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[4]](https://docs.vllm.ai/en/stable/usage/metrics/)。多轮/共享提示业务命中低于 50% 或随扩容趋近 $`1/N`$ 时，排查无状态轮询与头部动态字段。
-- [ ] **2. 审计 1-Token 缓存杀手与逐请求命中明细**：灰度开启 `--enable-prompt-tokens-details`，抽查响应 `usage.prompt_tokens_details.cached_tokens`[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)。共享 4K–8K 提示的 `cached_tokens` 持续低于 64 时，逐 Token 比对同源请求，将时间戳（截断到分钟/小时）、随机 ID 与乱序工具列表移至提示词末尾。
+- [ ] **2. 审计 1-Token 失效模式与逐请求命中明细**：灰度开启 `--enable-prompt-tokens-details`，抽查响应 `usage.prompt_tokens_details.cached_tokens`[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)。共享 4K–8K 提示的 `cached_tokens` 持续低于 64 时，逐 Token 比对同源请求，将时间戳（截断到分钟/小时）、随机 ID 与乱序工具列表移至提示词末尾。
 - [ ] **3. 监控单副本热点倾斜与负载 Gini**：PromQL `max(rate(vllm:request_success[1m])) / avg(rate(vllm:request_success[1m]))` 及 `max(vllm:num_requests_waiting) - median(vllm:num_requests_waiting)`。最热副本超均值 2.5 倍或排队高出中位数 5 条以上时，立即启用有界负载溢出（起步 $`c=1.25\text{–}1.50`$）或提高队列惩罚权重。
 - [ ] **4. 校准有界负载因子 c 防过度溢出**：若热副本利用率低于 65% 但集群命中率较预期低 15 个百分点以上、P50 抬头，说明 $`c`$ 过紧（≤ 1.15）导致温前缀过度溢出；按 0.25 步长放宽至 1.50–2.00，同时控制最热副本利用率 ≤ 75%。
 - [ ] **5. 排查 EPP 遥测滞后羊群效应**：比对网关路由日志与 `vllm:num_requests_waiting` 波形。若多副本交替出现 1–2 秒周期排队尖刺且 P99 超 P50 五倍以上，将指标刷新压至 ≤ 200 ms，并在路由器本地启用「派发即递增在途计数」实时抵扣。
@@ -281,16 +277,16 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 ## 延伸阅读
 
-- 📎 [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：Llama 3.1 70B 显存常数、PagedAttention 容量算术与 KV 水位保护底座。
-- 📎 [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：PD 分离后前缀感知路由如何与 P/D 池配比和 RDMA 传输协同。
-- 📎 [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：弹性扩缩触发哈希环重映射时的冷启动防护与队列扩缩信号。
-- 📎 [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md)：启用 FP8 KV Cache 降带宽扩池容前的数值精度回归门禁。
-- 📎 [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：精确 Token 级 KV 前缀缓存与应用层语义缓存的边界分工。
-- 📎 [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：LMCache 对接 Redis/Valkey 后端时的内存大 Key、热 Key 与淘汰机制。
-- 📎 [DATA-20｜AI 数据底座｜向量检索索引与推理 KV 存储池：HNSW/DiskANN 内存算术、过滤召回退化与跨机分布式 KV 缓存池](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)：跨机分布式 KV 缓存存储池的底层持久层与索引架构。
-- 📎 [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)：L3 分布式 KV 池高速 RDMA 传输的拥塞控制与无损网络运维。
-- 📎 [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：决定 L2 主机 DRAM 卸载上限的 PCIe Gen5、NUMA 与锁页内存路径。
-- 📎 [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：KV Cache 命中率、外部缓存命中与分阶段 TTFT 的链路埋点口径。
+- [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：Llama 3.1 70B 显存常数、PagedAttention 容量算术与 KV 水位保护基础。
+- [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：PD 分离后前缀感知路由如何与 P/D 池配比和 RDMA 传输协同。
+- [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：弹性扩缩触发哈希环重映射时的冷启动防护与队列扩缩信号。
+- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md)：启用 FP8 KV Cache 降带宽扩池容前的数值精度回归门禁。
+- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：精确 Token 级 KV 前缀缓存与应用层语义缓存的边界分工。
+- [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：LMCache 对接 Redis/Valkey 后端时的内存大 Key、热 Key 与淘汰机制。
+- [DATA-20｜AI 数据底座｜向量检索索引与推理 KV 存储池：HNSW/DiskANN 内存算术、过滤召回退化与跨机分布式 KV 缓存池](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)：跨机分布式 KV 缓存存储池的底层持久层与索引架构。
+- [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)：L3 分布式 KV 池高速 RDMA 传输的拥塞控制与无损网络运维。
+- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：决定 L2 主机 DRAM 卸载上限的 PCIe Gen5、NUMA 与锁页内存路径。
+- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：KV Cache 命中率、外部缓存命中与分阶段 TTFT 的链路埋点口径。
 
 ## 参考文献
 

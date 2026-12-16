@@ -1,18 +1,14 @@
 # AI-21｜索引｜AI 基础设施 Runbook 总表与公开事故案例库
 
-> **一句话**：这一卷把全书 25 篇正文（AI-01..20 与扩展专题 AI-23..27）收成两样东西：一张 300 项检查的正文清单总表（加本篇与 AI-22 各 12 项，全书 324 项），按阶段、四维与五个使用时机重排，并摘出每份清单第一条能直接敲的命令与判据；一个收录 76 起公开一手案例（18 起公开事故、16 起厂商公告、42 起公开事件·审计报告）与 26 组示意推演的案例库，按架构层级归类并指明失效机制。最后归纳六类跨层共同放大器与把复盘改成演练题的五步闭环。
->
-> 🎯 **这篇文档解决什么问题**：AI 平台值班现场有四个反直觉现象。第一，监控高分配率或高 `GPU-Util` 不代表有效产出——Alibaba PAI 在 92% 分配率下仍有 500 张空卡无法调度，NCCL 空等或 Profiling 静默归零也会让空转节点挂着满载读数。第二，大量推理、量化与缓存故障不报 5xx，而是以 HTTP 200 输出错乱或跨租户内容——Cloudflare GLM-5.3 暴露 155 条响应，vLLM Hopper FP8 KV 128K 捞针从 91% 落至 13%，Anthropic 误路由与 XLA 误编译均零报错。第三，控制面护栏自身藏着边界缺陷——配置魔数判等会吞掉 `recursion_limit` 让失控 Agent 直冲 9,999 步，PDB 会把 2 分钟 Spot 回收拖成僵尸态。第四，单区按需扩容与同商多区在云控瘫痪时同步失效——AWS `us-east-1` 曾 8 小时无法拉起新机，Google Cloud 全局策略几秒扩散致全球中断 3 小时。
->
-> 使用方式：第 1 章用脚本数清全书 27 篇清单并按四维与时机索引；第 2 章是每份清单第一条可执行命令与判据；第 3–5 章是 76 起公开案例库（主干 57 起 + 扩展专题 19 起）与 26 组示意速查表；第 6 章是六类放大器与演练改题。值班排障与架构评审可直接翻到第 7 章。文中公开资料核对于 2026 年 12 月。
+> 本篇将全书 25 篇正文（AI-01..20 与扩展专题 AI-23..27）汇总为两份索引：包含 300 项正文检查（连同本篇与 AI-22 全书共 324 项）的 Runbook 总表与首条定界命令，以及收录 76 起公开一手案例与 26 组机制示意推演的故障案例库，并归纳六类跨层放大器与演练改题流程（公开资料核对于 2026 年 12 月）。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **25 份正文清单共 300 项，全书 324 项**：正文 25 篇（AI-01..20 与 AI-23..27）合计 998,482 字符、225 张配图，每篇末章均配 12 项 Runbook；加上本篇第 7 章与 [AI-22](./22-ai-arithmetic.md) 各 12 项，全书 324 项。
 - **案例库共 102 例，76 起为公开一手来源**：含 18 起【公开事故】、16 起【厂商公告】、42 起【公开事件·审计报告】与 26 组【示意】推演；开源调度器、推理引擎、网关与 Agent 框架的社区复现占公开案例 55.3%（42/76）。
 - **静默劣化是 AI 栈最隐蔽的失效形态**：Meta 18 个月检出数百颗 SDC 芯片[[7]](https://arxiv.org/abs/2102.11245)；Cloudflare GLM-5.3 暴露 155 条跨请求响应[[10]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)；vLLM H100 FP8 KV 128K 捞针由 91% 落至 13%[[16]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)；Anthropic 2025-08/09 三起重叠缺陷峰值影响 16% Sonnet 4 请求与约 30% 活跃 Claude Code 用户[[15]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
-- **高频中断、前缀失效与控制面瘫痪把小扰动拖成长损耗**：Meta Llama 3 405B 16,384 卡 54 天录得 419 次意外中断（MTBI 3.09 h）[[4]](https://arxiv.org/abs/2407.21783)；Anthropic Claude Code 思维链状态未复位持续 15 天（03-26 至 04-10）致每轮缓存未命中并加速耗尽订阅用量配额[[13]](https://www.anthropic.com/engineering/april-23-postmortem)；OpenAI 2024-12-11 控制面与 DNS 失效历时 4 小时 22 分钟[[14]](https://status.openai.com/incidents/ctrsv3lwd797)；AWS `us-east-1` 2025-10-20 新机拉起中断 8 小时 11 分钟[[19]](https://aws.amazon.com/message/101925/)。
-- **缺消费硬顶与季度演练会让护栏停在纸面**：METR 通用密钥暴露三周耗尽约 60 万美元（USD 600,000）赠予额度[[18]](https://metr.org/blog/2026-08-31-security-update/)；LangGraph 等值判别吞掉步数上限直冲 9,999 步[[25]](https://github.com/langchain-ai/langgraph/issues/9416)。把案例改成带 `tools/arith.py` 预期的演练题才能验证护栏真生效。
+- **高频中断、前缀失效与控制面瘫痪把小扰动拖成长损耗**：Meta Llama 3 405B 16,384 卡 54 天录得 419 次意外中断（MTBI 3.09 h）[[4]](https://arxiv.org/abs/2407.21783)。Anthropic Claude Code 思维链状态未复位持续 15 天（03-26 至 04-10），导致每轮缓存未命中并加速耗尽订阅用量配额[[13]](https://www.anthropic.com/engineering/april-23-postmortem)。OpenAI 2024-12-11 控制面与 DNS 失效历时 4 小时 22 分钟[[14]](https://status.openai.com/incidents/ctrsv3lwd797)；AWS `us-east-1` 2025-10-20 新机拉起中断 8 小时 11 分钟[[19]](https://aws.amazon.com/message/101925/)。
+- **缺消费硬顶与季度演练会让限制停在纸面**：METR 通用密钥暴露三周耗尽约 60 万美元（USD 600,000）赠予额度[[18]](https://metr.org/blog/2026-08-31-security-update/)；LangGraph 等值判别吞掉步数上限直冲 9,999 步[[25]](https://github.com/langchain-ai/langgraph/issues/9416)。只有把案例改成带 `tools/arith.py` 预期的演练题，才能验证防线真生效。
 
 本篇在全书四维上的位置：第 1 章把 25 份正文清单映射到「算力与拓扑」「时延与显存」「正确性与韧性」「效能与经济性」与五个使用时机；第 2 章提取每份清单的首条命令；第 3–5 章把 102 个案例按架构层锚定到各篇；第 6 章的六类共同放大器横跨四个维度，串联硬件、引擎、网关、Agent 与云控。
 
@@ -269,9 +265,9 @@ OPT-175B（992 张 A100）发散前动态 Loss Scale 跌零且末层激活 $`L_2
 
 Issue #35943（vLLM 0.16.0）中 P→D 传输失败后 Decode 侧 `PullReqMeta.expire_time` 未赋值且错误仅打日志，请求永久滞留 `WAITING_FOR_REMOTE_KVS` 耗尽整卡 HBM。失效机制：双端租约不对称且错误分支漏终态通知（AI-10 第 5.2 节）。
 
-### 4.5 【公开事件·审计报告】NVIDIA Dynamo 视频重解码击穿 KV 租约与失败交接（2026-10 至 2026-11）
+### 4.5 【公开事件·审计报告】NVIDIA Dynamo 视频重解码超出 KV 租约与失败交接（2026-10 至 2026-11）
 
-#19329 中 Decode 重跑视频解码高并发排队 96–371 s（峰值约 1,177 s），击穿 Prefill 默认 30 s 租约致迟到读取陈旧 KV 吐乱码；#17757 显示 Prefill `error` 后仍广播交接令 Decode 悬空。失效机制：隐藏预处理排队击穿跨池租约（AI-10 第 5.3 节）。
+#19329 中 Decode 重跑视频解码高并发排队 96–371 s（峰值约 1,177 s），超出 Prefill 默认 30 s 租约致迟到读取陈旧 KV 吐乱码；#17757 显示 Prefill `error` 后仍广播交接令 Decode 悬空。失效机制：隐藏预处理排队超出跨池租约（AI-10 第 5.3 节）。
 
 ### 4.6 【公开事件·审计报告】vLLM PR #51899 与 #59335 哈希碰撞与同名 LoRA 污染（2026-08 至 2026-10）
 
@@ -309,9 +305,9 @@ PR #4970 将默认注入的 `storageInitializer` 改为可选，消除与 Model 
 
 Envoy #45611 中动态覆写 `RateLimit.Override` 与按成本扣减 `hits_addend` 分属两条互斥代码路径；Agent Router 与 Kong 均事后扣减不中断在途流。失效机制：通用 HTTP 限流原语难兼顾动态配额与事前显存保护（AI-13 第 5.3 节）。
 
-### 4.15 【公开事故】OpenAI 2024-12-11 全网遥测配置击穿控制面与 DNS
+### 4.15 【公开事故】OpenAI 2024-12-11 全网遥测配置压垮控制面与 DNS
 
-15:16 至 19:38 PST（4 小时 22 分钟），新遥测配置在全球数百 K8s 集群引发节点高开销 API 操作压垮控制面，20 分钟本地 DNS 缓存掩护放大发布，过期后全部 9 个 API 与 5 个 ChatGPT 组件瘫痪[[14]](https://status.openai.com/incidents/ctrsv3lwd797)。失效机制：全局推送且修复路径依赖故障控制面（[AI-14](./14-model-gateway-routing-fallback.md) 第 5.1 节）。
+15:16 至 19:38 PST（4 小时 22 分钟），新遥测配置在全球数百 K8s 集群引发节点高开销 API 操作压垮控制面。20 分钟本地 DNS 缓存掩护放大发布，过期后全部 9 个 API 与 5 个 ChatGPT 组件瘫痪[[14]](https://status.openai.com/incidents/ctrsv3lwd797)。失效机制：全局推送且修复路径依赖故障控制面（[AI-14](./14-model-gateway-routing-fallback.md) 第 5.1 节）。
 
 ### 4.16 【公开事故】Anthropic 2025-08/09 1M 池误路由与粘性会话放大
 
@@ -379,9 +375,9 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 
 个人 EC2 上的 Agent 编排面板因 fail-open 认证缺陷公网暴露通用 API 密钥；高频评测限流噪声掩盖异常、看板缺限流数据且赠予额度无硬消费顶，三周耗尽商业价值约 60 万美元（USD 600,000）额度[[18]](https://metr.org/blog/2026-08-31-security-update/)。失效机制：鉴权、可观测与消费封顶三层同时失守（[AI-19](./19-ai-finops-unit-economics.md) 第 5.1 节）。
 
-### 5.8 【公开事件·审计报告】LiteLLM 缓存计费双向失真击穿预算（2026-04 至 2026-05）
+### 5.8 【公开事件·审计报告】LiteLLM 缓存计费双向失真致预算失控（2026-04 至 2026-05）
 
-#26807 自定义定价绕过缓存单价虚高 +66.6% 误杀额度；#29145 Bedrock Converse 忽略缓存单价漏计 -62.3% 击穿预算硬顶。失效机制：网关本地算费与云商缓存定价口径脱钩（AI-19 第 5.2 节）。
+#26807 自定义定价绕过缓存单价虚高 +66.6% 误杀额度；#29145 Bedrock Converse 忽略缓存单价漏计 -62.3%，导致预算硬顶失效。失效机制：网关本地算费与云商缓存定价口径脱钩（AI-19 第 5.2 节）。
 
 ### 5.9 【公开事件·审计报告】`dcgm-exporter` Profiling 静默归零与 `GPU-Util` 溢出（2024–2026）
 
@@ -389,11 +385,11 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 
 ### 5.10 【公开事故】AWS `us-east-1` DNS 竞态与 EC2 新机中断 8 小时（2025-10-19 至 2025-10-20）
 
-全事件约 14.5 小时：DynamoDB DNS 竞态留下空记录致 EC2 DWFM 拥塞崩塌，02:25–10:36 PDT 长达 8 小时 11 分钟无法拉起新机；NLB 健康检查抖动触发自动故障切换放大负载，09:36 人工关闭才稳住[[19]](https://aws.amazon.com/message/101925/)。失效机制：云控瘫痪击穿按需扩容，无迟滞切换放大过载（[AI-20](./20-gpu-fleet-capacity-planning.md) 第 5.1 节）。
+全事件约 14.5 小时：DynamoDB DNS 竞态留下空记录致 EC2 DWFM 拥塞崩塌，02:25–10:36 PDT 长达 8 小时 11 分钟无法拉起新机；NLB 健康检查抖动触发自动故障切换放大负载，09:36 人工关闭才稳住[[19]](https://aws.amazon.com/message/101925/)。失效机制：云控瘫痪使按需扩容失效，无迟滞切换放大过载（[AI-20](./20-gpu-fleet-capacity-planning.md) 第 5.1 节）。
 
 ### 5.11 【公开事故】Google Cloud 全局策略故障与 Cloudflare Workers AI 级联中断（2025-06-12）
 
-空字段配额策略数秒经 Spanner 全球复制触发 Service Control 崩溃循环与全球 503（核心 3 小时，`us-central1` 因重启惊群耗 2 小时 40 分钟）[[20]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)；底层依赖该云商存储的 Cloudflare Workers KV / Workers AI 全球中断 2 小时 28 分钟[[21]](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)。失效机制：策略数据秒级全局复制，底层云同源引发跨商级联（AI-20 第 5.2 节）。
+空字段配额策略数秒经 Spanner 全球复制，触发 Service Control 崩溃循环与全球 503，核心持续 3 小时，其中 `us-central1` 因重启惊群耗 2 小时 40 分钟[[20]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。底层依赖该云商存储的 Cloudflare Workers KV / Workers AI 全球中断 2 小时 28 分钟[[21]](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)。失效机制：策略数据秒级全局复制，底层云同源引发跨商级联（AI-20 第 5.2 节）。
 
 ### 5.12 【公开事件·审计报告】Kubernetes MultiKueue 跨集群回退与推理迁移空窗（2025-07 至 2026-07）
 
@@ -408,7 +404,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 | AI-01 5.4 | 64 节点默认 `LeastAllocated` 致 8 卡饥饿与 MPS 连坐 | 320 空卡但 $`F_8=100.0\%`$，同卡 8 副本单错全崩 | `calc/01.py` |
 | AI-02 5.3 | 三租户潮汐池高频强杀致有效算力跌穿硬隔离 | 分配率 100.00% 但高频强杀令 Goodput 倒挂 | `calc/02.py` |
 | AI-03 5.4 | 跨 Rail 碎片排布叠加两代混跑 MFU 坍缩 | TP=8 跨 2 Leaf 步时 4.05×、MFU 41.4% 跌至 10.2% | `calc/03.py` |
-| AI-04 5.3 | 早高峰冷路径抢回超时叠加未隔离混部 | 178.2 s 抢回多吃 5.34% 容量，60 ms GEMM 击穿 ITL | `calc/04.py` |
+| AI-04 5.3 | 早高峰冷路径抢回超时叠加未隔离混部 | 178.2 s 抢回多吃 5.34% 容量，60 ms GEMM 拖超 ITL | `calc/04.py` |
 | AI-05 5.4 | 单颗间歇 Xid 79 毒节点引发 8 轮连环重启 | 132 抽 128 未隔离重抽命中率 96.97% | `calc/05.py` |
 | AI-06 5.4 | 万卡训练单卡 PCIe 退化与潜伏 SDC 回滚 | Gen5×16 跌至 Gen3×8 令整步 +150.00%、60.00% 空转 | `calc/06.py` |
 | AI-07 5.4 | 千节点异步间隔越过落盘窗叠加 DP 读风暴 | 70 s 撞 120 s 窗暂存翻倍，16 DP 造 64 TiB 读风暴 | `calc/07.py` |
@@ -422,7 +418,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 | AI-15 5.4 | 70B 升 FP8 KV 长尾 JSON 退化四套门禁对比 | 无哨兵 6 h 放出 46,800 坏响应，5% 金丝雀+SPRT 压低两量级 | `calc/15.py` |
 | AI-16 5.4 | 语义缓存放宽与 1% 128K 长文混跑拖垮网关 | 误召回 4.50% 越 1.87% 盈亏线，净省 +12.4% 倒挂 -52.0% | `calc/16.py` |
 | AI-17 5.4 | 三级扩散流水线 VAE 欠配与同步超时 OOM | 18×H100 推 1.20 req/s 压垮单 L4（0.667 req/s）16 分钟 OOM | `calc/17.py` |
-| AI-18 5.4 | 无收敛循环、缓存击穿与沙箱池击穿耦合 | 50 步吐 2,037,500 输入 Token，动态时间戳令费用 7.1× | `calc/18.py` |
+| AI-18 5.4 | 无收敛循环、缓存失效与沙箱池过载耦合 | 50 步吐 2,037,500 输入 Token，动态时间戳令费用 7.1× | `calc/18.py` |
 | AI-19 5.4 | 峰谷比 5:1 推理池按峰值包年与混合溢出对比 | 按峰买 208 卡均用 15.7%、折合 USD 17.33/1M 输出 | `calc/19.py` |
 | AI-20 5.4 | 热备蚕食与静态 50/50 切流引发 N-1 过载 | 借走 2 台热备加冷态降档池，20 s 内将备区 KV 推至 96% | `calc/20.py` |
 
@@ -444,7 +440,7 @@ AI-23（投机解码）与 AI-24–27（统一观测、值班手册、八案回�
 | AI-25 | 【公开事故】 | OpenAI 2024-12-11 全球中断（4h22m）：遥测变更打垮控制面与运维锁死 | `calc/25.py` |
 | AI-25 | 【厂商公告】 | NVIDIA Xid 154 恢复覆盖规则与 vLLM Sleep Mode / NIXL 安全边界 | `calc/25.py` |
 | AI-25 | 【示意】 | 128 卡 H100 在线推理池探针自杀雪崩与三段预授权止血 | `calc/25.py` |
-| [AI-26](./26-llm-infra-classic-cases.md) | 【厂商公告】 | C1 KV 拐点：16×H200 L1 驱逐悬崖与分级卸载（`llm-d` + HiCache） | `calc/26.py` |
+| [AI-26](./26-llm-infra-classic-cases.md) | 【厂商公告】 | C1 KV 拐点：16×H200 L1 驱逐拐点与分级卸载（`llm-d` + HiCache） | `calc/26.py` |
 | AI-26 | 【公开事故】 | C2 多轮模式回归：47 天三次变更错峰叠加（Anthropic Claude Code） | `calc/26.py` |
 | AI-26 | 【公开事件·审计报告】 | C3 前缀命中塌缩：`/v1/responses` 晚到系统消息致 97%→6%（SGLang `#49550`） | `calc/26.py` |
 | AI-26 | 【示意】 | C4 网关 4× 粗预扣与无抖动重试风暴：63.3% 负载下 60.9% 假 429 锁死 | `calc/26.py` |
@@ -456,7 +452,7 @@ AI-23（投机解码）与 AI-24–27（统一观测、值班手册、八案回�
 | AI-27 | 【厂商公告】 | Kueue `waitForPodsReady` 默认演进（`#15701`）与 FairSharing 死循环（`#16738`） | `calc/27.py` |
 | AI-27 | 【厂商公告】 | NVIDIA DCGM Exporter PodMapper（`#626`）、TFU 30 s 窗与活性缺陷（`#777`/`#702`） | `calc/27.py` |
 | AI-27 | 【公开事件·审计报告】 | 多机训练 RDMA 静默退化与 `NCCL_IB_HCA` 误配（`NVIDIA/nccl#1392`） | `calc/27.py` |
-| AI-27 | 【示意】 | 256×H100 集群 24 h 复合「合法默认」雪崩与九项准入护栏 | `calc/27.py` |
+| AI-27 | 【示意】 | 256×H100 集群 24 h 复合「合法默认」雪崩与九项准入门禁 | `calc/27.py` |
 
 ## 第 6 章 · 六类跨层共同放大器与五步演练改题法
 
@@ -473,13 +469,13 @@ AI-23（投机解码）与 AI-24–27（统一观测、值班手册、八案回�
 
 ![六类跨层共同放大器反复出现，每类都有对应防线](assets/21-ai-runbook-index/fig-08.svg)
 
-双放大器共振最难处理：GLM-5.3 同时命中硬边界失配与 HTTP 200 静默暴露，METR 同时命中假信号与无硬顶放大，每条核心链路需在相邻两层各留一道独立护栏。
+双放大器共振最难处理：GLM-5.3 同时命中硬边界失配与 HTTP 200 静默暴露，METR 同时命中假信号与无硬顶放大，每条核心链路需在相邻两层各留一道独立防线。
 
 ### 6.2 五步演练改题法与 `tools/arith.py` 预期复算
 
 把公开案例改成季度演练题分五步：
 
-1. **定失效层**：标出失守的传感器、控制面、执行器或护栏（如第 3.17/3.18 节同步落盘阻塞或第 5.4 节被吞掉的 `recursion_limit`）。
+1. **定失效层**：标出失守的传感器、控制面、执行器或门禁（如第 3.17/3.18 节同步落盘阻塞或第 5.4 节被吞掉的 `recursion_limit`）。
 2. **转可注入扰动**：在灰度或隔离环境注入最小故障（如 120 s 写盘阻塞或恒返回 403 工具）。
 3. **先算可证伪预期**：用 `tools/arith.py` 算出理论阈值与硬中止红线。
 4. **最小范围实操记录**：按清单处置并记录检测、止血、恢复三段真实时延。
@@ -527,17 +523,17 @@ total_input_tokens=2,037,500, final_ctx=77,500, amplification=26.29x
 - [ ] **8. 训练集群每周核 MTBI、柠檬榜与落盘窗**：跑 `python3 tools/arith.py mtbi <gpus> 8 <afr>` 与 `daly <delta> <mtbi_s> <restart_s>`，核 AI-05 #11 柠檬榜与 AI-07 #2 落盘窗。判据：中断超基线 2 倍或 $`\tau < 1.25 \times T_{\text{persist,p95}}`$ 即治理。
 - [ ] **9. 每月做网关计费与物理预留对账**：核网关扣费与云商账单缓存单价（AI-19 #10），核 SLA 物理预留与审批配额差额并重算订货线（AI-20 #1–2）。判据：计费差超 `3%` 查定价；审批配额不计入 N-1 备灾。
 - [ ] **10. 本地化清零占位符**：迁入后跑 `grep -nE '<(node|pod|name|ns|job|ckpt_root|dump_dir)>' runbooks/*.md`。判据：`0` 命中，值班可直接粘贴。
-- [ ] **11. 每季度抽一题跑五步演练**：从第 3–5 章选题，用 `tools/arith.py` 算预期，记检测、止血、恢复三段时延。判据：实测劣于预期即立项并在下季前闭环。
+- [ ] **11. 每季度抽一题跑五步演练**：从第 3–5 章选题，用 `tools/arith.py` 算预期，记检测、止血、恢复三段时延。判据：实测劣于预期即立项并在下季前完成整改。
 - [ ] **12. 新事故按卡片归档回填**：记标签、日期、影响数字、失效机制、放大器与对冲条目。判据：每起至少沉淀一条自动门禁或阈值修订。
 
 ## 延伸阅读
 
-- 📎 [AI-22｜索引｜AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式](./22-ai-arithmetic.md)：`tools/arith.py` 全部 28 条公式的推导、边界与参数评审清单。
-- 📎 [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：全书试点样板篇，展开 KV 池算术与 RECOMPUTE 亚稳态。
-- 📎 [CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](https://zyaochen.github.io/sre-control/21-control-runbook-index/)：通用控制论视角的重试放大、全局推送与互锁案例库。
-- 📎 [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：GPU 硬件失效率与备机比例底层统计。
-- 📎 [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：流式分位埋点与 Agent 长链路 Trace 规范。
-- 📎 [SRE-23｜AI 时代｜AI 基础设施的可靠性：GPU 集群、训练作业、推理服务](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/) 与 [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：系列总论导引与通用 Runbook 索引。
+- [AI-22｜索引｜AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式](./22-ai-arithmetic.md)：`tools/arith.py` 全部 28 条公式的推导、边界与参数评审清单。
+- [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：全书试点样板篇，展开 KV 池算术与 RECOMPUTE 亚稳态。
+- [CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](https://zyaochen.github.io/sre-control/21-control-runbook-index/)：通用控制论视角的重试放大、全局推送与互锁案例库。
+- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：GPU 硬件失效率与备机比例底层统计。
+- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：流式分位埋点与 Agent 长链路 Trace 规范。
+- [SRE-23｜AI 时代｜AI 基础设施的可靠性：GPU 集群、训练作业、推理服务](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/) 与 [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：系列总论导引与通用 Runbook 索引。
 
 ## 参考文献
 
