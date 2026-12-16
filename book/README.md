@@ -103,6 +103,7 @@ GPU 算力池化、万卡同步训练、自回归在线推理、多模型网关�
 | DCGM/RDMA 遥测采集管线与 OpenTelemetry GenAI 链路规范 | AI-06、AI-13、AI-15、AI-19 聚焦基于信号建立慢卡归因、流式 SLO 与 FinOps 决策 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-18、OBS-19 |
 | 通用排队论、亚稳态控制论模型、通用 HPA、金丝雀序贯统计、GPU 功率热限频闭环与步级作业控制 | AI-05–09、AI-12、AI-15 引用通用控制结论并展开 AI 平台工程 | [SRE-Control](https://zyaochen.github.io/sre-control/) CTL-02、CTL-03、CTL-09、CTL-15、CTL-18、CTL-19 |
 | 通用语言运行时（JVM/Go/Python/Node.js）与通用 IaC/CI/CD/GitOps/多集群平台 | 本书专注 GPU 异构算力与 AI 训练/推理/Agent 运行时 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/)、[SRE-Platform](https://zyaochen.github.io/sre-platform/) |
+| 全球边缘接入与多 CDN 编排、多级缓存护源、边缘计算与移动端弱网/离线韧性 | 本书聚焦中心 GPU 集群与大模型训练推理平台，机房墙外全球边缘与客户端韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 | Transformer 算法原理与 GPU 微架构教学 | 本书不重复注意力推导或 CUDA 编程，只写生产运维与容量成本决策 | [Zero to LLM](https://zyaochen.github.io/zero-to-llm/)、[Zero to GPU](https://zyaochen.github.io/zero-to-gpu/) |
 
 ## 限制
