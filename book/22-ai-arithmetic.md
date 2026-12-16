@@ -1,18 +1,14 @@
 # AI-22｜索引｜AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式
 
-> **一句话**：全书核心算式收成五组、28 个子命令，全部封装在 `tools/arith.py` 中，并保留 `run NN` 入口直调全书 25 篇正文（`calc/01..20.py` 与扩展专题 `calc/23..27.py`）完整仿真；每条公式均写明出处、成立前提、失效边界以及一行可复跑的精确命令。
->
-> 🎯 **这篇文档解决什么问题**：评审 GPU 平台、分布式训练、在线推理与 Agent 系统时，常见五类反直觉算术陷阱。64 节点 × 8 卡集群在 37.5% 分配率下尚余 320 张空卡，按 `spread` 打散后整机 8 卡可用数为 0；万卡训练中 1 张卡慢 25% 每天白耗 48,000 卡时，1 小时 MTBI 下同步落盘（60 s）令 ETTR 跌至 76.74%；单条输出从 512 拉长到 4,000 Token（7.8 倍），KV 显存面积扩大 18.5 倍（110.76 GiB·s）；语义缓存命中率 35%、纠错代价 50 倍时，误召回率达 2.00% 净收益即归零；20 轮 Agent 累计输入 135,000 Token，是末轮的 11.74 倍。
->
-> 使用方式：第 1–5 章按五阶段列公式、出处、失效前提与真实输出；第 6 章列脚本签名、全书 25 篇 `calc/NN.py` 委托表、精度口径对账与五类误算陷阱；评审核对直接翻到第 7 章。文中公开资料核对于 2026 年 12 月。
+> 本篇将全书核心可靠性算式整理为五组、28 个子命令并封装在 `tools/arith.py` 中，同时提供 `run NN` 入口直调全书 25 篇正文（`calc/01..20.py` 与 `calc/23..27.py`）完整仿真。每条公式均给出出处、成立前提、失效边界与可复跑命令（公开资料核对于 2026 年 12 月）。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **碎片与切分吞掉标称之外的物理算力**：64 节点 × 8 卡集群占用 192 张单卡（分配率 37.5%）时，`spread` 令整机 8 卡碎片率达 100.00%（0 台整机可用），`binpack` 降至 0.00%（40 台可用）[[1]](https://www.usenix.org/conference/atc23/presentation/weng)；H100 80 GB 的 7×8 物理切片互质[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[3]](https://www.nvidia.com/en-us/data-center/h100/)，`3×2g.20gb` 会同时闲置 14.3% SM 与 25.0% 带宽（837.5 GB/s）。
-- **同步屏障把单点小异常放大成全集群折损**：参考 Llama 3 405B 的 16,384 卡集群规模[[7]](https://arxiv.org/abs/2407.21783)（实测 54 天 419 次非计划中断），即便按保守节点年失效率 15% 算，MTBI 也仅 28.52 小时；万卡出现 1 张慢 25% 的掉队卡，每天空转 48,000 卡时；1 小时 MTBI 下把存盘阻塞从 60 s 压到异步快照 2 s，ETTR 由 76.74% 升至 91.67%[[9]](https://doi.org/10.1145/361147.361115)[[10]](https://doi.org/10.1016/j.future.2004.11.016)。
-- **推理瓶颈由 Roofline 拐点与二次 KV 面积锚定**：4×H100 SXM（BF16 3,956 TFLOPS、13.4 TB/s）硬件拐点 295.2 FLOP/B[[3]](https://www.nvidia.com/en-us/data-center/h100/)；Llama 3.1 70B（TP=4）净余 KV 池 140.58 GiB（4K 并发硬上限 112）[[7]](https://arxiv.org/abs/2407.21783)[[13]](https://arxiv.org/abs/2309.06180)；长尾输出按 $`O(L_{\text{out}}^2)`$ 膨胀面积，而输入输出比漂移直接改写 PD 分离配比[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[16]](https://arxiv.org/abs/2311.18677)。
-- **网关容灾、门禁统计与语义缓存各有隐性折损**：三项流式不良率 0.2%、0.3%、0.1% 的 Boole 联合上界达 0.600%[[19]](https://sre.google/workbook/implementing-slos/)；双商 99.5% 理论主备 99.9975%，计入 5% 兼容折损跌至 99.9726%；纠错代价 50 倍时，2.00% 误召回即抹平语义缓存全部净收益[[21]](https://arxiv.org/abs/2403.02694)。
-- **Agent 成本二次增长，单价由有效 Goodput 决定**：单步 98% 成功率串行 10 步无重试端到端仅 81.71%，加 1 次独立重试升至 99.60%[[22]](https://www.anthropic.com/research/building-effective-agents)；20 轮 Agent 累计输入 135,000 Token（末轮 11.74 倍）[[23]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)；4.00 USD/GPU-h 下有效吞吐从 200 提到 2,400 tok/s/GPU，百万 Token 成本由 5.5556 降至 0.4630 USD。
+- **碎片与切分吞掉标称之外的物理算力**：64 节点 × 8 卡集群占用 192 张单卡（分配率 37.5%）时，`spread` 令整机 8 卡碎片率达 100.00%（0 台整机可用），`binpack` 降至 0.00%（40 台可用）[[1]](https://www.usenix.org/conference/atc23/presentation/weng)。H100 80 GB 的 7×8 物理切片互质[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[3]](https://www.nvidia.com/en-us/data-center/h100/)，`3×2g.20gb` 会同时闲置 14.3% SM 与 25.0% 带宽（837.5 GB/s）。
+- **同步屏障把单点小异常放大成全集群折损**：参考 Llama 3 405B 的 16,384 卡集群规模（实测 54 天 419 次非计划中断）[[7]](https://arxiv.org/abs/2407.21783)，即便按保守节点年失效率 15% 算，MTBI 也仅 28.52 小时。万卡出现 1 张慢 25% 的掉队卡，每天空转 48,000 卡时；1 小时 MTBI 下把存盘阻塞从 60 s 压到异步快照 2 s，ETTR 由 76.74% 升至 91.67%[[9]](https://doi.org/10.1145/361147.361115)[[10]](https://doi.org/10.1016/j.future.2004.11.016)。
+- **推理瓶颈由 Roofline 拐点与二次 KV 面积锚定**：4×H100 SXM（BF16 3,956 TFLOPS、13.4 TB/s）硬件拐点 295.2 FLOP/B[[3]](https://www.nvidia.com/en-us/data-center/h100/)；Llama 3.1 70B（TP=4）净余 KV 池 140.58 GiB，4K 并发硬上限 112[[7]](https://arxiv.org/abs/2407.21783)[[13]](https://arxiv.org/abs/2309.06180)。长尾输出按 $`O(L_{\text{out}}^2)`$ 膨胀面积，输入输出比漂移直接改写 PD 分离配比[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[16]](https://arxiv.org/abs/2311.18677)。
+- **网关容灾、门禁统计与语义缓存各有隐性折损**：三项流式不良率 0.2%、0.3%、0.1% 的 Boole 联合上界达 0.600%[[19]](https://sre.google/workbook/implementing-slos/)；双商 99.5% 理论主备 99.9975%，计入 5% 兼容折损跌至 99.9726%。纠错代价 50 倍时，2.00% 误召回即抹平语义缓存全部净收益[[21]](https://arxiv.org/abs/2403.02694)。
+- **Agent 成本二次增长，单价由有效 Goodput 决定**：单步 98% 成功率串行 10 步无重试端到端仅 81.71%，加 1 次独立重试升至 99.60%[[22]](https://www.anthropic.com/research/building-effective-agents)；20 轮 Agent 累计输入 135,000 Token（末轮 11.74 倍）[[23]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。4.00 USD/GPU-h 下有效吞吐从 200 提到 2,400 tok/s/GPU，百万 Token 成本由 5.5556 降至 0.4630 USD。
 
 全书四维映射：算力与拓扑对应 `frag`、`mig`、`deadlock`、`drf`、`allreduce`、`mtbi` 与 `pp_bubble`；时延与显存对应 `kv_tok`、`kv_pool`、`kv_area`、`roofline`、`pd_ratio`、`kv_xfer`、`prefix_breakeven` 与 `warmpool`；正确性与韧性对应 `straggler`、`daly`、`restore_storm`、`rollout_bubble`、`slo_union`、`failover`、`samplesize`、`agent_chain` 与 `dr_rpo`；效能与经济性对应 `spot`、`semcache`、`agent_quad` 与 `cost_1m`。
 
@@ -28,7 +24,7 @@
 
 ## 第 1 章 · 算力池化、成组调度与潮汐算术
 
-GPU 集群的算力流失往往始于调度落地之前：打散碎片、切分互质、无成组死锁、单维饥饿、跨机带宽悬崖与 Spot 重算损耗直接决定可用基盘。
+GPU 集群的算力流失往往始于调度落地之前：打散碎片、切分互质、无成组死锁、单维饥饿、跨机带宽落差与 Spot 重算损耗直接决定可用基盘。
 
 ### 1.1 整机 8 卡碎片率（`frag`）
 
@@ -68,7 +64,7 @@ $ python3 tools/arith.py mig 1 7 80
 SM=7/7 (100.0%), HBM=8/8 (100.0%), lost_BW=0.0 GB/s
 ```
 
-7 与 8 互质使 `3×2g.20gb` 在上述四档对称切分中折损最重（唯一同时闲置 14.3% SM 与 25.0% 显存带宽，即 837.5 GB/s；另若切为 `4×1g.20gb` 则 SM 闲置高达 42.9%）；`7×1g.10gb` 满用 SM 但失 418.8 GB/s；`2×3g.40gb` 满用 8 个显存切片（失 0.0 GB/s），仍闲置 14.3% SM。
+7 与 8 互质使 `3×2g.20gb` 在上述四档对称切分中折损最重，是唯一同时闲置 14.3% SM 与 25.0% 显存带宽（837.5 GB/s）的切法；若切为 `4×1g.20gb`，SM 闲置高达 42.9%。`7×1g.10gb` 满用 SM 但失 418.8 GB/s；`2×3g.40gb` 满用 8 个显存切片（失 0.0 GB/s），仍闲置 14.3% SM。
 
 ![MIG 切分在 3×2g.20gb 时闲置 14.3% SM 与 25.0% 带宽](assets/22-ai-arithmetic/fig-02.svg)
 
@@ -215,7 +211,7 @@ $$\tau^* = \sqrt{2\,\delta\,M}, \qquad \text{ETTR} = 1 - \left(\frac{\delta}{\ta
 
 出处：Young（1974）推导出经典一阶最优间隔[[9]](https://doi.org/10.1145/361147.361115)，Daly（2006）给出含重启与高阶校正的更新回报公式[[10]](https://doi.org/10.1016/j.future.2004.11.016)；正文见 [AI-07](./07-checkpoint-orchestration-ettr.md) 第 1.1–1.3 节。
 
-适用条件：存盘阻塞 $`\delta`$、故障间隔 $`M`$ 与重启 $`R`$ 均用秒。本式用线性减法 $`1-w`$ 做一阶近似，误差随总损耗 $`w = \sqrt{2\delta/M} + R/M`$ 的二次项增长；当 $`\delta > 0.05M`$ 或总损耗 $`w`$ 超过 20% 时（如 $`M=0.5\text{ h}`$、$`\delta=60\text{ s}`$、$`R=180\text{ s}`$ 时一阶减法 64.18% 较 `calc/07.py` 精确解 69.09% 偏低约 4.9 个百分点），需改用 `calc/07.py` 中的 Daly 高阶精确解。
+适用条件：存盘阻塞 $`\delta`$、故障间隔 $`M`$ 与重启 $`R`$ 均用秒。本式用线性减法 $`1-w`$ 做一阶近似，误差随总损耗 $`w = \sqrt{2\delta/M} + R/M`$ 的二次项增长。当 $`\delta > 0.05M`$ 或总损耗 $`w`$ 超过 20% 时，一阶解会偏低（如 $`M=0.5\text{ h}`$、$`\delta=60\text{ s}`$、$`R=180\text{ s}`$ 时，一阶减法 64.18% 较 `calc/07.py` 精确解 69.09% 低约 4.9 个百分点），需改用 `calc/07.py` 中的 Daly 高阶精确解。
 
 ```text
 $ python3 tools/arith.py daly 2.0 3600 180
@@ -299,7 +295,7 @@ $$\text{KV}_{\text{total}} = \text{TP} \cdot \left(B_{\text{gpu}} - \frac{W}{\te
 
 出处：PagedAttention 池化模型[[13]](https://arxiv.org/abs/2309.06180)与 4×H100 对账；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 3.2 节与 [AI-15](./15-quantization-drift-eval-gates.md) 第 1.1 节。
 
-适用条件：容量统一用 GiB（`72.0` = 80 GiB × 0.90，`4.0` 为激活/CUDA Graph/NCCL 预留），且需满足 $`\text{TP} \le n_{\text{kv}}`$（KV 头无跨卡复制；若 $`\text{TP} > n_{\text{kv}}`$ 则有效唯一 Token 上限需除以复制倍数 $`\text{TP}/n_{\text{kv}}`$）。口径差异：`tools/arith.py kv_pool` 传入两位小数 `131.42` GiB 得 `460,652` Token，而 `calc/09.py` 用精确参数量 $`70{,}553{,}706{,}496 \times 2 / 2^{30}`$ 得 `460,663`（差 11 Token，4K 并发均为 112、16K 均为 28）。
+适用条件：容量统一用 GiB（`72.0` = 80 GiB × 0.90，`4.0` 为激活/CUDA Graph/NCCL 预留），且需满足 $`\text{TP} \le n_{\text{kv}}`$ 以避免 KV 头跨卡复制；若 $`\text{TP} > n_{\text{kv}}`$，有效唯一 Token 上限需除以复制倍数 $`\text{TP}/n_{\text{kv}}`$。口径差异：`tools/arith.py kv_pool` 传入两位小数 `131.42` GiB 得 `460,652` Token，而 `calc/09.py` 用精确参数量 $`70{,}553{,}706{,}496 \times 2 / 2^{30}`$ 得 `460,663`（差 11 Token，4K 并发均为 112、16K 均为 28）。
 
 ```text
 $ python3 tools/arith.py kv_pool 131.42 4 72.0 4.0 320
@@ -510,7 +506,7 @@ $ python3 tools/arith.py semcache 0.35 0.03 50
 gross_save=35.00%, fp_penalty=52.50%, net_save=-17.50%, breakeven_fp=2.00%
 ```
 
-命中率 35%、纠错 50 倍时：fp 为 0.5%、1.0%、1.5% 分别净省 26.25%、17.50%、8.75%，到 2.00% 净省归零，2.5% 倒亏 8.75%，3.00% 倒亏 17.50%；纠错 20 倍时盈亏点 5.00%（fp 为 0.5% 至 3.0% 时净省由 31.5%、28.0%、24.5%、21.0%、17.5% 缓降至 14.0%）。
+命中率 35%、纠错 50 倍时，fp 为 0.5%、1.0%、1.5% 分别净省 26.25%、17.50%、8.75%，到 2.00% 净省归零，2.5% 倒亏 8.75%，3.00% 倒亏 17.50%。纠错 20 倍时盈亏点为 5.00%，fp 从 0.5% 升至 3.0% 期间，净省由 31.5%、28.0%、24.5%、21.0%、17.5% 缓降至 14.0%。
 
 ![纠错代价 50 倍时，2.00% 误召回吞噬语义缓存全部净收益](assets/22-ai-arithmetic/fig-06.svg)
 
@@ -684,14 +680,14 @@ arith.py selftest OK (28 formulas + 25 chapter scripts)
 
 ## 延伸阅读
 
-- 📎 [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)
-- 📎 [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)
-- 📎 [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)
-- 📎 [AI-21｜索引｜AI 基础设施 Runbook 总表与公开事故案例库](./21-ai-runbook-index.md)
-- 📎 [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-control/22-control-arithmetic/)
-- 📎 [FAC-22｜索引｜设施工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-facility/22-facility-arithmetic/)
-- 📎 [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)
-- 📎 [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)
+- [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)
+- [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)
+- [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)
+- [AI-21｜索引｜AI 基础设施 Runbook 总表与公开事故案例库](./21-ai-runbook-index.md)
+- [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-control/22-control-arithmetic/)
+- [FAC-22｜索引｜设施工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-facility/22-facility-arithmetic/)
+- [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)
+- [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)
 
 ## 参考文献
 

@@ -1,17 +1,13 @@
 # AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化
 
-> **一句话**：千卡至万卡同步训练的检查点编排是一道动态耦合最优化问题：高频同步落盘直接冻结全群算力，稀疏落盘在小时级中断下把大量步数回滚作废，未隔离的异步写盘与千节点并发冷恢复又会把主机内存、CPython GIL 与共享存储元数据同时打满；唯有将 Young-Daly 周期算术、持久化窗口下界、独立进程异步分层落盘与单副本树状广播连成闭环，才能把万卡有效训练时间比（ETTR）推过 90%。
->
-> 🎯 **这篇文档解决什么问题**：大规模训练集群常见四个反直觉现象。单次同步检查点耗时 120 s 看似可控，当作业故障间隔缩至 1 h 时，即使调到理论最优间隔 851.3 s，ETTR 也被锁死在 70.25%；开启线程异步把 GPU 阻塞压到不足 1 s 后，后台写盘期训练吞吐仍持续下跌，重叠触发还会把元数据写坏；共享存储具备 200 GB/s 带宽，1,024 节点重启同时拉取 4 TiB 检查点却因副本重复读与元数据拥塞耗掉 703.7 s，单重启吞掉 20.45% 有效时间；按固定 300 步存盘的作业在单步从 2.0 s 加速到 0.5 s 后，ETTR 反而下跌 25.02 个百分点。
->
-> 使用方式：第 1 章推导 Young-Daly 公式与异步窗口失效边界；第 2 章拆解进程隔离异步落盘、三层分层内存算术与分片重切分；第 3 章量化 1,024 节点恢复读风暴与单副本树状广播；第 4 章给出 ETTR 四因子敏感度与五阶段演进；第 5 章复盘公开训练实践、厂商实测与开源并发缺陷。值班排障直翻第 6 章。文中公开资料核对于 2026 年 12 月。
+> 千卡至万卡同步训练的检查点编排是一道动态耦合最优化问题：高频同步落盘直接冻结全群算力，稀疏落盘在小时级中断下把大量步数回滚作废，未隔离的异步写盘与千节点并发冷恢复还会把主机内存、CPython GIL 与共享存储元数据同时打满。本文串联 Young-Daly 周期算术、持久化窗口下界、独立进程异步分层落盘与单副本树状广播，给出将万卡有效训练时间比（ETTR）推过 90% 的工程基线（公开资料核对于 2026 年 12 月）。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **同步落在小时级中断下存在硬天花板，异步化加持久化窗口下界才是解**：按 Young (1974)[[1]](https://doi.org/10.1145/361147.361115)与 Daly (2006)[[2]](https://doi.org/10.1016/j.future.2004.11.016)精确更新回报模型（`python3 calc/07.py`），在重启耗时 $`R=300\text{ s}`$、`MTBI = 1 h` 下，120 s 同步写最优间隔 851.3 s 的 ETTR 封顶 70.25%；改用 2 s 阻塞异步落盘升至 88.97%（若再把 $`R`$ 压到 60 s 可达 95.11%）。但 `MTBI = 20 min` 下盲套理论 68.0 s 而后台落盘需 120 s 会导致保存重叠，可行间隔受下界 $`\tau_{\text{async}}^* = \max(\tau_{\text{Daly}}^*, \gamma T_{\text{persist}})`$ 约束。
 - **进程隔离与缓存保存计划消除异步落盘的隐性 GIL 拖慢**：CheckFreq（FAST '21）证明两阶段流水化可将恢复从小时压至秒级且开销在 3.5% 内[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)；Orbax 异步保存令 8B 与 340B 模型阻塞分别降约 85% 与 97%[[17]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)；Meta 与 Crusoe 在 1,856 张 H200 上实测 PyTorch DCP，GPU 暂存仅 0.78 s，切为进程模式并缓存保存计划后，后台落盘从约 436 s 压缩 6.5 倍至约 67 s[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。
 - **三层分层检查点解耦高频恢复与远端归档，但需严算主机内存水线**：GEMINI（SOSP '23）借主机 CPU 内存对等副本实现超 13 倍恢复加速[[5]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)；Google GKE Multi-Tier Checkpointing 在本机 RAM、对等节点与 Cloud Storage 间分层，规定带单对等副本的 GPU 内存盘按本地检查点 6.6 倍规划[[16]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。1,024 节点下总副本 $`r=2`$ 对单机故障内存命中率达 100.0000%，双机同时故障达 99.9022%。
-- **重启加载卡在关键路径，单副本读加树状广播把读风暴压低 95.6%**：1,024 节点加载 4 TiB 检查点时，DP=16 朴素直读（总读 64 TiB）叠 50% 并发折损在 200 GB/s 存储上耗时 703.7 s（总 $`R=823.7\text{ s}`$），将 `MTBI = 1 h` 的 ETTR 压至 75.75%（`20 min` 跌至 43.98%）。采用 MegaScale（NSDI '24）单副本读取加集群高速广播[[6]](https://arxiv.org/abs/2402.15627)，4 跳 400G RDMA 流水线广播仅 3.2 s，200 GB/s 加载压至 30.7 s（ETTR 91.32%），1 TB/s 压至 8.7 s（ETTR 91.88%）。
+- **重启加载卡在关键路径，单副本读加树状广播把读风暴压低 95.6%**：1,024 节点加载 4 TiB 检查点时，DP=16 朴素直读（总读 64 TiB）叠 50% 并发折损在 200 GB/s 存储上耗时 703.7 s（总 $`R=823.7\text{ s}`$）。这会把 `MTBI = 1 h` 的 ETTR 压至 75.75%（`20 min` 跌至 43.98%）。采用 MegaScale（NSDI '24）单副本读取加集群高速广播[[6]](https://arxiv.org/abs/2402.15627)，4 跳 400G RDMA 流水线广播仅 3.2 s，200 GB/s 加载压至 30.7 s（ETTR 91.32%），1 TB/s 压至 8.7 s（ETTR 91.88%）。
 - **异步化完成后瓶颈迁移，故障率与重启耗时取代写盘成为主导**：8,192 GPU 同步基线（ETTR 78.38%）下检查点阻塞 $`\delta`$ 恶化 2 倍冲击 -11.57 pp；异步基线（95.27%）下 $`\delta \times 2`$ 仅损 -0.64 pp，头号与次要瓶颈转为故障率 $`\lambda`$（-3.91 pp）与重启 $`R`$（-2.61 pp）。五阶段演进（`MTBI = 1 h`、200 GB/s）将总损耗 40.12%（ETTR 59.88%）压低至 6.54%（ETTR 93.46%），年化有效算力从 42.97M 增至 67.07M GPU·h。
 
 本篇将全书四个核心维度落到大规模训练的状态持久化与恢复编排层：算力与拓扑量化保存周期、后台争抢与 DP 重切分对 ETTR 的约束（故障检测与热备见 [AI-05](./05-distributed-training-fault-tolerance.md)，慢卡见 [AI-06](./06-stragglers-silent-corruption.md)）；时延与显存核算 D2H 暂存、6.6× 主机内存水线与跨线程释放滞留；正确性与韧性剖析 `async_save` 并发损坏、原子提交与多版本回滚；效能与经济性以年化有效 GPU·h 评估升级回报。跨书边界：单机 I/O 栈、GDS 与并行文件系统内部见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，步级控制环见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)，对象存储纠删码见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)，硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)；本篇专注集群级编排、最优周期数学、恢复风暴抑制与 ETTR 优化。
@@ -53,7 +49,7 @@ $$\tau_{\text{Daly}}^* = \sqrt{2 \delta M}\left(1 + \frac{1}{3}\sqrt{\frac{\delt
 
 ### 1.2 算例 1：同步写与异步落盘在多档 MTBI 下的最优周期与 ETTR
 
-用 `python3 calc/07.py`（算例 1），固定重启 $`R = 300\text{ s}`$（5.0 min），对比同步写（$`\delta = 120\text{ s}`$）、理想异步（$`\delta = 2\text{ s}`$）、受后台 120 s 落盘窗约束的异步（$`\gamma = 1.25 \to \tau \ge 150\text{ s}`$）及叠 5% 后台 GIL 拖慢四类策略：
+用 `python3 calc/07.py`（算例 1）固定重启 $`R = 300\text{ s}`$（5.0 min），对比四类策略：同步写（$`\delta = 120\text{ s}`$）、理想异步（$`\delta = 2\text{ s}`$）、受后台 120 s 落盘窗约束的异步（$`\gamma = 1.25 \to \tau \ge 150\text{ s}`$），以及叠加 5% 后台 GIL 拖慢的异步落盘。
 
 | MTBI 档位 | 模式 | Young $`\tau^*`$ (s) | Daly 精确 $`\tau^*`$ (s) | 工程 $`\tau`$ (s) | 精确 ETTR | 写盘损耗 | 回滚损耗 | 重启损耗 | 后台拖慢 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -89,7 +85,7 @@ $$\tau_{\text{Daly}}^* = \sqrt{2 \delta M}\left(1 + \frac{1}{3}\sqrt{\frac{\delt
 | 1,800 s (30 m) | 65.29% | 4.35% | 22.36% | 70.81% | 75.69% |
 | 3,600 s (60 m) | 50.82% | 1.69% | 39.49% | 53.50% | 57.19% |
 
-同步写曲线在左侧（过频 60 s 跌至 29.91%）比右侧更陡峭；异步 2 s 曲线在 60–300 s 宽平台内稳守 87.62%–88.97%（快恢复 $`R=60\text{ s}`$ 达 93.66%–95.11%），但若沿用每 30–60 分钟存盘旧习，ETTR 同样跌回 70.81% 与 53.50%——异步释放的收益需配合加密保存周期才能兑现。
+同步写曲线在左侧（过频 60 s 跌至 29.91%）比右侧更陡峭；异步 2 s 曲线在 60–300 s 宽平台内稳守 87.62%–88.97%（快恢复 $`R=60\text{ s}`$ 达 93.66%–95.11%）。但若沿用每 30–60 分钟存盘旧习，ETTR 同样跌回 70.81% 与 53.50%，异步释放的收益需配合加密保存周期才能兑现。
 
 ![同步写卡在 70.25% 天花板，异步把上限推到 88.97%](assets/07-checkpoint-orchestration-ettr/fig-02.svg)
 
@@ -117,7 +113,7 @@ $$\tau_{\text{Daly}}^* = \sqrt{2 \delta M}\left(1 + \frac{1}{3}\sqrt{\frac{\delt
 
 $$\tau_{\text{async}}^* = \max\!\left(\tau_{\text{Daly}}^*(\delta_{\text{stage}}, M),\; \gamma \cdot T_{\text{persist,p95}}\right), \qquad \gamma \in [1.2, 1.5]$$
 
-在算例 1 中，施加 $`\tau \ge 150\text{ s}`$ 约束在 `MTBI = 1 h` 下仅让渡 0.08 pp（88.97% → 88.89%）、`20 min` 下让渡 1.38 pp（73.47% → 72.09%），即可大幅降低常规保存并发重叠概率（尾部抖动超窗仍需运行时串行门控兜底）。想继续把保存加密到亚分钟级，唯有借 Tier-2 对等内存复制压低 $`T_{\text{persist}}`$ 本身。
+在算例 1 中，施加 $`\tau \ge 150\text{ s}`$ 约束在 `MTBI = 1 h` 下仅让渡 0.08 pp（88.97% → 88.89%）、`20 min` 下让渡 1.38 pp（73.47% → 72.09%），即可压低常规保存并发重叠概率（尾部抖动超窗仍需运行时串行门控兜底）。想继续把保存加密到亚分钟级，唯有借 Tier-2 对等内存复制压低 $`T_{\text{persist}}`$ 本身。
 
 ## 第 2 章 · 异步持久化、分层检查点与分片编排
 
@@ -127,9 +123,9 @@ $$\tau_{\text{async}}^* = \max\!\left(\tau_{\text{Daly}}^*(\delta_{\text{stage}}
 
 CheckFreq（USENIX FAST '21）提出两阶段流水线：`snapshot()` 将模型与优化器状态从 GPU 显存拷入主机 CPU 内存并与计算流水化重叠，同时记录可恢复数据迭代器位点；`persist()` 后台落盘，在 3.5% 开销上限内将恢复耗时从小时级压至秒级[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)。DataStates-LLM（ACM HPDC '24）进一步利用前反向只读窗口执行惰性异步拷贝与多级刷盘，检查点运行时提速 3×–4.2×、端到端训练提速 1.3×–2.2×[[10]](https://arxiv.org/abs/2406.10707)。工程侧，PyTorch DCP 自 2.4.0 起提供 `async_save`[[11]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)；Google Orbax 默认异步保存，将 300M、8B、340B 模型阻塞时间分别削减约 40%、85% 与 97%[[17]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)；NVIDIA NVRx 默认通过 `PersistentAsyncCaller` 常驻子进程配合 `FileSystemWriterAsync` 多线程落盘并复用元数据[[14]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/async/usage_guide.html)。
 
-但在 Python 训练栈中，默认线程级异步存在隐蔽陷阱：后台线程做元数据集合通信与上传时会持续与负责发射 CUDA kernel 的主线程争抢 CPython GIL。Meta 与 Crusoe（2025）在 1,856 张 H200 训练 Llama 3 70B 时测得，线程模式下 GPU 暂存虽仅 0.78 s，后台落盘却耗约 436 s 并在期间持续压低训练 QPS；引入缓存保存计划（Cached Save Plans）与独立进程模式去 GIL 后，后台耗时压至约 67 s（约 6.5 倍提速），吞吐峰值跌落由 315 tps 收窄至 372 tps 且受压窗口大幅缩短后迅速恢复满速[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。算例 1 显示，即便 5% 的 GIL 拖慢在 `MTBI = 1 h` 下也会吃掉 3.56 pp ETTR（88.89% → 85.33%），在 8,192 卡集群等价损失 292 张满载 GPU。
+但在 Python 训练栈中，默认线程级异步存在隐蔽陷阱：后台线程做元数据集合通信与上传时会持续与负责发射 CUDA kernel 的主线程争抢 CPython GIL。Meta 与 Crusoe（2025）在 1,856 张 H200 训练 Llama 3 70B 时测得，线程模式下 GPU 暂存虽仅 0.78 s，后台落盘却耗约 436 s 并在期间持续压低训练 QPS。引入缓存保存计划（Cached Save Plans）与独立进程模式去 GIL 后，后台耗时压至约 67 s（约 6.5 倍提速），吞吐峰值跌落由 315 tps 收窄至 372 tps，受压窗口缩至约 1 分钟后迅速恢复满速[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。算例 1 显示，即便 5% 的 GIL 拖慢在 `MTBI = 1 h` 下也会吃掉 3.56 pp ETTR（88.89% → 85.33%），在 8,192 卡集群等价损失 292 张满载 GPU。
 
-下面给出遵循四条安全护栏（独立 `gloo` 通信组、Rank 0 墙钟广播、单在途 Future 串行门控、原子目录重命名与 LKG 指针）的 PyTorch DCP 异步编排骨架[[11]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)：
+下面给出满足四项安全约束的 PyTorch DCP 异步编排骨架[[11]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)：使用独立 `gloo` 通信组、由 Rank 0 广播墙钟触发、保持单在途 Future 串行门控，并通过原子目录重命名更新 LKG 指针。
 
 ```python
 import os, time, torch
@@ -174,7 +170,7 @@ def maybe_async_checkpoint(step, state_dict, ckpt_root, target_s=150.0):
 
 ![分层检查点把高频暂存与远端兜底拆成三条独立路径](assets/07-checkpoint-orchestration-ettr/fig-05.svg)
 
-分层检查点高度依赖主机内存规划。PyTorch 教程指出暂存增加约 `checkpoint_size_per_rank × ranks_per_node` CPU 内存且锁页内存稀缺[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)；Google GKE MTC 文档明确要求本地 Ramdisk 按本地检查点体积的 2.2 倍（TPU）或 6.6 倍（带单对等副本的 GPU）分配[[16]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。算例 4（`python3 calc/07.py`）对典型 8×H100 节点（2,048 GiB Host DRAM，扣系统与 DataLoader 450 GiB 后可用 1,598 GiB；Llama 3 实测单 GPU 检查点 1 MB–4 GB[[7]](https://arxiv.org/abs/2407.21783)，折合 8 卡节点上限约 32 GB / 29.8 GiB，下表从 32 GiB 分片起按档测算）做内存对账：
+分层检查点高度依赖主机内存规划。PyTorch 教程指出暂存增加约 `checkpoint_size_per_rank × ranks_per_node` CPU 内存且锁页内存稀缺[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)；Google GKE MTC 文档要求本地 Ramdisk 按本地检查点体积的 2.2 倍（TPU）或 6.6 倍（带单对等副本的 GPU）分配[[16]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。算例 4（`python3 calc/07.py`）以典型 8×H100 节点做内存对账：整机 2,048 GiB Host DRAM，扣除系统与 DataLoader 450 GiB 后可用 1,598 GiB。Llama 3 实测单 GPU 检查点为 1 MB–4 GB[[7]](https://arxiv.org/abs/2407.21783)，折合 8 卡节点上限约 32 GB（29.8 GiB），下表从 32 GiB 分片起按档测算：
 
 | 单节点分片 | 单次 DCP (1×) | 重叠/滞留 (2×) | GKE MTC GPU (6.6×) | 200 GB/s D2H 耗时 | 内存结论 |
 |---:|---:|---:|---:|---:|---|
@@ -207,7 +203,7 @@ $`r=2`$ 跨机柜/跨 ToR 配对即可让单机故障 100% 命中内存恢复、
 | CheckFreq / DataStates-LLM[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)[[10]](https://arxiv.org/abs/2406.10707) | 流水化与前反向惰性重叠 | 多级刷盘 | 可恢复数据迭代器精确一次语义 | 严控只读窗口防覆写竞态 |
 | Check-N-Run / GEMINI[[4]](https://www.usenix.org/conference/nsdi22/presentation/eisenman)[[5]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints) | 内存暂存 + 交错网络调度 | CPU 内存近最优多副本 | Check-N-Run 针对稀疏嵌入增量差分+量化 | 稠密 LLM 全参数更新，仍以分片为主 |
 
-稀疏参数模型（如万亿推荐嵌入表）可借 Check-N-Run 增量差分与量化把写带宽压低一个数量级，30 分钟周期吞吐损耗低于 0.4%[[4]](https://www.usenix.org/conference/nsdi22/presentation/eisenman)；稠密 LLM 每步更新全部权重与 AdamW 状态，重点落在 DCP/UCP 分片并行与两阶段原子提交——先写 `.tmp` 临时目录，全局校验分片数与元数据完整后再原子 `rename` 并刷新 LKG 指针，远端至少保留最近 3 个不可变 LKG 版本。
+稀疏参数模型（如万亿推荐嵌入表）可借 Check-N-Run 增量差分与量化把写带宽压低一个数量级，30 分钟周期吞吐损耗低于 0.4%[[4]](https://www.usenix.org/conference/nsdi22/presentation/eisenman)。稠密 LLM 每步更新全部权重与 AdamW 状态，重点落在 DCP/UCP 分片并行与两阶段原子提交：先写 `.tmp` 临时目录，全局校验分片数与元数据完整后再原子 `rename` 并刷新 LKG 指针，远端至少保留最近 3 个不可变 LKG 版本。
 
 ## 第 3 章 · 大规模重启的恢复读风暴与广播分发算术
 
@@ -218,7 +214,7 @@ $`r=2`$ 跨机柜/跨 ToR 配对即可让单机故障 100% 命中内存恢复、
 Llama 3 16,384 卡集群虽配有 2 TB/s 持续、7 TB/s 峰值存储织网，仍将短时突发检查点列为核心挑战[[7]](https://arxiv.org/abs/2407.21783)。在 200 GB/s–1 TB/s 常规共享存储上，千节点重启常由两股放大力量酿成恢复读风暴：
 
 1. **DP 副本重复读放大**：1,024 节点按 `DP = 16` 副本（每副本 64 节点）组织时，若全群各自直读共享存储，单份 4 TiB 检查点会被重复拉取 16 遍，总读量膨胀至 64 TiB（70,368.74 GB）。
-2. **千节点元数据惊群与尾节点木桶效应**：即便全分片唯一读取（总读 4 TiB = 4,398.05 GB，每节点 4.00 GiB），8,192 个进程同时打开全局 `.metadata` 与分片文件会瞬间打满 MDS RPC 队列并因单 OST 掉队拖慢全局屏障，将有效聚合读带宽折损至标称值的 35%–50%。
+2. **千节点元数据惊群与尾节点木桶效应**：即便全分片唯一读取（总读 4 TiB = 4,398.05 GB，每节点 4.00 GiB），8,192 个进程同时打开全局 `.metadata` 与分片文件会立刻打满 MDS RPC 队列并因单 OST 掉队拖慢全局屏障，将有效聚合读带宽折损至标称值的 35%–50%。
 
 ### 3.2 算例 2：1,024 节点读取 4 TiB 检查点的耗时与 ETTR 损失
 
@@ -239,7 +235,7 @@ Llama 3 16,384 卡集群虽配有 2 TB/s 持续、7 TB/s 峰值存储织网，�
 | 1 TB/s | C1 单副本读 (4 TiB, $`\eta=0.80`$) + 树广播 | 8.7 | 128.7 | 96.79% | 91.88% | 78.48% | 3.51% |
 | 1 TB/s | D1 Tier-2 对等内存热恢复 (1 机拉 64 GiB) | 2.7 | 122.7 | 96.85% | 92.04% | 78.87% | 3.35% |
 
-对照表清晰展示软件编排相对盲目扩容的优势：200 GB/s 遇 B2 风暴纯加载耗 703.7 s（精确 703.69 s、总 $`R=823.7\text{ s}`$），把 `1 h` ETTR 压到 75.75%、`20 min` 压到 43.98%；花 5 倍预算把存储扩到 1 TB/s，B2 仍耗 140.7 s（`1 h` ETTR 88.58%）；而在原有 200 GB/s 上改用 C1 单副本读加树广播，纯加载压降 95.6% 至 30.7 s（精确 30.71 s），`1 h` ETTR 跃至 91.32%，反超 1 TB/s 朴素直读 2.74 pp。一旦加载压入 30 s 内，120 s 固定初始化便占重启总时长八成以上（压至 1 TB/s C1 的 8.7 s 与 D1 的 2.7 s 时更分别占 93.2% 与 97.8%，两者 ETTR 91.88% 与 92.04% 仅差 0.16 pp），因此 NVRx 等框架在本地检查点之外另提供作业内重启（InJob restart）等机制以压缩故障重启初始化耗时[[15]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html)。
+对照表清晰展示软件编排相对盲目扩容的优势：200 GB/s 遇 B2 风暴纯加载耗 703.7 s（精确 703.69 s、总 $`R=823.7\text{ s}`$），把 `1 h` ETTR 压到 75.75%、`20 min` 压到 43.98%。花 5 倍预算把存储扩到 1 TB/s，B2 仍耗 140.7 s（`1 h` ETTR 88.58%）；而在原有 200 GB/s 上改用 C1 单副本读加树广播，纯加载压降 95.6% 至 30.7 s（精确 30.71 s），`1 h` ETTR 跃至 91.32%，反超 1 TB/s 朴素直读 2.74 pp。一旦加载压入 30 s 内，120 s 固定初始化便占重启总时长八成以上：在 1 TB/s C1（8.7 s）与 D1（2.7 s）下分别占 93.2% 与 97.8%，两者 ETTR（91.88% 与 92.04%）仅差 0.16 pp。因此 NVRx 等框架在本地检查点之外另提供作业内重启（InJob restart）等机制，用来压缩故障重启初始化耗时[[15]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html)。
 
 ![单副本读加树状广播把 703.7 秒读风暴压到 30.7 秒](assets/07-checkpoint-orchestration-ettr/fig-06.svg)
 
@@ -258,13 +254,13 @@ $$T_{\text{bcast,pipe}} = \frac{68.72}{40.0} + (4 - 1)\frac{0.064 \times 1.0737}
 
 ![单副本读加四跳 RDMA 广播，避免千节点打垮元数据](assets/07-checkpoint-orchestration-ettr/fig-07.svg)
 
-## 第 4 章 · ETTR 全链路拆解、四因子敏感度与端到端演进
+## 第 4 章 · ETTR 端到端拆解、四因子敏感度与分阶段演进
 
-单环节耗时很容易制造局部优化幻觉；终极裁判是把排队、故障率、写盘、回滚与重启统一起来的全链路 ETTR。
+单环节耗时很容易制造局部优化幻觉；终极裁判是把排队、故障率、写盘、回滚与重启统一起来的端到端 ETTR。
 
-### 4.1 全链路 ETTR 口径与四段损耗分解
+### 4.1 端到端 ETTR 口径与四段损耗分解
 
-Llama 3 405B 报告（16,384 张 H100、54 天 466 次中断含 47 次计划维护与 419 次意外中断，仍保持 >90% 有效训练时间）[[7]](https://arxiv.org/abs/2407.21783)与 Meta RSC 可靠性论文（Kokolis 等人，2025）[[8]](https://arxiv.org/abs/2410.21680)将 ETTR 定义为有效推进时间 $`R_{\text{prod}}`$ 与可用墙钟总时间 $`W`$ 之比：
+Llama 3 405B 报告在 16,384 张 H100 上 54 天录得 466 次中断（含 47 次计划维护与 419 次意外中断），仍保持 >90% 有效训练时间[[7]](https://arxiv.org/abs/2407.21783)。该报告与 Meta RSC 可靠性论文（Kokolis 等人，2025）[[8]](https://arxiv.org/abs/2410.21680)将 ETTR 定义为有效推进时间 $`R_{\text{prod}}`$ 与可用墙钟总时间 $`W`$ 之比：
 
 $$\text{ETTR} = \frac{R_{\text{prod}}}{R_{\text{prod}} + U + Q}$$
 
@@ -274,7 +270,7 @@ $$\text{ETTR} + L_{\text{ckpt}} + L_{\text{bg}} + L_{\text{rollback}} + L_{\text
 
 ### 4.2 算例 3：四因子敏感度表与「固定步数存盘」漂移陷阱
 
-用 `python3 calc/07.py`（算例 3），在 8,192 GPU 同步基线（$`t_{\text{step}}=2.0\text{ s}`$、固定每 300 步即 $`\tau=600\text{ s}`$、`MTBI = 3 h`、$`R=300\text{ s}`$、$`\delta=120\text{ s}`$，起始 ETTR = 78.38%）下扫描四因子：
+用 `python3 calc/07.py`（算例 3）扫描四因子对 8,192 GPU 同步基线的影响。基线设定为 $`t_{\text{step}}=2.0\text{ s}`$、固定每 300 步（$`\tau=600\text{ s}`$）、`MTBI = 3 h`、$`R=300\text{ s}`$、$`\delta=120\text{ s}`$，起始 ETTR 为 78.38%：
 
 | 因子与测试取值 | $`\tau`$ (s) | ETTR | 相对基线 | 写盘损耗 | 回滚损耗 | 重启损耗 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -295,9 +291,9 @@ $$\text{ETTR} + L_{\text{ckpt}} + L_{\text{bg}} + L_{\text{rollback}} + L_{\text
 
 固定步数 `--save-interval 300` 暗藏严重漂移：当算子优化将单步从 2.0 s 提速到 0.5 s 时，墙钟间隔悄悄缩至 150 s，写盘损耗升至 42.69%，ETTR 反降 25.02 pp 至 53.36%；单步拉长到 10.0 s 时又把间隔拉成 3,000 s，回滚升至 13.37%。因此生产触发优先采用墙钟周期（由 Rank 0 判定后广播决策张量，避免跨机时钟漂移引发集合通信死锁），仅在评测里程碑叠加步数触发。
 
-对照「单因子恶化 2 倍」在同步基线（78.38%）与异步基线（$`\delta=2\text{ s}`$、$`\tau=300\text{ s}`$、95.27%）上的边际冲击（图 08）：
+对照「单因子恶化 2 倍」在同步基线（78.38%）与异步基线上的边际冲击（异步基线取 $`\delta=2\text{ s}`$、$`\tau=300\text{ s}`$，起始 ETTR 95.27%，见图 08）：
 - **同步基线**：$`\delta \times 2`$ 冲击 -11.57 pp 居首，远大于 $`\lambda \times 2`$（-4.69 pp）与 $`R \times 2`$（-2.15 pp）；$`t_{\text{step}} \times 2`$ 因接近最优间隔反而 +4.75 pp。
-- **异步基线**：主瓶颈彻底迁移，$`\delta \times 2`$ 仅 -0.64 pp，头号与次要冲击变为 $`\lambda \times 2`$（-3.91 pp）与 $`R \times 2`$（-2.61 pp），$`t_{\text{step}} \times 2`$ 影响 -1.01 pp。
+- **异步基线**：主瓶颈已经迁移，$`\delta \times 2`$ 仅 -0.64 pp，头号与次要冲击变为 $`\lambda \times 2`$（-3.91 pp）与 $`R \times 2`$（-2.61 pp），$`t_{\text{step}} \times 2`$ 影响 -1.01 pp。
 
 未异步化前优先消灭写盘阻塞；异步化后把 D2H 从 2 s 抠到 0.5 s 边际极小，工程投入转向降故障率（[AI-05](./05-distributed-training-fault-tolerance.md)）与压重启耗时 $`R`$。
 
@@ -315,7 +311,7 @@ $$\text{ETTR} + L_{\text{ckpt}} + L_{\text{bg}} + L_{\text{rollback}} + L_{\text
 | S3 进程去 GIL + 单副本广播 ($`R=154.0\text{ s}`$) | 150.0 | 92.57% | 1.23% | 2.01% | 4.19% | 66.43 |
 | S4 Tier-2 对等内存热恢复 ($`R=122.7\text{ s}`$) | 118.7 | 93.46% | 1.58% | 1.61% | 3.35% | 67.07 |
 
-仅调周期（S0 → S1）只涨 0.86 pp；上线线程异步（S1 → S2）涨至 73.78% 仍被读风暴与 GIL 拖住；同步消除 GIL 与读风暴（S2 → S3）单步跃升 +18.79 pp 至 92.57%，叠加 Tier-2 热恢复（S4）达 93.46%，全链路年化净增 24.10M GPU·h（约合 2,751 张满载 GPU 全年算力）。
+仅调周期（S0 → S1）只涨 0.86 pp；上线线程异步（S1 → S2）涨至 73.78% 仍被读风暴与 GIL 拖住；同步消除 GIL 与读风暴（S2 → S3）单步跃升 +18.79 pp 至 92.57%，叠加 Tier-2 热恢复（S4）达 93.46%，端到端年化净增 24.10M GPU·h（约合 2,751 张满载 GPU 全年算力）。
 
 ![异步、广播与热恢复叠用，ETTR 从 59.88% 提到 93.46%](assets/07-checkpoint-orchestration-ettr/fig-09.svg)
 
@@ -329,7 +325,7 @@ $$\text{ETTR} + L_{\text{ckpt}} + L_{\text{bg}} + L_{\text{rollback}} + L_{\text
 
 ## 第 5 章 · 典型故障与公开事故：重启消耗、异步并发缺陷与恢复风暴
 
-真实训练平台的检查点事故多发于高频重启叠加人工停顿、异步线程 GIL 争抢、并发窗口重叠与跨线程内存滞留。（Llama 3 405B 419 次意外中断与 MegaScale 万卡自愈已由 [AI-05](./05-distributed-training-fault-tolerance.md) 第 5 章完整复盘，本节聚焦检查点持久化与并发缺陷本身。）
+真实训练平台的检查点事故多发于高频重启叠加人工停顿、异步线程 GIL 争抢、并发窗口重叠与跨线程内存滞留。Llama 3 405B 419 次意外中断与 MegaScale 万卡自愈已由 [AI-05](./05-distributed-training-fault-tolerance.md) 第 5 章完整复盘，本节聚焦检查点持久化与并发缺陷本身。
 
 ### 5.1 【公开事故】Meta OPT-175B 预训练（2021 年 11 月–2022 年 1 月）：百余台节点轮换、上百次重启与多版本检查点回滚
 
@@ -339,21 +335,21 @@ Meta AI 在 OPT-175B 论文中完整披露了在 992 张 80 GB A100 GPU 上历�
 
 2025 年 4 月 30 日，Meta 与 Crusoe 团队在 PyTorch 官方博客公布了 Crusoe 2K H200 集群 1,856 卡规模训练 Llama 3 70B（TorchTitan）的异步 DCP 剖析[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。启用默认线程异步后，GPU D2H 暂存阻塞虽已压至 0.78 s，但训练吞吐在暂存结束后仍出现持续二次下跌，单次后台处理长达约 436 s（首次无缓存保存计划时尤为明显）[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。根因在于后台线程的分布式元数据集合通信与上传持续与主训练线程争抢 CPython GIL，抑制 GPU kernel 发射，同时每轮重算保存计划拉长了后台窗口。启用缓存保存计划（Cached Save Plans）并切为进程模式去 GIL 后，后台耗时从约 436 s 降至约 67 s（约 6.5 倍提速），GPU 阻塞保持 0.78 s，吞吐峰值跌落从 315 tps 收窄至 372 tps（基准约 700 tps），受压窗口缩至约 1 分钟后迅速回到满速[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。
 
-### 5.3 【公开事件·审计报告】PyTorch DCP `async_save` 三类并发与内存滞留缺陷（Issue #123447、#187996 / PR #191558、#207723，2024–2026 年）
+### 5.3 【公开事件·审计报告】PyTorch DCP `async_save` 三类并发与内存滞留缺陷（2024–2026 年）
 
-2024 至 2026 年，PyTorch 仓库围绕 `torch.distributed.checkpoint.async_save` 暴露了三起互补的一手工程缺陷：
+2024 至 2026 年，PyTorch 仓库围绕 `torch.distributed.checkpoint.async_save` 暴露了三起互补的一手工程缺陷（Issue `#123447`、`#187996` / PR `#191558` 与 `#207723`）：
 
 1. **共用进程组引发集合通信死锁（Issue `#123447`，2024 年 4 月）**：调用 `async_save` 后主线程执行 `dist.barrier()` 直接挂死，源于后台线程与主训练线程共用默认进程组违反通信域线程安全；为异步保存创建独立专用进程组可缓解[[19]](https://github.com/pytorch/pytorch/issues/123447)。
-2. **跨线程释放暂存缓冲触发 AArch64 内存滞留（Issue `#187996` / PR `#191558`，2026 年 6–7 月，截至 2026 年 12 月 Issue 仍未关闭）**：GB200（AArch64）节点上 `TestDTensorStateDictStager.test_async_save_no_memory_leak` 失败，Issue 讨论将根因指向 `mimalloc` 跨线程释放不缩减已提交内存行为[[21]](https://github.com/pytorch/pytorch/issues/187996)；候选修复 PR `#191558`（未合入，已于 2026 年 10 月因长期未更新自动关闭）指出 CPU 暂存缓冲由主调用线程分配、最终引用却由上传工作线程释放，导致 AArch64 分配器每次保存滞留约一份完整暂存缓冲（测试实测增长 662–680 MiB），长周期运行下可能引发 RSS 持续增长直至 OOM[[22]](https://github.com/pytorch/pytorch/pull/191558)。
-3. **重叠 `async_save` 引发元数据交错与静默损坏（Issue `#207723`，2026 年 12 月）**：默认线程模式下若上一次保存未完成便触发第二次 `async_save`，即便已建独立进程组，两次调用仍在同一组上交错执行集合通信，按时序造成挂死、Gloo 消息长度中止，或两份 `Future` 均报成功但首个检查点元数据混入第二次保存的 Rank 1 条目导致加载失败[[20]](https://github.com/pytorch/pytorch/issues/207723)。维护者明确确认并发多路保存既争内存又争存储带宽，不应放行重叠[[20]](https://github.com/pytorch/pytorch/issues/207723)。
+2. **跨线程释放暂存缓冲触发 AArch64 内存滞留（Issue `#187996`，2026 年 6–7 月，截至 2026 年 12 月仍未关闭）**：GB200（AArch64）节点上 `TestDTensorStateDictStager.test_async_save_no_memory_leak` 失败，Issue 讨论将根因指向 `mimalloc` 跨线程释放不缩减已提交内存的行为[[21]](https://github.com/pytorch/pytorch/issues/187996)。候选修复 PR `#191558`（未合入，已于 2026 年 10 月因长期未更新自动关闭）指出，CPU 暂存缓冲由主调用线程分配、最终引用却由上传工作线程释放，导致 AArch64 分配器每次保存滞留约一份完整暂存缓冲（测试实测增长 662–680 MiB），长周期运行下可能引发 RSS 持续增长直至 OOM[[22]](https://github.com/pytorch/pytorch/pull/191558)。
+3. **重叠 `async_save` 引发元数据交错与静默损坏（Issue `#207723`，2026 年 12 月）**：默认线程模式下若上一次保存未完成便触发第二次 `async_save`，即便已建独立进程组，两次调用仍在同一组上交错执行集合通信。按时序差异，这会造成挂死、Gloo 消息长度中止，或两份 `Future` 均报成功但首个检查点元数据混入第二次保存的 Rank 1 条目导致加载失败[[20]](https://github.com/pytorch/pytorch/issues/207723)。维护者明确确认并发多路保存既争内存又争存储带宽，不应放行重叠[[20]](https://github.com/pytorch/pytorch/issues/207723)。
 
 ### 5.4 【示意】千节点异步间隔越过落盘窗叠加 DP 读风暴的级联失稳推演
 
 以下为按机制构造的示意场景，数字为算例（取自 `calc/07.py` 算例 1、2 与 4）。某 1,024 节点（8,192 GPU、16 个 DP 副本组）预训练作业，检查点 4.0 TiB（每副本节点 64.0 GiB），挂载 200 GB/s 共享存储。因 `MTBI` 跌至 `1.0 h`，同步 120 s 写盘使 ETTR 跌至 59.88%，团队仓促开启线程异步并将间隔压至 70 s，却未加串行门控也未改加载路径：
 
 1. **触发（重叠与崩溃）**：后台落盘实耗 $`T_{\text{persist}} = 120\text{ s}`$，第 70 s 二次 `async_save` 抢跑使单机暂存翻倍至 128.0 GiB，GIL 拖慢叠加集合通信交错触发 Gloo 中止，制造额外软件中断。
-2. **放大（64 TiB 读风暴）**：自动重启后 16 个 DP 副本同时直读共享存储，有效带宽折损至 100 GB/s（$`\eta=0.50`$），加载耗 703.7 s（总 $`R=823.7\text{ s}`$），单重启吃掉 20.45% 有效时间，全链路 ETTR 锁在 73.78% 以下。
-3. **止损与根治**：应急先加 `if ckpt_future and not ckpt_future.done(): skip` 串行门控并将间隔调回 150 s（$`1.25 \times 120\text{ s}`$）；中期切进程隔离去 GIL 并上线单副本读加 4 跳 RDMA 广播（加载压至 30.7 s、$`R=150.7\text{ s}`$），ETTR 跃至 92.65%（表 5 阶段 S3 预留约 3.3 s 协调余量取 $`R=154.0\text{ s}`$ 时为 92.57%）；长期在宿主可用内存（1,598 GiB > 64 × 6.6 = 422.4 GiB）内启用 $`r=2`$ Tier-2 对等内存复制，单机故障加载压至 2.7 s，ETTR 稳守 93.46%。
+2. **放大（64 TiB 读风暴）**：自动重启后 16 个 DP 副本同时直读共享存储，有效带宽折损至 100 GB/s（$`\eta=0.50`$），加载耗 703.7 s（总 $`R=823.7\text{ s}`$），单重启吃掉 20.45% 有效时间，端到端 ETTR 锁在 73.78% 以下。
+3. **止损与根治**：应急先加 `if ckpt_future and not ckpt_future.done(): skip` 串行门控，并将间隔调回 150 s（$`1.25 \times 120\text{ s}`$）。中期切进程隔离去 GIL 并上线单副本读加 4 跳 RDMA 广播（加载压至 30.7 s、$`R=150.7\text{ s}`$），ETTR 跃至 92.65%；表 5 阶段 S3 预留约 3.3 s 协调余量取 $`R=154.0\text{ s}`$ 时为 92.57%。长期在宿主可用内存（1,598 GiB > 64 × 6.6 = 422.4 GiB）内启用 $`r=2`$ Tier-2 对等内存复制，单机故障加载压至 2.7 s，ETTR 稳守 93.46%。
 
 ## 第 6 章 · Runbook：检查点编排与 ETTR 排障清单
 
@@ -362,7 +358,7 @@ Meta AI 在 OPT-175B 论文中完整披露了在 992 张 80 GB A100 GPU 上历�
 - [ ] **1. 校验同步阻塞比值 $`\delta/M`$**：统计近 24 h 实测 `MTBI` 与单次阻塞 `delta`，运行 `python3 calc/07.py` 核对 `delta / M`。同步写若 `delta / M > 0.05`，立刻规划切换两阶段异步，不要仅靠拉长同步周期硬撑。
 - [ ] **2. 核查持久化窗口下界，阻断重叠 `async_save`**：用 PromQL `histogram_quantile(0.95, sum by (le) (rate(train_ckpt_persist_duration_seconds_bucket[6h])))` 取 `T_persist_p95`。若墙钟间隔 `tau < 1.25 * T_persist_p95`，立刻调大间隔并加 `if prev_future and not prev_future.done(): skip_and_alert()` 串行门控（规避 Issue `#207723`）。
 - [ ] **3. 将固定步数存盘改为墙钟时间触发**：执行 `grep -E 'save[-_]interval|ckpt' train.sh` 检查配置；单步时间 `t_step` 波动超 `±30%` 时切换为「Rank 0 墙钟判定 + `dist.broadcast` 同步」触发，防止算子提速导致过频写盘或慢步拉长回滚。
-- [ ] **4. 排查异步落盘期的后台 GIL 拖慢**：对比暂存后 `0–120 s` 窗口步时 `avg_over_time(train_step_time_seconds[2m])` 与稳态基线。若步时持续抬升 `> 3%`，确认是否处于线程模式；切进程隔离模式（PyTorch DCP 进程模式或 NVRx `PersistentAsyncCaller`）并开启 Cached Save Plans。
+- [ ] **4. 排查异步落盘期的后台 GIL 拖慢**：对比暂存后 `0–120 s` 窗口步时 `avg_over_time(train_step_time_seconds[2m])` 与稳态基线。若步时持续抬升 `> 3%`，确认是否处于线程模式，并切至进程隔离（PyTorch DCP 进程模式或 NVRx `PersistentAsyncCaller`）叠加 Cached Save Plans。
 - [ ] **5. 验证异步专用通信进程组隔离**：审计代码确认 `dcp.async_save(..., process_group=ckpt_pg)` 使用独立 `gloo` 组而非默认训练组；若 `dist.barrier()` 在保存后挂死，立刻拆分进程组（Issue `#123447`）。
 - [ ] **6. 监控主机内存水线与跨次保存 RSS 斜率**：执行 `kubectl top node` 并查 `node_memory_MemAvailable_bytes` 与 `process_resident_memory_bytes`。可用 Host RAM 低于 `2 * node_shard_size + 256 GiB`（Tier-2 GPU 内存盘低于 `6.6 * node_shard_size`）即扩容或下沉本地 NVMe；连续 5 次 `async_save` 后 RSS 单调阶梯上涨且不回落，优先排查 AArch64 跨线程释放滞留（Issue `#187996` / PR `#191558`）。
 - [ ] **7. 审计恢复读放大倍数与共享存储有效带宽**：计算重启日志中 `total_storage_read_bytes / logical_ckpt_bytes` 与有效吞吐。读放大 `> 1.5` 或有效读带宽低于标称 `50%` 且加载 `> 60 s` 时，启用单副本读加 RDMA 树广播，并改由 Rank 0 单点读 `.metadata` 广播。
@@ -374,14 +370,14 @@ Meta AI 在 OPT-175B 论文中完整披露了在 992 张 80 GB A100 GPU 上历�
 
 ## 延伸阅读
 
-- 📎 [AI-05｜大规模训练运维｜大规模分布式训练容错：NCCL 挂起、弹性重配置、健康预检与坏卡自动隔离](./05-distributed-training-fault-tolerance.md)：串联 MTBI 算术、热备池排队等待与坏卡自愈控制面，对应 ETTR 公式里的故障率 $`\lambda`$ 与队列等待 $`Q`$。
-- 📎 [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md)：慢卡拖长单步时间 $`t_{\text{step}}`$ 与加载尾延迟，以及静默损坏如何倒逼多版本检查点回滚。
-- 📎 [AI-08｜大规模训练运维｜训练数据供给与后训练编排：DataLoader 饥饿、RLHF/RLVR 异步生成-训练耦合与长尾步](./08-training-data-pipeline-posttrain.md)：承接 Resumable DataLoader 状态一致性与后训练异步架构中的权重同步与状态持久化。
-- 📎 [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：单机 Linux 存储栈、GPUDirect Storage（GDS）PCIe P2P 零拷贝与 Lustre/`3FS` 并行文件系统内部工程。
-- 📎 [CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：从反馈控制环视角剖析步级控制、Young-Daly 闭环自适应与自动重启熔断预算。
-- 📎 [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：万卡集群硬件故障分布、器件失效率与机房物理层 RMA 周期。
-- 📎 [DATA-18｜AI 数据底座｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：Tier-3 远端对象存储前缀限流、元数据扩展性与缓存预热底座。
-- 📎 [NET-18｜AI 基础设施｜AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)：支撑单副本树状广播与对等内存复制的 RDMA 集合通信平面特征。
+- [AI-05｜大规模训练运维｜大规模分布式训练容错：NCCL 挂起、弹性重配置、健康预检与坏卡自动隔离](./05-distributed-training-fault-tolerance.md)：串联 MTBI 算术、热备池排队等待与坏卡自愈控制面，对应 ETTR 公式里的故障率 $`\lambda`$ 与队列等待 $`Q`$。
+- [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md)：慢卡拖长单步时间 $`t_{\text{step}}`$ 与加载尾延迟，以及静默损坏如何倒逼多版本检查点回滚。
+- [AI-08｜大规模训练运维｜训练数据供给与后训练编排：DataLoader 饥饿、RLHF/RLVR 异步生成-训练耦合与长尾步](./08-training-data-pipeline-posttrain.md)：承接 Resumable DataLoader 状态一致性与后训练异步架构中的权重同步与状态持久化。
+- [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：单机 Linux 存储栈、GPUDirect Storage（GDS）PCIe P2P 零拷贝与 Lustre/`3FS` 并行文件系统内部工程。
+- [CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：从反馈控制环视角剖析步级控制、Young-Daly 自适应调整与自动重启熔断预算。
+- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：万卡集群硬件故障分布、器件失效率与机房物理层 RMA 周期。
+- [DATA-18｜AI 数据底座｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：Tier-3 远端对象存储前缀限流、元数据扩展性与缓存预热架构。
+- [NET-18｜AI 基础设施｜AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)：支撑单副本树状广播与对等内存复制的 RDMA 集合通信平面特征。
 
 ## 参考文献
 

@@ -1,20 +1,16 @@
 # AI-08｜大规模训练运维｜训练数据供给与后训练编排：DataLoader 饥饿、RLHF/RLVR 异步生成-训练耦合与长尾步
 
-> **一句话**：大规模训练进入百卡预训练与后训练强化学习（RLHF/RLVR）阶段后，算力损耗从核函数计算转向两端的供给与编排：预训练端由对象存储小文件限流、浅预取队列抖动与续读漂移吞噬 MFU 与正确性；后训练端则因自回归 Rollout 重尾输出、同步屏障木桶效应、百 GB 权重同步与共置显存切换，让超八成生成算力空转或触发静默挂起与 OOM。
->
-> 🎯 **这篇文档解决什么问题**：大规模训练与后训练集群有四个反直觉现象。聚合读带宽仅 4.47 GB/s、远未打满网卡与磁盘，640 卡作业却触发 S3 503 限流；平均数据加载 1.08 s 低于 GPU 步时 1.20 s，浅预取队列在 3% 限流毛刺下仍吃掉 6.8 个百分点 MFU；启用有状态 DataLoader 续训后日志零报错、游标正常推进，样本排列却静默偏离基线；切入长思维链 RLVR 后，64 条并行轨迹里 63 条在干等 1 条长尾，且共置唤醒或超长轨迹回传稍有疏漏即引发乱码、死锁或 180 GB 卡 OOM。
->
-> 使用方式：第 1 章讲 DataLoader 饥饿、有界预取队列与小文件前缀限流；第 2 章对比有状态续读与弹性供给；第 3 章量化同步长尾气泡、Partial Rollout 与异步陈旧度；第 4 章比较权重同步路径、vLLM Sleep Mode 与共置/分离选型；第 5 章复核三组开源缺陷与一组推演。值班排障可直翻第 6 章。文中公开资料核对于 2026 年 12 月。
+> 大规模训练进入百卡预训练与后训练强化学习（RLHF/RLVR）阶段后，算力损耗从核函数计算转向两端的供给与编排：预训练端由对象存储小文件限流、浅预取队列抖动与续读漂移吞噬 MFU 与正确性；后训练端则因自回归 Rollout 重尾输出、同步屏障木桶效应、百 GB 权重同步与共置显存切换，让超八成生成算力空转或触发静默挂起与 OOM（公开资料核对于 2026 年 12 月）。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **数据供给毛刺会击穿表面充裕的平均带宽**：大规模深度学习集群依赖 DSI 管线托管 EB 级语料并以每秒数十 TB 速率喂数[[1]](https://arxiv.org/abs/2108.09373)；Google 对超 200 万个 ML 作业的分析表明输入管线普遍受限，Plumber 修复误配管线最高加速 47×[[2]](https://arxiv.org/abs/2111.04131)。`calc/08.py` 仿真显示，即便均值加载（1.08 s）低于 GPU 步时（1.20 s），叠加 3% 的 4.0 s 限流退避后，队列 $`Q=2`$ 仍将有效 MFU 从 48.0% 压至 41.2%（损失 6.8 个百分点），扩至 $`Q=16`$ 才将等待压到 2.4%（MFU 46.9%）；640 卡直读 128 KiB 小文件聚合带宽仅 4.47 GB/s，请求率却达 34,133.3 req/s（超 S3 单前缀 11,000 GET/s 基准 3.1 倍[[3]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html)），打包为 64 MiB 顺序分片可压低 512 倍至 66.7 req/s。
+- **数据供给毛刺会拖垮表面充裕的平均带宽**：大规模深度学习集群依赖 DSI 管线托管 EB 级语料并以每秒数十 TB 速率喂数[[1]](https://arxiv.org/abs/2108.09373)；Google 对超 200 万个 ML 作业的分析表明输入管线普遍受限，Plumber 修复误配管线最高加速 47×[[2]](https://arxiv.org/abs/2111.04131)。`calc/08.py` 仿真显示，即便均值加载（1.08 s）低于 GPU 步时（1.20 s），叠加 3% 的 4.0 s 限流退避后，队列 $`Q=2`$ 仍将有效 MFU 从 48.0% 压至 41.2%（损失 6.8 个百分点），扩至 $`Q=16`$ 才将等待压到 2.4%（MFU 46.9%）；640 卡直读 128 KiB 小文件聚合带宽仅 4.47 GB/s，请求率却达 34,133.3 req/s（超 S3 单前缀 11,000 GET/s 基准 3.1 倍[[3]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html)），打包为 64 MiB 顺序分片可压低 512 倍至 66.7 req/s。
 - **断点续读漏存排列或 RNG 状态会制造静默样本漂移**：PyTorch 原生 `DataLoader` 无状态[[4]](https://docs.pytorch.org/docs/stable/data.html)，即便改用 TorchData `StatefulDataLoader`[[5]](https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html)，社区仍在 2026 年复现漏存 `epoch` 致回放首轮排列[[17]](https://github.com/huggingface/accelerate/issues/4195)、未迭代重存丢位[[18]](https://github.com/meta-pytorch/data/issues/1555)及共享 `Generator` 改写序列[[19]](https://github.com/meta-pytorch/data/issues/1561)；跨卡数弹性续训（如 24→16 卡）需转向算术分片或 CPU/GPU 解耦流水线[[6]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)[[7]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)[[8]](https://docs.ray.io/en/latest/data/internals.html)。
-- **重尾长思维链使同步 RLVR 七成以上生成算力空转**：后训练进入 DeepSeek-R1 式规则验证（RLVR / GRPO）后[[10]](https://arxiv.org/abs/2501.12948)，同批轨迹呈重尾分布。中位数 1,024 Token、上限 32,768 Token 的 10,000 次仿真中，64 条轨迹同步等待吞掉 69.9%–86.8% 算力（典型 CoT 对数正态 $`\sigma=1.0`$ 气泡 83.3%，$`N=256`$ 达 89.6%）；Kimi k1.5 式 Partial Rollout（2,048–4,096 Token 截断）[[11]](https://arxiv.org/abs/2501.12599)将气泡压至 41.7%–63.1%（提速 2.22×–3.51×），全异步系统 AReaL 最高测得 2.77× 端到端加速[[13]](https://arxiv.org/abs/2505.24298)。
-- **权重同步路径与共置休眠决定切换损耗与双端显存安全**：Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）走 S3 检查点中转耗 26.81 s（相对 60 s 推训主体外加同步总步长占 30.9%），RDMA NCCL 广播压至 3.15 s（5.0%），共置 HybridFlow 3D-HybridEngine NVLink 重分片仅 0.74 s（1.2%）[[9]](https://arxiv.org/abs/2409.19256)。共置 80 GiB HBM 卡直接常驻双引擎以 118.86 GiB OOM，vLLM Sleep Mode Level 2 与分步唤醒将训练期残留显存压至 1.40 GiB、主机缓冲约 2.0 GiB[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[16]](https://vllm.ai/blog/2025-10-26-sleep-mode)（旧版 vLLM 曾漏备份非参数缓冲致唤醒乱码，需升级至修复版本或手动回填[[20]](https://github.com/vllm-project/vllm/issues/16564)）。
-- **长周期 Agent 强化学习把显存天花板传回训练端 Logits**：多轮 Agent 轨迹达 32K–65K Token、词表 248,320 时，训练端全量 `[seq_len, vocab]` 转 FP32 单张量即占 30.3–60.6 GiB（叠梯度 121 GiB），令 178.34 GiB B200 在 ZeRO-3、micro-batch 1 下 OOM[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
+- **重尾长思维链使同步 RLVR 七成以上生成算力空转**：后训练进入 DeepSeek-R1 式规则验证（RLVR / GRPO）后[[10]](https://arxiv.org/abs/2501.12948)，同批轨迹呈重尾分布。中位数 1,024 Token、上限 32,768 Token 的 10,000 次仿真中，64 条轨迹同步等待吞掉 69.9%–86.8% 算力；典型 CoT 对数正态 $`\sigma=1.0`$ 气泡达 83.3%，$`N=256`$ 时升至 89.6%。Kimi k1.5 式 Partial Rollout（2,048–4,096 Token 截断）[[11]](https://arxiv.org/abs/2501.12599)将气泡压至 41.7%–63.1%（提速 2.22×–3.51×），全异步系统 AReaL 最高测得 2.77× 端到端加速[[13]](https://arxiv.org/abs/2505.24298)。
+- **权重同步路径与共置休眠决定切换损耗与双端显存安全**：Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）走 S3 检查点中转耗 26.81 s，相对 60 s 推训主体外加同步总步长占 30.9%。RDMA NCCL 广播可压至 3.15 s（5.0%），共置 HybridFlow 3D-HybridEngine NVLink 重分片仅 0.74 s（1.2%）[[9]](https://arxiv.org/abs/2409.19256)。共置 80 GiB HBM 卡直接常驻双引擎以 118.86 GiB OOM，vLLM Sleep Mode Level 2 与分步唤醒将训练期残留显存压至 1.40 GiB、主机缓冲约 2.0 GiB[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[16]](https://vllm.ai/blog/2025-10-26-sleep-mode)（旧版曾漏备份非参数缓冲致唤醒乱码，需升级至修复版本或手动回填[[20]](https://github.com/vllm-project/vllm/issues/16564)）。
+- **长周期 Agent 强化学习把显存天花板传回训练端 Logits**：多轮 Agent 轨迹达 32K–65K Token、词表 248,320 时，训练端全量 `[seq_len, vocab]` 转 FP32 单张量即占 30.3–60.6 GiB，叠梯度达 121 GiB。这会使 178.34 GiB B200 在 ZeRO-3、micro-batch 1 下直接 OOM[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
 
-本篇贯通全书四维：算力与拓扑量化喂数带宽与推训卡池对 MFU 和 ETTR 的约束；时延与显存拆解预取队列、重尾步长、Sleep Mode 双水位与大词表 Logits；正确性与韧性覆盖续读确定性、Level 2 缓冲保护、微批归零死锁与陈旧度护栏；效能与经济性以有效生成利用率与同步占比取代原始吞吐。对象存储与数据湖见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)、[DATA-19](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)，单节点 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，检查点承接 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理队列衔接 [AI-09](./09-inference-queueing-kv-memory.md)。
+本篇贯通全书四维：算力与拓扑量化喂数带宽与推训卡池对 MFU 和 ETTR 的约束；时延与显存拆解预取队列、重尾步长、Sleep Mode 双水位与大词表 Logits；正确性与韧性覆盖续读确定性、Level 2 缓冲保护、微批归零死锁与陈旧度上限；效能与经济性以有效生成利用率与同步占比取代原始吞吐。对象存储与数据湖见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)、[DATA-19](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)，单节点 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，检查点承接 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理队列衔接 [AI-09](./09-inference-queueing-kv-memory.md)。
 
 ![训练数据与后训练编排在四个节点拖垮集群有效算力](assets/08-training-data-pipeline-posttrain/fig-01.svg)
 
@@ -54,7 +50,7 @@ $$T_{\text{step}} = \max(T_{\text{comp}}, T_{\text{data}}), \qquad \text{MFU}_{\
 
 ### 1.2 均值假象：有界预取队列在 3% 限流抖动下的饥饿动力学
 
-线上排障常误用平均数据耗时判定无瓶颈。PyTorch `torch.utils.data.DataLoader` 默认参数保守：`num_workers=0`、`pin_memory=False`、`prefetch_factor=None`（仅在 `num_workers > 0` 时默认为 `2`）、`persistent_workers=False`、`drop_last=False`[[4]](https://docs.pytorch.org/docs/stable/data.html)。`num_workers=0` 时加载在主进程串行执行（等价预取深度 $`Q=0`$）；即便开启多 Worker，若受限于 CPU 或内存仅保留浅队列（$`Q = \text{prefetch\_factor} \times \text{num\_workers} = 2\text{ 或 }4`$），仍顶不住偶发 I/O 尖刺。
+线上排障常误用平均数据耗时判定无瓶颈。PyTorch `torch.utils.data.DataLoader` 默认参数保守：`num_workers=0`、`pin_memory=False`、`prefetch_factor=None`（仅在 `num_workers > 0` 时默认为 `2`）、`persistent_workers=False`、`drop_last=False`[[4]](https://docs.pytorch.org/docs/stable/data.html)。`num_workers=0` 时加载在主进程串行执行，等价预取深度 $`Q=0`$。即便开启多 Worker，若受限于 CPU 或内存仅保留浅队列（$`Q = \text{prefetch\_factor} \times \text{num\_workers}`$ 为 2 或 4），仍顶不住偶发 I/O 尖刺。
 
 `calc/08.py` 以 20,000 步离散事件仿真（`seed=42`，扣除前 500 步预热）检验队列深度：设 $`T_{\text{comp}} = 1.20\text{ s}`$、基线 MFU 48.0%；单批常规加载耗时服从均值 1.08 s（名义余量 10%）、$`\sigma=0.65`$ 的对数正态分布，叠加 3% 概率的 4.0 s 对象存储 `503 SlowDown` 退避。叠加后单批实测均值 1.206 s、P99 达 5.41 s。有界队列（$`Q > 0`$）的递归事件关系为：
 
@@ -73,7 +69,7 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 
 无预取（$`Q=0`$）使步时翻倍至 2.404 s，有效 MFU 折半到 24.0%；浅队列 $`Q=2`$ 仍有 16.0% 的步触发等待（时间占比 14.1%），有效 MFU 停在 41.2%，比 48.0% 净损 6.8 个百分点；加深至 $`Q=4, 8, 16`$ 后 MFU 逐级回升至 44.0%、45.8%、46.9%（此时等待降至 2.4%、平均步时 1.229 s）；再翻倍到 $`Q=32`$ 仅多收回 0.5 个百分点（47.4%、等待 1.2%），内存开销却翻倍。
 
-工程经验上，队列深度至少覆盖单次毛刺消费批数 $`\lceil T_{\text{spike}} / T_{\text{comp}} \rceil`$ 并留 2×–3× 余量（本例取 $`Q=12\text{–}16`$），同时核算宿主机内存：单批解压张量 1.5 GiB、8 卡节点各持 $`Q=16`$ 批锁页内存（`pin_memory=True`）即占 192 GiB 不可换出内存，叠加写时复制与异步检查点易触发宿主机 OOM（[SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)、[AI-07](./07-checkpoint-orchestration-ettr.md)）。此外，未开 `persistent_workers=True` 会在每轮结尾重建全部 Worker 进程，周期性制造饥饿槽口[[4]](https://docs.pytorch.org/docs/stable/data.html)。
+工程经验上，队列深度至少覆盖单次毛刺消费批数 $`\lceil T_{\text{spike}} / T_{\text{comp}} \rceil`$ 并留 2×–3× 余量（本例取 $`Q=12\text{–}16`$）。同时要核算宿主机内存：单批解压张量 1.5 GiB、8 卡节点各持 $`Q=16`$ 批锁页内存（`pin_memory=True`）即占 192 GiB 不可换出内存，叠加写时复制与异步检查点易触发宿主机 OOM（[SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)、[AI-07](./07-checkpoint-orchestration-ettr.md)）。此外，未开 `persistent_workers=True` 会在每轮结尾重建全部 Worker 进程，周期性制造饥饿槽口[[4]](https://docs.pytorch.org/docs/stable/data.html)。
 
 ![浅预取队列在 3% 限流抖动下仍吃掉 6.8 个百分点 MFU](assets/08-training-data-pipeline-posttrain/fig-02.svg)
 
@@ -120,7 +116,7 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 
 ### 2.3 CPU/GPU 解耦流水线与三类供给方案选型
 
-视频抽帧与高分辨率增强等 CPU 重负载绑在 GPU 宿主机上易致 CPU 满载、GPU 饥饿。Ray Data 流式执行器将预处理拆到独立 CPU 节点池，经共享对象存储向 GPU 供数[[8]](https://docs.ray.io/en/latest/data/internals.html)。其默认将块大小约束在 1 MiB 到 128 MiB（经 `target_min_block_size` 与 `target_max_block_size` 调节），仅在算子有输入、资源充足且未背压时调度，多算子就绪时优先调度输出队列最小者，借背压防对象存储落盘溢写[[8]](https://docs.ray.io/en/latest/data/internals.html)；生产中需避开误调 `materialize()` 或全量洗牌击穿流式背压。
+视频抽帧与高分辨率增强等 CPU 重负载绑在 GPU 宿主机上易致 CPU 满载、GPU 饥饿。Ray Data 流式执行器将预处理拆到独立 CPU 节点池，经共享对象存储向 GPU 供数[[8]](https://docs.ray.io/en/latest/data/internals.html)。它默认将块大小约束在 1 MiB 到 128 MiB（可用 `target_min_block_size` 与 `target_max_block_size` 调节），仅在算子有输入、资源充足且未背压时调度。多算子就绪时优先调度输出队列最小者，借背压防对象存储落盘溢写[[8]](https://docs.ray.io/en/latest/data/internals.html)；生产中需避开误调 `materialize()` 或全量洗牌绕过流式背压。
 
 ![弹性扩缩容需依赖算术分片，单靠本地游标无法跨卡数续训](assets/08-training-data-pipeline-posttrain/fig-05.svg)
 
@@ -134,13 +130,13 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 
 ## 第 3 章 · 后训练长尾步动力学：同步 Rollout 气泡算术、Partial Rollout 截断与异步陈旧度边界
 
-进入后训练强化学习（RLHF、PPO、GRPO 与 RLVR）后，训练循环从静态语料喂数变成在线自生成闭环：策略模型先由推理引擎对一批提示自回归解码生成响应轨迹（Rollout），再交奖励模型或规则校验器（Verifier）打分，回灌训练引擎更新参数并把新权重同步回推理引擎[[9]](https://arxiv.org/abs/2409.19256)[[10]](https://arxiv.org/abs/2501.12948)[[14]](https://arxiv.org/abs/2410.18252)。在 DeepSeek-R1 与 Kimi k1.5 式长思维链（Long-CoT）训练中，生成阶段常吞去整步 65%–85% 的墙钟时间，核心症结正是重尾轨迹制造的同步长尾步。
+进入后训练强化学习（RLHF、PPO、GRPO 与 RLVR）后，训练循环从静态语料喂数变成在线自生成回路：策略模型先由推理引擎对一批提示自回归解码生成响应轨迹（Rollout），再交奖励模型或规则校验器（Verifier）打分，回灌训练引擎更新参数并把新权重同步回推理引擎[[9]](https://arxiv.org/abs/2409.19256)[[10]](https://arxiv.org/abs/2501.12948)[[14]](https://arxiv.org/abs/2410.18252)。在 DeepSeek-R1 与 Kimi k1.5 式长思维链（Long-CoT）训练中，生成阶段常吞去整步 65%–85% 的墙钟时间，核心症结正是重尾轨迹制造的同步长尾步。
 
 ### 3.1 同步 On-Policy 屏障时间线：63 条轨迹为何干等 1 条长尾
 
 传统在线 On-Policy RLHF 串联「Actor 生成 → Reference/Reward 打分 → Critic 估价值 → 策略更新与同步」四阶段[[9]](https://arxiv.org/abs/2409.19256)[[14]](https://arxiv.org/abs/2410.18252)。DeepSeek-R1-Zero 采用的 GRPO 加规则奖励（Accuracy 与 Format 奖励）省掉了独立神经 Critic 与 Reward 模型，改为对同提示采样一组轨迹做组内相对优势归一化[[10]](https://arxiv.org/abs/2501.12948)，显存更轻，却把更高比例的算力压到了并发 Rollout 与代码校验沙箱上（沙箱池化见 [AI-18](./18-agent-runtime-reliability.md)）。
 
-同步屏障的物理代价直观而剧烈：同一批次 $`N=64`$ 条并发轨迹需等到最慢那条吐出 EOS 或撞上长度上限才能统一交棒。在典型长思维链分布（LogNormal $`\sigma=1.0`$、中位轨 1,037 Token、P90 轨约 3,690 Token 即 3.7K）下，64 条轨迹里平均最长轨会拉到 11,715 Token——中位轨在跑完 1,037 Token 后便释放计算却只能随同其余 62 条轨迹在同步屏障前干等超过一万步，导致单步空转气泡高达 83.3%。而 Kimi k1.5 提出的 Partial Rollout 为每轮设置固定输出预算（例如 2,048 Token，2K 同步点），超预算的未完轨迹暂停并存入回放缓冲区，在下一轮从前缀缓存续跑（如续跑至 4,096 乃至 8,192 Token），立竿见影地把同步空转压半[[11]](https://arxiv.org/abs/2501.12599)。
+同步屏障的物理代价直观而剧烈：同一批次 $`N=64`$ 条并发轨迹需等到最慢那条吐出 EOS 或撞上长度上限才能统一交棒。在典型长思维链 LogNormal $`\sigma=1.0`$ 分布下，中位轨为 1,037 Token、P90 轨约 3,690 Token（3.7K），而 64 条轨迹里的平均最长轨会拉到 11,715 Token。中位轨在跑完 1,037 Token 后便释放计算，却只能随同其余 62 条轨迹在同步屏障前干等超过一万步，导致单步空转气泡高达 83.3%。而 Kimi k1.5 提出的 Partial Rollout 为每轮设置固定输出预算（例如 2,048 Token，2K 同步点），超预算的未完轨迹暂停并存入回放缓冲区，在下一轮从前缀缓存续跑（如续跑至 4,096 乃至 8,192 Token），立竿见影地把同步空转压半[[11]](https://arxiv.org/abs/2501.12599)。
 
 ![同步屏障让 63 条轨迹干等 1 条长尾，截断续跑把气泡压半](assets/08-training-data-pipeline-posttrain/fig-06.svg)
 
@@ -163,11 +159,11 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 | Pareto（$`\alpha=2.0`$，跨节点 $`N=256`$） | 1,433 | 1,026 | 16,682 | 16.27× | 12.3% | 89.2% | 10.8% |
 | LogNormal（$`\sigma=1.0`$，跨节点 $`N=256`$） | 1,685 | 1,026 | 18,119 | 17.75× | 6.5% | 89.6% | 10.4% |
 
-算例揭示两条反常识规律：第一，即便在轻尾短答（$`\sigma=0.6`$）下，64 条并发的平均最长轨仍有 4,331 Token（4.24× 中位数），吞掉 69.9% 算力；步入重尾长 CoT 后气泡迅速攀至 79.5%–86.8%（触顶 32K 概率达 12.1%–16.2%）。第二，扩大同步批次规模无法摊薄长尾，反而按极值统计规律把气泡推高——同样的 LogNormal $`\sigma=1.0`$ 分布从 $`N=64`$ 扩到跨节点 $`N=256`$ 时，最长轨均值由 11,715 升至 18,119 Token（17.75× 中位数），空转气泡恶化到 89.6%（Pareto $`\alpha=2.0`$ 升至 89.2%），每十张卡有近九张在等长尾。
+算例揭示两条反常识规律：第一，即便在轻尾短答（$`\sigma=0.6`$）下，64 条并发的平均最长轨仍有 4,331 Token（4.24× 中位数），吞掉 69.9% 算力；步入重尾长 CoT 后气泡迅速攀至 79.5%–86.8%（触顶 32K 概率达 12.1%–16.2%）。第二，扩大同步批次规模无法摊薄长尾，反而按极值统计规律把气泡推高。同样的 LogNormal $`\sigma=1.0`$ 分布从 $`N=64`$ 扩到跨节点 $`N=256`$ 时，最长轨均值由 11,715 升至 18,119 Token（17.75× 中位数），空转气泡恶化到 89.6%（Pareto $`\alpha=2.0`$ 升至 89.2%），每十张卡有近九张在等长尾。
 
 ![64 条重尾 Rollout 同步等待吞掉 70% 至 87% 生成算力](assets/08-training-data-pipeline-posttrain/fig-07.svg)
 
-### 3.3 Partial Rollout 预算扫描与全异步陈旧度护栏
+### 3.3 Partial Rollout 预算扫描与全异步陈旧度上限
 
 为量化 Kimi k1.5 式 Partial Rollout 的工程甜区[[11]](https://arxiv.org/abs/2501.12599)，`calc/08.py` 在 LogNormal $`\sigma=1.0`$、$`N=64`$ 上连续仿真 4,200 步（扣除前 200 步预热，统计后 4,000 步稳态回放混合队列）：
 
@@ -181,10 +177,10 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 
 2,048 Token 预算将气泡从 83.4% 压至 41.7%（利用率 58.3%，生成提速 3.51×），代价是 29.1% 轨迹跨版本结转；4,096 Token 档位把结转压至 10.1%，仍保有 2.22× 提速（气泡 63.1%）；预算放宽到 16,384 以上已覆盖 99.7% 轨迹，提速退回 1.01×。
 
-若要彻底抹除轮次级屏障，则进入 Noukhovitch 等人与 AReaL 推进的全异步解耦 RL[[13]](https://arxiv.org/abs/2505.24298)[[14]](https://arxiv.org/abs/2410.18252)：推理池与训练池分占独立 GPU 子群，推理池用 Continuous Batching 持续吐出完成轨迹并即时补位新提示，训练池凑满即更新并异步推送权重。AReaL 在数学与代码推理任务上相对同卡数同步系统测得最高 2.77× 训练加速且保持或提升最终性能[[13]](https://arxiv.org/abs/2505.24298)。
+若要完全抹除轮次级屏障，则进入 Noukhovitch 等人与 AReaL 推进的全异步解耦 RL[[13]](https://arxiv.org/abs/2505.24298)[[14]](https://arxiv.org/abs/2410.18252)：推理池与训练池分占独立 GPU 子群，推理池用 Continuous Batching 持续吐出完成轨迹并即时补位新提示，训练池凑满即更新并异步推送权重。AReaL 在数学与代码推理任务上相对同卡数同步系统测得最高 2.77× 训练加速且保持或提升最终性能[[13]](https://arxiv.org/abs/2505.24298)。
 
-全异步系统把核心风险转化为策略陈旧度（Staleness）失控：记训练参数版本为 $`v_{\text{train}}`$、生成轨迹所用版本为 $`v_{\text{gen}}`$，陈旧度定义为 $`\eta = v_{\text{train}} - v_{\text{gen}}`$。一旦长轨迹横跨过多训练步导致 $`\eta`$ 失控，旧策略分布与当前策略偏离过远，重要性采样比率剧烈震荡并诱发熵塌陷与奖励发散。上线前需落实三条护栏：
-1. **硬限陈旧度上限 $`\eta_{\max}`$**：按 AReaL 范式约束在途与队列轨迹相对当前策略版本的最大允许陈旧度（AReaL 通过 Rollout Controller 执行 $`\lfloor(N_r - 1)/B\rfloor \le i + \eta`$，当生成超前触顶时拒绝新生成请求实施背压，防止快生慢训堆积过期样本；实验默认代码任务取 $`\eta=4`$、数学任务取 $`\eta=8`$，并指出 $`\eta \le 8`$ 对最终效果影响极小）[[13]](https://arxiv.org/abs/2505.24298)；
+全异步系统把核心风险转化为策略陈旧度（Staleness）失控：记训练参数版本为 $`v_{\text{train}}`$、生成轨迹所用版本为 $`v_{\text{gen}}`$，陈旧度定义为 $`\eta = v_{\text{train}} - v_{\text{gen}}`$。一旦长轨迹横跨过多训练步导致 $`\eta`$ 失控，旧策略分布与当前策略偏离过远，重要性采样比率剧烈震荡并诱发熵塌陷与奖励发散。上线前需落实三条约束：
+1. **硬限陈旧度上限 $`\eta_{\max}`$**：参照 AReaL 机制，由 Rollout Controller 执行 $`\lfloor(N_r - 1)/B\rfloor \le i + \eta`$ 约束在途与队列轨迹的最大版本差。生成超前触顶时拒绝新请求实施背压，防止快生慢训堆积过期样本；AReaL 实验默认代码任务取 $`\eta=4`$、数学任务取 $`\eta=8`$，并指出 $`\eta \le 8`$ 对最终效果影响极小[[13]](https://arxiv.org/abs/2505.24298)；
 2. **解耦离策略损失与稳定监控**：配套解耦 PPO 裁剪目标，将回放队列 $`\eta`$ 分位数（P50 / P99）、KL 散度、策略熵与 Clip Fraction 并列告警；
 3. **在途权重热更新对齐**：长轨迹跨版本续写时按新权重重算前缀或分段记录行为策略版本，避免把错位行为概率代入梯度。
 
@@ -194,7 +190,7 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 
 ### 4.1 四类权重同步路径算术：从 26.81 s 压到 0.74 s
 
-训练端常用 FSDP / ZeRO-3 或 3D 并行切分参数，推理引擎（vLLM / SGLang）多用机内 Tensor Parallel（如 TP=8），每轮更新均需完成权重重分片与同步[[9]](https://arxiv.org/abs/2409.19256)。`calc/08.py` 针对 7B（BF16 14.00 GB / 13.04 GiB）、32B（65.00 GB / 60.54 GiB）与 Llama 3.1 70B（70.55B 参数，BF16 141.11 GB / 131.42 GiB，口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)），在示意 64×H100（8 节点×8 卡）下对比四条路径（示意有效带宽：S3 按 15 GB/s 写 + 15 GB/s 读 + 8.0 s 重载；PFS 按 40 GB/s 写 + 40 GB/s 读 + 4.0 s 元数据；分离 RDMA NCCL 广播按端到端流水 60 GB/s + 0.8 s 屏障；共置 3D-HybridEngine 按机内 NVLink 320 GB/s 聚合重分片 $`\frac{7}{8}W/320`$ + 0.35 s 切换元数据）：
+训练端常用 FSDP / ZeRO-3 或 3D 并行切分参数，推理引擎（vLLM / SGLang）多用机内 Tensor Parallel（如 TP=8），每轮更新均需完成权重重分片与同步[[9]](https://arxiv.org/abs/2409.19256)。`calc/08.py` 针对 7B（BF16 14.00 GB / 13.04 GiB）、32B（65.00 GB / 60.54 GiB）与 Llama 3.1 70B（70.55B 参数，BF16 141.11 GB / 131.42 GiB，口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)），在示意 64×H100（8 节点×8 卡）下对比四条路径。各路径示意有效带宽设定为：S3 写 15 GB/s + 读 15 GB/s + 8.0 s 重载；PFS 写 40 GB/s + 读 40 GB/s + 4.0 s 元数据；分离 RDMA NCCL 广播端到端流水 60 GB/s + 0.8 s 屏障；共置 3D-HybridEngine 机内 NVLink 320 GB/s 聚合重分片 $`\frac{7}{8}W/320`$ + 0.35 s 切换元数据。
 
 | 模型（BF16 体积） | 同步路径 | 单次耗时 (s) | 60 s 推训外加同步占比 | 120 s 推训外加同步占比 | 300 s 推训外加同步占比 |
 |---|---|---:|---:|---:|---:|
@@ -211,7 +207,7 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 | Llama 3.1 70B（141.11 GB / 131.42 GiB） | 分离部署 RDMA NCCL Broadcast | 3.15 | 5.0% | 2.6% | 1.0% |
 | Llama 3.1 70B（141.11 GB / 131.42 GiB） | 共置 3D-HybridEngine NVLink 重分片 | 0.74 | 1.2% | 0.6% | 0.2% |
 
-70B 规模下，经 S3 落盘中转单次耗 26.81 s（占 60 s 步长 30.9%、120 s 步 18.3%、300 s 步 8.2%），PFS 仍需 11.06 s（15.6%），且与容错检查点争抢存储元数据（[AI-07](./07-checkpoint-orchestration-ettr.md)）。切换至分离部署的 Ray + 独立 NCCL 通信组 RDMA 广播（如 OpenRLHF 基于 Ray 与 vLLM 构建的分离式推训权重同步架构[[12]](https://arxiv.org/abs/2405.11143)，工程实现通过 NCCL 集合通信或 CUDA IPC 直传），耗时压至 3.15 s（60 s 步 5.0%、120 s 步 2.6%、300 s 步 1.0%）；若采用 HybridFlow（EuroSys '25，开源实现 veRL）的 3D-HybridEngine 机内 NVLink 零冗余重分片（论文实测相对基线提速 1.53×–20.57×）[[9]](https://arxiv.org/abs/2409.19256)，单次切换仅 0.74 s（60 s 步 1.2%、120 s 步 0.6%、300 s 步 0.2%）。
+70B 规模下，经 S3 落盘中转单次耗 26.81 s（占 60 s 步长 30.9%、120 s 步 18.3%、300 s 步 8.2%），PFS 仍需 11.06 s（15.6%），且与容错检查点争抢存储元数据（[AI-07](./07-checkpoint-orchestration-ettr.md)）。切换至分离部署的 Ray 加独立 NCCL 通信组 RDMA 广播后，耗时压至 3.15 s（60 s 步 5.0%、120 s 步 2.6%、300 s 步 1.0%），典型实现如 OpenRLHF 基于 Ray 与 vLLM 构建的 NCCL/CUDA IPC 同步路径[[12]](https://arxiv.org/abs/2405.11143)。若采用 HybridFlow（EuroSys '25，开源实现 veRL）的 3D-HybridEngine 机内 NVLink 零冗余重分片（论文实测相对基线提速 1.53×–20.57×）[[9]](https://arxiv.org/abs/2409.19256)，单次切换仅 0.74 s（60 s 步 1.2%、120 s 步 0.6%、300 s 步 0.2%）。
 
 ![70B 权重走 S3 中转耗 26.81 s，NVLink 重分片压至 0.74 s](assets/08-training-data-pipeline-posttrain/fig-08.svg)
 
@@ -238,9 +234,9 @@ Level 1 把即将作废的 131.42 GiB 旧权重卸载进主机 RAM，极易与�
 ![重尾长推理下异步解耦消气泡，共置重分片适合中等同步步](assets/08-training-data-pipeline-posttrain/fig-09.svg)
 
 三种架构按业务特征分层落位：
-1. **中小规模或轻尾强 On-Policy（回复 P95/P50 < 3）**：选共置休眠重分片（veRL / HybridFlow 3D-HybridEngine + Sleep L2 分步唤醒）[[9]](https://arxiv.org/abs/2409.19256)[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。全部 GPU 复用无需调配静态推训池比，70B NVLink 重分片仅 0.74 s；代价是面对重尾长 CoT 仍受 70%–87% 同步气泡困扰。
+1. **中小规模或轻尾强 On-Policy（回复 P95/P50 < 3）**：选共置休眠重分片，即 veRL / HybridFlow 3D-HybridEngine 配合 Sleep L2 分步唤醒[[9]](https://arxiv.org/abs/2409.19256)[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。全部 GPU 复用无需调配静态推训池比，70B NVLink 重分片仅 0.74 s；代价是面对重尾长 CoT 仍受 70%–87% 同步气泡困扰。
 2. **百卡以上长思维链（8K–32K）稳态生产起点**：选分离部署加 Partial Rollout 截断（OpenRLHF + Kimi k1.5 预算控制）[[11]](https://arxiv.org/abs/2501.12599)[[12]](https://arxiv.org/abs/2405.11143)。推训池物理隔离零显存冲突，RDMA 同步 3.15 s，2K–4K 截断把生成提速 2.22×–3.51× 且结转比例可控（10.1%–29.1%）；推训卡比按两阶段实测 GPU-秒比配置（长 CoT 常见 2:1 至 3:1）。
-3. **超长 CoT（32K–64K+）与多轮工具调用 Agent RL 极致吞吐**：演进至全异步流式解耦（AReaL 范式）[[13]](https://arxiv.org/abs/2505.24298)[[14]](https://arxiv.org/abs/2410.18252)。在途热更新配合陈旧度 $`\eta`$ 硬限流消除气泡并冲刺最高 2.77× 加速，前提是算法与平台已完成离策略目标与热更新对齐验证。
+3. **超长 CoT（32K–64K+）与多轮工具调用 Agent RL 极致吞吐**：演进至全异步流式解耦（AReaL 路线）[[13]](https://arxiv.org/abs/2505.24298)[[14]](https://arxiv.org/abs/2410.18252)。在途热更新配合陈旧度 $`\eta`$ 硬限流消除气泡并冲刺最高 2.77× 加速，前提是算法与平台已完成离策略目标与热更新对齐验证。
 
 ## 第 5 章 · 典型故障与公开事故：续读漂移、唤醒乱码、静默挂起与全词表显存爆炸
 
@@ -249,21 +245,21 @@ Level 1 把即将作废的 131.42 GiB 旧权重卸载进主机 RAM，极易与�
 ### 5.1 【公开事件·审计报告】HuggingFace Accelerate #4195 与 TorchData #1555 / #1561（2026 年 8–10 月）：有状态 DataLoader 断点续读的三类静默漂移
 
 2026 年 8–10 月，社区在 `accelerate 1.13.0` 与 `torchdata 0.11.0` / `main`（搭配 `torch 2.8.0`、`2.13.0` 与 `2.14.1`）上接连复现三起有状态续读缺陷，均表现为「零报错静默样本偏离」：
-- **漏存 epoch 计数（`huggingface/accelerate#4195`，2026 年 8 月 30 日报出，10 月 13 日因超时无活动由机器人自动关闭）**[[17]](https://github.com/huggingface/accelerate/issues/4195)：2 进程分布式下启用 `use_stateful_dataloader=True` 与 `shuffle=True`，第 1 轮消费 3 批落盘重启后，游标虽停在第 3 批，样本顺序却全错。复现确认根因是 `DataLoaderShard.iteration`（经 `set_epoch` 传播的 epoch 计数器）未写入检查点，新进程以 `iteration=0` 重启并在第 0 轮排列上快进；社区提出的 PR #4238 建议持久化 `_iteration`（并指出精确恢复洗牌还需开启 `use_seedable_sampler=True`），但该 PR 已于 2026 年 9 月 25 日未合入关闭。
-- **加载后未迭代重存丢位（`meta-pytorch/data#1555`，2026 年 9 月 30 日提交，截至 2026 年 12 月仍处于 open，最小复现，作者注明非生产事故报告）**[[18]](https://github.com/meta-pytorch/data/issues/1555)：配合 `StatefulDistributedSampler` 时，`load_state_dict()` 恢复后尚未消费新批次便再次 `state_dict()` 落盘，会丢失已加载的采样器位置，导致二次检查点恢复时重复消费旧批次。
-- **共享 Generator 改写后续序列（`meta-pytorch/data#1561`，2026 年 10 月 20 日提交，截至 2026 年 12 月仍处于 open，最小复现）**[[19]](https://github.com/meta-pytorch/data/issues/1561)：`RandomSampler` 与 `StatefulDataLoader` 共享同一个 `torch.Generator` 时，DataLoader 初始化消耗生成器推进状态但采样器快照未保留该推进，恢复后后续批次偏离基线（复现输出中续跑后索引 `expected[4]` 即剩余第 5 批由预期 `[4, 9]` 漂移为 `[3, 5]`）。
+- **漏存 epoch 计数（`huggingface/accelerate#4195`）**[[17]](https://github.com/huggingface/accelerate/issues/4195)：该缺陷于 2026 年 8 月 30 日报出，10 月 13 日因超时无活动由机器人自动关闭。2 进程分布式下启用 `use_stateful_dataloader=True` 与 `shuffle=True`，第 1 轮消费 3 批落盘重启后，游标虽停在第 3 批，样本顺序却全错。复现确认根因是 `DataLoaderShard.iteration`（经 `set_epoch` 传播的 epoch 计数器）未写入检查点，新进程以 `iteration=0` 重启并在第 0 轮排列上快进；社区提出的 PR #4238 建议持久化 `_iteration`（并指出精确恢复洗牌还需开启 `use_seedable_sampler=True`），但该 PR 已于 2026 年 9 月 25 日未合入关闭。
+- **加载后未迭代重存丢位（`meta-pytorch/data#1555`）**[[18]](https://github.com/meta-pytorch/data/issues/1555)：该最小复现于 2026 年 9 月 30 日提交，作者注明非生产事故报告，截至 2026 年 12 月仍处于 open。配合 `StatefulDistributedSampler` 时，`load_state_dict()` 恢复后尚未消费新批次便再次 `state_dict()` 落盘，会丢失已加载的采样器位置，导致二次检查点恢复时重复消费旧批次。
+- **共享 Generator 改写后续序列（`meta-pytorch/data#1561`）**[[19]](https://github.com/meta-pytorch/data/issues/1561)：该最小复现于 2026 年 10 月 20 日提交，截至 2026 年 12 月仍处于 open。当 `RandomSampler` 与 `StatefulDataLoader` 共享同一个 `torch.Generator` 时，DataLoader 初始化会消耗生成器推进状态，但采样器快照未保留该推进。恢复后后续批次偏离基线，复现输出中续跑后索引 `expected[4]`（剩余第 5 批）由预期 `[4, 9]` 漂移为 `[3, 5]`。
 
 三起案例共同指向同一门禁：采样器与加载器使用独立 `Generator`，并将「中断—恢复—二次落盘—续跑」逐批样本 ID 哈希比对纳入 CI。
 
 ### 5.2 【公开事件·审计报告】vLLM #16564 与 veRL #12（2024 年 11 月–2025 年 4 月）：Sleep Level 2 唤醒乱码与 8 节点 Rollout 静默挂起
 
-第一起是 `vllm-project/vllm#16564`（2025 年 4 月 14 日报出，4 月 20 日关闭；8×A800-SXM4-80GB、PyTorch 2.6.0+cu124）[[20]](https://github.com/vllm-project/vllm/issues/16564)。用户从 vLLM Level 2 休眠唤醒并调用 `model.load_weights()` 后，模型输出全部乱码。讨论确认该缺陷波及 veRL 与 OpenRLHF 下游用户，迫使大量作业退回高内存占用的 Level 1。维护者（`@youkaichao`）查明根因：Level 2 释放物理显存页时一并清空非参数 `named_buffers()`（如 RoPE `cos-sin` 缓存），而 `load_weights()` 仅恢复 `named_parameters()`；在休眠前克隆备份 `named_buffers()` 并在唤醒后 `copy_` 回填即恢复正常[[20]](https://github.com/vllm-project/vllm/issues/16564)（随后上游于 4 月 21 日合入 PR #16889 将该缓冲恢复内置到 Level 2 流程中）。
+第一起是 `vllm-project/vllm#16564`，于 2025 年 4 月 14 日报出、4 月 20 日关闭，复现环境为 8×A800-SXM4-80GB 与 PyTorch 2.6.0+cu124[[20]](https://github.com/vllm-project/vllm/issues/16564)。用户从 vLLM Level 2 休眠唤醒并调用 `model.load_weights()` 后，模型输出全部乱码。讨论确认该缺陷波及 veRL 与 OpenRLHF 下游用户，迫使大量作业退回高内存占用的 Level 1。维护者（`@youkaichao`）查明根因：Level 2 释放物理显存页时一并清空非参数 `named_buffers()`（如 RoPE `cos-sin` 缓存），而 `load_weights()` 仅恢复 `named_parameters()`；在休眠前克隆备份 `named_buffers()` 并在唤醒后 `copy_` 回填即恢复正常[[20]](https://github.com/vllm-project/vllm/issues/16564)。随后上游于 4 月 21 日合入 PR #16889，将该缓冲恢复内置到 Level 2 流程中。
 
-第二起是 `verl-project/verl#12`（2024 年 11 月 12 日报出，2025 年 2 月 27 日关闭）[[21]](https://github.com/verl-project/verl/issues/12)。作业在 2 节点 Qwen2-7B 正常，扩至 8 节点（64 卡）跑 Qwen2.5-32B PPO 时于 vLLM Rollout 阶段静默挂死，日志停在 `Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 103.0 tokens/s, Running: 2 reqs, GPU KV cache usage: 11.0%`。逐行定位暴露两类扩节点后触发的并行陷阱：(1) 单控制器参数 `config.rollout.log_prob_micro_batch_size` 传入 FSDP Worker 时按 `device_mesh.shape[0]`（`world_size`）整除，扩至 8 节点后小于 `world_size` 时商归 `0`，令 `TensorDict.split(0)` 陷入无限 `while` 死循环；(2) 验证集样本数不能被 `world_size` 整除且开启 vLLM TP 时，各 Rank 张量形状不齐，导致 TP 组 `torch.distributed.all_gather()` 永久阻塞[[21]](https://github.com/verl-project/verl/issues/12)。
+第二起是 `verl-project/verl#12`（2024 年 11 月 12 日报出，2025 年 2 月 27 日关闭）[[21]](https://github.com/verl-project/verl/issues/12)。作业在 2 节点 Qwen2-7B 正常，扩至 8 节点（64 卡）跑 Qwen2.5-32B PPO 时于 vLLM Rollout 阶段静默挂死。此时日志停在 `Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 103.0 tokens/s, Running: 2 reqs, GPU KV cache usage: 11.0%`。逐行定位暴露两类扩节点后触发的并行陷阱：第一，单控制器参数 `config.rollout.log_prob_micro_batch_size` 传入 FSDP Worker 时按 `device_mesh.shape[0]`（`world_size`）整除，扩至 8 节点后小于 `world_size` 时商归 `0`，令 `TensorDict.split(0)` 陷入无限 `while` 死循环。第二，验证集样本数不能被 `world_size` 整除且开启 vLLM TP 时，各 Rank 张量形状不齐，导致 TP 组 `torch.distributed.all_gather()` 永久阻塞[[21]](https://github.com/verl-project/verl/issues/12)。
 
 ### 5.3 【公开事件·审计报告】OpenRLHF #1422（2026 年 11 月）：长周期 Agent 异步 RL 的全词表 FP32 Logits 显存爆炸
 
-2026 年 11 月 19 日，`OpenRLHF/OpenRLHF#1422` 记录了一起在 8×NVIDIA B200（每卡可用 178.34 GiB）上运行多轮终端 Agent 异步强化学习的训练端 OOM 调查[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。作业运行 OpenRLHF v0.11.2（4 卡 vLLM + 4 卡 DeepSpeed ZeRO-3，`--train.async_enable`、micro-batch 1、开启梯度检查点），训练 9B 模型 `Qwen/Qwen3.5-9B`（词表 248,320），轨迹上限 65,536 Token。
+2026 年 11 月 19 日，`OpenRLHF/OpenRLHF#1422` 记录了一起在 8×NVIDIA B200（每卡可用 178.34 GiB）上运行多轮终端 Agent 异步强化学习的训练端 OOM 调查[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。作业采用 OpenRLHF v0.11.2（4 卡 vLLM 加 4 卡 DeepSpeed ZeRO-3），开启 `--train.async_enable`、micro-batch 1 与梯度检查点，训练 9B 模型 `Qwen/Qwen3.5-9B`（词表 248,320），轨迹上限 65,536 Token。
 
 第 1 步 128 条 Rollout（均值 33.3K Token，半数 ≥ 32,768 Token）进入首次反向传播即 OOM：试图申请 30.31 GiB 时仅余 16.81 GiB（已用 161.53 GiB，PyTorch 预留未分配碎片仅 169.35 MiB）；追加 `--ds.adam_offload` 释放约 12.6 GiB 后，仍在同处申请 30.29 GiB 失败（余 30.21 GiB）。同模型家族 2B 版本在 18,432 Token 上也在 ~16.5 GB（16,607,346,688 B）请求上分别触发 22 次与 3 次分配器 OOM 重试[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
 
@@ -277,36 +273,36 @@ $$M_{\text{logits,fp32}}(L) = \frac{L \times 248{,}320 \times 4\text{ B}}{1024^3
 
 以下为按机制构造的示意场景，数字为算例（取自 `calc/08.py`）。某多模态大模型团队在预训练与长 CoT RLVR 两阶段连续遭遇算力流失：
 1. **预训练止损**：640 卡直读单前缀 128 KiB 小文件，带宽仅 4.47 GB/s 却打出 34,133.3 req/s（超 S3 11,000 GET/s 基准 3.1 倍），诱发 3% 批次 4.0 s `503` 退避；$`Q=2`$ 下 16.0% 训练步停顿、等待 14.1%，有效 MFU 跌至 41.2%（净损 6.8 个百分点）。重打包 64 MiB 顺序分片（512 样本/片）将 QPS 压低 512 倍至 66.7 req/s，扩至 $`Q=16`$ 并开 `persistent_workers=True`，等待降至 2.4%、MFU 回到 46.9%。
-2. **后训练提效**：64×H100 跑 Llama 3.1 70B（141.11 GB / 131.42 GiB）同步 RLVR，64 条长 CoT（LogNormal $`\sigma=1.0`$、中位 1,037、最长 11,715 Token）制造 83.3% 气泡，叠 S3 权重中转每 60 s 步再耗 26.81 s（30.9%）。切换分离池加 RDMA NCCL 广播将同步压至 3.15 s（5.0%）；启用 4,096 Token Partial Rollout 将气泡压至 63.1%（提速 2.22×，结转 10.1%），2,048 Token 档压至 41.7%（提速 3.51×）；训练端改分块 Log-Prob 消除长序列 OOM，端到端有效吞吐提升超 2.5 倍。
+2. **后训练提效**：64×H100 跑 Llama 3.1 70B（141.11 GB / 131.42 GiB）同步 RLVR，64 条长 CoT 服从 LogNormal $`\sigma=1.0`$（中位 1,037、最长 11,715 Token），制造 83.3% 气泡，叠 S3 权重中转每 60 s 步再耗 26.81 s（30.9%）。切换分离池加 RDMA NCCL 广播将同步压至 3.15 s（5.0%）；启用 4,096 Token Partial Rollout 将气泡压至 63.1%（提速 2.22×，结转 10.1%），2,048 Token 档压至 41.7%（提速 3.51×）；训练端改分块 Log-Prob 消除长序列 OOM，端到端有效吞吐提升超 2.5 倍。
 
 ## 第 6 章 · Runbook：训练数据供给与后训练编排排障清单
 
-以下 12 条检查项覆盖喂数饥饿、对象存储限流、续读校验、RLHF/RLVR 长尾步与内存护栏；核心物理边界与算例可运行 `python3 calc/08.py` 按实际集群参数重算（其中长尾气泡公式亦已集成至 `python3 tools/arith.py rollout_bubble`），其余百分比警戒线为工程经验值。
+以下 12 条检查项覆盖喂数饥饿、对象存储限流、续读校验、RLHF/RLVR 长尾步与显存约束。核心物理边界与算例可运行 `python3 calc/08.py` 按实际集群参数重算（长尾气泡公式也已集成到 `python3 tools/arith.py rollout_bubble`），其余百分比警戒线为工程经验值。
 
 - [ ] **1. 拆分步时数据等待占比**：采集 `wait_frac = data_loading_time_s / step_total_time_s`，连续 5 分钟超 `5%` 预警、超 `10%` 判定饥饿（13.0% 等待损 6.3 个百分点 MFU）；核查 `num_workers=0`、`pin_memory=False` 与 `persistent_workers=False`。
 - [ ] **2. 监控对象存储 503 与单前缀 QPS**：按 `QPS = (N_gpus * samples_per_gpu_per_step / step_s) / samples_per_obj` 核对（`python3 calc/08.py`）；单前缀超 `8,000 GET/s` 或 `503` 超 `0.5%` 时改用 `32–128 MiB` 顺序分片并打散前缀或接入缓存层（[DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）。
 - [ ] **3. 按 I/O P99 校准预取深度与内存上限**：按 `Q >= ceil(2.5 * P99_io_s / T_comp_s)` 核定 `prefetch_factor * num_workers`（`5.41 s / 1.20 s` 取 $`Q=12\text{–}16`$）；校验 `gpus_per_node * Q * unpacked_batch_gib + checkpoint_staging_gib < 0.70 * host_ram_gib` 防宿主机 OOM。
-- [ ] **4. 执行有状态续读逐样本哈希对账（含二次落盘）**：CI 对照「连续 2 epoch + 10 步」与「落盘 → 加载 → 未迭代二次落盘 → 重启续跑」，任意 1 批样本 ID 哈希不符即拦截，排查 `set_epoch`（`accelerate#4195`）、共享 `Generator`（`data#1561`）与重存丢位（`data#1555`）。
+- [ ] **4. 执行有状态续读逐样本哈希对账（含二次落盘）**：CI 对照「连续 2 epoch + 10 步」与「落盘 → 加载 → 未迭代二次落盘 → 重启续跑」，任意 1 批样本 ID 哈希不符即拦截。排查重点包括 `set_epoch`（`accelerate#4195`）、共享 `Generator`（`data#1561`）与重存丢位（`data#1555`）。
 - [ ] **5. 弹性扩缩容核查算术分片与本地盘 LRU**：涉及 Spot 回收或改卡数时停用本地游标加载器，切至算术分片（如 MDS `StreamingDataset`），校验 `cache_limit` 不超 NVMe 可用空间 75%。
 - [ ] **6. 巡检 Ray Data 流式背压与落盘**：查看 `Object Store Memory` 与 `Spilled to Disk`；持续 `Spilled > 0` 且吞吐下滑时排查误调 `materialize()` 或全量洗牌，确认块大小在 `1–128 MiB` 区间并收紧上游并发。
 - [ ] **7. 监控 Rollout 气泡与长尾比**：每步上报 `bubble = 1 - mean(L) / max(L)` 与 `max(L) / median(L)`；稳态 `bubble > 65%` 或 `max / median > 5`（长 CoT 可达 83.3%）时启用 2,048–4,096 Token Partial Rollout 或切换全异步。
 - [ ] **8. 联动监控全异步陈旧度 $`\eta`$ 与稳定性**：并列告警 `staleness = v_train - v_gen`（P50 / P99）、KL 散度、Clip Fraction 与策略熵；`staleness P99 > eta_max`（通常 2–4 步）或 Clip Fraction 超 `25%` 时对训练端背压并扩容推理池。
 - [ ] **9. 核算权重同步占比并淘汰落盘中转**：核对 `weight_sync_time_s / step_total_time_s`（`python3 calc/08.py`）；超 `5%` 或 70B 单次超 `5 s` 时查是否退回 S3/PFS 中转或 NCCL 走 TCP，切至 RDMA 广播或共置 NVLink 重分片。
-- [ ] **10. 审计 Sleep Mode 级别与唤醒探针**：排查是否误用 Level 1 令每节点主机 RAM 多占整份权重（70B 占 131.42 GiB），升级支持 `named_buffers()` 回填的 vLLM 后改 Level 2 分步唤醒（`weights` → 灌权 → `kv_cache`），唤醒后跑 1 条温度 `0` 探针 Prompt 校验乱码（防 `vllm#16564`）。
+- [ ] **10. 审计 Sleep Mode 级别与唤醒探针**：排查是否误用 Level 1 令每节点主机 RAM 多占整份权重（70B 占 131.42 GiB）。确认升级至支持 `named_buffers()` 回填的 vLLM 后改用 Level 2 分步唤醒（`weights` → 灌权 → `kv_cache`），唤醒后跑 1 条温度 `0` 探针 Prompt 校验输出（防 `vllm#16564` 乱码）。
 - [ ] **11. 作业提交前校验并行整除与静默挂起抓取**：入口断言 `log_prob_micro_batch_size >= fsdp_world_size`、`global_batch_size % world_size == 0` 及验证集按 `world_size` 对齐（防 `verl#12` 归零死循环与不均等 `all_gather`）；遇 `0.0 tokens/s` 静默挂起先跑 `py-spy dump --pid <pid>` 并查 NCCL 飞行记录（[AI-05](./05-distributed-training-fault-tolerance.md)）。
 - [ ] **12. 核对长序列大词表 Logits 峰值显存**：上线 16K–64K 轨迹或 ≥ 128K–250K 词表前按 `seq_len * vocab_size * 4 B * 2` 估算 FP32 Logits 叠梯度峰值（248K 词表 32K 单份 30.3 GiB、64K 达 60.6 GiB）；超单卡显存 25% 即启用分块 Log-Prob、融合线性交叉熵（核查 VLM 误拦截，见 `OpenRLHF#1422`）或序列并行。
 
 ## 延伸阅读
 
-- 📎 [AI-05｜大规模训练运维｜大规模分布式训练容错：NCCL 挂起、弹性重配置、健康预检与坏卡自动隔离](./05-distributed-training-fault-tolerance.md)：弹性重配置、NCCL 挂起排查与坏卡摘除。
-- 📎 [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md)：同步屏障木桶效应与慢节点定位。
-- 📎 [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：检查点与数据游标落盘、主机内存争抢与 ETTR。
-- 📎 [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：Rollout 引擎内部连续批、KV 池与抢占动力学。
-- 📎 [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)：多轮 Agent RL 的沙箱池化与长轨迹边界。
-- 📎 [DATA-18｜AI 数据底座｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：对象存储前缀分裂、503 退避与缓存预热。
-- 📎 [DATA-19｜AI 数据底座｜数据湖仓与训练语料供给：Parquet/Lance 列式布局、Iceberg 小文件合并、百 TB Shuffle 与样本可复现](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)：列式分片格式、百 TB 洗牌与可复现。
-- 📎 [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：单节点存储栈、锁页内存与直通路径。
-- 📎 [CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：步级训练控制环与恢复预算。
+- [AI-05｜大规模训练运维｜大规模分布式训练容错：NCCL 挂起、弹性重配置、健康预检与坏卡自动隔离](./05-distributed-training-fault-tolerance.md)：弹性重配置、NCCL 挂起排查与坏卡摘除。
+- [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md)：同步屏障木桶效应与慢节点定位。
+- [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：检查点与数据游标落盘、主机内存争抢与 ETTR。
+- [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：Rollout 引擎内部连续批、KV 池与抢占动力学。
+- [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)：多轮 Agent RL 的沙箱池化与长轨迹边界。
+- [DATA-18｜AI 数据底座｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：对象存储前缀分裂、503 退避与缓存预热。
+- [DATA-19｜AI 数据底座｜数据湖仓与训练语料供给：Parquet/Lance 列式布局、Iceberg 小文件合并、百 TB Shuffle 与样本可复现](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)：列式分片格式、百 TB 洗牌与可复现。
+- [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：单节点存储栈、锁页内存与直通路径。
+- [CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：步级训练控制环与恢复预算。
 
 ## 参考文献
 
