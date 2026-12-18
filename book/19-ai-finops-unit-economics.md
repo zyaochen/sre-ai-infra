@@ -299,6 +299,7 @@ METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://m
 ## 延伸阅读
 
 - [AI-04｜算力池化与调度｜潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离](./04-train-infer-colocation.md)：数据合规限制外部 API 溢出时，用 Spot 弹性与夜间混部填谷的工程实现。
+- [LLM-75｜系统｜GPU 利用率与 AI 成本治理：从指标失真、算力弹性到 Token 预算闭环](https://zyaochen.github.io/llm-atlas/75-gpu-util-cost-governance/)：本篇 FinOps 视角的姊妹篇，按口径 → 池化 → Token 三层把利用率治理与账单治理连起来，并按章给出业界对照（LLaMA-3 故障画像 / Koordinator 与 Kueue / KEDA 与 Karpenter 与 SkyPilot / Kubecost 与 FOCUS 1.0 / AWS SP 与 Reserved 与短租 / Anthropic 与 OpenAI 与 Bedrock 缓存定价）。
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：通过异步检查点与最优保存周期把千卡 ETTR 推过 92%。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：本篇 4×H100 Llama 3.1 70B 吞吐基线、KV 安全水位与重算损耗的来源。
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：通过 Prefill 算力池与 Decode 带宽池异构分工进一步压低单位 Goodput 成本。
