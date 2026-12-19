@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">FP8 分桶流式把 671B 权重热同步从 248 秒压到 2.9 秒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">32B / 70B / 671B 模型在 M=16 推理副本下五条权重同步路径的单步耗时（括号为 120 s 步长同步税）</text>
+<rect x="40" y="143.2" width="1120" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="144.2" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="175.2" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="271.2" width="1118" height="61" rx="11" fill="#F0F4FF"/>
+<rect x="41" y="271.2" width="11" height="11" fill="#F0F4FF"/>
+<rect x="1148" y="271.2" width="11" height="11" fill="#F0F4FF"/>
+<line x1="40" y1="187.2" x2="1160" y2="187.2" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="229.2" x2="1159" y2="229.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="271.2" x2="1159" y2="271.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="271.2" x2="1159" y2="271.2" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="143.2" width="1120" height="190" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="170.2" font-size="14" fill="#1F2329" font-weight="bold">模型规模 (BF16)</text>
+<text x="331.6" y="170.2" font-size="14" fill="#1F2329" font-weight="bold">对象存储中转</text>
+<text x="509.8" y="170.2" font-size="14" fill="#1F2329" font-weight="bold">400G IB 全量 BF16</text>
+<text x="698.1" y="170.2" font-size="14" fill="#1F2329" font-weight="bold">IB FP8 16 桶流式</text>
+<text x="870.5" y="170.2" font-size="14" fill="#1F2329" font-weight="bold">共置 NVLink 重分片</text>
+<text x="1100.2" y="170.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">LoRA 增量</text>
+<text x="58" y="213.1" font-size="14" fill="#1F2329">32B (61.0 GiB, TP=2)</text>
+<text x="331.6" y="213.1" font-size="14" fill="#1F2329">14.01 s (10.5%)</text>
+<text x="509.8" y="213.1" font-size="14" fill="#1F2329">2.54 s (2.1%)</text>
+<text x="698.1" y="213.1" font-size="14" fill="#1F2329">0.87 s (0.7%)</text>
+<text x="870.5" y="213.1" font-size="14" fill="#1F2329">0.75 s (0.6%)</text>
+<text x="1100.2" y="213.1" font-size="14" fill="#1F2329" text-anchor="middle">0.078 s</text>
+<text x="58" y="255.1" font-size="14" fill="#1F2329">70B (131.4 GiB, TP=4)</text>
+<text x="331.6" y="255.1" font-size="14" fill="#1F2329">27.87 s (18.8%)</text>
+<text x="509.8" y="255.1" font-size="14" fill="#1F2329">2.74 s (2.2%)</text>
+<text x="698.1" y="255.1" font-size="14" fill="#1F2329">0.93 s (0.8%)</text>
+<text x="870.5" y="255.1" font-size="14" fill="#1F2329">0.78 s (0.6%)</text>
+<text x="1100.2" y="255.1" font-size="14" fill="#1F2329" text-anchor="middle">0.096 s</text>
+<text x="58" y="296.1" font-size="14" fill="#245BDB" font-weight="bold">671B MoE (1.25 TiB,</text>
+<text x="58" y="318.1" font-size="14" fill="#245BDB" font-weight="bold">EP=16)</text>
+<text x="331.6" y="296.1" font-size="14" fill="#245BDB" font-weight="bold">248.03 s</text>
+<text x="331.6" y="318.1" font-size="14" fill="#245BDB" font-weight="bold">(67.4%)</text>
+<text x="509.8" y="307.1" font-size="14" fill="#245BDB" font-weight="bold">11.44 s (8.7%)</text>
+<text x="698.1" y="307.1" font-size="14" fill="#245BDB" font-weight="bold">2.93 s (2.4%)</text>
+<text x="870.5" y="307.1" font-size="14" fill="#245BDB" font-weight="bold">1.78 s (1.5%)</text>
+<text x="1100.2" y="307.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">0.130 s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/29.py（400G IB 有效 42 GB/s、NVLink 360 GB/s、对象存储 10/12 GB/s 示意）</text>
+</svg>

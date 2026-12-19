@@ -1,0 +1,26 @@
+{
+  "type": "line",
+  "title": "DeepEP 加双微批重叠，把 EP=64 延迟压至 19.8ms",
+  "subtitle": "DeepSeek-V3 FP8 61 层均衡解码（ρ=1.0、4K 上下文）不同通信内核与单机 EP=8 的 ITL 对比",
+  "x": {
+    "title": "单卡活跃批大小 B_rank (tokens)",
+    "labels": ["8", "16", "32", "64", "128", "256"]
+  },
+  "y": {
+    "title": "解码吐字间隔 ITL",
+    "min": 0,
+    "max": 95,
+    "unit": "ms"
+  },
+  "series": [
+    {"name": "EP=64 通用 NCCL", "values": [18.49, 20.41, 24.26, 31.95, 49.59, 86.98], "tone": "risk"},
+    {"name": "EP=8 单机 NVLink (H200)", "values": [42.16, 43.29, 45.55, 50.07, 59.11, 77.18], "tone": "base"},
+    {"name": "EP=64 DeepEP-LL (串行)", "values": [13.63, 15.35, 18.77, 25.61, 41.56, 75.55], "tone": "contrast"},
+    {"name": "EP=64 DeepEP-LL + TBO", "values": [12.56, 13.59, 15.65, 19.75, 30.45, 54.15], "tone": "main", "labels": true}
+  ],
+  "notes": [
+    {"series": 3, "index": 3, "text": "B=64: 19.75ms (3,240 tok/s/GPU)"},
+    {"series": 1, "index": 0, "text": "EP=8 每卡搬 32 专家权重达 42ms"}
+  ],
+  "source": "来源：calc/28.py H100/H200 400G IB 与 900 GB/s NVLink 分层通信模型（示意）"
+}

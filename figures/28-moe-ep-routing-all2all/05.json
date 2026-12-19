@@ -1,0 +1,61 @@
+{
+  "type": "compare",
+  "title": "四类 MoE 通信与重叠方案在时延和算力代价上分化明显",
+  "subtitle": "EP=64（8 机 400G NDR IB）面向在线 Prefill 与 Decode 阶段的主流 All-to-All 内核及调度选型",
+  "cards": [
+    {
+      "id": "①",
+      "title": "通用 NCCL All-to-All",
+      "subtitle": "CPU 代理线程同步收发",
+      "tone": "base",
+      "verdict": "小批延迟高 · 仅作备选",
+      "rows": [
+        ["单次延迟", "约 58 μs"],
+        ["有效带宽", "约 34 GB/s"],
+        ["B=64 ITL", "31.95 ms"],
+        ["适用阶段", "低成本兼容"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "DeepEP Normal",
+      "subtitle": "高吞吐分层转发内核",
+      "tone": "base",
+      "verdict": "大吞吐优 · 适合 Prefill",
+      "rows": [
+        ["单次延迟", "约 36 μs"],
+        ["有效带宽", "约 46 GB/s"],
+        ["B=64 ITL", "27.45 ms"],
+        ["适用阶段", "Prefill / 训练"]
+      ]
+    },
+    {
+      "id": "③",
+      "title": "DeepEP Low-Latency",
+      "subtitle": "IBGDA GPU 直发 RDMA",
+      "tone": "main",
+      "primary": true,
+      "verdict": "解码主力 · 零 CPU 介入",
+      "rows": [
+        ["单次延迟", "约 18 μs"],
+        ["有效带宽", "约 44 GB/s"],
+        ["B=64 ITL", "25.61 ms"],
+        ["适用阶段", "在线 Decode"]
+      ]
+    },
+    {
+      "id": "④",
+      "title": "双微批重叠 TBO",
+      "subtitle": "两微批交替掩盖通信",
+      "tone": "base",
+      "verdict": "再提速 1.36× · 怕强倾斜",
+      "rows": [
+        ["核心机制", "A 通信 ∥ B 计算"],
+        ["B=64 ITL", "19.75 ms"],
+        ["B=128 ITL", "30.45 ms"],
+        ["失效边界", "ρ>3 通信溢出"]
+      ]
+    }
+  ],
+  "source": "来源：DeepSeek DeepEP / DualPipe 公开设计、SGLang / vLLM EP 文档与 calc/28.py"
+}

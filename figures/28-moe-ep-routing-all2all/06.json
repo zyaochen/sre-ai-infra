@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "EP=64 配 64 冗余槽，吞吐涨 284% 仅损 5.7% KV",
+  "subtitle": "DeepSeek-V3 FP8（EP=64、H100 80GB、B_rank=128、α=1.0）不同 EPLB 策略下的单卡解码吞吐",
+  "unit": " tok/s",
+  "ref": {"value": 1088.6, "label": "静态随机基线 1,088.6 tok/s/GPU"},
+  "rows": [
+    {"label": "静态随机 (无 EPLB)", "value": 1088.6, "tone": "risk", "note": "ρ=8.68× · ITL 117.6ms · KV 42.0G"},
+    {"label": "EPLB 仅重排 (R=0)", "value": 1159.6, "tone": "contrast", "note": "ρ=8.13× · 仅 +6.5% · 单热专家拆不开"},
+    {"label": "EPLB R=16 (5 槽/卡)", "value": 3866.3, "tone": "good", "note": "ρ=1.37× · +255.2% · 热1获 6 副本"},
+    {"label": "EPLB R=32 (5 槽/卡)", "value": 4174.2, "tone": "main", "note": "ρ=1.03× · +283.4% · KV 39.6G (-5.7%)"},
+    {"label": "EPLB R=64 (5 槽/卡)", "value": 4180.2, "tone": "main", "note": "ρ=1.02× · +284.0% · 320 槽全对称"}
+  ],
+  "source": "来源：calc/28.py EPLB D'Hondt 副本分配与 LPT 装箱复算（示意）"
+}

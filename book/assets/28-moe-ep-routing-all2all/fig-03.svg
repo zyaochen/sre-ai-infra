@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 556" width="1200" height="556">
+<rect x="0" y="0" width="1200" height="556" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">M=4 节点限流路由把跨机 IB 载荷恒定压低 55%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">DeepSeek-V3 单 Token 往返（FP8 Dispatch 7.22 KiB + BF16 Combine 14.00 KiB）跨机 IB 传输量对比</text>
+<rect x="180.8" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="198.8" y="141" font-size="13" fill="#646A73">平坦 All-to-All</text>
+<rect x="325.2" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="343.2" y="141" font-size="13" fill="#646A73">分层去重 (无节点上限)</text>
+<rect x="509.5" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="527.5" y="141" font-size="13" fill="#646A73">M=4 节点限流 + 分层去重</text>
+<text x="166.8" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">EP=32 (4 节点)</text>
+<rect x="180.8" y="160" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="160" width="682.7" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="871.4" y="174.5" font-size="13" fill="#646A73">127.3 KiB</text>
+<rect x="180.8" y="184" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="184" width="307.3" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="496" y="198.5" font-size="13" fill="#646A73">57.3 KiB</text>
+<rect x="180.8" y="208" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="208" width="307.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="496" y="222.5" font-size="13" fill="#646A73">57.3 KiB</text>
+<text x="166.8" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">EP=64 (8 节点)</text>
+<rect x="180.8" y="248" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="248" width="796.4" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="985.1" y="262.5" font-size="13" fill="#646A73">148.5 KiB</text>
+<rect x="180.8" y="272" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="272" width="522.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="711.6" y="286.5" font-size="13" fill="#646A73">97.5 KiB</text>
+<rect x="180.8" y="296" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="296" width="358.2" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="547" y="310.5" font-size="13" fill="#646A73">66.8 KiB</text>
+<text x="166.8" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">EP=128 (16 节点)</text>
+<rect x="180.8" y="336" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="336" width="853.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1042" y="350.5" font-size="13" fill="#646A73">159.1 KiB</text>
+<rect x="180.8" y="360" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="360" width="688.6" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="877.3" y="374.5" font-size="13" fill="#646A73">128.4 KiB</text>
+<rect x="180.8" y="384" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="384" width="384" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="572.7" y="398.5" font-size="13" fill="#646A73">71.6 KiB</text>
+<text x="166.8" y="462.9" font-size="14" fill="#1F2329" text-anchor="end">EP=256 (32 节点)</text>
+<rect x="180.8" y="424" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="424" width="881.6" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1070.4" y="438.5" font-size="13" fill="#646A73">164.4 KiB</text>
+<rect x="180.8" y="448" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="448" width="791" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="979.8" y="462.5" font-size="13" fill="#646A73">147.5 KiB</text>
+<rect x="180.8" y="472" width="979.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="180.8" y="472" width="396.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="585.6" y="486.5" font-size="13" fill="#646A73">74 KiB</text>
+<text x="40" y="532" font-size="12" fill="#646A73" data-role="source">来源：DeepSeek-V3 节点限流机制（arXiv:2412.19437）与 calc/28.py 复算</text>
+</svg>

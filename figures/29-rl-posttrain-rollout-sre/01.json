@@ -1,0 +1,91 @@
+{
+  "type": "layers",
+  "title": "RL 后训练稳定性靠削尾、弹性配比与热同步四层协同",
+  "subtitle": "从 Rollout 长尾削峰、训推池编排、权重热同步到沙箱与数值早停的 SRE 完整控制栈",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "沙箱与数值校验",
+      "tone": "main",
+      "items": [
+        {
+          "label": "强隔离执行沙箱",
+          "sub": "gVisor/cgroups v2 + 3 s 硬超时"
+        },
+        {
+          "label": "KL 与熵早停",
+          "sub": "拦截奖励投机与策略熵坍缩"
+        },
+        {
+          "label": "训推对数概率校准",
+          "sub": "Token 级截断 IS 守住有效样本"
+        }
+      ]
+    },
+    {
+      "name": "权重热同步与切换",
+      "tone": "good",
+      "items": [
+        {
+          "label": "NVLink 3D 重分片",
+          "sub": "共置 70B 仅 0.78 s，免跨机转发"
+        },
+        {
+          "label": "FP8 分桶流式广播",
+          "sub": "16 桶掩盖聚合，671B 压至 2.93 s"
+        },
+        {
+          "label": "Sleep Level 2 切换",
+          "sub": "丢弃推理副本，显存残留 1.4 GiB"
+        }
+      ]
+    },
+    {
+      "name": "训推池编排",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "动态 R:T 卡池配比",
+          "sub": "随思维链长度从 44% 调至 76%"
+        },
+        {
+          "label": "独立通讯组看门狗",
+          "sub": "Flight Recorder 定位跨组挂起"
+        },
+        {
+          "label": "全局重采样补齐",
+          "sub": "防 DAPO 零方差过滤致空 DP 死锁"
+        }
+      ]
+    },
+    {
+      "name": "Rollout 长尾治理",
+      "tone": "base",
+      "items": [
+        {
+          "label": "Partial Rollout",
+          "sub": "4K/8K 切片接力，利用率升至 60%"
+        },
+        {
+          "label": "1 步异步流式",
+          "sub": "撤除全局屏障，净效能达 87.4%"
+        },
+        {
+          "label": "陈旧度上界控制",
+          "sub": "限制 s≤1 并丢弃超龄轨迹防发散"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "线上常见盲区",
+    "tone": "risk",
+    "items": [
+      "按均值估步时忽视 32K 尾",
+      "静态 50:50 锁死致训练饥饿",
+      "靠对象存储中转百 GB 权重",
+      "长序列直接算整句重要性比"
+    ]
+  },
+  "source": "来源：verl / OpenRLHF / ReaLHF / AReaL 架构与 calc/29.py 汇总"
+}

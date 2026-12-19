@@ -1,0 +1,75 @@
+{
+  "type": "sequence",
+  "title": "训推握手与权重热同步需四段隔离，防 NCCL 死锁挂起",
+  "subtitle": "单步异步 RL 迭代中 Ray 控制面、FSDP 训练组、vLLM 推理池与强隔离代码沙箱的交互边界",
+  "actors": [
+    {
+      "name": "Ray 控制面",
+      "sub": "调度 · 版本号"
+    },
+    {
+      "name": "Rollout 引擎",
+      "sub": "vLLM / SGLang"
+    },
+    {
+      "name": "校验沙箱池",
+      "sub": "gVisor · 3 s 上限",
+      "tone": "contrast"
+    },
+    {
+      "name": "Actor 训练组",
+      "sub": "FSDP / Megatron",
+      "tone": "main"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Ray 控制面",
+      "to": "Rollout 引擎",
+      "text": "下发提示词批次 (带 policy_ver=v)"
+    },
+    {
+      "from": "Rollout 引擎",
+      "to": "校验沙箱池",
+      "text": "流式送出完工轨迹 (附 infer_logprob)"
+    },
+    {
+      "from": "校验沙箱池",
+      "to": "Ray 控制面",
+      "text": "返回 0/1 奖励 (超 3 s 强杀判 0)",
+      "reply": true
+    },
+    {
+      "from": "Ray 控制面",
+      "to": "Actor 训练组",
+      "text": "全局过滤补齐非零方差组后切分 DP"
+    },
+    {
+      "from": "Actor 训练组",
+      "to": "Actor 训练组",
+      "text": "GRPO 更新 (Token 级 TIS + KL 监控)"
+    },
+    {
+      "from": "Ray 控制面",
+      "to": "Rollout 引擎",
+      "text": "排空在途批次并校验健康副本清单"
+    },
+    {
+      "from": "Actor 训练组",
+      "to": "Rollout 引擎",
+      "text": "独立通讯组 16 桶 FP8 流式广播 (设超时)"
+    },
+    {
+      "from": "Rollout 引擎",
+      "to": "Ray 控制面",
+      "text": "确认加载 v+1 并释放旧 KV 恢复采样",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {"at": 0, "label": "阶段一：流式生成与隔离校验"},
+    {"at": 3, "label": "阶段二：策略更新与健康栅栏"},
+    {"at": 6, "label": "阶段三：分桶热同步与版本切换"}
+  ],
+  "source": "来源：HybridFlow / OpenRLHF / AReaL 控制面实践梳理"
+}

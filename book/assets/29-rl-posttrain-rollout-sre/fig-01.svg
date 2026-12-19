@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RL 后训练稳定性靠削尾、弹性配比与热同步四层协同</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从 Rollout 长尾削峰、训推池编排、权重热同步到沙箱与数值早停的 SRE 完整控制栈</text>
+<rect x="40" y="128" width="876" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="212.3" font-size="18" fill="#245BDB" font-weight="bold">沙箱与数值校验</text>
+<rect x="262.6" y="144" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="419" y="167" font-size="14" fill="#1F2329" text-anchor="middle">强隔离执行沙箱</text>
+<text x="419" y="187" font-size="12" fill="#646A73" text-anchor="middle">gVisor/cgroups v2 + 3 s 硬超时</text>
+<rect x="587.3" y="144" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="743.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">KL 与熵早停</text>
+<text x="743.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">拦截奖励投机与策略熵坍缩</text>
+<rect x="262.6" y="212" width="637.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="581.3" y="235" font-size="14" fill="#1F2329" text-anchor="middle">训推对数概率校准</text>
+<text x="581.3" y="255" font-size="12" fill="#646A73" text-anchor="middle">Token 级截断 IS 守住有效样本</text>
+<polyline points="478,287 478,299" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="472,299 478,309 484,299" fill="#8F959E"/>
+<rect x="40" y="312" width="876" height="156" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="396.3" font-size="18" fill="#2EA121" font-weight="bold">权重热同步与切换</text>
+<rect x="262.6" y="328" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="419" y="351" font-size="14" fill="#1F2329" text-anchor="middle">NVLink 3D 重分片</text>
+<text x="419" y="371" font-size="12" fill="#646A73" text-anchor="middle">共置 70B 仅 0.78 s，免跨机转发</text>
+<rect x="587.3" y="328" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="743.6" y="351" font-size="14" fill="#1F2329" text-anchor="middle">FP8 分桶流式广播</text>
+<text x="743.6" y="371" font-size="12" fill="#646A73" text-anchor="middle">16 桶掩盖聚合，671B 压至 2.93 s</text>
+<rect x="262.6" y="396" width="637.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="581.3" y="419" font-size="14" fill="#1F2329" text-anchor="middle">Sleep Level 2 切换</text>
+<text x="581.3" y="439" font-size="12" fill="#646A73" text-anchor="middle">丢弃推理副本，显存残留 1.4 GiB</text>
+<polyline points="478,471 478,483" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="472,483 478,493 484,483" fill="#8F959E"/>
+<rect x="40" y="496" width="876" height="156" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="580.3" font-size="18" fill="#D46B08" font-weight="bold">训推池编排</text>
+<rect x="262.6" y="512" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="419" y="535" font-size="14" fill="#1F2329" text-anchor="middle">动态 R:T 卡池配比</text>
+<text x="419" y="555" font-size="12" fill="#646A73" text-anchor="middle">随思维链长度从 44% 调至 76%</text>
+<rect x="587.3" y="512" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="743.6" y="535" font-size="14" fill="#1F2329" text-anchor="middle">独立通讯组看门狗</text>
+<text x="743.6" y="555" font-size="12" fill="#646A73" text-anchor="middle">Flight Recorder 定位跨组挂起</text>
+<rect x="262.6" y="580" width="637.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="581.3" y="603" font-size="14" fill="#1F2329" text-anchor="middle">全局重采样补齐</text>
+<text x="581.3" y="623" font-size="12" fill="#646A73" text-anchor="middle">防 DAPO 零方差过滤致空 DP 死锁</text>
+<polyline points="478,655 478,667" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="472,667 478,677 484,667" fill="#8F959E"/>
+<rect x="40" y="680" width="876" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="764.3" font-size="18" fill="#646A73" font-weight="bold">Rollout 长尾治理</text>
+<rect x="262.6" y="696" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="419" y="719" font-size="14" fill="#1F2329" text-anchor="middle">Partial Rollout</text>
+<text x="419" y="739" font-size="12" fill="#646A73" text-anchor="middle">4K/8K 切片接力，利用率升至 60%</text>
+<rect x="587.3" y="696" width="312.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="743.6" y="719" font-size="14" fill="#1F2329" text-anchor="middle">1 步异步流式</text>
+<text x="743.6" y="739" font-size="12" fill="#646A73" text-anchor="middle">撤除全局屏障，净效能达 87.4%</text>
+<rect x="262.6" y="764" width="637.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="581.3" y="787" font-size="14" fill="#1F2329" text-anchor="middle">陈旧度上界控制</text>
+<text x="581.3" y="807" font-size="12" fill="#646A73" text-anchor="middle">限制 s≤1 并丢弃超龄轨迹防发散</text>
+<rect x="928" y="128" width="232" height="708" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1044" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">线上常见盲区</text>
+<rect x="944" y="184" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1044" y="211" font-size="14" fill="#1F2329" text-anchor="middle">按均值估步时忽视 32K 尾</text>
+<rect x="944" y="238" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1044" y="265" font-size="14" fill="#1F2329" text-anchor="middle">静态 50:50 锁死致训练饥饿</text>
+<rect x="944" y="292" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1044" y="319" font-size="14" fill="#1F2329" text-anchor="middle">靠对象存储中转百 GB 权重</text>
+<rect x="944" y="346" width="200" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1044" y="373" font-size="14" fill="#1F2329" text-anchor="middle">长序列直接算整句重要性比</text>
+<text x="40" y="876" font-size="12" fill="#646A73" data-role="source">来源：verl / OpenRLHF / ReaLHF / AReaL 架构与 calc/29.py 汇总</text>
+</svg>

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 518" width="1200" height="518">
+<rect x="0" y="0" width="1200" height="518" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四类 MoE 通信与重叠方案在时延和算力代价上分化明显</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">EP=64（8 机 400G NDR IB）面向在线 Prefill 与 Decode 阶段的主流 All-to-All 内核及调度选型</text>
+<rect x="40" y="128" width="262" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">通用 NCCL</text>
+<text x="90" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">All-to-All</text>
+<rect x="90" y="212" width="151.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="165.6" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">小批延迟高 · 仅作备选</text>
+<text x="90" y="254.6" font-size="13" fill="#646A73">CPU 代理线程同步收发</text>
+<line x1="60" y1="276" x2="282" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">单次延迟</text>
+<text x="282" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 58 μs</text>
+<line x1="60" y1="324" x2="282" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">有效带宽</text>
+<text x="282" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 34 GB/s</text>
+<line x1="60" y1="362" x2="282" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">B=64 ITL</text>
+<text x="282" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">31.95 ms</text>
+<line x1="60" y1="400" x2="282" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">适用阶段</text>
+<text x="282" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">低成本兼容</text>
+<rect x="326" y="128" width="262" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="357" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="357" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="376" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">DeepEP</text>
+<text x="376" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Normal</text>
+<rect x="376" y="212" width="156.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="454.2" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">大吞吐优 · 适合 Prefill</text>
+<text x="376" y="254.6" font-size="13" fill="#646A73">高吞吐分层转发内核</text>
+<line x1="346" y1="276" x2="568" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="310" font-size="14" fill="#646A73">单次延迟</text>
+<text x="568" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 36 μs</text>
+<line x1="346" y1="324" x2="568" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="348" font-size="14" fill="#646A73">有效带宽</text>
+<text x="568" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 46 GB/s</text>
+<line x1="346" y1="362" x2="568" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="386" font-size="14" fill="#646A73">B=64 ITL</text>
+<text x="568" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">27.45 ms</text>
+<line x1="346" y1="400" x2="568" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="424" font-size="14" fill="#646A73">适用阶段</text>
+<text x="568" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Prefill / 训练</text>
+<rect x="612" y="128" width="262" height="326" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="238" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">DeepEP</text>
+<text x="662" y="199.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">Low-Latency</text>
+<rect x="662" y="212" width="157.4" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="740.7" y="228.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">解码主力 · 零 CPU 介入</text>
+<text x="662" y="254.6" font-size="13" fill="#646A73">IBGDA GPU 直发 RDMA</text>
+<line x1="632" y1="276" x2="854" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="310" font-size="14" fill="#646A73">单次延迟</text>
+<text x="854" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 18 μs</text>
+<line x1="632" y1="324" x2="854" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="348" font-size="14" fill="#646A73">有效带宽</text>
+<text x="854" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 44 GB/s</text>
+<line x1="632" y1="362" x2="854" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="386" font-size="14" fill="#646A73">B=64 ITL</text>
+<text x="854" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">25.61 ms</text>
+<line x1="632" y1="400" x2="854" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="424" font-size="14" fill="#646A73">适用阶段</text>
+<text x="854" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">在线 Decode</text>
+<rect x="898" y="128" width="262" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="929" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="929" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">④</text>
+<text x="948" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">双微批重叠 TBO</text>
+<rect x="948" y="181" width="162.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="1029.1" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">再提速 1.36× · 怕强倾斜</text>
+<text x="948" y="223.6" font-size="13" fill="#646A73">两微批交替掩盖通信</text>
+<line x1="918" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="310" font-size="14" fill="#646A73">核心机制</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">A 通信 ∥ B 计算</text>
+<line x1="918" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="348" font-size="14" fill="#646A73">B=64 ITL</text>
+<text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">19.75 ms</text>
+<line x1="918" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="386" font-size="14" fill="#646A73">B=128 ITL</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">30.45 ms</text>
+<line x1="918" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="424" font-size="14" fill="#646A73">失效边界</text>
+<text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">ρ＞3 通信溢出</text>
+<text x="40" y="494" font-size="12" fill="#646A73" data-role="source">来源：DeepSeek DeepEP / DualPipe 公开设计、SGLang / vLLM EP 文档与 calc/28.py</text>
+</svg>
