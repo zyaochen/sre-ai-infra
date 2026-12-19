@@ -109,7 +109,7 @@ GPU 算力池化、万卡同步训练、自回归在线推理、多模型网关�
 | 通用语言运行时（JVM/Go/Python/Node.js）与通用 IaC/CI/CD/GitOps/多集群平台 | 本书专注 GPU 异构算力与 AI 训练/推理/Agent 运行时 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/)、[SRE-Platform](https://zyaochen.github.io/sre-platform/) |
 | 全球边缘接入与多 CDN 编排、多级缓存护源、边缘计算与移动端弱网/离线韧性 | 本书聚焦中心 GPU 集群与大模型训练推理平台，机房墙外全球边缘与客户端韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 | Transformer 算法原理与 GPU 微架构教学 | 本书不重复注意力推导或 CUDA 编程，只写生产运维与容量成本决策 | [Zero to LLM](https://zyaochen.github.io/zero-to-llm/)、[Zero to GPU](https://zyaochen.github.io/zero-to-gpu/) |
-| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链四卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/) |
+| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链五卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
 
 ## 限制
 
