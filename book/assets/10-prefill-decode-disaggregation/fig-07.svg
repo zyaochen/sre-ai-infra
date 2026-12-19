@@ -35,11 +35,11 @@
 <text x="750" y="444.6" font-size="13" fill="#1F2329">迟到 WRITE 覆写 B 的 KV（静默污染）</text>
 <polyline points="740,453 1008,453" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="1008,447 1018,453 1008,459" fill="#8F959E"/>
-<rect x="40" y="469" width="180.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="130.4" y="485.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">Deferred Release 排空闭环</text>
-<line x1="228.9" y1="481" x2="1160" y2="481" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="469" width="206.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="143.2" y="485.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">Deferred Release 排空完整链路</text>
+<line x1="254.3" y1="481" x2="1160" y2="481" stroke="#EFF0F1" stroke-width="1"/>
 <text x="470" y="519.5" font-size="13" fill="#1F2329">新版：排空后回 ABORT_ACK（或 30 s</text>
-<text x="470" y="539.5" font-size="13" fill="#1F2329">兜底）</text>
+<text x="470" y="539.5" font-size="13" fill="#1F2329">备用保障）</text>
 <polyline points="460,548 1008,548" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="1008,542 1018,548 1008,554" fill="#8F959E"/>
 <text x="1010" y="580.5" font-size="13" fill="#1F2329" text-anchor="end">收到全量 ACK 后才归还隔离槽位</text>

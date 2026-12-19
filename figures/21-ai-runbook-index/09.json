@@ -1,14 +1,34 @@
 {
   "type": "cycle",
-  "title": "五步演练改题闭环：把公开复盘压成可证伪判据",
+  "title": "五步演练改题完整链路：把公开复盘压成可证伪判据",
   "center": "实测校准 Runbook",
   "numbered": true,
   "steps": [
-    {"title": "挑案例定失效层", "sub": "标明传感器/控制/执行缺口", "tone": "base"},
-    {"title": "转可注入扰动", "sub": "按机制构造最小灰度故障", "tone": "main"},
-    {"title": "先算量化预期", "sub": "用 arith.py 定判据与红线", "tone": "main"},
-    {"title": "最小范围实操", "sub": "量检测、止血、恢复三段时延", "tone": "contrast"},
-    {"title": "差距回填清单", "sub": "补告警链接、门禁与阈值", "tone": "good"}
+    {
+      "title": "挑案例定失效层",
+      "sub": "标明传感器/控制/执行缺口",
+      "tone": "base"
+    },
+    {
+      "title": "转可注入扰动",
+      "sub": "按机制构造最小灰度故障",
+      "tone": "main"
+    },
+    {
+      "title": "先算量化预期",
+      "sub": "用 arith.py 定判据与红线",
+      "tone": "main"
+    },
+    {
+      "title": "最小范围实操",
+      "sub": "量检测、止血、恢复三段时延",
+      "tone": "contrast"
+    },
+    {
+      "title": "差距回填清单",
+      "sub": "补告警链接、校验机制与阈值",
+      "tone": "good"
+    }
   ],
   "source": "来源：本书第 6.2 节五步改题法与 tools/arith.py"
 }

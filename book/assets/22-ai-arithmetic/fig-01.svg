@@ -55,7 +55,7 @@
 <text x="395.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">联合不良率与双商容灾</text>
 <rect x="581.1" y="492" width="347.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="754.7" y="515" font-size="14" fill="#1F2329" text-anchor="middle">samplesize / semcache</text>
-<text x="754.7" y="535" font-size="12" fill="#646A73" text-anchor="middle">门禁样本与缓存拐点</text>
+<text x="754.7" y="535" font-size="12" fill="#646A73" text-anchor="middle">校验机制样本与缓存拐点</text>
 <polyline points="492.2,567 492.2,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="486.2,579 492.2,589 498.2,579" fill="#8F959E"/>
 <rect x="40" y="592" width="904.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>

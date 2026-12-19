@@ -1,57 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
 <rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">模型网关用四层控制面承接多商路由与降级护栏</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">模型网关用四层控制面承接多商路由与降级保护机制</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">与通用 HTTP 网关不同，AI 网关需感知 Token 成本、SSE 吐字相位与上下文窗口</text>
 <rect x="40" y="128" width="937.6" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="178.3" font-size="18" fill="#646A73" font-weight="bold">接入虚拟化</text>
-<rect x="196" y="144" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="319.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">统一协议适配</text>
-<text x="319.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">OpenAI / Claude 格式转换</text>
-<rect x="455.2" y="144" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="578.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">模型别名池</text>
-<text x="578.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">解耦业务与底层模型名</text>
-<rect x="714.4" y="144" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="838" y="167" font-size="14" fill="#1F2329" text-anchor="middle">租户与优先级</text>
-<text x="838" y="187" font-size="12" fill="#646A73" text-anchor="middle">CRITICAL / SHEDDABLE 标记</text>
+<rect x="239.2" y="144" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="355.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">统一协议适配</text>
+<text x="355.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">OpenAI / Claude 格式转换</text>
+<rect x="484" y="144" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="600.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">模型别名池</text>
+<text x="600.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">解耦业务与底层模型名</text>
+<rect x="728.8" y="144" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="845.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">租户与优先级</text>
+<text x="845.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">CRITICAL / SHEDDABLE 标记</text>
 <polyline points="508.8,219 508.8,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="502.8,231 508.8,241 514.8,231" fill="#8F959E"/>
 <rect x="40" y="244" width="937.6" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="294.3" font-size="18" fill="#245BDB" font-weight="bold">路由与策略</text>
-<rect x="196" y="260" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="319.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">多级动态路由</text>
-<text x="319.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">小/中/旗舰分流降本 77.5%</text>
-<rect x="455.2" y="260" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="578.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">上下文与配额预检</text>
-<text x="578.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">拦截超窗与 TPM 耗尽</text>
-<rect x="714.4" y="260" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="838" y="283" font-size="14" fill="#1F2329" text-anchor="middle">前缀/拓扑感知</text>
-<text x="838" y="303" font-size="12" fill="#646A73" text-anchor="middle">经 ext_proc 选址最优副本</text>
+<rect x="239.2" y="260" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="355.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">多级动态路由</text>
+<text x="355.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">小/中/旗舰分流降本 77.5%</text>
+<rect x="484" y="260" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="600.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">上下文与配额预检</text>
+<text x="600.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">拦截超窗与 TPM 耗尽</text>
+<rect x="728.8" y="260" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="845.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">前缀/拓扑感知</text>
+<text x="845.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">经 ext_proc 选址最优副本</text>
 <polyline points="508.8,335 508.8,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="502.8,347 508.8,357 514.8,347" fill="#8F959E"/>
 <rect x="40" y="360" width="937.6" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="410.3" font-size="18" fill="#D46B08" font-weight="bold">重试与熔断</text>
-<rect x="196" y="376" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="319.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">SSE 相位守卫</text>
-<text x="319.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">首字前单次切，首字后禁重发</text>
-<rect x="455.2" y="376" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="578.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">10% 重试预算</text>
-<text x="578.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">防 16k Prefill 放大 3–6 倍</text>
-<rect x="714.4" y="376" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="838" y="399" font-size="14" fill="#1F2329" text-anchor="middle">冷却与异常摘除</text>
-<text x="838" y="419" font-size="12" fill="#646A73" text-anchor="middle">按 429/529/5xx 触发冷却</text>
+<rect x="239.2" y="376" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="355.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">SSE 相位守卫</text>
+<text x="355.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">首字前单次切，首字后禁重发</text>
+<rect x="484" y="376" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="600.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">10% 重试预算</text>
+<text x="600.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">防 16k Prefill 放大 3–6 倍</text>
+<rect x="728.8" y="376" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="845.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">冷却与异常摘除</text>
+<text x="845.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">按 429/529/5xx 触发冷却</text>
 <polyline points="508.8,451 508.8,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="502.8,463 508.8,473 514.8,463" fill="#8F959E"/>
 <rect x="40" y="476" width="937.6" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="526.3" font-size="18" fill="#2EA121" font-weight="bold">上游与兜底</text>
-<rect x="196" y="492" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="319.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">自建推理集群</text>
-<text x="319.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">vLLM / SGLang + GAIE 池</text>
-<rect x="455.2" y="492" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="578.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">多云托管 API</text>
-<text x="578.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">跨区/异商双活容灾池</text>
-<rect x="714.4" y="492" width="247.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="838" y="515" font-size="14" fill="#1F2329" text-anchor="middle">有损降级兜底</text>
-<text x="838" y="535" font-size="12" fill="#646A73" text-anchor="middle">轻模型 / 检索片段 / 模板</text>
+<text x="60" y="526.3" font-size="18" fill="#2EA121" font-weight="bold">上游与备用保障</text>
+<rect x="239.2" y="492" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="355.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">自建推理集群</text>
+<text x="355.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">vLLM / SGLang + GAIE 池</text>
+<rect x="484" y="492" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="600.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">多云托管 API</text>
+<text x="600.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">跨区/异商双活容灾池</text>
+<rect x="728.8" y="492" width="232.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="845.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">有损降级备用保障</text>
+<text x="845.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">轻模型 / 检索片段 / 模板</text>
 <rect x="989.6" y="128" width="170.4" height="436" rx="12" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1.5" data-role="side"/>
 <text x="1074.8" y="162" font-size="18" fill="#6425D0" font-weight="bold" text-anchor="middle">全链路观测</text>
 <rect x="1005.6" y="184" width="138.4" height="44" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1"/>

@@ -35,7 +35,7 @@
     },
     {
       "at": 7,
-      "label": "阶段三：流尾结算或异常兜底（Reconcile）"
+      "label": "阶段三：流尾结算或异常备用保障（Reconcile）"
     }
   ],
   "messages": [

@@ -2,19 +2,63 @@
   "type": "line",
   "title": "MPS 线程硬顶设 50% 把突发 Prefill P99 拉高 5.04×",
   "subtitle": "10 RPS 突发下按 CUDA_MPS_ACTIVE_THREAD_PERCENTAGE 扫描的 Prefill P99 与平均排队等待（ms）",
-  "x": {"labels": ["40%", "50%", "65%", "80%", "100%"], "title": "CUDA_MPS_ACTIVE_THREAD_PERCENTAGE 硬上限（25% 时 rho=1.235 发散）"},
-  "y": {"title": "延迟", "min": 0, "max": 4800, "unit": " ms"},
+  "x": {
+    "labels": [
+      "40%",
+      "50%",
+      "65%",
+      "80%",
+      "100%"
+    ],
+    "title": "CUDA_MPS_ACTIVE_THREAD_PERCENTAGE 硬上限（25% 时 rho=1.235 发散）"
+  },
+  "y": {
+    "title": "延迟",
+    "min": 0,
+    "max": 4800,
+    "unit": " ms"
+  },
   "series": [
-    {"name": "突发 Prefill P99 停留时间", "values": [4406.0, 1521.8, 722.8, 459.0, 302.0], "tone": "risk", "labels": true},
-    {"name": "平均排队等待 E[W]", "values": [898.4, 281.2, 117.1, 66.2, 38.0], "tone": "main", "labels": true}
+    {
+      "name": "突发 Prefill P99 停留时间",
+      "values": [
+        4406.0,
+        1521.8,
+        722.8,
+        459.0,
+        302.0
+      ],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "平均排队等待 E[W]",
+      "values": [
+        898.4,
+        281.2,
+        117.1,
+        66.2,
+        38.0
+      ],
+      "tone": "main",
+      "labels": true
+    }
   ],
   "notes": [
-    {"series": 0, "index": 1, "text": "50% 硬顶：5.04× 破 SLO"},
-    {"series": 0, "index": 4, "text": "100% 基线 302 ms"}
+    {
+      "series": 0,
+      "index": 1,
+      "text": "50% 硬顶：5.04× 破 SLO"
+    },
+    {
+      "series": 0,
+      "index": 4,
+      "text": "100% 基线 302 ms"
+    }
   ],
   "callout": {
     "label": "隐蔽双盲区",
-    "text": "① SM 硬顶不隔 HBM 带宽，同卡并发 Decode 仍退化 +51.5%–58.0%；② NVIDIA 不存在 CUDA_MPS_ERROR_BACKOFF，单端故障触发全卡 FAULT 连坐。",
+    "text": "① SM 硬顶不隔 HBM 带宽，同卡并发 Decode 仍退化 +51.5%–58.0%；② NVIDIA 不存在 CUDA_MPS_ERROR_BACKOFF，单端故障触发全卡 FAULT 连带受波及。",
     "tone": "contrast"
   },
   "source": "来源：NVIDIA MPS 文档与 calc/27.py §1B（M/G/1, S_100=42 ms, 10 RPS, cv²=1.5）"

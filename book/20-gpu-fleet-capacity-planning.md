@@ -12,12 +12,12 @@
 
 本篇收束全书四个核心维度。算力与拓扑把单集群池化与潮汐混部（[AI-02](./02-gang-scheduling-quotas.md)、[AI-03](./03-topology-aware-placement.md)、[AI-04](./04-train-infer-colocation.md)）延伸到跨区配额池与联合缓冲架构；时延与显存将 KV 水位红线（[AI-09](./09-inference-queueing-kv-memory.md)）与冷启动耗时（[AI-12](./12-model-weight-distribution-scaling.md)）转化为跨区接管速率边界；正确性与韧性承接训练检查点（[AI-07](./07-checkpoint-orchestration-ettr.md)）与多商网关降级（[AI-14](./14-model-gateway-routing-fallback.md)），直面全局控制面单点；效能与经济性衔接 [AI-19](./19-ai-finops-unit-economics.md)，量化硬件冗余与降档体验的成本曲线。跨书边界上，电网接入与变压器交期见 [FAC-19](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/)，通用容灾与切流见 [SRE-11](https://zyaochen.github.io/sre-runbook/11-dr-objectives/)、[SRE-12](https://zyaochen.github.io/sre-runbook/12-multi-active-cells/)、[SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)，通用容量模型与区域冷启动见 [PLT-13](https://zyaochen.github.io/sre-platform/13-capacity-modeling-demand-forecast/)、[PLT-20](https://zyaochen.github.io/sre-platform/20-regional-cold-start-bootstrap/)。
 
-![GPU 容量与多区容灾由四层约束与保底闭环构成](assets/20-gpu-fleet-capacity-planning/fig-01.svg)
+![GPU 容量与多区容灾由四层约束与保底完整链路构成](assets/20-gpu-fleet-capacity-planning/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
 | 第 1 章 · GPU 供给物理刚性 | 获批云配额为何仍扩不出卡，跨区卡型异构卡在哪里 | 长交期、配额/容量双层校验、云预留边界 | 云预留 CLI、SKU 兼容表 |
-| 第 2 章 · 交付提前期与安全库存 | 利用率到多少就该下单扩容，交期延误怎么兜底 | 指数触发线、需求+交期安全库存、意图式规划 | `calc/20.py`、Auxon 意图模型 |
+| 第 2 章 · 交付提前期与安全库存 | 利用率到多少就该下单扩容，交期延误怎么备用保障 | 指数触发线、需求+交期安全库存、意图式规划 | `calc/20.py`、Auxon 意图模型 |
 | 第 3 章 · 训练跨区域容灾 | 检查点跨区复制要多大专线，备区卡不够怎么续训 | RPO 专线算术、弹性缩容续训、DiLoCo 跨区岛 | S3 RTC / GCS Turbo、`torchrun` |
 | 第 4 章 · 推理四层保底与联合池 | 如何不花 50% 硬件冗余扛单区失联，训推如何合并 | 四层保底算术、API 溢出拐点、同构联合缓冲池 | `calc/20.py`、模型网关、Kueue |
 | 第 5 章 · 典型故障与公开事故 | 控制面冻结、全局配额故障与跨区派发缺口如何导致容灾失效 | 新机创建冻结、全局配额单点、MultiKueue 空窗 | 官方事后总结、GitHub Issue |
@@ -49,7 +49,7 @@
 
 不同区域的机房改建与采购批次差异，常造成主区 8×H100 SXM（80 GB HBM3）、备区 8×A100 或 L40S、新区 H200（141 GB HBM3e）的异构格局。与 CPU 跨代仅有 20%–30% 算力差不同，GPU 跨区异构会触发四类硬断裂：
 
-1. **精度指令集断裂**：H100 上部署的原生 FP8 70B 权重切到无原生 FP8 Tensor Core 的 A100 备区时无法直接复跑，软模拟或改加载 BF16 会翻倍显存需求并可能引入精度漂移（门禁见 [AI-15](./15-quantization-drift-eval-gates.md)）。
+1. **精度指令集断裂**：H100 上部署的原生 FP8 70B 权重切到无原生 FP8 Tensor Core 的 A100 备区时无法直接复跑，软模拟或改加载 BF16 会翻倍显存需求并可能引入精度漂移（校验机制见 [AI-15](./15-quantization-drift-eval-gates.md)）。
 2. **显存与 TP 拓扑重排**：70B BF16 在 H200 上 TP=2 即可留足 KV 空间，在 H100 上需 TP=4，在 48 GB L40S 上则被迫扩至 TP=8 且失去 NVLink，尾延迟曲线完全不同。
 3. **编译产物与镜像失效**：不同 SM 架构（SM80 / SM89 / SM90 / SM100）对应独立的 TensorRT-LLM 引擎与 `torch.compile` 缓存，备区未预构建对应产物会在切换时陷入数分钟编译阻塞（见 [AI-12](./12-model-weight-distribution-scaling.md)）。
 4. **同步训练不可混拼**：跨代节点并入同一 NCCL 通信域会被最慢卡型和互联拖成木桶（见 [AI-03](./03-topology-aware-placement.md)）。
@@ -99,7 +99,7 @@ $$\text{CV}_{\text{tot}} = \sqrt{c_f^2 + \bigl(\ln(1+g)\cdot\sigma_L\bigr)^2}, \
 
 Google SRE 的 Auxon 案例指出，传统电子表格在规模扩大、效率回退或交付延误面前极易过期且缺乏校验。Auxon 转为意图式容量规划，即声明需求与容灾约束而非手工拼装落地细节（Specify the requirements, not the implementation），由求解器持续结合最新交付进度与效率指标自动生成分配和订货计划[[10]](https://sre.google/sre-book/software-engineering-in-sre/)。
 
-在 GPU 机群落地意图式规划，需把输入拆成三条独立曲线：一是有机推理增长曲线（按 Token 面积外推并扣减量化/引擎提效）；二是非有机阶梯需求（百卡至千卡级新模型训练与大客户落地，经立项门禁提前 1–2 个交期录入）；三是有效可用供给曲线，扣除在途交期、年度硬件 RMA 损耗（损耗统计见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）以及不可互换的异构孤岛。将交期、容灾降档比率与保障水平写成 GitOps 可审计契约，配合周期性运行 `python3 calc/20.py`，即可在触及 `u_eff95` 当周自动触发滚动采购工单：
+在 GPU 机群落地意图式规划，需把输入拆成三条独立曲线：一是有机推理增长曲线（按 Token 面积外推并扣减量化/引擎提效）；二是非有机阶梯需求（百卡至千卡级新模型训练与大客户落地，经立项校验机制提前 1–2 个交期录入）；三是有效可用供给曲线，扣除在途交期、年度硬件 RMA 损耗（损耗统计见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）以及不可互换的异构孤岛。将交期、容灾降档比率与保障水平写成 GitOps 可审计约定，配合周期性运行 `python3 calc/20.py`，即可在触及 `u_eff95` 当周自动触发滚动采购工单：
 
 ```yaml
 apiVersion: capacity.sre-ai.io/v1alpha1
@@ -173,7 +173,7 @@ torchrun \
     --auto-scale-grad-accum true
 ```
 
-弹性续训需守住三条契约：检查点支持无关世界大小的重分片（[AI-07](./07-checkpoint-orchestration-ettr.md)）、按实际 `WORLD_SIZE` 自动反算梯度累积步以锁定全局批 Token 数、DataLoader 有状态采样器严格续传（[AI-08](./08-training-data-pipeline-posttrain.md)）。在多集群派发层，Kubernetes MultiKueue（自 Kueue v0.9 起 Beta 默认启用）经 Manager 与多区 Worker 集群支持 `AllAtOnce`、`Incremental` 与 `External` 派发，适合批处理与训练找空区落点[[19]](https://kueue.sigs.k8s.io/docs/concepts/multikueue/)；SkyPilot（USENIX NSDI '23）则作为跨云算力代理按可用性、合规与成本在 AWS/Azure/GCP 间自动选址并从对象存储检查点跨云续跑（Kubernetes 执行器为其后续扩展能力）[[18]](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)。
+弹性续训需守住三条约定：检查点支持无关世界大小的重分片（[AI-07](./07-checkpoint-orchestration-ettr.md)）、按实际 `WORLD_SIZE` 自动反算梯度累积步以锁定全局批 Token 数、DataLoader 有状态采样器严格续传（[AI-08](./08-training-data-pipeline-posttrain.md)）。在多集群派发层，Kubernetes MultiKueue（自 Kueue v0.9 起 Beta 默认启用）经 Manager 与多区 Worker 集群支持 `AllAtOnce`、`Incremental` 与 `External` 派发，适合批处理与训练找空区落点[[19]](https://kueue.sigs.k8s.io/docs/concepts/multikueue/)；SkyPilot（USENIX NSDI '23）则作为跨云算力代理按可用性、合规与成本在 AWS/Azure/GCP 间自动选址并从对象存储检查点跨云续跑（Kubernetes 执行器为其后续扩展能力）[[18]](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)。
 
 ![单区失联后弹性缩容续训可挽回 33.1 等效机时](assets/20-gpu-fleet-capacity-planning/fig-05.svg)
 
@@ -211,7 +211,7 @@ $$N_{\text{takeover}} = N \cdot \left((1 - p_{\text{deg}} - p_{\text{api}}) + \f
 
 $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} = 3{,}285.0\text{ 小时/年（占全年 37.5%）}$$
 
-   只要年故障加演练低于 3,285 小时，用高单价外部 API 兜底最尖的 20% 峰值远比常年养空卡划算，真正要防的是行业共因 429 限流（解法见 [AI-14](./14-model-gateway-routing-fallback.md)）。
+   只要年故障加演练低于 3,285 小时，用高单价外部 API 备用保障最尖的 20% 峰值远比常年养空卡划算，真正要防的是行业共因 429 限流（解法见 [AI-14](./14-model-gateway-routing-fallback.md)）。
 3. **业务关键度分级置换硬件冗余**：呼应 Google SRE《Handling Overload》中按关键度返回降级响应的原则[[11]](https://sre.google/sre-book/handling-overload/)，核心付费与 Agent 链路占 40% 留在旗舰池，普通问答与后台摘要占 40% 切轻量模型，20% 弹性溢出外部，在可接受体验退让下砍掉一半冗余开支（年省约 3.36M USD）。
 
 ### 4.2 四层接管状态机与防剩余区亚稳态雪崩
@@ -221,7 +221,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 1. **L1 薄热备常驻吸收（0–10 秒）**：两存活区各常驻 4 台热备节点（共 8 节点），预加载旗舰与轻量两套权重，不依赖故障后拉机。
 2. **L2 容量感知跨区路由（10–30 秒）**：遵循 Google SRE 前端负载均衡原则，全局路由摘除故障区时结合各存活区实时 KV 余量与排队深度按比例分配，避免静态均分压垮高载区[[12]](https://sre.google/sre-book/load-balancing-frontend/)。
 3. **L3 按请求关键度分级降档（30–60 秒）**：存活区热备利用率越过 75% 或 KV 水位越过 72% 时，网关依据 `x-criticality` 将 40% 普通流量切入 4× 轻量池（仅占 1.6 节点），使高优旗舰（6.4 节点）加轻量（1.6 节点）恰好填满 8.0 节点热备。
-4. **L4 外部 API 溢出与 KV 熔断兜底**：剩余 20% 峰值转入至少两家异构外部 API（如 Microsoft Foundry Spillover[[8]](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/provisioned-throughput) 或自建多商网关，见 [AI-14](./14-model-gateway-routing-fallback.md)）；入口硬锁 [AI-09](./09-inference-queueing-kv-memory.md) 验证的 82% KV 水位准入红线与有界队列，宁可快速 429 拒载或外溢，也不令引擎滑入 RECOMPUTE 抢占亚稳态。
+4. **L4 外部 API 溢出与 KV 熔断备用保障**：剩余 20% 峰值转入至少两家异构外部 API（如 Microsoft Foundry Spillover[[8]](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/provisioned-throughput) 或自建多商网关，见 [AI-14](./14-model-gateway-routing-fallback.md)）；入口硬锁 [AI-09](./09-inference-queueing-kv-memory.md) 验证的 82% KV 水位准入红线与有界队列，宁可快速 429 拒载或外溢，也不令引擎滑入 RECOMPUTE 抢占亚稳态。
 
 ![单区失联按热备、跨区、降档、API 溢出四步接管](assets/20-gpu-fleet-capacity-planning/fig-07.svg)
 
@@ -349,7 +349,7 @@ $$H_{\text{crossover}} = \frac{840{,}960\text{ USD/年}}{256\text{ USD/小时}} 
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：本地异步 DCP 持久化与最优周期，衔接本篇跨区复制。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：82% KV 水位准入红线与防亚稳态限制来源。
 - [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：共享节点本地 NVMe 权重预热的冷启动量化依据。
-- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：L4 外部多商溢出与质量熔断的网关实现。
+- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：L4 外部多商溢出与质量熔断的网关实现。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：单卡折算与硬件选型拐点，与本篇冗余算术互补。
 
 ### 兄弟书稿

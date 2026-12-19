@@ -11,12 +11,30 @@
       "tone": "contrast",
       "verdict": "缺细 ITL 桶",
       "rows": [
-        ["KV 水位", "kv_cache_usage_perc (0–1)"],
-        ["运行/排队", "requests_running / waiting"],
-        ["抢占/退回", "num_preemptions (Counter)"],
-        ["前缀命中", "hits / queries 双 Counter"],
-        ["ITL 桶数", "19 桶 (10→25→50 ms)"],
-        ["高发隐患", "/tmp 500 · OTLP 零 Span"]
+        [
+          "KV 水位",
+          "kv_cache_usage_perc (0–1)"
+        ],
+        [
+          "运行/排队",
+          "requests_running / waiting"
+        ],
+        [
+          "抢占/退回",
+          "num_preemptions (Counter)"
+        ],
+        [
+          "前缀命中",
+          "hits / queries 双 Counter"
+        ],
+        [
+          "ITL 桶数",
+          "19 桶 (10→25→50 ms)"
+        ],
+        [
+          "高发隐患",
+          "/tmp 500 · OTLP 零 Span"
+        ]
       ]
     },
     {
@@ -26,12 +44,30 @@
       "tone": "base",
       "verdict": "TTFT 起桶粗",
       "rows": [
-        ["KV 水位", "token_usage + evictable"],
-        ["运行/排队", "running / queue_reqs"],
-        ["抢占/退回", "retracted_requests_total"],
-        ["前缀命中", "cache_hit_rate (Gauge)"],
-        ["ITL 桶数", "23 桶 (TTFT 100 ms 起)"],
-        ["高发隐患", "阻塞事件循环 · 漏 dp_rank"]
+        [
+          "KV 水位",
+          "token_usage + evictable"
+        ],
+        [
+          "运行/排队",
+          "running / queue_reqs"
+        ],
+        [
+          "抢占/退回",
+          "retracted_requests_total"
+        ],
+        [
+          "前缀命中",
+          "cache_hit_rate (Gauge)"
+        ],
+        [
+          "ITL 桶数",
+          "23 桶 (TTFT 100 ms 起)"
+        ],
+        [
+          "高发隐患",
+          "阻塞事件循环 · 漏 dp_rank"
+        ]
       ]
     },
     {
@@ -43,12 +79,30 @@
       "icon": "✓",
       "verdict": "推荐校准层",
       "rows": [
-        ["KV 水位", "kv_active_ratio (0–1)"],
-        ["运行/排队", "reqs_running / waiting"],
-        ["抢占/退回", "preempt_rate_1m (1/s)"],
-        ["前缀命中", "按 Token 速率加权比值"],
-        ["ITL 桶数", "16 统一桶 / Native 直方图"],
-        ["高发隐患", "up==0 与抓取延迟门禁"]
+        [
+          "KV 水位",
+          "kv_active_ratio (0–1)"
+        ],
+        [
+          "运行/排队",
+          "reqs_running / waiting"
+        ],
+        [
+          "抢占/退回",
+          "preempt_rate_1m (1/s)"
+        ],
+        [
+          "前缀命中",
+          "按 Token 速率加权比值"
+        ],
+        [
+          "ITL 桶数",
+          "16 统一桶 / Native 直方图"
+        ],
+        [
+          "高发隐患",
+          "up==0 与抓取延迟校验机制"
+        ]
       ]
     }
   ],

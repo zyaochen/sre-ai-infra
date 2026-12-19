@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五步演练改题闭环：把公开复盘压成可证伪判据</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五步演练改题完整链路：把公开复盘压成可证伪判据</text>
 <polyline points="346,150.8 464,150.8" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="464,144.8 474,150.8 464,156.8" fill="#8F959E"/>
 <polyline points="726,150.8 844,150.8" fill="none" stroke="#8F959E" stroke-width="2"/>
@@ -35,7 +35,7 @@
 <circle cx="510" cy="282.8" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
 <text x="510" y="287.3" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
 <text x="306" y="292.7" font-size="14" fill="#1F2329" font-weight="bold">差距回填清单</text>
-<text x="306" y="315.4" font-size="13" fill="#646A73">补告警链接、门禁与阈值</text>
+<text x="306" y="315.4" font-size="13" fill="#646A73">补告警链接、校验机制与阈值</text>
 <text x="600" y="231.1" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">实测校准 Runbook</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本书第 6.2 节五步改题法与 tools/arith.py</text>
 </svg>

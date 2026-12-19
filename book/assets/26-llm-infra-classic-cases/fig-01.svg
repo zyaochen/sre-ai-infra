@@ -4,28 +4,28 @@
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按请求自上而下穿越的四层架构锚定案例 C1–C8 与对应 Runbook 拦截入口</text>
 <rect x="40" y="128" width="905.4" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="178.3" font-size="18" fill="#D83931" font-weight="bold">路由与发布控制面</text>
-<rect x="280" y="144" width="208.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="384.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">C8 Bigbang 路由中断</text>
-<text x="384.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">OpenAI 37m 断流 + 95m 回流</text>
-<rect x="500.5" y="144" width="208.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="604.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">C2 三次 Mode 回归</text>
-<text x="604.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">Anthropic 47 天静默掉点</text>
-<rect x="720.9" y="144" width="208.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="825.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">分环灰度 + 哨兵</text>
-<text x="825.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">AI-14 / AI-15 / AI-20 门禁</text>
+<rect x="280" y="144" width="211.4" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="385.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">C8 Bigbang 路由中断</text>
+<text x="385.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">OpenAI 37m 断流 + 95m 回流</text>
+<rect x="503.4" y="144" width="186.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="596.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">C2 三次 Mode 回归</text>
+<text x="596.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">Anthropic 47 天静默掉点</text>
+<rect x="701.9" y="144" width="227.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="815.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">分环灰度 + 哨兵</text>
+<text x="815.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">AI-14 / AI-15 / AI-20 校验机制</text>
 <polyline points="492.7,219 492.7,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="486.7,231 492.7,241 498.7,231" fill="#8F959E"/>
 <rect x="40" y="244" width="905.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="294.3" font-size="18" fill="#D46B08" font-weight="bold">模型网关与限流层</text>
-<rect x="280" y="260" width="208.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="384.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">C4 4× 粗预扣雪崩</text>
-<text x="384.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">锁死 75.3% 桶容 + 2.22× 重试</text>
-<rect x="500.5" y="260" width="208.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="604.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">C3 前缀命中塌缩</text>
-<text x="604.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">SGLang #49550: 97% → 6%</text>
-<rect x="720.9" y="260" width="208.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="825.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">动态预扣 + 提示审计</text>
-<text x="825.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">AI-11 / AI-13 / AI-14 护栏</text>
+<rect x="280" y="260" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="384.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">C4 4× 粗预扣雪崩</text>
+<text x="384.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">锁死 75.3% 桶容 + 2.22× 重试</text>
+<rect x="500.3" y="260" width="195.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="598" y="283" font-size="14" fill="#1F2329" text-anchor="middle">C3 前缀命中塌缩</text>
+<text x="598" y="303" font-size="12" fill="#646A73" text-anchor="middle">SGLang #49550: 97% → 6%</text>
+<rect x="707.7" y="260" width="221.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="818.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">动态预扣 + 提示审计</text>
+<text x="818.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">AI-11 / AI-13 / AI-14 保护机制</text>
 <polyline points="492.7,335 492.7,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="486.7,347 492.7,357 498.7,347" fill="#8F959E"/>
 <rect x="40" y="360" width="905.4" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
@@ -50,10 +50,10 @@
 <text x="770" y="583" font-size="14" fill="#1F2329" text-anchor="middle">装箱与池隔离</text>
 <text x="770" y="603" font-size="12" fill="#646A73" text-anchor="middle">MostAllocated + 大小模型分池</text>
 <rect x="280" y="628" width="649.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="604.7" y="651" font-size="14" fill="#1F2329" text-anchor="middle">演练与复算底座</text>
+<text x="604.7" y="651" font-size="14" fill="#1F2329" text-anchor="middle">演练与复算基础设施</text>
 <text x="604.7" y="671" font-size="12" fill="#646A73" text-anchor="middle">calc/26.py + L1–L4 分级演练</text>
 <rect x="957.4" y="128" width="202.6" height="572" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="side"/>
-<text x="1058.7" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">七步回放契约</text>
+<text x="1058.7" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">七步回放约定</text>
 <rect x="973.4" y="184" width="170.6" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
 <text x="1058.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">1. 故障环境与初始参数</text>
 <rect x="973.4" y="238" width="170.6" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>

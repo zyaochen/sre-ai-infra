@@ -10,7 +10,7 @@
 <text x="150" y="235" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">异常触发源</text>
 <text x="483.3" y="235" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">幂等锁与止入</text>
 <text x="816.7" y="235" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">90 秒抢救取证</text>
-<text x="1150" y="235" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">分级闭环处置</text>
+<text x="1150" y="235" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">分级完整链路处置</text>
 <polyline points="264,292 313.7,292 313.7,432 359.3,432" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="359.3,426 369.3,432 359.3,438" fill="#8F959E"/>
 <polyline points="264,432 359.3,432" fill="none" stroke="#8F959E" stroke-width="2"/>

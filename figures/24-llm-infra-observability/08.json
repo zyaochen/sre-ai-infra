@@ -1,7 +1,7 @@
 {
   "type": "flow",
   "title": "三信号复合判据与迟滞 Flag 环把误报和抖动压到零",
-  "subtitle": "从抓取健康探活、三信号挂死识别到带 5 分钟冷却的 KPI 自适应观测开关闭环",
+  "subtitle": "从抓取健康探活、三信号挂死识别到带 5 分钟冷却的 KPI 自适应观测开关完整链路",
   "numbered": true,
   "direction": "right",
   "per_row": 4,
@@ -46,7 +46,7 @@
   ],
   "callout": {
     "label": "核心防线",
-    "text": "自动化回收器必须串联 telemetry_healthy 门禁：当 DCGM Profiling 静默归零或 /metrics 500 时自动锁定回收，严禁误杀满载作业。",
+    "text": "自动化回收器必须串联 telemetry_healthy 校验机制：当 DCGM Profiling 静默归零或 /metrics 500 时自动锁定回收，严禁误杀满载作业。",
     "tone": "main"
   },
   "source": "来源：calc/24.py 第 4–5 节 2,000 窗与 60 分钟动态仿真"

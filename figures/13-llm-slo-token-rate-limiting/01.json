@@ -95,7 +95,7 @@
     }
   ],
   "side": {
-    "title": "跨层闭环",
+    "title": "跨层完整链路",
     "tone": "base",
     "items": [
       "单次流式 Trace",

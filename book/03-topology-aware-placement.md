@@ -29,7 +29,7 @@ GPU 集群与通用 CPU 集群的核心物理分界，在于节点内与节点�
 
 ### 1.1 单机内 Scale-Up 域：NVLink/NVSwitch 与机柜级域扩张
 
-在 HGX / DGX 节点中，GPU 通过高速专用互联组成 Scale-Up 域（硬件微架构与锁页内存见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。核对硬件规格需区分两套口径：HBM 显存按二进制（JEDEC）口径制造，标称 `80 GB`、`141 GB` 实对应 `80 GiB`、`141 GiB`。扣除 ECC 与固件预留后，`nvidia-smi` 在 H100 上报约 `81,559 MiB ≈ 79.65 GiB`，而十进制 80 GB 仅约 `74.51 GiB`。互联与显存带宽则采用十进制且 NVLink 标称为双向合计，Ring AllReduce 在全双工链路上同时收发，上限由单向带宽决定。
+在 HGX / DGX 节点中，GPU 通过高速专用互联组成 Scale-Up 域（硬件微架构与锁页内存见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。核对硬件规格需区分两套口径：HBM 显存按二进制（JEDEC）口径制造，标称 80 GB、141 GB 实对应 80 GiB、141 GiB。扣除 ECC 与固件预留后，`nvidia-smi` 在 H100 上报约 `81,559 MiB ≈ 79.65 GiB`，而十进制 80 GB 仅约 74.51 GiB。互联与显存带宽则采用十进制且 NVLink 标称为双向合计，Ring AllReduce 在全双工链路上同时收发，上限由单向带宽决定。
 
 - **H100 / H200 8 卡机内域**：DGX H100 配备 8 张 H100 SXM（80 GB HBM3、3.35 TB/s 显存带宽）与 4 颗第三代 NVSwitch，每卡 18 条第四代 NVLink 链路提供 900 GB/s 双向（450 GB/s 单向）互联带宽，整机聚合双向 7.2 TB/s[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。HGX H200 保持 900 GB/s NVLink 与 989 TFLOPS 稠密 BF16 算力，将显存扩至 141 GB HBM3e、带宽提至 4.80 TB/s[[5]](https://www.nvidia.com/en-us/data-center/h200/)。
 - **A100 8 卡机内域与 PCIe 卡型**：A100 SXM 80GB 采用第三代 NVLink（600 GB/s 双向、300 GB/s 单向）与 2,039 GB/s HBM2e[[6]](https://www.nvidia.com/en-us/data-center/a100/)。PCIe A100 与无 NVLink 的 L40S 仅靠 PCIe Gen4 x16（64 GB/s 双向、32 GB/s 单向），机内跨卡带宽低一个量级[[6]](https://www.nvidia.com/en-us/data-center/a100/)[[7]](https://www.nvidia.com/en-us/data-center/l40s/)。
@@ -96,7 +96,7 @@ TP=8 一旦跨出机内 NVLink，哪怕在无拥塞同 Leaf 下，暴露通信�
 
 Ring AllReduce 中 8 个 rank 同步推进分块收发，环上只要存在 1 条跨机 RDMA 边，整条环的稳态吞吐就被该瓶颈边锁死，走机内 NVLink 的边只能在屏障前空等。用 `python3 calc/03.py` 的 `fragmented_placement_degradation` 复算 8×H100 五种排布形态（沿用第 1 章 70.55B 438.3 ms 纯计算基线与 20% 重叠）：
 
-1. **整机 `8`（1 节点，0 条跨机边）**：全走 NVLink（360.0 GB/s，$`\alpha=2\ \mu\text{s}`$），步时 529.0 ms，通信占 17.1%，MFU 41.4%，等效 8.00 张健康卡。
+1. **整机 8（1 节点，0 条跨机边）**：全走 NVLink（360.0 GB/s，$`\alpha=2\ \mu\text{s}`$），步时 529.0 ms，通信占 17.1%，MFU 41.4%，等效 8.00 张健康卡。
 2. **双机 `4+4`（2 节点同 Leaf 对齐，2 条跨机边）**：瓶颈跌至 42.5 GB/s（$`5\ \mu\text{s}`$），步时 1,163.6 ms（2.20×），通信占 62.3%，MFU 18.8%，等效 3.64/8 卡（损耗 54.5%）。
 3. **三机 `2+2+4`（3 节点同 Leaf 槽位错位，3 条跨机边）**：空洞通常落在不同卡号（如 `{0,1}`、`{2,3}`、`{4,5,6,7}`），跨机流量被迫跨轨上脊层并叠加汇聚争抢。瓶颈带宽降至 28.0 GB/s（$`14\ \mu\text{s}`$），步时 1,562.2 ms（2.95×），通信占 71.9%，MFU 14.0%，等效 2.71/8 卡（损耗 66.1%）。
 4. **三机 `2+2+4`（3 节点跨 2 Leaf，3 条跨机边）**：再叠 2:1 过订阅脊层，瓶颈跌至 18.5 GB/s（$`22\ \mu\text{s}`$），步时 2,142.3 ms（4.05×），通信占 79.5%，MFU 仅 10.2%，等效健康卡只剩 1.98/8（损耗 75.3%）。
@@ -139,7 +139,7 @@ spec:
 Slurm 未启用拓扑插件时把节点当一维数组做 best-fit；启用后在 `topology.conf`（Slurm 25.05 起也支持多分区 `topology.yaml`）中建模物理网络[[13]](https://slurm.schedmd.com/topology.html)[[14]](https://slurm.schedmd.com/topology.conf.html)：
 
 - **`TopologyPlugin=topology/tree`**：以 `SwitchName`、`Switches` 与 `Nodes` 描述分层交换树（可选字段 `LinkSpeed` 在官方手册中注明当前尚未用于调度优化[[14]](https://slurm.schedmd.com/topology.conf.html)）。算法寻找容纳作业的最低层交换机并在下方叶间做 best-fit，偏向尽快分配可用节点，需靠 `--switches=<count>[@<max-time>]` 限制叶数量与最长等待[[13]](https://slurm.schedmd.com/topology.html)。
-- **`TopologyPlugin=topology/block`**：以 `BlockName`、`Nodes` 与后续层级须为前一级 2 的幂倍的 `BlockSizes` 划分强制分层块（如官方示例 `30,120`），优先最小化碎片并把作业锁定在低延迟块内，适配 GB200 NVL72 等强块域。配合 `--segment=<N>` 可按固定段长切分分配，并免除所有段必须落在同一高层块的限制；节点总数大于段长时须能被其整除，便于在块内留出节点冗余应对故障[[13]](https://slurm.schedmd.com/topology.html)[[14]](https://slurm.schedmd.com/topology.conf.html)。配合 `--exclusive=topo`（或分区级 `ExclusiveTopo`）可独占基础块防止块内干扰[[26]](https://slurm.schedmd.com/slurm.conf.html)。
+- **`TopologyPlugin=topology/block`**：以 `BlockName`、`Nodes` 与后续层级须为前一级 2 的幂倍的 `BlockSizes` 划分强制分层块（如官方示例 30,120），优先最小化碎片并把作业锁定在低延迟块内，适配 GB200 NVL72 等强块域。配合 `--segment=<N>` 可按固定段长切分分配，并免除所有段必须落在同一高层块的限制；节点总数大于段长时须能被其整除，便于在块内留出节点冗余应对故障[[13]](https://slurm.schedmd.com/topology.html)[[14]](https://slurm.schedmd.com/topology.conf.html)。配合 `--exclusive=topo`（或分区级 `ExclusiveTopo`）可独占基础块防止块内干扰[[26]](https://slurm.schedmd.com/slurm.conf.html)。
 
 ```ini
 # 模式 A：TopologyPlugin=topology/tree（轨道优化 SU 抽象为逻辑叶，避免节点多属歧义）
@@ -338,7 +338,7 @@ Meta 在 2024 年 8 月配合 ACM SIGCOMM 2024 论文发布的工程报告中披
 - [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)
 - [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)
 - [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)
 
 ## 参考文献
 

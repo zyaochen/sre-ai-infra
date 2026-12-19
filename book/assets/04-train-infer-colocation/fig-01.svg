@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
 <rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">潮汐弹性与训推混部有四层隔离边界，越向下干扰耦合越硬</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下隔离粒度递减、共享硬件面递增；红色模块对应最难控制的干扰与连坐域</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下隔离粒度递减、共享硬件面递增；红色模块对应最难控制的干扰与连带受波及域</text>
 <rect x="40" y="128" width="958" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">集群节点池</text>
 <text x="60" y="190.2" font-size="12" fill="#646A73">整节点翻转</text>
@@ -57,6 +57,6 @@
 <rect x="1026" y="238" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
 <text x="1085" y="265" font-size="14" fill="#1F2329" text-anchor="middle">中断监听</text>
 <rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
-<text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">ITL 护栏</text>
+<text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">ITL 保护机制</text>
 <text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA MPS/Green Contexts 文档与本文第 1–4 章拆解</text>
 </svg>

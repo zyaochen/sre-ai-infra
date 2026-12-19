@@ -5,39 +5,75 @@
   "arrows": true,
   "layers": [
     {
-      "name": "看板与自愈闭环",
+      "name": "看板与自愈完整链路",
       "tone": "main",
       "items": [
-        {"label": "分层 Grafana 看板", "sub": "集群总览→池/作业→单卡下钻"},
-        {"label": "三信号挂死告警", "sub": "Util+Tensor+Power 零误杀"},
-        {"label": "迟滞 KPI Flag 环", "sub": "动态采样/轻量/metrics/锁回收"}
+        {
+          "label": "分层 Grafana 看板",
+          "sub": "集群总览→池/作业→单卡下钻"
+        },
+        {
+          "label": "三信号挂死告警",
+          "sub": "Util+Tensor+Power 零误杀"
+        },
+        {
+          "label": "迟滞 KPI Flag 环",
+          "sub": "动态采样/轻量/metrics/锁回收"
+        }
       ]
     },
     {
       "name": "口径校准与汇聚",
       "tone": "good",
       "items": [
-        {"label": "Recording Rules", "sub": "对齐 DCGM 4.9 量纲与双引擎名"},
-        {"label": "统一桶 / 原生直方图", "sub": "消除 +35% 分位插值偏差"},
-        {"label": "OTel GenAI 链路", "sub": "Trace-Metric Exemplar 关联"}
+        {
+          "label": "Recording Rules",
+          "sub": "对齐 DCGM 4.9 量纲与双引擎名"
+        },
+        {
+          "label": "统一桶 / 原生直方图",
+          "sub": "消除 +35% 分位插值偏差"
+        },
+        {
+          "label": "OTel GenAI 链路",
+          "sub": "Trace-Metric Exemplar 关联"
+        }
       ]
     },
     {
       "name": "训推引擎导出层",
       "tone": "contrast",
       "items": [
-        {"label": "vLLM /metrics", "sub": "kv_cache_usage_perc 与 22 桶"},
-        {"label": "SGLang /metrics", "sub": "token_usage 与 23 桶/双流标签"},
-        {"label": "训练双口径", "sub": "MFU/HFU、全局 Loss 与 FlightRecorder"}
+        {
+          "label": "vLLM /metrics",
+          "sub": "kv_cache_usage_perc 与 22 桶"
+        },
+        {
+          "label": "SGLang /metrics",
+          "sub": "token_usage 与 23 桶/双流标签"
+        },
+        {
+          "label": "训练双口径",
+          "sub": "MFU/HFU、全局 Loss 与 FlightRecorder"
+        }
       ]
     },
     {
-      "name": "GPU 物理底座",
+      "name": "GPU 物理基础设施",
       "tone": "base",
       "items": [
-        {"label": "DCGM Profiling", "sub": "SM/Tensor/DRAM/NVLink 计数"},
-        {"label": "故障与健康", "sub": "Xid、ECC DBE、Row Remap"},
-        {"label": "物理防伪线", "sub": "实时功耗、温升趋势与限频原因"}
+        {
+          "label": "DCGM Profiling",
+          "sub": "SM/Tensor/DRAM/NVLink 计数"
+        },
+        {
+          "label": "故障与健康",
+          "sub": "Xid、ECC DBE、Row Remap"
+        },
+        {
+          "label": "物理防伪线",
+          "sub": "实时功耗、温升趋势与限频原因"
+        }
       ]
     }
   ],

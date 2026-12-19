@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "FinOps 三层护栏拦截遥测失真、计费错配与无顶失控",
+  "title": "FinOps 三层保护机制拦截遥测失真、计费错配与无顶失控",
   "subtitle": "针对第 5 章公开事故与社区缺陷构建的端到端 AI 成本防线",
   "arrows": true,
   "layers": [
@@ -51,7 +51,7 @@
     }
   ],
   "side": {
-    "title": "持续对账闭环",
+    "title": "持续对账完整链路",
     "tone": "good",
     "items": [
       "每日网关 vs 账单对账",

@@ -1,7 +1,7 @@
 {
   "type": "tree",
   "title": "AI 算力采购与卡型选型按峰谷比与 TPOT SLO 分流",
-  "subtitle": "结合业务形态、峰谷比与延迟护栏的四路工程决策树",
+  "subtitle": "结合业务形态、峰谷比与延迟保护机制的四路工程决策树",
   "root": {
     "label": "AI 平台 FinOps 选型",
     "sub": "先定 Goodput 口径",

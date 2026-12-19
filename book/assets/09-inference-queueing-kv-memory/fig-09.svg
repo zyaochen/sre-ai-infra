@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
 <rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">30 秒突发退去后，无护栏实例仍被重算锁死 180 秒</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">30 秒突发退去后，无保护机制实例仍被重算锁死 180 秒</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">90s@3.6 → 30s@7.5 → 180s@3.6 req/s（4s 超时 1 次重试）；各 30 秒窗口内的有效 Goodput</text>
 <text x="40" y="140" font-size="12" fill="#646A73">窗口 Goodput（req/s）</text>
 <line x1="65.2" y1="452" x2="900" y2="452" stroke="#C9CDD4" stroke-width="1"/>
@@ -64,7 +64,7 @@
 <circle cx="900" cy="261.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
 <text x="912" y="262.8" font-size="13" fill="#2EA121" font-weight="bold">KV 水位准入 + 弃载（0 次抢占）</text>
 <text x="912" y="278.8" font-size="12" fill="#2EA121">3.17req/s</text>
-<text x="912" y="400.8" font-size="13" fill="#D83931" font-weight="bold">无护栏（总抢占 878 次）</text>
+<text x="912" y="400.8" font-size="13" fill="#D83931" font-weight="bold">无保护机制（总抢占 878 次）</text>
 <text x="912" y="416.8" font-size="12" fill="#D83931">0.87req/s</text>
 <text x="714.5" y="439.8" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">亚稳态谷底 0.57</text>
 <text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/09.py 离散事件仿真（4b 突发亚稳态实验）</text>

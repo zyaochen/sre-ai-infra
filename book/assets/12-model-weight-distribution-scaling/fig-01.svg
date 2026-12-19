@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
 <rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">推理弹性闭环由四层衔接，任一层拖慢都吃掉热池余量</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">推理弹性完整链路由四层衔接，任一层拖慢都吃掉热池余量</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从控制信号触发到 GPU 实例就绪，冷启动耗时决定所需预留热池比例</text>
 <rect x="40" y="128" width="958" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">信号控制层</text>
@@ -13,7 +13,7 @@
 <text x="489.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">防饱和期盲区</text>
 <rect x="595" y="144" width="187.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="688.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TTFT 滑窗</text>
-<text x="688.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">SLO 验收闭环</text>
+<text x="688.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">SLO 验收完整链路</text>
 <rect x="794.5" y="144" width="187.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="888.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">KEDA / Ray</text>
 <text x="888.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">事件驱动扩缩</text>

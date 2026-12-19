@@ -62,5 +62,5 @@
 <text x="818.6" y="498.7" font-size="12" fill="#D83931">0.53s</text>
 <text x="818.6" y="516.7" font-size="13" fill="#D46B08" font-weight="bold">双信号 (KV＞=65% 或 waiting＞=2, 12 副本)</text>
 <text x="818.6" y="532.7" font-size="12" fill="#D46B08">0.53s</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/12.py（闭环扩缩信号仿真）</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/12.py（完整链路扩缩信号仿真）</text>
 </svg>

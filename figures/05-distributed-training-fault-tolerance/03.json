@@ -1,70 +1,70 @@
 {
- "type": "sequence",
- "title": "默认 600 秒看门狗让故障后的万卡集群空等十倍时间",
- "subtitle": "单卡掉线后 IB 传输超时、Watchdog 判定、Flight Recorder 转储与进程中止顺序",
- "source": "来源：NVIDIA NCCL 文档与 PyTorch ProcessGroupNCCL 文档",
- "actors": [
-  {
-   "name": "故障 Rank",
-   "sub": "Xid 79 / 断链",
-   "tone": "risk"
-  },
-  {
-   "name": "健康 Rank",
-   "sub": "AllReduce 阻塞"
-  },
-  {
-   "name": "Watchdog",
-   "sub": "监控与心跳线程",
-   "tone": "main"
-  },
-  {
-   "name": "TCPStore",
-   "sub": "侧信道协调"
-  }
- ],
- "messages": [
-  {
-   "from": "健康 Rank",
-   "to": "故障 Rank",
-   "text": "发起 RDMA AllReduce"
-  },
-  {
-   "from": "故障 Rank",
-   "to": "健康 Rank",
-   "text": "RDMA 断链约 30 s 报错（7×4.3 s）；静默停顿则无报错",
-   "reply": true
-  },
-  {
-   "from": "健康 Rank",
-   "to": "Watchdog",
-   "text": "静默停顿/脱同步无底层报错，持续空等完成事件"
-  },
-  {
-   "from": "Watchdog",
-   "to": "Watchdog",
-   "text": "触发默认 600 s 超时（心跳兜底 480 s）"
-  },
-  {
-   "from": "Watchdog",
-   "to": "TCPStore",
-   "text": "广播超时信号并触发全量 FR 转储"
-  },
-  {
-   "from": "TCPStore",
-   "to": "健康 Rank",
-   "text": "落盘环形缓冲 2000 条后中止进程",
-   "reply": true
-  }
- ],
- "sections": [
-  {
-   "at": 0,
-   "label": "底层传输超时"
-  },
-  {
-   "at": 2,
-   "label": "上层看门狗与诊断转储"
-  }
- ]
+  "type": "sequence",
+  "title": "默认 600 秒看门狗让故障后的万卡集群空等十倍时间",
+  "subtitle": "单卡掉线后 IB 传输超时、Watchdog 判定、Flight Recorder 转储与进程中止顺序",
+  "source": "来源：NVIDIA NCCL 文档与 PyTorch ProcessGroupNCCL 文档",
+  "actors": [
+    {
+      "name": "故障 Rank",
+      "sub": "Xid 79 / 断链",
+      "tone": "risk"
+    },
+    {
+      "name": "健康 Rank",
+      "sub": "AllReduce 阻塞"
+    },
+    {
+      "name": "Watchdog",
+      "sub": "监控与心跳线程",
+      "tone": "main"
+    },
+    {
+      "name": "TCPStore",
+      "sub": "侧信道协调"
+    }
+  ],
+  "messages": [
+    {
+      "from": "健康 Rank",
+      "to": "故障 Rank",
+      "text": "发起 RDMA AllReduce"
+    },
+    {
+      "from": "故障 Rank",
+      "to": "健康 Rank",
+      "text": "RDMA 断链约 30 s 报错（7×4.3 s）；静默停顿则无报错",
+      "reply": true
+    },
+    {
+      "from": "健康 Rank",
+      "to": "Watchdog",
+      "text": "静默停顿/脱同步无底层报错，持续空等完成事件"
+    },
+    {
+      "from": "Watchdog",
+      "to": "Watchdog",
+      "text": "触发默认 600 s 超时（心跳备用保障 480 s）"
+    },
+    {
+      "from": "Watchdog",
+      "to": "TCPStore",
+      "text": "广播超时信号并触发全量 FR 转储"
+    },
+    {
+      "from": "TCPStore",
+      "to": "健康 Rank",
+      "text": "落盘环形缓冲 2000 条后中止进程",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "底层传输超时"
+    },
+    {
+      "at": 2,
+      "label": "上层看门狗与诊断转储"
+    }
+  ]
 }

@@ -1,6 +1,6 @@
-# AI-23｜在线推理集群｜投机解码线上化：草稿模型与 MTP/EAGLE 路线、接受率量化与发布门禁
+# AI-23｜在线推理集群｜投机解码线上化：草稿模型与 MTP/EAGLE 路线、接受率量化与发布校验
 
-> 投机解码以「轻量草稿猜测 + 目标模型并行验证」将低并发下闲置的 Tensor Core 算力换成更低的吐字间隔（ITL），但线上收益受接受率 $`\alpha`$、三段 Roofline 高并发倒挂拐点，以及草稿显存税和跨层状态耦合三条硬边界约束。本文对比独立草稿、Medusa、EAGLE-3/3.1 与原生 MTP 路线，建立并发拐点、KV 容量与自加速成本算术，并给出逐位序贯监控、动态步长降档与四维组合发布门禁（公开资料核对于 2026 年 12 月）。
+> 投机解码以「轻量草稿猜测 + 目标模型并行验证」将低并发下闲置的 Tensor Core 算力换成更低的吐字间隔（ITL），但线上收益受接受率 $`\alpha`$、三段 Roofline 高并发倒挂拐点，以及草稿显存税和跨层状态耦合三条硬边界约束。本文对比独立草稿、Medusa、EAGLE-3/3.1 与原生 MTP 路线，建立并发拐点、KV 容量与自加速成本算术，并给出逐位序贯监控、动态步长降档与四维组合发布校验（公开资料核对于 2026 年 12 月）。
 
 ## 核心结论
 
@@ -10,16 +10,16 @@
 - **逐位接受率配 SPRT / CUSUM 可亚秒捕获漂移并驱动步降**：基于 vLLM `vllm:spec_decode_num_accepted_tokens_per_pos` 与 `verified_tokens_per_pos`[[13]](https://docs.vllm.ai/en/stable/usage/metrics/)，针对 $`\alpha_0=0.78 \to \alpha_1=0.62`$ 偏移，Wald 伯努利 SPRT 均值 67.3 词（$`B=16, K=3`$ 约 1.4 步）报警，误报 0.77%、功效 95.85%。Page 下侧 CUSUM（$`k=0.50, h=6.0`$）4.64 步（约 0.12 s）检出、稳态 `ARL0=2,266` 步，联动 SGLang 自适应步长[[15]](https://docs.sglang.ai/advanced_features/adaptive_speculative_decoding.html)或 vLLM 自适应验证[[12]](https://docs.vllm.ai/en/stable/features/speculative_decoding/)自动按 $`K: 4 \to 2 \to 1 \to 0`$ 步降。
 - **跨层耦合与组合缺陷是线上主风险**：32 卡 PD 集群（8P:24D）在 Decode 池提速 1.8× 后不重调配比，整群吞吐被 Prefill 锁死在 1.00×，重配 12P:20D 才得 1.50×（`calc/23.py`）。2026 年 vLLM 生产审计相继暴露四类组合缺陷：EAGLE-2/3 叠加前缀缓存 12 小时未就绪块退化（#41838，AL 4.47→3.49）[[19]](https://github.com/vllm-project/vllm/issues/41838)、混合模型 MTP+前缀缓存静默掉点 ~20%（#43559）[[20]](https://github.com/vllm-project/vllm/issues/43559)、MTP+思维链+JSON Schema 漏检 `</think>`（#34650）[[21]](https://github.com/vllm-project/vllm/issues/34650)，以及 FP8 长窗假 100% 接受率崩溃（#40756）[[23]](https://github.com/vllm-project/vllm/issues/40756)。
 
-本篇位于「时延与显存」「正确性与韧性」与「效能与经济性」三轴交汇处：沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的 Roofline 与 KV 面积口径，衔接 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离、[AI-11](./11-kv-cache-prefix-routing.md) 前缀缓存、[AI-15](./15-quantization-drift-eval-gates.md) 量化门禁与 [AI-16](./16-semantic-cache-structured-output.md) 结构化输出；序贯理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)，埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
+本篇位于「时延与显存」「正确性与韧性」与「效能与经济性」三轴交汇处：沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的 Roofline 与 KV 面积口径，衔接 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离、[AI-11](./11-kv-cache-prefix-routing.md) 前缀缓存、[AI-15](./15-quantization-drift-eval-gates.md) 量化校验与 [AI-16](./16-semantic-cache-structured-output.md) 结构化输出；序贯理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)，埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
 
-![投机解码线上化靠草稿选型、算术边界与漂移门禁闭环](assets/23-speculative-decoding-sre/fig-01.svg)
+![投机解码线上化靠草稿选型、算术边界与漂移校验机制完整链路](assets/23-speculative-decoding-sre/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
 | 第 1 章 · 路线与数学 | 四类草稿路线差异在哪，为何数学无损而工程有界 | 拒绝采样残差分布、树注意力、多层特征融合、共训 MTP | `calc/23.py`、`config.json` |
 | 第 2 章 · 接受率与排队 | 论文加速为何高并发反转，草稿怎样改写 AI-09 KV 池 | 几何/衰减期望、三段 Roofline、净容量比、MagicDec | `calc/23.py`、扫频压测 |
 | 第 3 章 · 监控与成本 | 成本何时倒挂，温度/长窗漂移怎么亚秒抓出并降档 | 浪费率、Wald SPRT、Page CUSUM、自适应步长 $`K^*`$ | `vllm:spec_decode_*`、SGLang Adaptive |
-| 第 4 章 · 跨层耦合 | 投机怎样影响 PD 配比、前缀路由与 FP8，上线测什么 | P:D 重平衡、RDMA 载荷、未就绪块与递归状态、四维门禁 | `calc/23.py`、100% 影子回归 |
+| 第 4 章 · 跨层耦合 | 投机怎样影响 PD 配比、前缀路由与 FP8，上线测什么 | P:D 重平衡、RDMA 载荷、未就绪块与递归状态、四维校验机制 | `calc/23.py`、100% 影子回归 |
 | 第 5 章 · 故障与公告 | EAGLE 与 MTP 线上踩过哪些静默退化、掉点与崩溃坑 | 注意力漂移、步长虚荣指标、前缀污染、状态机失步 | 官方公告与 GitHub Issue/PR |
 | 第 6 章 · Runbook | 上线准入、接受率下滑、ITL 恶化与回滚的处置顺序 | 12 条量化检查项、PromQL 阈值与 120 s 降档 | Prometheus、CLI 核对 |
 
@@ -27,7 +27,7 @@
 
 自回归大模型每吐 1 个 Token 都要全量读取百 GB 级权重，使低至中并发解码停在 HBM 带宽斜坡（[AI-09](./09-inference-queueing-kv-memory.md) 第 2 章）。投机解码不改目标权重，而是利用「带宽受限区内，目标模型一次并行验证 $`K+1`$ 个词与验证 1 个词耗时相近」的物理窗口，将串行生成拆成「廉价草稿先猜 $`K`$ 步 + 目标模型并行核验」。
 
-### 1.1 无损拒绝采样的数学契约与工程边界
+### 1.1 无损拒绝采样的数学约定与工程边界
 
 Leviathan 等人（ICML 2023）[[1]](https://arxiv.org/abs/2211.17192) 与 Chen 等人（2023）[[2]](https://arxiv.org/abs/2302.01318) 独立证明了投机采样的严格分布等价性。设目标分布为 $`p(x \mid x_{<t})`$、草稿分布为 $`q(x \mid x_{<t})`$。每轮草稿自回归提出 $`K`$ 个候选词 $`\tilde{x}_1, \dots, \tilde{x}_K`$ 并保留分布 $`q_1, \dots, q_K`$，随后目标模型对 $`[x_{<t}, \tilde{x}_1, \dots, \tilde{x}_K]`$ 做 1 次因果并行前向，同步算出 $`p_1, \dots, p_{K+1}`$。从 $`i=1`$ 到 $`K`$ 顺序执行修正拒绝采样：
 
@@ -46,7 +46,7 @@ $$P(X = x) = q(x)\min\!\left(1, \frac{p(x)}{q(x)}\right) + \left(1 - \sum_{v} \m
 
 ### 1.2 四条草稿路线解剖：独立草稿、Medusa、EAGLE 与原生 MTP
 
-草稿演进围绕同一权衡：压低草稿耗时比 $`c = T_{\text{draft}}/T_{\text{target}}`$ 与显存税，同时拉高 $`\alpha`$。四条主力路线对比如图 2（另有零权重 N-gram / Suffix 匹配兜底）。
+草稿演进围绕同一权衡：压低草稿耗时比 $`c = T_{\text{draft}}/T_{\text{target}}`$ 与显存税，同时拉高 $`\alpha`$。四条主力路线对比如图 2（另有零权重 N-gram / Suffix 匹配备用保障）。
 
 ![独立草稿吃显存，EAGLE-3 与原生 MTP 成生产主力](assets/23-speculative-decoding-sre/fig-02.svg)
 
@@ -138,7 +138,7 @@ $$\text{NetCap} = \frac{M_{\text{KV,net}}}{M_{\text{KV,base}}} \cdot \frac{m_{\t
 
 ![轻量头让稳态容量涨 2.55×，独立 8B 草稿把并发砍到 71 条](assets/23-speculative-decoding-sre/fig-05.svg)
 
-独立 8B 草稿把 4K 硬并发上限从 112 砍到 71（-36.6%），净稳态容量仅多 14%，遇重尾突发会更早撞上 [AI-09](./09-inference-queueing-kv-memory.md) 的 RECOMPUTE 拐点。相比之下，EAGLE-3 与原生 MTP 仅让出 3 条并发，却将 KV 时间面积从 8.89 压至 3.45–3.49 GiB·s，净容量扩大 2.52×–2.55×。此外，混批引擎开 Chunked Prefill 时，每步 `--max-num-batched-tokens` 需先扣掉 Decode 的 $`B(K+1)`$ 验证槽位（$`B=64, K=4`$ 占 320 槽）；若总预算停在 `512`，剩余给新提示的预算会从 448 缩至 192 并被动拉长 TTFT，混批开启投机时建议将分块预算同步调至 ≥ 2,048。
+独立 8B 草稿把 4K 硬并发上限从 112 砍到 71（-36.6%），净稳态容量仅多 14%，遇重尾突发会更早撞上 [AI-09](./09-inference-queueing-kv-memory.md) 的 RECOMPUTE 拐点。相比之下，EAGLE-3 与原生 MTP 仅让出 3 条并发，却将 KV 时间面积从 8.89 压至 3.45–3.49 GiB·s，净容量扩大 2.52×–2.55×。此外，混批引擎开 Chunked Prefill 时，每步 `--max-num-batched-tokens` 需先扣掉 Decode 的 $`B(K+1)`$ 验证槽位（$`B=64, K=4`$ 占 320 槽）；若总预算停在 512，剩余给新提示的预算会从 448 缩至 192 并被动拉长 TTFT，混批开启投机时建议将分块预算同步调至 ≥ 2,048。
 
 ## 第 3 章 · 生产化治理：自加速成本、温度与长窗衰减及在线漂移监控
 
@@ -241,9 +241,9 @@ sum by (instance, position) (rate(vllm:spec_decode_num_accepted_tokens_per_pos_t
 
 低至中并发（$`B=1\text{–}32`$）下，半数卡的 W8A8 FP8 + EAGLE-3 单卡产出达 BF16 基线的 4.60×–4.80×、ITL 压在 7.4–8.9 ms；而在 W8A16 FP8 或 Blackwell NVFP4 下，纯 Decode 基线步时极短，未量化 BF16 草稿/头的固定开销占比迅速放大，拐点明显前移，高并发更需要动态关闭。
 
-### 4.4 四维组合发布门禁
+### 4.4 四维组合发布校验
 
-投机缺陷多藏在特性组合边界，发布前在 `VLLM_BATCH_INVARIANT=1` 沙箱执行四项门禁（对接 [AI-15](./15-quantization-drift-eval-gates.md) Golden Eval 与 100% 异步影子）：
+投机缺陷多藏在特性组合边界，发布前在 `VLLM_BATCH_INVARIANT=1` 沙箱执行四项校验机制（对接 [AI-15](./15-quantization-drift-eval-gates.md) Golden Eval 与 100% 异步影子）：
 
 ```bash
 # 1. 四组合（plain / APC / Spec / Spec+APC）叠加推理链与 JSON Schema 回归（偏差 <= 0.5pp）
@@ -275,7 +275,7 @@ vllm serve /models/Target-70B-FP8 \
 
 1. **MTP + 前缀缓存致混合模型静默掉点 ~20%（#43559 / PR #48361）**：vLLM 0.21.0 单卡 H20 跑微调 `Qwen3.6 35B-A3B` 在 13 类 2,600 条标注分类集上呈现清晰 2×2 对照组：plain、单开 APC、单开 MTP（`k=2`）三组准确率均持平（约 94%），唯独 MTP + APC 同开跌约 20% 且零报错；社区随后在 `tool-eval-bench`（约 90% → 50%）、`Qwen3.6-27B` 与 GB200 `Nemotron-3-Super-120B` 复现[[20]](https://github.com/vllm-project/vllm/issues/43559)。经社区拆解，问题涉及两条路径：PR #49502（2026-07-27 合入）与回归测试 PR #48361（同日合入）在 Mooncake KV Connector 的前缀查表路径补入 `MambaSpec` 守卫，而针对单机 `MambaManager.find_longest_cache_hit` 忽略投机回退边距 `drop_eagle_block` 的修复 PR #48375 截至 2026 年 12 月仍未合入（#43559 已于 2026-08-06 关闭）。两条路径的核心机理相同，均为不可重算的递归状态被破坏后借前缀哈希传染后续请求[[20]](https://github.com/vllm-project/vllm/issues/43559)。
 2. **MTP + 推理链 + JSON Schema 漏检 `</think>`（#34650 / PR #44993）**：MTP 联用 `--reasoning-parser` 与 `json_schema` 时，`_update_after_schedule()` 在前向之前预加了「主词 + 投机词」到 `num_computed_tokens`，导致执行后 `StructuredOutputManager.should_advance()` 按 `all_token_ids[num_computed_tokens:]` 切片永远为空 `[]`，漏检 `</think>` 且思维链后输出完全失去 JSON 文法约束[[21]](https://github.com/vllm-project/vllm/issues/34650)。PR #44993 于 2026 年 7 月 23 日合入，改传实际新产出 `new_token_ids` 后修复[[21]](https://github.com/vllm-project/vllm/issues/34650)。
-3. **FP8 + MTP 长上下文伪 100% 接受率崩溃（#40756，截至 2026 年 12 月仍开放）**：vLLM 0.19.1（TP=4）跑 `Qwen3.6-27B-FP8` + MTP（`num_spec_tokens=5`）在累计 ~26K Token 且输出超 1,200 词后全组 worker 报 `CUDA error: an illegal memory access` 崩溃，崩溃前指标反常锁死在 `Mean acceptance length: 6.00`、`Avg Draft acceptance rate: 100.0%`。崩溃转储中 `scheduled_spec_decode_tokens` 全为 `-1`，后续社区复核指出这是异步调度下真实草稿驻留 GPU 时的正常 CPU 占位符，并非故障本身。报告方确认升级 vLLM 0.20.0 后原复现消失，而后续 v0.26–0.27 在 FlashInfer 后端上的同类崩溃由 PR #64165 于 2026-11-11 合入修复[[23]](https://github.com/vllm-project/vllm/issues/40756)。
+3. **FP8 + MTP 长上下文伪 100% 接受率崩溃（#40756，截至 2026 年 12 月仍开放）**：vLLM 0.19.1（TP=4）跑 `Qwen3.6-27B-FP8` + MTP（`num_spec_tokens=5`）在累计 ~26K Token 且输出超 1,200 词后全组 worker 报 `CUDA error: an illegal memory access` 崩溃，崩溃前指标反常锁死在 `Mean acceptance length: 6.00`、`Avg Draft acceptance rate: 100.0%`。崩溃转储中 `scheduled_spec_decode_tokens` 全为 -1，后续社区复核指出这是异步调度下真实草稿驻留 GPU 时的正常 CPU 占位符，并非故障本身。报告方确认升级 vLLM 0.20.0 后原复现消失，而后续 v0.26–0.27 在 FlashInfer 后端上的同类崩溃由 PR #64165 于 2026-11-11 合入修复[[23]](https://github.com/vllm-project/vllm/issues/40756)。
 
 ### 5.4 【示意】4×H100 W8A16 70B 集群遭遇并发波峰与高温闲聊漂移：自加速倒挂与步降推演
 
@@ -301,11 +301,11 @@ vllm serve /models/Target-70B-FP8 \
 - [ ] **3. 跑完四维组合正确性回归（plain / APC / Spec / Spec+APC）**：在 `VLLM_BATCH_INVARIANT=1` 沙箱叠加 `--reasoning-parser`、`json_schema` 与满 `max_model_len` 捞针；任一组合准确率或格式通过率较 plain 跌超 0.5pp 即拦截发布（专防 #43559 与 #34650）。
 - [ ] **4. 执行 6 小时高热前缀并发浸泡测试**：以线上真实热点前缀复用率（建议 ≥50%、$`B \ge 4`$）连续压测 6 小时，记录每小时 AL 均值；每小时跌超 1.5% 或 6 小时累计跌超 5%（第 5.2 节 #41838）即升级至社区验证不再复现的版本（如 vLLM ≥ 0.21）或隔离前缀缓存。
 - [ ] **5. 核验无损验证器、草稿采样与词表哈希**：审计 `--speculative-config` / SGLang 启动参数，确认严守分布业务使用 `rejection_sample_method="standard"`（未误启有损 `fly`），高温度多样化业务评估 `draft_sample_method="probabilistic"`，核对草稿与目标词表 SHA-256 一致。
-- [ ] **6. 部署逐位接受率与双向异常告警**：接入第 3.3 节 PromQL 监控 `vllm:spec_decode_num_accepted_tokens_per_pos_total / verified_tokens_per_pos_total`（各位置累计接受率；SGLang 同步监控 Gauge 指标 `sglang:spec_num_steps` 与 `sglang:spec_num_draft_tokens`）。双向告警：首位置接受率连续 2 分钟低于 `alpha_min + 0.08` 报漂移；整体接受率突跳 `> 0.995` 持续 30 s 立即查崩溃前兆（防 #40756 异常满率后全卡崩溃）。
+- [ ] **6. 部署逐位接受率与双向异常告警**：接入第 3.3 节 PromQL 监控 `vllm:spec_decode_num_accepted_tokens_per_pos_total / verified_tokens_per_pos_total`（各位置累计接受率；SGLang 同步监控 Gauge 指标 `sglang:spec_num_steps` 与 `sglang:spec_num_draft_tokens`）。双向告警：首位置接受率连续 2 分钟低于 `alpha_min + 0.08` 报漂移；整体接受率突跳 > 0.995 持续 30 s 立即查崩溃前兆（防 #40756 异常满率后全卡崩溃）。
 - [ ] **7. 用 SPRT / Page CUSUM 联动本地自适应步长**：停用周期性重复 $`z`$ 检验，按 `python3 calc/23.py` 标定 Wald SPRT（`ln_A=4.554, ln_B=-2.986`）或下侧 CUSUM（`k=0.50, h=6.0`）；SGLang 开 Adaptive 模式（`EAGLE`/`EAGLE3` + `topk=1`），vLLM 评估 `enable_adaptive_verification=true`，确保单副本热点超 $`0.85 B_{\text{cross}}`$ 本地步降至 $`K=0`$。
 - [ ] **8. 复核混批 Chunked Prefill 预算**：混批实例同时开分块预填充与投机解码时，确认 `--max-num-batched-tokens >= max(2048, 2 * B_target * (K + 1))`；若开启投机后 TTFT P99 涨超 30%，调大预算或迁往 PD 分离池。
 - [ ] **9. PD 分离同步重算 P:D 配比并校验 D 节点填充**：按 $`r_P' = (r_{P,0} S_D)/(r_{P,0} S_D + r_{D,0})`$ 重调卡数（如 1.8× 下 32 卡 8P:24D → 12P:20D），核实 D 节点含混合批投机填充（如 vLLM PR #45237）且 RDMA 不跨机传输独立 8B 级草稿 KV。
-- [ ] **10. FP8 / NVFP4 叠加投机重测拐点并保 `lm_head`**：切换权重量化后核查 `lm_head` 保 BF16、重跑第 2 项扫频并下调高并发降档线（W8A16 拐点约缩半），同时过 [AI-15](./15-quantization-drift-eval-gates.md) 满窗 FP8 KV 两级累加门禁。
+- [ ] **10. FP8 / NVFP4 叠加投机重测拐点并保 `lm_head`**：切换权重量化后核查 `lm_head` 保 BF16、重跑第 2 项扫频并下调高并发降档线（W8A16 拐点约缩半），同时过 [AI-15](./15-quantization-drift-eval-gates.md) 满窗 FP8 KV 两级累加校验机制。
 - [ ] **11. 线上接受率缓跌 5 分钟二分定界**：① 按租户与采样温度分桶，确认是否上游模板或流量切换；② 在单台金丝雀调用 `reset_prefix_cache`（或临时关前缀缓存），若 AL 立刻回弹即命中 #41838/#43559 缓存污染；③ 查逐位接受率，仅远端步跌则降 `num_speculative_tokens` 1–2 档，首步即跌查草稿版本或长窗 Attention Drift（评估升级 EAGLE 3.1）。
 - [ ] **12. 保留无投机温备与 120 s 一键退回 $`K=0`$**：发布新草稿、MTP 引擎或量化组合期间保留纯 Decode 温备池 24 小时；触发吞吐倒挂、P99 ITL 违约、JSON 哨兵报警或 CUDA 非法访存时 120 s 内切回 $`K=0`$，不要在异常态下靠加大 $`K`$ 补救。
 
@@ -315,8 +315,8 @@ vllm serve /models/Target-70B-FP8 \
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：PD 配比平衡与 RDMA KV 传输拥塞治理。
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：前缀块哈希与热键倾斜对热点副本并发的放大。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：将单步拒绝导致的 P99 ITL 尖刺纳入流式 SLO。
-- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md)：FP8/INT4 显存累加边界、批不变性与 Golden Eval / 影子门禁。
-- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：结构化输出状态机与推理链边界治理。
+- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md)：FP8/INT4 显存累加边界、批不变性与 Golden Eval / 影子校验机制。
+- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：结构化输出状态机与推理链边界治理。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：Goodput 导向的单位 Token 成本拆解。
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)：Wald SPRT 与序贯检验统计证明。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：推理遥测指标与请求级追踪约定。

@@ -48,7 +48,7 @@
     {
       "from": "Prefill 节点",
       "to": "Decode 节点",
-      "text": "新版：排空后回 ABORT_ACK（或 30 s 兜底）",
+      "text": "新版：排空后回 ABORT_ACK（或 30 s 备用保障）",
       "reply": true
     },
     {
@@ -64,7 +64,7 @@
     },
     {
       "at": 5,
-      "label": "Deferred Release 排空闭环"
+      "label": "Deferred Release 排空完整链路"
     }
   ]
 }

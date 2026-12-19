@@ -8,7 +8,7 @@
 <text x="432.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">前缀感知路由</text>
 <text x="432.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">llm-d EPP / 近似哈希 / 精确 KVEvents</text>
 <rect x="615.4" y="144" width="341.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="786.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">热键护栏</text>
+<text x="786.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">热键保护机制</text>
 <text x="786.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">有界负载 c=1.25–2.00 与实时队列打分</text>
 <polyline points="506.5,219 506.5,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="500.5,231 506.5,241 512.5,231" fill="#8F959E"/>

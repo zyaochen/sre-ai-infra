@@ -52,7 +52,7 @@ $$P_{\text{deadlock}}(N, k) = 1 - \frac{2 \binom{k}{k}\binom{k}{N-k}}{\binom{2k}
 
 | 调度模式 / 死锁超时窗口 | 时长 (min / h) | 无效空烧 (GPU·h) | 有效产出 (GPU·h) | 有效利用率 |
 |---|---:|---:|---:|---:|
-| 无 Gang 死锁（30 min 兜底超时） | 30 / 0.5 | 24.0 | 0.0 | 0.00% |
+| 无 Gang 死锁（30 min 备用保障超时） | 30 / 0.5 | 24.0 | 0.0 | 0.00% |
 | 无 Gang 死锁（2 h 巡检发现） | 120 / 2.0 | 96.0 | 0.0 | 0.00% |
 | 无 Gang 死锁（6 h 夜间挂起） | 360 / 6.0 | 288.0 | 0.0 | 0.00% |
 | 无 Gang 死锁（24 h 周末无人值守） | 1,440 / 24.0 | 1,152.0 | 0.0 | 0.00% |
@@ -90,7 +90,7 @@ Kueue 用三层资源对象分离「租户提交入口」与「平台配额治�
 
 - **LocalQueue（命名空间级）**：租户在 Namespace 提交作业时仅指定 `kueue.x-k8s.io/queue-name`，屏蔽集群配额细节。
 - **ClusterQueue（集群级）**：经 `ResourceFlavor` 绑定卡型节点组，为每维资源声明 `nominalQuota`（保底额定配额，额定内免受跨队列回收）、`borrowingLimit`（借入上限，防单租户抽干共享池）与 `lendingLimit`（闲置借出上限，为核心业务留热备）。
-- **Cohort 与 CohortTree（层级共享池）**：多个 `ClusterQueue` 归入同一 `Cohort`，层级模式下拼成树状 `CohortTree` 逐级借用；`Cohort` 自身可挂共享 `nominalQuota`，纯弹性队列可将 `nominalQuota` 设为 `0` 仅靠借卡运行。
+- **Cohort 与 CohortTree（层级共享池）**：多个 `ClusterQueue` 归入同一 `Cohort`，层级模式下拼成树状 `CohortTree` 逐级借用；`Cohort` 自身可挂共享 `nominalQuota`，纯弹性队列可将 `nominalQuota` 设为 0 仅靠借卡运行。
 
 在 `calc/02.py` 算例 2 的 24 节点（192 卡）三租户模型中，预训练（CQ-A）、精调实验（CQ-B）与离线评估（CQ-C）各持 64 卡额定配额、可借上限 +32 卡，汇聚在同一 192 卡 Cohort 内按 DRS 排序准入与回收。
 
@@ -261,8 +261,8 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 
 新作业 `P`（4 张 `gpu-x`）抵达 `a-train` 时，`calc/02.py` 复算的两步决策闭合出死循环：
 
-1. **抢占按全局多 Flavor DRS 判定**：接纳 `P` 后 A 借用 4 张 `gpu-x`，全局 `DRS(A+P) = 4/24 = 0.1667`（约 `0.17`）；B 失去 `I1` 后仍因 `Y1` 借用 6 张 `gpu-y`，`DRS(B-I1) = 6/24 = 0.2500`。因 `0.17 < 0.25`，抢占器驱逐 `I1`。
-2. **再准入锦标赛仅看争用卡型翻盘**：`I1` 退回队列与 `P` 争夺 4 张 `gpu-x`。准入第一规则优先「在所请求卡型上不借用」的队列：B 合计有 8 张 `gpu-x` 额定，接回 `I1` 恰用 `8/8`（不借用 `gpu-x`），而 A 接纳 `P` 需借用 `gpu-x`。于是锦标赛不比 DRS 直接重新准入 `I1` 并跳过 `P`，集群回到原点，下一周期 `P` 再次驱逐 `I1`，无限循环。
+1. **抢占按全局多 Flavor DRS 判定**：接纳 `P` 后 A 借用 4 张 `gpu-x`，全局 `DRS(A+P) = 4/24 = 0.1667`（约 0.17）；B 失去 `I1` 后仍因 `Y1` 借用 6 张 `gpu-y`，`DRS(B-I1) = 6/24 = 0.2500`。因 `0.17 < 0.25`，抢占器驱逐 `I1`。
+2. **再准入锦标赛仅看争用卡型翻盘**：`I1` 退回队列与 `P` 争夺 4 张 `gpu-x`。准入第一规则优先「在所请求卡型上不借用」的队列：B 合计有 8 张 `gpu-x` 额定，接回 `I1` 恰用 8/8（不借用 `gpu-x`），而 A 接纳 `P` 需借用 `gpu-x`。于是锦标赛不比 DRS 直接重新准入 `I1` 并跳过 `P`，集群回到原点，下一周期 `P` 再次驱逐 `I1`，无限循环。
 
 2026 年 10 月 9 日合入的 PR #16738 在抢占候选阶段直接修剪「仅在非争用卡型上借用」的候选队列，统一了抢占与再准入的卡型口径。
 
@@ -272,9 +272,9 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 
 ### 5.2 【公开事件·审计报告】Volcano v1.15.1 节点修复后 Gang 永久搁浅与 `Spec.Deserved` 静默失效（Issue #5805，2026 年 7–8 月）
 
-2026 年 7 月 31 日，社区研究者在 Volcano `v1.15.1` 提交 Issue #5805，结合源码审阅与 4 节点 `kind` 集群（2 个节点配置模拟扩展资源 `example.com/gpu: 1`）活体复现，并于 8 月 1 日获社区成员独立复现确认[[21]](https://github.com/volcano-sh/volcano/issues/5805)。
+2026 年 7 月 31 日，社区研究者在 Volcano `v1.15.1` 提交 Issue #5805，结合源码审阅与 4 节点 `kind` 集群（2 个节点配置模拟扩展资源 `example.com/gpu: 1`）在线真实复现，并于 8 月 1 日获社区成员独立复现确认[[21]](https://github.com/volcano-sh/volcano/issues/5805)。
 
-一个 `minAvailable = 2` 的 Gang 作业正常运行后，某 GPU 节点因维护执行 `cordon` + `drain`，`worker-1` 被驱逐而 `worker-0` 仍在另一节点保持 `Running` 占卡。节点修复 `uncordon` 归队后，空出的卡位被同优先级无关作业（filler Pod）抢走，原 Gang 作业永久卡死在 `1/2` 残缺态，`worker-0` 空等 NCCL 同伴且默认安装零自愈路径。这是三重机制叠加的确定性结果：
+一个 `minAvailable = 2` 的 Gang 作业正常运行后，某 GPU 节点因维护执行 `cordon` + `drain`，`worker-1` 被驱逐而 `worker-0` 仍在另一节点保持 `Running` 占卡。节点修复 `uncordon` 归队后，空出的卡位被同优先级无关作业（filler Pod）抢走，原 Gang 作业永久卡死在 1/2 残缺态，`worker-0` 空等 NCCL 同伴且默认安装零自愈路径。这是三重机制叠加的确定性结果：
 
 1. **默认无抢占动作，且同优先级严格不可抢占**：Volcano 默认 `actions` 为 `"enqueue, allocate, backfill"`，不含 `preempt` 与 `reclaim`。即便手动开启，`priority.go` 仍要求抢占者优先级严格大于受害者，且默认 `gang` 与 `drf` 的 `enablePreemptable` 均为 `false`。
 2. **`drf` 排序结构性压制残缺 Gang**：即便复现故意让残缺任务排队 28 s、晚于其创建的 filler 仅 16 s，残缺 Gang 依然落败。因为 `drf.go` 的 `jobOrderFn` 按已分配主导份额升序排序，持有 1/2 GPU 的残缺作业份额大于 0，恒排在 0 份额新任务之后。
@@ -283,7 +283,7 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
    proportion.go:350  Queue <gang-q>: deserved <..., example.com/gpu 1818.18, ...>, allocated <..., example.com/gpu 1000.00, ...>; Candidates total request <..., example.com/gpu 1000.00, ...>
    allocate.go:745    Queue <gang-q> is overused when considering task <gang-training-worker-1>, ignore it.
    ```
-   源码确认默认 `proportion` 插件（`proportion.go`）从未读取 `Queue.Spec.Deserved`，而是按权重切分剩余容量 $`10/(10+1) \times 2 = 1.818`$ 卡（`1818.18` milli-GPU）`< 2` 卡，直接拒派 `worker-1`。补配 `Spec.Capability` 或切换为非默认的 `capacity` 插件后，PodGroup 才恢复 `RUNNINGS: 2 / MINMEMBER: 2`[[17]](https://volcano.sh/en/docs/queue/)。
+   源码确认默认 `proportion` 插件（`proportion.go`）从未读取 `Queue.Spec.Deserved`，而是按权重切分剩余容量 $`10/(10+1) \times 2 = 1.818`$ 卡（1818.18 milli-GPU）< 2 卡，直接拒派 `worker-1`。补配 `Spec.Capability` 或切换为非默认的 `capacity` 插件后，PodGroup 才恢复 `RUNNINGS: 2 / MINMEMBER: 2`[[17]](https://volcano.sh/en/docs/queue/)。
 
 维护者在 8 月 3–5 日回复中明确：`minAvailable` 仅约束初次准入而不提供运行期持续预留，需恢复完整 Gang 的作业应在 Job 策略中显式配置 `PodEvicted → RestartJob`。值班监控除 `Pending` 数外，还需直接巡检 `0 < running < minMember` 的残缺 PodGroup。
 
@@ -320,8 +320,8 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：`SIGTERM` 90 s 优雅落盘的异步持久化管线与检查点周期优化。
 - [SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)：`kube-scheduler` 扩展点与节点 NUMA 对齐机制。
 - [PLT-11｜多集群平台｜多租户平台隔离与噪声邻居治理：APF 优先级公平、配额超卖、Namespace 边界与虚拟集群](https://zyaochen.github.io/sre-platform/11-multi-tenancy-noisy-neighbors/)：GPU 调度器之外的多租户隔离、APF 与超卖治理。
-- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](https://zyaochen.github.io/sre-control/04-oscillation-stability/)：抢占循环、迟滞冷却与多控制器互扰的控制论分析。
-- [CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：将抢占驱逐与故障重启纳入训练步级控制环。
+- [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](https://zyaochen.github.io/sre-control/04-oscillation-stability/)：抢占循环、迟滞冷却与多控制器互扰的控制论分析。
+- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：将抢占驱逐与故障重启纳入训练步级控制环。
 
 ## 参考文献
 

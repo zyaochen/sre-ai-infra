@@ -1,7 +1,7 @@
 {
   "type": "compare",
   "title": "扩散模型步数固定且无 KV 增长，文本连续批在此失效",
-  "subtitle": "自回归 LLM 与扩散模型（DiT）在计算、显存、批处理与连接契约上的五项根本差异",
+  "subtitle": "自回归 LLM 与扩散模型（DiT）在计算、显存、批处理与连接约定上的五项根本差异",
   "source": "来源：Peebles & Xie (ICCV '23)、Ho & Salimans (2022) 与 calc/17.py",
   "cards": [
     {
@@ -28,7 +28,7 @@
           "迭代级 Continuous Batching"
         ],
         [
-          "连接契约",
+          "连接约定",
           "同步 HTTP + SSE 流式首字"
         ]
       ]
@@ -58,7 +58,7 @@
           "CFG/序列并行（xDiT/USP）"
         ],
         [
-          "连接契约",
+          "连接约定",
           "HTTP 202 队列 + 步级回调"
         ]
       ]

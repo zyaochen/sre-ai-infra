@@ -1,53 +1,89 @@
 {
   "type": "layers",
   "title": "七类合法默认与二分陷阱横跨算力、调度、通信与遥测四层",
-  "subtitle": "每层对应「合法语法却在拐点致命」的默认/二分配置及本文四步治理契约",
+  "subtitle": "每层对应「合法语法却在拐点致命」的默认/二分配置及本文四步治理约定",
   "arrows": true,
   "layers": [
     {
       "name": "GPU 切分与共享层",
       "tone": "contrast",
       "items": [
-        {"label": "MIG 细切与全卡开 MIG", "sub": "1g.10gb ITL 7.30× · 禁跨卡 NVLink"},
-        {"label": "MPS 50% 线程硬顶", "sub": "突发 P99 5.04× · 不隔 HBM 带宽"},
-        {"label": "虚构 ERROR_BACKOFF", "sub": "无效环境变量 · 单端 FAULT 全卡连坐"}
+        {
+          "label": "MIG 细切与全卡开 MIG",
+          "sub": "1g.10gb ITL 7.30× · 禁跨卡 NVLink"
+        },
+        {
+          "label": "MPS 50% 线程硬顶",
+          "sub": "突发 P99 5.04× · 不隔 HBM 带宽"
+        },
+        {
+          "label": "虚构 ERROR_BACKOFF",
+          "sub": "无效环境变量 · 单端 FAULT 全卡连带受波及"
+        }
       ]
     },
     {
       "name": "队列调度与借用层",
       "tone": "risk",
       "items": [
-        {"label": "lending 不限 + Never", "sub": "高优 P95 41.9 m · SLA 跌至 79.1%"},
-        {"label": "FairSharing 抢占震荡", "sub": "跨 Flavor 死循环 · 6 次/h 剩 20% 吞吐"},
-        {"label": "waitForPodsReady 5m", "sub": "8 节点首次仅 44.3% · 白烧 59.8% 冷启"}
+        {
+          "label": "lending 不限 + Never",
+          "sub": "高优 P95 41.9 m · SLA 跌至 79.1%"
+        },
+        {
+          "label": "FairSharing 抢占震荡",
+          "sub": "跨 Flavor 死循环 · 6 次/h 剩 20% 吞吐"
+        },
+        {
+          "label": "waitForPodsReady 5m",
+          "sub": "8 节点首次仅 44.3% · 白烧 59.8% 冷启"
+        }
       ]
     },
     {
       "name": "跨机通信与硬件层",
       "tone": "main",
       "items": [
-        {"label": "GPUDirect RDMA 二跳", "sub": "ACS SrcValid+ / 缺 peermem 静默降速"},
-        {"label": "GDR_LEVEL=SYS 误配", "sub": "步时 +67.5% · 14 天多烧 14,515 GPU-h"},
-        {"label": "Xid 94/95 一刀切", "sub": "盲重启洗证据 · 仅重启容器反复毒杀"}
+        {
+          "label": "GPUDirect RDMA 二跳",
+          "sub": "ACS SrcValid+ / 缺 peermem 静默降速"
+        },
+        {
+          "label": "GDR_LEVEL=SYS 误配",
+          "sub": "步时 +67.5% · 14 天多烧 14,515 GPU-h"
+        },
+        {
+          "label": "Xid 94/95 一刀切",
+          "sub": "盲重启洗证据 · 仅重启容器反复毒杀"
+        }
       ]
     },
     {
       "name": "遥测采样与保护现场",
       "tone": "good",
       "items": [
-        {"label": "DCGM 采集/抓取错配", "sub": "c=30s/s=5s 6× 重复 · 60s 破 TFU 窗"},
-        {"label": "幂等存证隔离夹具", "sub": "90s 取证 + 分级处置 · 月损降 82%"},
-        {"label": "Exporter 活性解耦", "sub": "up==0 仅告警 · 严禁触发业务驱逐"}
+        {
+          "label": "DCGM 采集/抓取错配",
+          "sub": "c=30s/s=5s 6× 重复 · 60s 破 TFU 窗"
+        },
+        {
+          "label": "幂等存证隔离夹具",
+          "sub": "90s 取证 + 分级处置 · 月损降 82%"
+        },
+        {
+          "label": "Exporter 活性解耦",
+          "sub": "up==0 仅告警 · 严禁触发业务驱逐"
+        }
       ]
     }
   ],
   "side": {
-    "title": "四步治理契约",
+    "title": "四步治理约定",
     "tone": "base",
     "items": [
       "1. 现状与通用适用边界",
       "2. 踩坑现场与 calc/27 复算",
-      "3. 稳态指引与默认覆写门禁",
+      "3. 稳态指引与默认覆写校验机制",
       "4. 事后回放与 Runbook 核对"
     ]
   },

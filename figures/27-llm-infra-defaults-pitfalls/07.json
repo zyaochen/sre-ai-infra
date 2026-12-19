@@ -7,45 +7,132 @@
     {
       "name": "异常触发源",
       "nodes": [
-        {"id": "x94", "title": "Xid 94 (已隔离)", "sub": "单应用受影响 · 余 7 卡健康", "tone": "contrast"},
-        {"id": "x95", "title": "Xid 95 (未隔离)", "sub": "全卡污染 · 须立即 Reset", "tone": "risk"},
-        {"id": "x64", "title": "Xid 64 (重映射败)", "sub": "备用行耗尽 · 须 RMA", "tone": "risk"},
-        {"id": "exp", "title": "Exporter up==0", "sub": "遥测故障 · 非硬件坏", "tone": "base"}
+        {
+          "id": "x94",
+          "title": "Xid 94 (已隔离)",
+          "sub": "单应用受影响 · 余 7 卡健康",
+          "tone": "contrast"
+        },
+        {
+          "id": "x95",
+          "title": "Xid 95 (未隔离)",
+          "sub": "全卡污染 · 须立即 Reset",
+          "tone": "risk"
+        },
+        {
+          "id": "x64",
+          "title": "Xid 64 (重映射败)",
+          "sub": "备用行耗尽 · 须 RMA",
+          "tone": "risk"
+        },
+        {
+          "id": "exp",
+          "title": "Exporter up==0",
+          "sub": "遥测故障 · 非硬件坏",
+          "tone": "base"
+        }
       ]
     },
     {
       "name": "幂等锁与止入",
       "nodes": [
-        {"id": "lock", "title": "事件哈希幂等锁", "sub": "防多路告警并发重入", "tone": "main", "emph": true},
-        {"id": "taint", "title": "打隔离污点止入", "sub": "forensic:NoSchedule", "tone": "main"},
-        {"id": "guard", "title": "遥测守卫告警", "sub": "零业务驱逐 · 零误杀", "tone": "good"}
+        {
+          "id": "lock",
+          "title": "事件哈希幂等锁",
+          "sub": "防多路告警并发重入",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "taint",
+          "title": "打隔离污点止入",
+          "sub": "forensic:NoSchedule",
+          "tone": "main"
+        },
+        {
+          "id": "guard",
+          "title": "遥测守卫告警",
+          "sub": "零业务驱逐 · 零误杀",
+          "tone": "good"
+        }
       ]
     },
     {
       "name": "90 秒抢救取证",
       "nodes": [
-        {"id": "snap", "title": "限时 90s 存证四件套", "sub": "dmesg/smi -q/bug-report/InfoROM", "tone": "good", "emph": true}
+        {
+          "id": "snap",
+          "title": "限时 90s 存证四件套",
+          "sub": "dmesg/smi -q/bug-report/InfoROM",
+          "tone": "good",
+          "emph": true
+        }
       ]
     },
     {
-      "name": "分级闭环处置",
+      "name": "分级完整链路处置",
       "nodes": [
-        {"id": "act94", "title": "Xid 94：单启+边界重置", "sub": "月损 9.6 GPU-h (降 96%)", "tone": "good"},
-        {"id": "act95", "title": "Xid 95：Drain+Reset", "sub": "dcgmi diag 清零复池 · 53.9h", "tone": "main"},
-        {"id": "act64", "title": "Xid 64：带证永久 RMA", "sub": "阻断 3× 回流毒杀 · 29.7h", "tone": "contrast"}
+        {
+          "id": "act94",
+          "title": "Xid 94：单启+边界重置",
+          "sub": "月损 9.6 GPU-h (降 96%)",
+          "tone": "good"
+        },
+        {
+          "id": "act95",
+          "title": "Xid 95：Drain+Reset",
+          "sub": "dcgmi diag 清零复池 · 53.9h",
+          "tone": "main"
+        },
+        {
+          "id": "act64",
+          "title": "Xid 64：带证永久 RMA",
+          "sub": "阻断 3× 回流毒杀 · 29.7h",
+          "tone": "contrast"
+        }
       ]
     }
   ],
   "edges": [
-    {"from": "x94", "to": "lock"},
-    {"from": "x95", "to": "lock"},
-    {"from": "x64", "to": "lock"},
-    {"from": "exp", "to": "guard", "label": "解耦"},
-    {"from": "lock", "to": "taint", "label": "首次"},
-    {"from": "taint", "to": "snap", "label": "90s 熔断"},
-    {"from": "snap", "to": "act94"},
-    {"from": "snap", "to": "act95"},
-    {"from": "snap", "to": "act64"}
+    {
+      "from": "x94",
+      "to": "lock"
+    },
+    {
+      "from": "x95",
+      "to": "lock"
+    },
+    {
+      "from": "x64",
+      "to": "lock"
+    },
+    {
+      "from": "exp",
+      "to": "guard",
+      "label": "解耦"
+    },
+    {
+      "from": "lock",
+      "to": "taint",
+      "label": "首次"
+    },
+    {
+      "from": "taint",
+      "to": "snap",
+      "label": "90s 熔断"
+    },
+    {
+      "from": "snap",
+      "to": "act94"
+    },
+    {
+      "from": "snap",
+      "to": "act95"
+    },
+    {
+      "from": "snap",
+      "to": "act64"
+    }
   ],
   "callout": {
     "label": "30 天对账（1,024 卡）",

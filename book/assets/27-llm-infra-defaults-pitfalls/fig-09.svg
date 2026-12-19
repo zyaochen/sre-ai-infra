@@ -1,43 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 552" width="1200" height="552">
 <rect x="0" y="0" width="1200" height="552" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">256 卡复合默认雪崩 24 小时失血 34.1%，护栏净省 1,899 GPU-h</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意推演（256×H100 = 6,144 GPU-h/天）：四项合法默认叠加失血 vs 显式护栏与幂等存证夹具损耗（GPU-h）</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">256 卡复合默认雪崩 24 小时失血 34.1%，保护机制净省 1,899 GPU-h</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意推演（256×H100 = 6,144 GPU-h/天）：四项合法默认叠加失血 vs 显式保护机制与幂等存证夹具损耗（GPU-h）</text>
 <rect x="40" y="128" width="1120" height="68" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="68" rx="2" fill="#34C724"/>
 <text x="60" y="155.9" font-size="14" fill="#2EA121" font-weight="bold">单日综合收益：</text>
 <text x="181.6" y="155.9" font-size="14" fill="#1F2329">集群有效 Goodput 由 65.9% 升至 96.8%（+1,898.7 GPU-h/天）；推理 P99 越线从 148 min 压至 9 min；根因定位耗时从 215 min 缩至 18</text>
 <text x="181.6" y="177.9" font-size="14" fill="#1F2329">min。</text>
-<rect x="317.1" y="222" width="12" height="12" rx="3" fill="#F54A45"/>
-<text x="335.1" y="233" font-size="13" fill="#646A73">未设护栏（合法默认叠加：总损 2,094.7 GPU-h / 34.1%）</text>
-<rect x="725.1" y="222" width="12" height="12" rx="3" fill="#34C724"/>
-<text x="743.1" y="233" font-size="13" fill="#646A73">显式护栏 + 幂等夹具（总损 196.0 GPU-h / 3.2%）</text>
-<text x="303.1" y="278.9" font-size="14" fill="#1F2329" text-anchor="end">Kueue timeout=5m + Never 回收</text>
-<rect x="317.1" y="252" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="252" width="719.9" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<rect x="361.6" y="222" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="379.6" y="233" font-size="13" fill="#646A73">未设保护机制（合法默认叠加：总损 2,094.7 GPU-h / 34.1%）</text>
+<rect x="797.2" y="222" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="815.2" y="233" font-size="13" fill="#646A73">显式保护机制 + 幂等夹具（总损 196.0 GPU-h / 3.2%）</text>
+<text x="347.6" y="278.9" font-size="14" fill="#1F2329" text-anchor="end">Kueue timeout=5m + Never 回收</text>
+<rect x="361.6" y="252" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="252" width="675.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
 <text x="1045" y="266.5" font-size="13" fill="#646A73">786 GPU-h</text>
-<rect x="317.1" y="276" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="276" width="102.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
-<text x="427.7" y="290.5" font-size="13" fill="#646A73">112 GPU-h</text>
-<text x="303.1" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">Xid 94 盲重启 + Exporter 误驱逐</text>
-<rect x="317.1" y="316" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="316" width="498.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="823.3" y="330.5" font-size="13" fill="#646A73">544 GPU-h</text>
-<rect x="317.1" y="340" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="340" width="42.1" height="20" rx="4" fill="#34C724" data-role="bar"/>
-<text x="367.2" y="354.5" font-size="13" fill="#646A73">46 GPU-h</text>
-<text x="303.1" y="406.9" font-size="14" fill="#1F2329" text-anchor="end">新节点 ACS SrcValid+ 静默二跳</text>
-<rect x="317.1" y="380" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="380" width="414.6" height="20" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="739.7" y="394.5" font-size="13" fill="#646A73">452.7 GPU-h</text>
-<rect x="317.1" y="404" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="404" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
-<text x="329.1" y="418.5" font-size="13" fill="#646A73">0 GPU-h</text>
-<text x="303.1" y="470.9" font-size="14" fill="#1F2329" text-anchor="end">MPS 50% 硬顶 + 虚构 BACKOFF 连坐</text>
-<rect x="317.1" y="444" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="444" width="285.7" height="20" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="610.9" y="458.5" font-size="13" fill="#646A73">312 GPU-h</text>
-<rect x="317.1" y="468" width="842.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="317.1" y="468" width="34.8" height="20" rx="4" fill="#34C724" data-role="bar"/>
-<text x="359.9" y="482.5" font-size="13" fill="#646A73">38 GPU-h</text>
+<rect x="361.6" y="276" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="276" width="96.2" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="465.9" y="290.5" font-size="13" fill="#646A73">112 GPU-h</text>
+<text x="347.6" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">Xid 94 盲重启 + Exporter 误驱逐</text>
+<rect x="361.6" y="316" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="316" width="467.4" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="837" y="330.5" font-size="13" fill="#646A73">544 GPU-h</text>
+<rect x="361.6" y="340" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="340" width="39.5" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="409.2" y="354.5" font-size="13" fill="#646A73">46 GPU-h</text>
+<text x="347.6" y="406.9" font-size="14" fill="#1F2329" text-anchor="end">新节点 ACS SrcValid+ 静默二跳</text>
+<rect x="361.6" y="380" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="380" width="389" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="758.6" y="394.5" font-size="13" fill="#646A73">452.7 GPU-h</text>
+<rect x="361.6" y="404" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="404" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="373.6" y="418.5" font-size="13" fill="#646A73">0 GPU-h</text>
+<text x="347.6" y="470.9" font-size="14" fill="#1F2329" text-anchor="end">MPS 50% 硬顶 + 虚构 BACKOFF 连带受波及</text>
+<rect x="361.6" y="444" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="444" width="268.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="637.7" y="458.5" font-size="13" fill="#646A73">312 GPU-h</text>
+<rect x="361.6" y="468" width="798.4" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="361.6" y="468" width="32.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="402.3" y="482.5" font-size="13" fill="#646A73">38 GPU-h</text>
 <text x="40" y="528" font-size="12" fill="#646A73" data-role="source">来源：calc/27.py §7（第 5.5 节 256×H100 示意推演复算）</text>
 </svg>

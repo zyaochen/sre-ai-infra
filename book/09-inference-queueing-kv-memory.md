@@ -12,7 +12,7 @@
 
 本篇首次系统展开全书「时延与显存」维度，同时衔接另外三个维度：时延与显存建立从单 Token KV 字节数、Roofline 算术强度到 TTFT/ITL 尾延迟的定量链条；算力与拓扑用 TP=2/4/8 净余算术说明卡数切分对并发上限的非线性影响（节点拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；正确性与韧性拆解抢占活锁、亚稳态崩塌与 KV 池失配的多租户隔离边界；效能与经济性以 Goodput 取代原始吞吐。后续 [AI-10](./10-prefill-decode-disaggregation.md) 承接 PD 分离，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用与卸载，[AI-12](./12-model-weight-distribution-scaling.md) 讲队列扩缩，[AI-13](./13-llm-slo-token-rate-limiting.md) 讲 Token 限流；通用排队与亚稳态理论见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/) 与 [CTL-03](https://zyaochen.github.io/sre-control/03-metastable-failures/)。
 
-![显存线性增长把排队、批处理与抢占耦合成一个闭环](assets/09-inference-queueing-kv-memory/fig-01.svg)
+![显存线性增长把排队、批处理与抢占耦合成一个完整链路](assets/09-inference-queueing-kv-memory/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Sarathi-Serve 引入了 Chunked Prefill，该机制在 vLLM V1 已成为统一�
 
 $$m_{\text{kv}} = 2 \times 80 \times 8 \times 128 \times 2\text{ B} = 327{,}680\text{ B} = 320\text{ KiB/tok}$$
 
-8 组 GQA 把单 Token KV 相对经典 64 头 MHA（2,560 KiB/tok）压缩了 8 倍；开启 FP8 KV Cache（`--kv-cache-dtype fp8`）可再减半至 160 KiB/tok（精度门禁见 [AI-15](./15-quantization-drift-eval-gates.md)）。
+8 组 GQA 把单 Token KV 相对经典 64 头 MHA（2,560 KiB/tok）压缩了 8 倍；开启 FP8 KV Cache（`--kv-cache-dtype fp8`）可再减半至 160 KiB/tok（精度校验机制见 [AI-15](./15-quantization-drift-eval-gates.md)）。
 
 旧式连续内存预留因未知输出长度与碎片会浪费 60%–80% 显存。vLLM 提出的 PagedAttention 借用操作系统虚拟内存分页思想，以固定块按需分配并经块表映射，将显存浪费压到 4% 以下[[2]](https://arxiv.org/abs/2309.06180)[[3]](https://blog.vllm.ai/2023/06/20/vllm.html)。默认每块 16 Token，Llama 3.1 70B BF16 全卡聚合单块占 5.0 MiB。
 
@@ -201,7 +201,7 @@ vLLM V1 官方文档与维护者在 Issue #18115 中确认，V1 固定采用 REC
 
 扫描揭示三个规律：第一，抢占抬头前几乎没有渐进坡度：1.5 到 3.5 req/s 间无保护组 TTFT P99 仅 451–622 ms、最大 ITL P99 稳定在 75.7 ms、零抢占；4.0 req/s 处首次出现 88 次抢占（Decode 抢占 51 次，重算 +9.5%）并触及 2.87 req/s 的局部 Goodput 峰值。第二，再加 12.5% 流量到 4.5 req/s 即发生断崖：抢占跃至 477 次（重算 +91.5%），TTFT P99 跳到 45.3 s，最大 ITL P99 升至 2,636.8 ms，Goodput 跌到 1.77 req/s；到 5.0 req/s 时累计 613 次抢占（Decode 抢占 403 次）、重算放大 +145.0%（逾半数 Prefill 计算为无效重算），Goodput 跌至 1.57 req/s，总吞吐也从 2.88 跌至 2.18 req/s。第三，保护组在 4.0 req/s 仅让渡不到 5% 极限峰值（2.73 vs 2.87 req/s），便换来 4.5–5.0 req/s 全程 0 抢占、75.7 ms 恒定最大 ITL P99 与 2.63 req/s 高稳 Goodput（高出无保护组 67.5%）。
 
-![越过 4.0 req/s 拐点，无护栏 Goodput 从 2.87 跌到 1.57](assets/09-inference-queueing-kv-memory/fig-08.svg)
+![越过 4.0 req/s 拐点，无保护机制 Goodput 从 2.87 跌到 1.57](assets/09-inference-queueing-kv-memory/fig-08.svg)
 
 ### 4.3 突发脉冲实验：30 秒尖峰锁死实例 180 秒
 
@@ -224,7 +224,7 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 反观保护组，突发期通过 189 次快速拒绝把 KV 稳控在 79.1%–82.0%，全程 0 抢占、仅 2 次超时；突发撤除后窗口 Goodput 保持 2.57–3.43 req/s，第 270–300 s KV 自然回落到 72.4% 与 71.8%，全周期 Goodput 达 2.81 req/s（达标率 98.3%），最大 ITL P99 恒定 75.7 ms。
 
-![30 秒突发退去后，无护栏实例仍被重算锁死 180 秒](assets/09-inference-queueing-kv-memory/fig-09.svg)
+![30 秒突发退去后，无保护机制实例仍被重算锁死 180 秒](assets/09-inference-queueing-kv-memory/fig-09.svg)
 
 ### 4.4 三条工程防护原则
 
@@ -245,7 +245,7 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 2. Prefill 仅对 1-Token 占位符执行前向计算，经 Mooncake RDMA 传完 1 页即发出传输完成信号；
 3. Decode 放行交接并在注意力计算中读取全部预留页，除第 0 页被覆写外，其余页保留了前序其他用户的 KV 状态，模型遂以 HTTP 200 返回混杂他人会话的连贯回复。
 
-时间线与修复：9 月 8 日 23:11 UTC 经 HackerOne 收到 Knostic 研究员报告；9 月 9 日 13:22 UTC 宣布安全事故并于 25 分钟内用双账号复现，14:00 UTC 将模型设为私有下线（40 分钟内止损），14:52 UTC 调整配置使 Prefill KV 池扩至约 204 万 Token（约 2× 上下文窗口），19:04 UTC 完成带引擎拒绝补丁的全量重建并复测通过，19:40 UTC 恢复公网服务[[18]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)。SGLang 上游在 v0.5.20–v0.5.22 中经 PR #36988、#38935 修复分离路径的拒绝准入，并同步修补了 PD 异步 RDMA 未落盘即复用槽位的竞态（Deferred KV Release，详见 [AI-10](./10-prefill-decode-disaggregation.md)）[[18]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)[[19]](https://www.lmsys.org/blog/2026-10-26-cf-security)。Cloudflare 提出的 #38704 含传输 Token 数校验，上游未合入，改为在 #39500 提供可选的 Adler-32 传输校验和。上线门禁需要直接从运行中引擎日志或指标核对「实际 KV 池 ≥ `max_model_len`（建议 ≥ 2×）」，并在长上下文验收中检查输出语义正确性。
+时间线与修复：9 月 8 日 23:11 UTC 经 HackerOne 收到 Knostic 研究员报告；9 月 9 日 13:22 UTC 宣布安全事故并于 25 分钟内用双账号复现，14:00 UTC 将模型设为私有下线（40 分钟内止损），14:52 UTC 调整配置使 Prefill KV 池扩至约 204 万 Token（约 2× 上下文窗口），19:04 UTC 完成带引擎拒绝补丁的全量重建并复测通过，19:40 UTC 恢复公网服务[[18]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)。SGLang 上游在 v0.5.20–v0.5.22 中经 PR #36988、#38935 修复分离路径的拒绝准入，并同步修补了 PD 异步 RDMA 未落盘即复用槽位的竞态（Deferred KV Release，详见 [AI-10](./10-prefill-decode-disaggregation.md)）[[18]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)[[19]](https://www.lmsys.org/blog/2026-10-26-cf-security)。Cloudflare 提出的 #38704 含传输 Token 数校验，上游未合入，改为在 #39500 提供可选的 Adler-32 传输校验和。上线校验需要直接从运行中引擎日志或指标核对「实际 KV 池 ≥ `max_model_len`（建议 ≥ 2×）」，并在长上下文验收中检查输出语义正确性。
 
 ### 5.2 【公开事件·审计报告】vLLM V1 Issue #25538 与 #18115（2025 年）：分块预填充恢复活锁与近满池吞吐断崖
 
@@ -274,16 +274,16 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 - [ ] **1. 上线前核对 KV 池容量与 `max_model_len` 对账**：从启动日志提取 `GPU KV cache size: <N> tokens` 并比对 `--max-model-len`。实际 KV 池低于 `2 * max_model_len`（尤其低于 `1 * max_model_len`，见第 5.1 节事故）则拦截发布，通过提高 TP、启用 `--kv-cache-dtype fp8`、调低 `--max-model-len` 或缩减 CUDA Graph 档位扩池后再上线。
 - [ ] **2. 校验单卡净余显存与 TP 档位**：运行 `python3 calc/09.py` 核对 `72.0 - weights/TP - runtime_overhead`（按 H100 80GB、`gpu_memory_utilization=0.90`）。单卡净余 KV 低于 15 GiB（如 70B 跑 TP=2 仅余 2.29 GiB）时不适合在线重尾服务，升档 TP 或改用量化权重。
-- [ ] **3. 监控 KV 水位预警与准入红线**：PromQL `max by (instance) (vllm:kv_cache_usage_perc)`。持续 30 s 超过 `0.80` 预警并下调网关权重；超过 `0.85` 停止派发新长上下文请求并触发弃载；触及 `0.95` 立即联动第 4 项排查抢占。
-- [ ] **4. 监控抢占速率（早于 GPU 利用率捕获崩塌）**：PromQL `sum by (instance) (rate(vllm:num_preemptions_total[1m]))`。正常交互集群长期为 `0`；持续 1 分钟大于 `0.05/s`（约 3 次/分）即判定越过 KV 拐点，立即下调入口并发或切走 30%–50% 流量，不要等待 GPU 利用率告警。
+- [ ] **3. 监控 KV 水位预警与准入红线**：PromQL `max by (instance) (vllm:kv_cache_usage_perc)`。持续 30 s 超过 0.80 预警并下调网关权重；超过 0.85 停止派发新长上下文请求并触发弃载；触及 0.95 立即联动第 4 项排查抢占。
+- [ ] **4. 监控抢占速率（早于 GPU 利用率捕获崩塌）**：PromQL `sum by (instance) (rate(vllm:num_preemptions_total[1m]))`。正常交互集群长期为 0；持续 1 分钟大于 `0.05/s`（约 3 次/分）即判定越过 KV 拐点，立即下调入口并发或切走 30%–50% 流量，不要等待 GPU 利用率告警。
 - [ ] **5. 拆分 TTFT 排队耗时与纯 Prefill 计算耗时**：用 PromQL 分别计算 `vllm:request_queue_time_seconds_bucket` 与 `vllm:request_prefill_time_seconds_bucket` 的 2 分钟 P99（`histogram_quantile(0.99, sum by (le) (rate(<metric>[2m])))`）。排队耗时占 TTFT P99 超 40% 说明入口积压或 KV 池阻塞，走扩容或弃载；纯 Prefill 主导则查超长提示突增、Prefix 命中率下滑（[AI-11](./11-kv-cache-prefix-routing.md)）或过小的分块预算。
-- [ ] **6. 排查 ITL P99 突刺与代际停顿**：PromQL 对比 `vllm:inter_token_latency_seconds` 的 P99 与 P50。若 P50 稳定在 25–35 ms 而 P99 超 150 ms 且零抢占，查 `histogram_quantile(0.99, sum by (le) (rate(vllm:iteration_tokens_total_bucket[2m])))`；迭代 Token 频繁超 2,048 时将 `--max-num-batched-tokens` 下调至 `1024` 或 `2048` 压平代际停顿。
+- [ ] **6. 排查 ITL P99 突刺与代际停顿**：PromQL 对比 `vllm:inter_token_latency_seconds` 的 P99 与 P50。若 P50 稳定在 25–35 ms 而 P99 超 150 ms 且零抢占，查 `histogram_quantile(0.99, sum by (le) (rate(vllm:iteration_tokens_total_bucket[2m])))`；迭代 Token 频繁超 2,048 时将 `--max-num-batched-tokens` 下调至 1024 或 2048 压平代际停顿。
 - [ ] **7. 监测输出长度重尾漂移**：用 PromQL 计算 5 分钟窗口内 `vllm:request_generation_tokens` 的 P95 与均值之比，即 `histogram_quantile(0.95, sum by (le) (rate(vllm:request_generation_tokens_bucket[5m]))) / (sum(rate(vllm:request_generation_tokens_sum[5m])) / sum(rate(vllm:request_generation_tokens_count[5m])))`。比值超过 4.0 或 P95 较基线翻倍时，按第 1.4 节二次面积公式重算容量，并在网关对长生成租户设独立配额与 `max_tokens` 封顶（[AI-13](./13-llm-slo-token-rate-limiting.md)）。
 - [ ] **8. 解锁 RECOMPUTE 亚稳态死锁**：若单实例同时满足 `vllm:kv_cache_usage_perc > 0.95`、`rate(vllm:num_preemptions_total[1m]) > 0.5` 且流量回落 2 分钟仍未恢复，先在负载均衡层摘流或压至额定 QPS 的 30% 以下并临时关闭上游重试；待 `vllm:kv_cache_usage_perc < 0.60` 且连续 30 s 零抢占后，每 30 s 阶梯加 25% 恢复流量。
 - [ ] **9. 收敛 `max_num_seqs` 与有界等待队列**：按 `floor(KV_pool_tokens * 0.80 / expected_peak_context_tokens)` 核定 `--max-num-seqs`，例如 4×H100 70B 重尾负载取 110–140，不留默认 256+。同时在前置网关将单副本 `vllm:num_requests_waiting` 封顶 3–8 条，或估算排队超 TTFT SLO 50% 即返 HTTP 429。
 - [ ] **10. 审计 vLLM V1 废弃参数**：执行 `ps -ef | grep vllm` 或核查 Deployment YAML，清除 V1 不支持的 `--preemption-mode swap`，避免隐式回退 V0 或报 `NotImplementedError`（见第 5.2 节 Issue #18115）。同时确认未显式关闭 `--enable-chunked-prefill`。
 - [ ] **11. 避免按 GPU 算力利用率做 Decode 缩容**：核查 HPA/KEDA 规则，若仍挂在 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE < 30%` 等算力利用率上则摘除该缩容条件；改以 `vllm:kv_cache_usage_perc`（目标 65%–70%）与 `vllm:num_requests_waiting` 驱动扩缩（[AI-12](./12-model-weight-distribution-scaling.md)）。
-- [ ] **12. 判定何时升级 FP8 KV 或 PD 分离**：检查 `--max-num-batched-tokens=1024` 与 80% KV 准入下是否仍难兼顾长提示 TTFT P99 ≤ 2 s 与 ITL P99 ≤ 100 ms，或 16K+ 请求占比超 30% 致单副本并发低于 30 条。满足其一时，优先评估 FP8 KV Cache 翻倍显存池（过 [AI-15](./15-quantization-drift-eval-gates.md) 评测门禁），并规划演进至 [AI-10](./10-prefill-decode-disaggregation.md) 的 PD 分离架构。
+- [ ] **12. 判定何时升级 FP8 KV 或 PD 分离**：检查 `--max-num-batched-tokens=1024` 与 80% KV 准入下是否仍难兼顾长提示 TTFT P99 ≤ 2 s 与 ITL P99 ≤ 100 ms，或 16K+ 请求占比超 30% 致单副本并发低于 30 条。满足其一时，优先评估 FP8 KV Cache 翻倍显存池（过 [AI-15](./15-quantization-drift-eval-gates.md) 评测校验），并规划演进至 [AI-10](./10-prefill-decode-disaggregation.md) 的 PD 分离架构。
 
 ## 延伸阅读
 
@@ -291,8 +291,8 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：通过系统提示前缀复用与 DRAM/SSD 分级卸载压缩有效 KV 占用与 Prefill 计算量。
 - [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：为什么不能按 GPU 算力利用率扩缩，以及基于 KV 水位与等待队列的弹性伸缩策略。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：将本篇的二次 KV 显存面积转化为多租户 Token 级限流与准入配额。
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：传统 M/M/c、Kingman 突发度近似、利特尔定律与滞后信号的系统推导。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：触发-维持效应与恢复迟滞环的一般控制论模型。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：传统 M/M/c、Kingman 突发度近似、利特尔定律与滞后信号的系统推导。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：触发-维持效应与恢复迟滞环的一般控制论模型。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：TTFT、TPOT、ITL 与单请求抢占事件的 OpenTelemetry 语义埋点实践。
 - [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：H100 HBM3 带宽、NVLink 域与 PCIe 路径的底层硬件拓扑。
 

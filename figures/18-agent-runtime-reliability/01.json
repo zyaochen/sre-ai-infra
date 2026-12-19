@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "四道硬护栏把自主 Agent 循环锁进可控边界",
+  "title": "四道硬性保护把自主 Agent 循环锁进可控边界",
   "subtitle": "请求自上而下穿越编排、工具、状态与沙箱四层，右侧遥测负责实时对账",
   "source": "来源：Anthropic、LangGraph、Temporal 与 Firecracker 官方文档综合",
   "layers": [
@@ -9,26 +9,49 @@
       "note": "循环上限",
       "tone": "base",
       "items": [
-        { "label": "步数硬上限", "sub": "max_turns / recursion_limit" },
-        { "label": "墙钟与美元帽", "emph": true, "tone": "main" },
-        { "label": "循环指纹", "sub": "同参振荡拦截" }
+        {
+          "label": "步数硬上限",
+          "sub": "max_turns / recursion_limit"
+        },
+        {
+          "label": "墙钟与美元帽",
+          "emph": true,
+          "tone": "main"
+        },
+        {
+          "label": "循环指纹",
+          "sub": "同参振荡拦截"
+        }
       ]
     },
     {
-      "name": "工具门禁",
+      "name": "工具校验机制",
       "note": "副作用分级",
       "items": [
         "只读直通",
-        { "label": "写操作幂等键", "sub": "Idempotency-Key" },
-        { "label": "不可逆审批", "emph": true, "tone": "risk" }
+        {
+          "label": "写操作幂等键",
+          "sub": "Idempotency-Key"
+        },
+        {
+          "label": "不可逆审批",
+          "emph": true,
+          "tone": "risk"
+        }
       ]
     },
     {
       "name": "状态持久",
       "note": "断点续跑",
       "items": [
-        { "label": "超步检查点", "sub": "sync 落盘" },
-        { "label": "挂起写日志", "sub": "同超步不重算" },
+        {
+          "label": "超步检查点",
+          "sub": "sync 落盘"
+        },
+        {
+          "label": "挂起写日志",
+          "sub": "同超步不重算"
+        },
         "事件历史重放"
       ]
     },
@@ -37,8 +60,14 @@
       "note": "执行隔离",
       "tone": "base",
       "items": [
-        { "label": "Firecracker 预热池", "sub": "20 ms 领用" },
-        { "label": "CoW 快照恢复", "sub": "pause / resume" },
+        {
+          "label": "Firecracker 预热池",
+          "sub": "20 ms 领用"
+        },
+        {
+          "label": "CoW 快照恢复",
+          "sub": "pause / resume"
+        },
         "硬 TTL 与心跳收割"
       ]
     }

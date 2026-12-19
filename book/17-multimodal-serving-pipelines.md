@@ -119,7 +119,7 @@ vLLM 自 0.11.1 起引入并在 2025 年 12 月与 2026 年 11 月两轮演进�
 
 ## 第 3 章 · 扩散模型推理动力学：CFG 显存翻倍、序列并行与长任务异步队列
 
-多模态 LLM 只是在自回归流水线前端插入了重量级预处理与视觉编码器，生成式扩散模型（文生图、文生视频）则从根本上改变了计算与排队契约。把服务 LLM 的 Continuous Batching 和同步 HTTP 网关套给扩散模型，在中等负载下就会诱发大面积超时与算力空转。
+多模态 LLM 只是在自回归流水线前端插入了重量级预处理与视觉编码器，生成式扩散模型（文生图、文生视频）则从根本上改变了计算与排队约定。把服务 LLM 的 Continuous Batching 和同步 HTTP 网关套给扩散模型，在中等负载下就会诱发大面积超时与算力空转。
 
 ### 3.1 为什么文本式 Continuous Batching 在扩散模型上失效
 
@@ -182,7 +182,7 @@ Ho & Salimans（2022）的 Classifier-Free Guidance（CFG）在每一步同时�
 仿真结论清晰明确：
 
 1. **同步 HTTP 只有 15 s 排队缓冲，过载 3% 即坍塌**：T2I 在 $`\lambda = 0.48\text{ req/s}`$（90% 利用率）时超时 7.7%；升至 0.55 req/s（仅超 8 卡容量 3.1%），排队 P95 跳至 89.5 s，超时与僵尸 GPU 均升至 89.1%，Goodput 跌至 0.059 req/s；0.65 req/s 时归零。T2V 在 60 s 网关恒定 100.0% 失败，120 s 网关在 0.042 req/s 仍有 63.1% 超时与 63.2% 僵尸浪费。
-2. **异步契约配步级回调是稳态解**：入口落持久化队列即返 `HTTP 202` 与 `job_id`，再经 SSE、WebSocket 或 gRPC 双向流推送步级进度。Triton Decoupled 模型在 C API 中用 `TRITONSERVER_RESPONSE_COMPLETE_FINAL` 标志、在流式 gRPC 中用 `triton_final_response` 参数标定完结[[18]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。8 卡异步加有界准入（超 SLA 返 429，见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）可在 0.55–0.65 req/s 守住 0.533 req/s 的满载上限；弹性池（8→12 卡）在 0.65 req/s 达 0.654 req/s、排队 P95 5.9 s、0.0% 超时。
+2. **异步约定配步级回调是稳态解**：入口落持久化队列即返 `HTTP 202` 与 `job_id`，再经 SSE、WebSocket 或 gRPC 双向流推送步级进度。Triton Decoupled 模型在 C API 中用 `TRITONSERVER_RESPONSE_COMPLETE_FINAL` 标志、在流式 gRPC 中用 `triton_final_response` 参数标定完结[[18]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。8 卡异步加有界准入（超 SLA 返 429，见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）可在 0.55–0.65 req/s 守住 0.533 req/s 的满载上限；弹性池（8→12 卡）在 0.65 req/s 达 0.654 req/s、排队 P95 5.9 s、0.0% 超时。
 3. **双优先级队列吸收潮汐**：拆出高优 Fast 队列（严格 SLA 与热池）与低优 Relax 队列（填充空闲与 Spot GPU，见 [AI-04](./04-train-infer-colocation.md)），兼顾体验与利用率。
 
 ## 第 4 章 · 三级异构流水线隔离、背压与最优副本配比
@@ -232,7 +232,7 @@ NVIDIA Triton Inference Server 的 Ensemble Models 文档专门警示（以上�
 
 $$L_{\text{inflight}, i} = \left\lceil \lambda \cdot t_i \cdot 2.5 \right\rceil + n_i$$
 
-对阶段 3（$`\lambda = 1.20`$、$`t_3 = 1.50\text{ s}`$、$`n_3 = 3`$），算得单级在途上限 $`L_{\text{inflight},3} = \lceil 4.5 \rceil + 3 = 8`$。在分布式编排中由阶段 3 消费信号量执行该上限，可把单条 512 MiB 视频张量的级间峰值缓冲封顶在 4.0 GiB 以内。需注意 Triton `ensemble_scheduling.max_inflight_requests` 是对 Ensemble 内每一步统一生效的单一上限（`StepInflightRequestLimiter` 按步各建一个同值实例）。阶段 2 包含 18 张 H100（12.0 s/单），1.20 req/s 需 14.4 条平均并发、满载 18 条；如果在单组 3 步 Ensemble 里直接填 `8`，会反过来把阶段 2 限死在 8/12 = 0.667 req/s。因此单组 3 步 Ensemble 须按最高并发步（阶段 2）取不低于 18 的值（例如 `24`，将阶段 3 最坏缓冲封顶在 12.0 GiB / 1.5 GiB），或拆分为跨节点独立队列由阶段 3 单独限 8。单组 Triton Ensemble `config.pbtxt` 核心片段如下：
+对阶段 3（$`\lambda = 1.20`$、$`t_3 = 1.50\text{ s}`$、$`n_3 = 3`$），算得单级在途上限 $`L_{\text{inflight},3} = \lceil 4.5 \rceil + 3 = 8`$。在分布式编排中由阶段 3 消费信号量执行该上限，可把单条 512 MiB 视频张量的级间峰值缓冲封顶在 4.0 GiB 以内。需注意 Triton `ensemble_scheduling.max_inflight_requests` 是对 Ensemble 内每一步统一生效的单一上限（`StepInflightRequestLimiter` 按步各建一个同值实例）。阶段 2 包含 18 张 H100（12.0 s/单），1.20 req/s 需 14.4 条平均并发、满载 18 条；如果在单组 3 步 Ensemble 里直接填 8，会反过来把阶段 2 限死在 8/12 = 0.667 req/s。因此单组 3 步 Ensemble 须按最高并发步（阶段 2）取不低于 18 的值（例如 24，将阶段 3 最坏缓冲封顶在 12.0 GiB / 1.5 GiB），或拆分为跨节点独立队列由阶段 3 单独限 8。单组 Triton Ensemble `config.pbtxt` 核心片段如下：
 
 ```protobuf
 name: "diffusion_3stage_pipeline"
@@ -271,7 +271,7 @@ ensemble_scheduling {
 
 ### 5.1 【厂商公告】vLLM 镜像多模态缓存失步漏洞 GHSA-ph3r-5jfg-f84f（CVE-2026-105753，2026 年 9 月）：拒绝请求污染 P0 哈希触发核心断言
 
-2026 年 9 月 28 日，vLLM 发布安全公告 `GHSA-ph3r-5jfg-f84f`（`CVE-2026-105753`，CVSS 3.1 评分 6.5，`CWE-617` 可达断言）。该漏洞影响 `< 0.28.0` 版本，在 `v0.25.1` 提交 `752a3a504485` 确认，修复版本为 `>= 0.28.0`[[20]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。
+2026 年 9 月 28 日，vLLM 发布安全公告 `GHSA-ph3r-5jfg-f84f`（`CVE-2026-105753`，CVSS 3.1 评分 6.5，`CWE-617` 可达断言）。该漏洞影响 < 0.28.0 版本，在 `v0.25.1` 提交 `752a3a504485` 确认，修复版本为 `>= 0.28.0`[[20]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。
 
 vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两进程维护状态：前端（P0）`MultiModalProcessorSenderCache` 仅存哈希元数据，引擎核心（P1）`MultiModalReceiverCache` 存真实张量，依赖双方按请求严格锁步调用 `get_and_update()`。当带图超长请求在 P0 完成渲染并写入 `mm_hash` 后，若因超过 `max_model_len` 被拒绝而未送达 P1，锁步不变量就会破裂。后续复用该图的请求命中 P0 缓存，P0 只向 P1 发 `None` 占位符，从未见过该哈希的 P1 在 `vllm/multimodal/cache.py` 中触发 `assert mm_item is not None, f"Expected a cached item for {mm_hash=}"` 断言异常。该缺陷可由低权限用户经标准入口远程触发可用性中断，不涉代码执行或数据泄露。升级 `v0.28.0+` 前可通过 `--mm-processor-cache-type shm` 切共享内存缓存，或设 `--mm-processor-cache-gb 0` 禁用多模态处理器缓存规避；公告提及不受影响的 `processor_only` 是非 IPC 场景下的内部回退路径，并非 `--mm-processor-cache-type` 的可选 CLI 值。
 
@@ -299,10 +299,10 @@ vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两
 
 以下 12 条检查项以 Qwen2-VL-72B + vLLM 及 12B DiT + 异步队列/Triton 三级流水线为基线；换模型或卡型前先运行 `python3 calc/17.py` 重算隐式视觉 Token 并发上限与三级配比。
 
-- [ ] **1. 封顶 `max_pixels` 与单请求媒体数**：核查 `preprocessor_config.json`、`--mm-processor-kwargs` 与 `--limit-mm-per-prompt`。若仍为默认 `max_pixels=12845056`（16,384 视觉 Token/图），调至 `1003520`–`2007040` 并设 `--limit-mm-per-prompt '{"image":4,"video":1}'`，防 4K 截图将 4×H100 并发从 972 压至 40。
+- [ ] **1. 封顶 `max_pixels` 与单请求媒体数**：核查 `preprocessor_config.json`、`--mm-processor-kwargs` 与 `--limit-mm-per-prompt`。若仍为默认 `max_pixels=12845056`（16,384 视觉 Token/图），调至 1003520–2007040 并设 `--limit-mm-per-prompt '{"image":4,"video":1}'`，防 4K 截图将 4×H100 并发从 972 压至 40。
 - [ ] **2. 审计媒体 URL 拉取 SSRF 防护**：核查 `--allowed-media-domains` 白名单、`VLLM_MEDIA_URL_ALLOW_REDIRECTS=0` 与 `--allowed-local-media-path`；对外服务将下载隔离至 DMZ 预处理池。
 - [ ] **3. 排查 GPU 闲置下的事件循环阻塞**：比对 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`、`vllm:num_requests_waiting` 与 `asyncio` 心跳。若 GPU < 15%、等待为 0、单核 CPU 100% 且心跳 > 50 ms（PR #49608 前达 323 ms），升级含该修复的 vLLM、调高 `--api-server-count`，视频启用 NVDEC 硬件解码。
-- [ ] **4. 核查多模态镜像缓存漏洞版本**：查 `vllm.__version__` 与 `--mm-processor-cache-type`。凡 `< 0.28.0` 且用默认 `lru` 镜像缓存的共享实例存在 `GHSA-ph3r-5jfg-f84f`（CVE-2026-105753）断言风险，升级 `>= 0.28.0`，临时止损切 `--mm-processor-cache-type shm` 或设 `--mm-processor-cache-gb 0` 禁用缓存（`processor_only` 非有效 CLI 枚举值）。
+- [ ] **4. 核查多模态镜像缓存漏洞版本**：查 `vllm.__version__` 与 `--mm-processor-cache-type`。凡 < 0.28.0 且用默认 `lru` 镜像缓存的共享实例存在 `GHSA-ph3r-5jfg-f84f`（CVE-2026-105753）断言风险，升级 `>= 0.28.0`，临时止损切 `--mm-processor-cache-type shm` 或设 `--mm-processor-cache-gb 0` 禁用缓存（`processor_only` 非有效 CLI 枚举值）。
 - [ ] **5. 长视频启用编码后剪枝与帧率封顶**：单请求视频视觉 Token P95 > 6,000（32 帧 `672×672` 占 9,216 Token，并发跌至 45）且精度达标时，对实现 `SupportsMultiModalPruning` 的模型（如 Qwen2.5-VL / Qwen3-VL；Qwen2-VL 不支持，启动会报错）开 `--video-pruning-rate 0.5 --video-pruning-method evs`，压缩约 50% Prefill 与 KV（同规格 72B 并发升至 87）。不支持剪枝的模型在入口限制抽帧数与分辨率上限。
 - [ ] **6. 评估 EPD 分离与共享缓存配比**：多图请求拖累纯文本 P99 TTFT > 30% 或单请求 ViT > 80 ms 时，拆独立 `E` 池（`--mm-encoder-only --disable-prefix-caching`）与 `PD` 池，经 Mooncake/NIXL 传嵌入并按 `python3 calc/17.py` 配 `E:PD`（`2×1080p` 0% 缓存 `3:8`，50% 缓存 `2:8`）。
 - [ ] **7. 确认跨池零重复媒体解码**：查 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) Trace 中同一 `request_id` 的解码 Span 数。出现双次解码（[AI-10](./10-prefill-decode-disaggregation.md) 5.3 节 Dynamo #19329）即启用 metadata-only 透传，并确保 NIXL KV 租约 > 3× 跨阶段交接 P99。
@@ -319,8 +319,8 @@ vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：文本前缀复用与编码器缓存（EC Cache）协同降 TTFT。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：将视觉 Token 与扩散 GPU 秒纳入成本加权配额限流。
 - [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)：多模态与生成工具接入 Agent 循环时的步数与预算熔断。
-- [DATA-18｜AI 数据底座｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：多模态输入拉取与扩散产出持久化的对象存储后端。
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利特尔定律、80% 拐点与串联排队推导。
+- [DATA-18｜AI 数据基础设施｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：多模态输入拉取与扩散产出持久化的对象存储后端。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利特尔定律、80% 拐点与串联排队推导。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：异步长任务入口估算等待弃载与优先级分级。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：跨阶段媒体解码、视觉编码与扩散作业的链路追踪。
 - [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：H100 NVLink、PCIe 与 NVDEC 硬件解码拓扑。
@@ -375,4 +375,4 @@ vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两
 
 ---
 
-上一篇：[AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md) · [目录](./README.md) · 下一篇：[AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)
+上一篇：[AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md) · [目录](./README.md) · 下一篇：[AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)

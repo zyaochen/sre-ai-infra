@@ -8,41 +8,77 @@
       "name": "路由与发布控制面",
       "tone": "risk",
       "items": [
-        {"label": "C8 Bigbang 路由中断", "sub": "OpenAI 37m 断流 + 95m 回流"},
-        {"label": "C2 三次 Mode 回归", "sub": "Anthropic 47 天静默掉点"},
-        {"label": "分环灰度 + 哨兵", "sub": "AI-14 / AI-15 / AI-20 门禁"}
+        {
+          "label": "C8 Bigbang 路由中断",
+          "sub": "OpenAI 37m 断流 + 95m 回流"
+        },
+        {
+          "label": "C2 三次 Mode 回归",
+          "sub": "Anthropic 47 天静默掉点"
+        },
+        {
+          "label": "分环灰度 + 哨兵",
+          "sub": "AI-14 / AI-15 / AI-20 校验机制"
+        }
       ]
     },
     {
       "name": "模型网关与限流层",
       "tone": "contrast",
       "items": [
-        {"label": "C4 4× 粗预扣雪崩", "sub": "锁死 75.3% 桶容 + 2.22× 重试"},
-        {"label": "C3 前缀命中塌缩", "sub": "SGLang #49550: 97% → 6%"},
-        {"label": "动态预扣 + 提示审计", "sub": "AI-11 / AI-13 / AI-14 护栏"}
+        {
+          "label": "C4 4× 粗预扣雪崩",
+          "sub": "锁死 75.3% 桶容 + 2.22× 重试"
+        },
+        {
+          "label": "C3 前缀命中塌缩",
+          "sub": "SGLang #49550: 97% → 6%"
+        },
+        {
+          "label": "动态预扣 + 提示审计",
+          "sub": "AI-11 / AI-13 / AI-14 保护机制"
+        }
       ]
     },
     {
       "name": "推理引擎与 PD 传输",
       "tone": "main",
       "items": [
-        {"label": "C1 L1 KV 驱逐拐点", "sub": "llm-d 16×H200 TTFT 174.2 s"},
-        {"label": "C5 工具正则回溯", "sub": "vLLM CVE-2025-48887 锁 319 s"},
-        {"label": "C7 PD 非对称 TP 2:1", "sub": "SGLang #15674 双端互判死亡"}
+        {
+          "label": "C1 L1 KV 驱逐拐点",
+          "sub": "llm-d 16×H200 TTFT 174.2 s"
+        },
+        {
+          "label": "C5 工具正则回溯",
+          "sub": "vLLM CVE-2025-48887 锁 319 s"
+        },
+        {
+          "label": "C7 PD 非对称 TP 2:1",
+          "sub": "SGLang #15674 双端互判死亡"
+        }
       ]
     },
     {
       "name": "GPU 算力池与调度",
       "tone": "base",
       "items": [
-        {"label": "C6 集群碎片 F8=85.7%", "sub": "512 卡 89.1% 分配却卡死 TP=8"},
-        {"label": "装箱与池隔离", "sub": "MostAllocated + 大小模型分池"},
-        {"label": "演练与复算底座", "sub": "calc/26.py + L1–L4 分级演练"}
+        {
+          "label": "C6 集群碎片 F8=85.7%",
+          "sub": "512 卡 89.1% 分配却卡死 TP=8"
+        },
+        {
+          "label": "装箱与池隔离",
+          "sub": "MostAllocated + 大小模型分池"
+        },
+        {
+          "label": "演练与复算基础设施",
+          "sub": "calc/26.py + L1–L4 分级演练"
+        }
       ]
     }
   ],
   "side": {
-    "title": "七步回放契约",
+    "title": "七步回放约定",
     "tone": "good",
     "items": [
       "1. 故障环境与初始参数",
