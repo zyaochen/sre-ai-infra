@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "LPT 受制单条物理下界，异步流式将利用率拉至 87.4%",
+  "subtitle": "N=1,024 条轨迹、R=16 副本（64×H100 70B BF16）下五种 Rollout 调度策略的净有效 GPU 利用率",
+  "unit": "%",
+  "ref": {"value": 23.5, "label": "纯同步 FIFO 基线 23.5% (534.8 s)"},
+  "rows": [
+    {"label": "纯同步 FIFO (32K 上限)", "value": 23.5, "tone": "risk", "note": "1.00× · 534.8 s · 零陈旧"},
+    {"label": "长度分桶 + LPT 工作窃取", "value": 24.2, "tone": "contrast", "note": "1.03× · 518.7 s · 卡在 504 s 单条下界"},
+    {"label": "Partial Rollout (8K 切片)", "value": 55.9, "tone": "main", "note": "2.38× · 224.3 s · 重预填占 2.3%"},
+    {"label": "Partial Rollout (4K 切片)", "value": 60.4, "tone": "main", "note": "2.57× · 207.8 s · 重预填占 7.0%"},
+    {"label": "1 步异步 Off-Policy 流式", "value": 87.4, "tone": "good", "note": "3.73× · 143.5 s · 含 5% 陈旧丢弃税"}
+  ],
+  "source": "来源：calc/29.py 140 次仿真与 55 步稳态 Partial Rollout 队列模型（示意）"
+}

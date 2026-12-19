@@ -1,0 +1,25 @@
+{
+  "type": "line",
+  "title": "思维链涨至 16K，静态对半配比损失 31.6 个百分点",
+  "subtitle": "256×H100 跑 70B BF16 GRPO（1,024 轨迹/步）下最优弹性配比与静态 128R:128T 效能随长度演变",
+  "x": {
+    "title": "平均思维链输出长度 L_mean（Token）",
+    "labels": ["1K", "2K", "4K", "8K", "16K"]
+  },
+  "y": {
+    "title": "集群 GPU 有效占比 / 最优 R 占比",
+    "min": 35,
+    "max": 105,
+    "unit": "%"
+  },
+  "series": [
+    {"name": "弹性最优 R:T 集群效能", "values": [99.8, 99.2, 99.7, 98.1, 97.4], "tone": "good", "labels": true},
+    {"name": "静态 128R:128T 集群效能", "values": [88.7, 97.7, 88.7, 77.0, 65.8], "tone": "risk", "labels": true},
+    {"name": "最优 Rollout 池卡数占比", "values": [43.6, 51.2, 56.4, 65.0, 75.9], "tone": "main", "labels": true}
+  ],
+  "notes": [
+    {"series": 2, "index": 4, "text": "16K 最优 196R:60T"},
+    {"series": 1, "index": 4, "text": "静态 128R 致训练池饥饿，步时 794 s"}
+  ],
+  "source": "来源：calc/29.py Roofline 推训工作量平衡模型（示意）"
+}

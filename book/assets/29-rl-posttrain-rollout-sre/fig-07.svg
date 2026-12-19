@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 722" width="1200" height="722">
+<rect x="0" y="0" width="1200" height="722" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">训推握手与权重热同步需四段隔离，防 NCCL 死锁挂起</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单步异步 RL 迭代中 Ray 控制面、FSDP 训练组、vLLM 推理池与强隔离代码沙箱的交互边界</text>
+<line x1="180" y1="186" x2="180" y2="658" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ray 控制面</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">调度 · 版本号</text>
+<line x1="460" y1="186" x2="460" y2="658" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Rollout 引擎</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">vLLM / SGLang</text>
+<line x1="740" y1="186" x2="740" y2="658" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">校验沙箱池</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">gVisor · 3 s 上限</text>
+<line x1="1020" y1="186" x2="1020" y2="658" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Actor 训练组</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">FSDP / Megatron</text>
+<rect x="40" y="204" width="187.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="133.7" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：流式生成与隔离校验</text>
+<line x1="235.4" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">下发提示词批次 (带 policy_ver=v)</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">流式送出完工轨迹 (附 infer_logprob)</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="730" y="336.6" font-size="13" fill="#1F2329" text-anchor="end">返回 0/1 奖励 (超 3 s 强杀判 0)</text>
+<polyline points="740,345 192,345" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,339 182,345 192,351" fill="#8F959E"/>
+<rect x="40" y="361" width="187.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="133.7" y="377.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：策略更新与健康栅栏</text>
+<line x1="235.4" y1="373" x2="1160" y2="373" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="411.6" font-size="13" fill="#1F2329">全局过滤补齐非零方差组后切分 DP</text>
+<polyline points="180,420 1008,420" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,414 1018,420 1008,426" fill="#8F959E"/>
+<text x="1010" y="452.6" font-size="13" fill="#1F2329" text-anchor="end">GRPO 更新 (Token 级 TIS + KL 监控)</text>
+<polyline points="1020,461 994,461 994,479 1006,479" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,473 1016,479 1006,485" fill="#8F959E"/>
+<text x="190" y="519.5" font-size="13" fill="#1F2329">排空在途批次并校验健康副本清单</text>
+<polyline points="180,528 448,528" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,522 458,528 448,534" fill="#8F959E"/>
+<rect x="40" y="544" width="200.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="140" y="560.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段三：分桶热同步与版本切换</text>
+<line x1="248.1" y1="556" x2="1160" y2="556" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="594.5" font-size="13" fill="#1F2329" text-anchor="end">独立通讯组 16 桶 FP8 流式广播 (设超时)</text>
+<polyline points="1020,603 472,603" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,597 462,603 472,609" fill="#8F959E"/>
+<text x="450" y="635.5" font-size="13" fill="#1F2329" text-anchor="end">确认加载 v+1 并释放旧 KV 恢复采样</text>
+<polyline points="460,644 192,644" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,638 182,644 192,650" fill="#8F959E"/>
+<text x="40" y="698" font-size="12" fill="#646A73" data-role="source">来源：HybridFlow / OpenRLHF / AReaL 控制面实践梳理</text>
+</svg>

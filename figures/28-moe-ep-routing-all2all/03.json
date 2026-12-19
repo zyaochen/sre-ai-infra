@@ -1,0 +1,18 @@
+{
+  "type": "bars",
+  "title": "M=4 节点限流路由把跨机 IB 载荷恒定压低 55%",
+  "subtitle": "DeepSeek-V3 单 Token 往返（FP8 Dispatch 7.22 KiB + BF16 Combine 14.00 KiB）跨机 IB 传输量对比",
+  "unit": " KiB",
+  "series": [
+    {"name": "平坦 All-to-All", "tone": "risk"},
+    {"name": "分层去重 (无节点上限)", "tone": "contrast"},
+    {"name": "M=4 节点限流 + 分层去重", "tone": "main"}
+  ],
+  "rows": [
+    {"label": "EP=32 (4 节点)", "values": [127.3, 57.3, 57.3]},
+    {"label": "EP=64 (8 节点)", "values": [148.5, 97.5, 66.8]},
+    {"label": "EP=128 (16 节点)", "values": [159.1, 128.4, 71.6]},
+    {"label": "EP=256 (32 节点)", "values": [164.4, 147.5, 74.0]}
+  ],
+  "source": "来源：DeepSeek-V3 节点限流机制（arXiv:2412.19437）与 calc/28.py 复算"
+}

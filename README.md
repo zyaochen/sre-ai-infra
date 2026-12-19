@@ -1,6 +1,6 @@
 # SRE-AI Infra
 
-AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台、LLM 在线推理集群（含投机解码）、模型网关、Agent 工作负载与推理训练统一运维治理的机制拆解、可复算算术、公开案例与值班 Runbook。全书 27 篇（25 篇正文 AI-01–20、AI-23–27 + 2 篇索引卷 AI-21–22，外加总览 AI-00），约 108.5 万字符、245 张配图、324 项 Runbook 检查、76 起公开一手案例（18 起公开事故、16 则厂商公告、42 起公开事件·审计报告）与 26 组机制示意推演。
+AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台（含 RL 在线 Rollout）、LLM 在线推理集群（含投机解码与 MoE EP）、模型网关、Agent 工作负载与推理训练统一运维治理的机制拆解、可复算算术、公开案例与值班 Runbook。全书 29 篇（27 篇正文 AI-01–20、AI-23–29 + 2 篇索引卷 AI-21–22，外加总览 AI-00），约 116 万字符、261 张配图、348 项 Runbook 检查。
 
 正文在 [`book/`](book/README.md)，从总览 AI-00 读起。在线阅读：<https://zyaochen.github.io/sre-ai-infra/>，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
@@ -38,8 +38,8 @@ AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台、LLM 
 | `book/NN-slug.md` | 第 NN 篇正文，文件名编号与标题里的 `AI-NN` 一致 |
 | `book/assets/NN-slug/fig-KK.svg` | 配图 SVG，提交在仓库中，直接可用 |
 | `figures/NN-slug/KK.json` | 配图 spec：一句判断标题、要素、数字与来源，版式由排版引擎生成 |
-| `calc/NN.py` | 各篇正文对应的纯标准库可复算脚本（25 篇正文 AI-01–20、AI-23–27 各 1 份），改动正文算例同步改脚本 |
-| `tools/arith.py` | 汇总全书五组 28 个公式子命令与 `run NN` 全书 25 篇章节脚本入口（对应 AI-22） |
+| `calc/NN.py` | 各篇正文对应的纯标准库可复算脚本（27 篇正文 AI-01–20、AI-23–29 各 1 份），改动正文算例同步改脚本 |
+| `tools/arith.py` | 汇总全书五组 28 个公式子命令与 `run NN` 全书 27 篇章节脚本入口（对应 AI-22） |
 | `book.json` | 篇号前缀、阶段名与校验机制阈值 |
 | `tools/check_book.py` | 全书校验机制：标题格式、引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |

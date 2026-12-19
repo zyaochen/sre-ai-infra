@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同步屏障下集群越扩气泡越厚，16 副本即空转 76.5%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">重尾思维链（均值 3,107、P99 17,689、上限 32,768 Token；64 条/副本、32 槽位）随副本扩大的气泡占比</text>
+<text x="40" y="140" font-size="12" fill="#646A73">Rollout GPU 气泡占比（%）</text>
+<line x1="79.6" y1="452" x2="795.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="392" x2="795.1" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="332" x2="795.1" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">70</text>
+<line x1="79.6" y1="272" x2="795.1" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="212" x2="795.1" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">90</text>
+<line x1="79.6" y1="152" x2="795.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">128 (2R)</text>
+<text x="222.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">256 (4R)</text>
+<text x="365.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">512 (8R)</text>
+<text x="508.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">1024 (16R)</text>
+<text x="652" y="474" font-size="12" fill="#646A73" text-anchor="middle">2048 (32R)</text>
+<text x="795.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">4096 (64R)</text>
+<text x="437.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">单步轨迹数 N（Rollout 副本数 R）</text>
+<polyline points="79.6,239.6 222.7,224 365.8,214.4 508.9,210.2 652,209 795.1,209" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="239.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="259.6" font-size="12" fill="#D46B08" font-weight="bold">85.4%</text>
+<circle cx="222.7" cy="224" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="222.7" y="212" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">88%</text>
+<circle cx="365.8" cy="214.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="365.8" y="202.4" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">89.6%</text>
+<circle cx="508.9" cy="210.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="508.9" y="198.2" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">90.3%</text>
+<circle cx="652" cy="209" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="652" y="197" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">90.5%</text>
+<circle cx="795.1" cy="209" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,358.4 222.7,324.2 365.8,303.8 508.9,293 652,288.8 795.1,286.4" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="358.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="378.4" font-size="12" fill="#D83931" font-weight="bold">65.6%</text>
+<circle cx="222.7" cy="324.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="222.7" y="312.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">71.3%</text>
+<circle cx="365.8" cy="303.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="365.8" y="291.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">74.7%</text>
+<circle cx="508.9" cy="293" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="508.9" y="281" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">76.5%</text>
+<circle cx="652" cy="288.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="652" y="276.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">77.2%</text>
+<circle cx="795.1" cy="286.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="807.1" y="210" font-size="13" fill="#D46B08" font-weight="bold">锁步顺序统计气泡 (L_max-L_mean)/L_max</text>
+<text x="807.1" y="226" font-size="12" fill="#D46B08">90.5%</text>
+<text x="807.1" y="287.4" font-size="13" fill="#D83931" font-weight="bold">连续批处理多副本屏障气泡</text>
+<text x="807.1" y="303.4" font-size="12" fill="#D83931">77.6%</text>
+<text x="787.1" y="229" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="end">64 副本 E[L_max] 顶满 32,768</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/29.py 160 次蒙特卡洛连续批处理仿真（4×H100 70B BF16 示意）</text>
+</svg>

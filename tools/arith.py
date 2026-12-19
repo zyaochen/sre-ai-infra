@@ -356,8 +356,8 @@ def selftest():
     assert abs(agent_chain(0.98, 10, 0)[1] - 0.98**10) < 1e-9
     assert agent_quad(2000, 500, 10)[0] == 42500.0
     calc_scripts = sorted((ROOT / "calc").glob("[0-9][0-9].py"))
-    assert len(calc_scripts) == 25, f"expected 25 calc scripts, got {len(calc_scripts)}"
-    print("arith.py selftest OK (28 formulas + 25 chapter scripts)")
+    assert len(calc_scripts) == 27, f"expected 27 calc scripts, got {len(calc_scripts)}"
+    print("arith.py selftest OK (28 formulas + 27 chapter scripts)")
 
 
 def main(argv=None):

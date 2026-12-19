@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 518" width="1200" height="518">
+<rect x="0" y="0" width="1200" height="518" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">共置时分省配比漂移，弹性分离异步拿下 91.4% 效能</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">256×H100 跑 70B BF16 GRPO（均值 4K、单步 1,024 轨迹、3.50 美元/卡·时示意）四种架构端到端对比</text>
+<rect x="40" y="128" width="262" height="326" rx="12" fill="#FEF1F1" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">共置 + 纯同步</text>
+<rect x="90" y="181" width="149.2" height="24" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="pill"/>
+<text x="164.6" y="197.2" font-size="12" fill="#D83931" text-anchor="middle" data-role="pill">长尾气泡吞掉六成算力</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">全池时分 · 32K 屏障</text>
+<line x1="60" y1="276" x2="282" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">单步墙钟</text>
+<text x="282" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">171.6 s</text>
+<line x1="60" y1="324" x2="282" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">切换同步</text>
+<text x="282" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1.85 s</text>
+<line x1="60" y1="362" x2="282" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">有效效能</text>
+<text x="282" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">36.3%</text>
+<line x1="60" y1="400" x2="282" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">单步成本</text>
+<text x="282" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">$42.72</text>
+<rect x="326" y="128" width="262" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="357" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="357" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="376" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">共置 +</text>
+<text x="376" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Partial 4K</text>
+<rect x="376" y="212" width="151.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="451.6" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">免配比漂移 · 运维最简</text>
+<text x="376" y="254.6" font-size="13" fill="#646A73">Sleep L2 + 4K 切片</text>
+<line x1="346" y1="276" x2="568" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="310" font-size="14" fill="#646A73">单步墙钟</text>
+<text x="568" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">85.8 s</text>
+<line x1="346" y1="324" x2="568" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="348" font-size="14" fill="#646A73">切换同步</text>
+<text x="568" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1.85 s</text>
+<line x1="346" y1="362" x2="568" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="386" font-size="14" fill="#646A73">有效效能</text>
+<text x="568" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">72.6%</text>
+<line x1="346" y1="400" x2="568" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="346" y="424" font-size="14" fill="#646A73">单步成本</text>
+<text x="568" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">$21.35</text>
+<rect x="612" y="128" width="262" height="326" rx="12" fill="#FFF5EB" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">③</text>
+<text x="662" y="168.5" font-size="20" fill="#D46B08" font-weight="bold" data-role="card-title">分离静态 + 异步</text>
+<rect x="662" y="181" width="149.2" height="24" rx="12" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1" data-role="pill"/>
+<text x="736.6" y="197.2" font-size="12" fill="#D46B08" text-anchor="middle" data-role="pill">思维链变长易致池饥饿</text>
+<text x="662" y="223.6" font-size="13" fill="#646A73">128R:128T + 1 步流式</text>
+<line x1="632" y1="276" x2="854" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="310" font-size="14" fill="#646A73">单步墙钟</text>
+<text x="854" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">76.5 s</text>
+<line x1="632" y1="324" x2="854" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="348" font-size="14" fill="#646A73">权重同步</text>
+<text x="854" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0.93 s</text>
+<line x1="632" y1="362" x2="854" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="386" font-size="14" fill="#646A73">有效效能</text>
+<text x="854" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">81.4%</text>
+<line x1="632" y1="400" x2="854" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="424" font-size="14" fill="#646A73">单步成本</text>
+<text x="854" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">$19.05</text>
+<rect x="898" y="128" width="262" height="326" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="910" y="127" width="238" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="929" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="929" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">④</text>
+<text x="948" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">分离弹性 + 异步</text>
+<rect x="948" y="181" width="136.5" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="1016.2" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">大规模集群最高吞吐</text>
+<text x="948" y="223.6" font-size="13" fill="#646A73">动态 R:T + FP8 分桶</text>
+<line x1="918" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="310" font-size="14" fill="#646A73">单步墙钟</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">68.1 s</text>
+<line x1="918" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="348" font-size="14" fill="#646A73">权重同步</text>
+<text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0.93 s</text>
+<line x1="918" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="386" font-size="14" fill="#646A73">有效效能</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">91.4%</text>
+<line x1="918" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="918" y="424" font-size="14" fill="#646A73">单步成本</text>
+<text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">$16.96</text>
+<text x="40" y="494" font-size="12" fill="#646A73" data-role="source">来源：calc/29.py 架构 GPU-小时效能矩阵（对齐 AI-09 / AI-23 硬件与单价口径）</text>
+</svg>

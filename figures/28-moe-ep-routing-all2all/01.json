@@ -1,0 +1,91 @@
+{
+  "type": "layers",
+  "title": "MoE 专家并行靠路由均衡、低延迟通信与容错三层控制",
+  "subtitle": "面向 DeepSeek-V3/R1 等 256 专家稀疏模型的在线 EP 控制栈（算术边界、网络内核、动态冗余与弹性止血）",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "容错与弹性",
+      "tone": "main",
+      "items": [
+        {
+          "label": "爆炸半径分级",
+          "sub": "EP=32/64 权衡 MTBF 与单卡时延"
+        },
+        {
+          "label": "慢节点二分隔离",
+          "sub": "单卡 IB 降速 90s 内摘除降级"
+        },
+        {
+          "label": "超时保护配置",
+          "sub": "严禁盲拉 NCCL 超时掩盖挂死"
+        }
+      ]
+    },
+    {
+      "name": "动态均衡",
+      "tone": "good",
+      "items": [
+        {
+          "label": "EPLB 冗余复制",
+          "sub": "热点专家拆分多物理槽消除单点"
+        },
+        {
+          "label": "迟滞冷却重排",
+          "sub": "180–300s 周期 + ≥15% 阈值防震荡"
+        },
+        {
+          "label": "显存与 KV 权衡",
+          "sub": "+1 槽/卡占 2.38 GiB 换 284% 吞吐"
+        }
+      ]
+    },
+    {
+      "name": "通信与重叠",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "M=4 节点限流",
+          "sub": "分层去重将跨机 IB 流量压低 55%"
+        },
+        {
+          "label": "DeepEP IBGDA",
+          "sub": "GPU 直发 RDMA 绕开 CPU 代理"
+        },
+        {
+          "label": "双微批重叠 TBO",
+          "sub": "A 批通信掩盖 B 批计算降 30% 时延"
+        }
+      ]
+    },
+    {
+      "name": "路由与算子",
+      "tone": "base",
+      "items": [
+        {
+          "label": "Zipf 热点放大",
+          "sub": "EP=256 下单专家把卡负载推至 32×"
+        },
+        {
+          "label": "无丢弃分组 GEMM",
+          "sub": "弃 CF 丢词保精度，靠同步栅栏承压"
+        },
+        {
+          "label": "DP-Attn + EP-FFN",
+          "sub": "注意力复制避 KV 通信，专家全分片"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "线上常见盲区",
+    "tone": "risk",
+    "items": [
+      "误以为静态 LPT 可消单点热点",
+      "高倾斜下盲信双微批完全掩盖",
+      "30s 高频重排引发 RDMA 震荡",
+      "64 卡同步组里 1 张坏网卡拖死全组"
+    ]
+  },
+  "source": "来源：DeepSeek-V3 / DeepEP / EPLB / vLLM / SGLang 公开资料与本文架构梳理"
+}
