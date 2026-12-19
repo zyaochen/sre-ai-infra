@@ -43,9 +43,9 @@ Microsoft Research 在 USENIX ATC '19 对 Philly 多租户 GPU 集群轨迹的�
 
 剥离虚荣利用率需要切入硬件性能计数器层。NVIDIA DCGM Profiling 模块（采集管线见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）经由低开销周期计数提供四个核心信号[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[3]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)：
 
-- **`DCGM_FI_PROF_SM_ACTIVE`（Field ID 1002）**：采样期内所有 SM 上至少有一个 warp 活跃的时间比例均值。NVIDIA 官方文档指出两点边界：等待显存返回的 warp 同样计为活跃，且 `0.8` 及以上仅是有效使用 GPU 的必要非充分条件，低于 `0.5` 通常意味并行度严重不足[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
-- **`DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field ID 1004）**：Tensor Core 矩阵乘累加流水线处于活跃态的周期占比[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[3]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)。该指标能一眼区分训练前反向计算、Prefill 与 NCCL 自旋等待；文档同时提醒如 `0.2` 的读数既可能指全 SM 20% 占空比也可能指 20% SM 满跑，需配合 `SM_ACTIVE` 联合判读[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
-- **`DCGM_FI_PROF_DRAM_ACTIVE`（Field ID 1005）**：设备 HBM 显存接口读写周期占比，工程实测可达成峰值约为 `0.8`（80%）[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。在线 Decode 池的 Tensor Core 活跃度天生偏低，应改看 `DRAM_ACTIVE` 是否逼近 `0.60–0.75` 以及 `SM_OCCUPANCY`（ID 1003）。
+- **`DCGM_FI_PROF_SM_ACTIVE`（Field ID 1002）**：采样期内所有 SM 上至少有一个 warp 活跃的时间比例均值。NVIDIA 官方文档指出两点边界：等待显存返回的 warp 同样计为活跃，且 0.8 及以上仅是有效使用 GPU 的必要非充分条件，低于 0.5 通常意味并行度严重不足[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
+- **`DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field ID 1004）**：Tensor Core 矩阵乘累加流水线处于活跃态的周期占比[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[3]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)。该指标能一眼区分训练前反向计算、Prefill 与 NCCL 自旋等待；文档同时提醒如 0.2 的读数既可能指全 SM 20% 占空比也可能指 20% SM 满跑，需配合 `SM_ACTIVE` 联合判读[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
+- **`DCGM_FI_PROF_DRAM_ACTIVE`（Field ID 1005）**：设备 HBM 显存接口读写周期占比，工程实测可达成峰值约为 0.8（80%）[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。在线 Decode 池的 Tensor Core 活跃度天生偏低，应改看 `DRAM_ACTIVE` 是否逼近 0.60–0.75 以及 `SM_OCCUPANCY`（ID 1003）。
 - **板卡实时功耗（`DCGM_FI_DEV_POWER_USAGE`）作物理防伪线**：H100 SXM 最大 TDP 达 700 W[[15]](https://www.nvidia.com/en-us/data-center/h100/)。满负荷矩阵运算时功耗多在 550–680 W，而 NCCL 自旋或单 SM 空转即使 `GPU-Util` 报 100%，实时功耗也仅 110–220 W。把「高 `GPU-Util` + 低功耗 + 零 `PIPE_TENSOR_ACTIVE`」写成组合告警，数分钟即可捕获挂死训练或空转节点。
 
 在训练侧还需引入系统无关的端到端标尺。Google Research 在 PaLM 540B 论文（6,144 颗 TPU v4）中正式提出模型浮点利用率（MFU），定义为观测训练吞吐与硬件峰值算力理论最大吞吐之比，分子只计必需前反向计算而剔除激活重计算（Rematerialization）的额外 FLOPs[[4]](https://arxiv.org/abs/2204.02311)。若只看含重计算的硬件浮点利用率（HFU），激进重计算反而会把 HFU 垫高，唯有 MFU 与有效训练进度成正比。
@@ -229,7 +229,7 @@ $$B_{\max}(T_{\max}) = \min\left( B_{\text{mem}},\; \left\lfloor \frac{\text{BW}
 
 ### 4.3 MLPerf Inference v5.0 实测对账与决策树
 
-用 NVIDIA 2025 年 4 月公布的 MLPerf Inference v5.0 Closed Division 审计实测（均过 MLPerf 精度门禁，精度回归治理见 [AI-15](./15-quantization-drift-eval-gates.md)）交叉核验上述解析拐点[[19]](https://developer.nvidia.com/blog/nvidia-blackwell-delivers-massive-performance-leaps-in-mlperf-inference-v5-0/)：
+用 NVIDIA 2025 年 4 月公布的 MLPerf Inference v5.0 Closed Division 审计实测（均过 MLPerf 精度校验机制，精度回归治理见 [AI-15](./15-quantization-drift-eval-gates.md)）交叉核验上述解析拐点[[19]](https://developer.nvidia.com/blog/nvidia-blackwell-delivers-massive-performance-leaps-in-mlperf-inference-v5-0/)：
 - **Llama 2 70B（8×H200 FP8 vs 8×B200 FP4）**：8×H200 Server 实测 33,072 tok/s、Offline 34,988 tok/s，按 AWS `p5en.48xlarge`（USD 63.296/h）满载折算硬件租金为 USD 0.53 / 1M（Server）与 USD 0.50 / 1M（Offline）。8×B200 Server 达 98,443 tok/s（2.98×）、Offline 达 98,858 tok/s（2.83×），而 AWS `p6-b200.48xlarge`（USD 113.9328/h）租金比仅 1.80×，将 Server 单位硬件租金压至 USD 0.32 / 1M（降幅 39.5%），Offline 同步降至 USD 0.32 / 1M（降幅 36.3%）[[8]](https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20%28N.%20Virginia%29/Linux/index.json)[[19]](https://developer.nvidia.com/blog/nvidia-blackwell-delivers-massive-performance-leaps-in-mlperf-inference-v5-0/)。
 - **高交互与超大模型延伸**：在更紧延迟约束的 Llama 2 70B Interactive 场景，8×B200 吞吐达 8×H200 的 3.1×；在 Llama 3.1 405B 上，机柜级 GB200 NVL72 单卡吞吐达 8×H200 的 3.4×[[19]](https://developer.nvidia.com/blog/nvidia-blackwell-delivers-massive-performance-leaps-in-mlperf-inference-v5-0/)。
 
@@ -264,12 +264,12 @@ METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://m
 
 遥测采集链路本身的缺陷也会反向污染 FinOps 决策与自动化治理：
 
-- **Profiling 计数长期静默归零（`NVIDIA/dcgm-exporter` Issue #662）**：该问题于 2026-05-23 提交，10 月仍报告复现。4×A100 80GB PCIe Kubernetes 节点（DCGM 4.4.2、Exporter `4.4.2-4.7.0`）长跑数周后，`DCGM_FI_PROF_GR_ENGINE_ACTIVE`（ID 1001）对所有 GPU 持续回报 `0` 且无错误日志，同期 `DCGM_FI_DEV_GPU_UTIL` 却显示 99%–100% 满载[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。容器内手动执行 `dcgmi dmon -e 1001 -c 1` 可不重启恢复非零读数；即便升级至维护者提示的 `4.6.0-4.8.3`，报告者于 2026 年 10 月仍在 `nv-hostengine` 日志中复现 profiling 模块失效并归零[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。仅凭 `PROF_* == 0` 触发闲置 GPU 回收器会把满载训练卡误判为空闲。
-- **`DCGM_FI_DEV_GPU_UTIL` 溢出至十万乃至 UINT32 上限（`NVIDIA/dcgm-exporter` Issue #418 与 `NVIDIA/DCGM` Issue #199）**：两起 Issue 于 2024-11 提交，截至核对时仍持续开放且尚无官方根因定论。H100 80GB HBM3（驱动 550.90.07、`dcgm-exporter:3.3.5-3.4.1`）偶发输出远超 `0–100` 的脏点：#418 记录到单点 `113522`，另有用户在 300 卡 H100 集群的 exporter 输出中观测到约 8 亿级尖峰[[24]](https://github.com/NVIDIA/dcgm-exporter/issues/418)。上游 #199 中社区报告者直接调用 `dcgmi` 也复现了同类越界值，异常点常见于 `1,000–200,000`，最高达 `4294967295`（UINT32 最大值），且在 GPU 空闲（0%）前后同样出现[[25]](https://github.com/NVIDIA/DCGM/issues/199)。单个 `4294967295` 脏点混入按小时 `avg_over_time` 聚合，就会把整日闲置的卡洗成超高负载。
+- **Profiling 计数长期静默归零（`NVIDIA/dcgm-exporter` Issue #662）**：该问题于 2026-05-23 提交，10 月仍报告复现。4×A100 80GB PCIe Kubernetes 节点（DCGM 4.4.2、Exporter 4.4.2-4.7.0）长跑数周后，`DCGM_FI_PROF_GR_ENGINE_ACTIVE`（ID 1001）对所有 GPU 持续回报 0 且无错误日志，同期 `DCGM_FI_DEV_GPU_UTIL` 却显示 99%–100% 满载[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。容器内手动执行 `dcgmi dmon -e 1001 -c 1` 可不重启恢复非零读数；即便升级至维护者提示的 4.6.0-4.8.3，报告者于 2026 年 10 月仍在 `nv-hostengine` 日志中复现 profiling 模块失效并归零[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)。仅凭 `PROF_* == 0` 触发闲置 GPU 回收器会把满载训练卡误判为空闲。
+- **`DCGM_FI_DEV_GPU_UTIL` 溢出至十万乃至 UINT32 上限（`NVIDIA/dcgm-exporter` Issue #418 与 `NVIDIA/DCGM` Issue #199）**：两起 Issue 于 2024-11 提交，截至核对时仍持续开放且尚无官方根因定论。H100 80GB HBM3（驱动 550.90.07、`dcgm-exporter:3.3.5-3.4.1`）偶发输出远超 0–100 的脏点：#418 记录到单点 113522，另有用户在 300 卡 H100 集群的 exporter 输出中观测到约 8 亿级尖峰[[24]](https://github.com/NVIDIA/dcgm-exporter/issues/418)。上游 #199 中社区报告者直接调用 `dcgmi` 也复现了同类越界值，异常点常见于 1,000–200,000，最高达 4294967295（UINT32 最大值），且在 GPU 空闲（0%）前后同样出现[[25]](https://github.com/NVIDIA/DCGM/issues/199)。单个 4294967295 脏点混入按小时 `avg_over_time` 聚合，就会把整日闲置的卡洗成超高负载。
 
 落地防线有两条：Recording Rule 入口强制过滤 `0 <= DCGM_FI_DEV_GPU_UTIL <= 100`；对 `PROF_*` 与功耗 `DCGM_FI_DEV_POWER_USAGE` 建立交叉校验（功耗 > 350 W 而 `PROF_* == 0` 持续 5 分钟即判为遥测故障，封锁回收与缩容动作）。
 
-![FinOps 三层护栏拦截遥测失真、计费错配与无顶失控](assets/19-ai-finops-unit-economics/fig-09.svg)
+![FinOps 三层保护机制拦截遥测失真、计费错配与无顶失控](assets/19-ai-finops-unit-economics/fig-09.svg)
 
 ### 5.4 【示意】峰谷比 5:1 的在线推理池按峰值包年部署与混合溢出改造推演
 
@@ -285,12 +285,12 @@ METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://m
 
 - [ ] **1. 识别「高 GPU-Util、零有效计算」空转与通信卡死**：执行 PromQL `(DCGM_FI_DEV_GPU_UTIL > 85) and (DCGM_FI_PROF_PIPE_TENSOR_ACTIVE < 0.05) and (DCGM_FI_DEV_POWER_USAGE < 250)`（持续 10 分钟）。命中即判定为单 SM 空转、NCCL Spin-wait 或训练挂起，联动 [AI-05](./05-distributed-training-fault-tolerance.md) 抓 NCCL Flight Recorder 并终止或隔离异常作业。
 - [ ] **2. 校验 DCGM Profiling 活性并防静默归零**：执行 PromQL `(DCGM_FI_DEV_POWER_USAGE > 350) and (DCGM_FI_PROF_GR_ENGINE_ACTIVE == 0)`（或对照 `DCGM_FI_PROF_SM_ACTIVE == 0` 持续 5 分钟）。命中说明触发类似 `dcgm-exporter` #662 的模块失活，立即封锁闲置回收动作，在容器内跑 `dcgmi dmon -e 1001,1002,1004,1005 -c 1` 探活并查 `nv-hostengine` 日志升级版本。
-- [ ] **3. 清洗 `DCGM_FI_DEV_GPU_UTIL` 溢出脏点**：在 Recording Rule 与 FinOps ETL 入口过滤 `0 <= DCGM_FI_DEV_GPU_UTIL <= 100`（拦截 Issue #418 / #199 的 `113,522` 或 `4,294,967,295` 异常点）；单节点剔除占比超 0.1% 时标记驱动/DCGM 缺陷并排期升级。
+- [ ] **3. 清洗 `DCGM_FI_DEV_GPU_UTIL` 溢出脏点**：在 Recording Rule 与 FinOps ETL 入口过滤 `0 <= DCGM_FI_DEV_GPU_UTIL <= 100`（拦截 Issue #418 / #199 的 113,522 或 4,294,967,295 异常点）；单节点剔除占比超 0.1% 时标记驱动/DCGM 缺陷并排期升级。
 - [ ] **4. 区分 Decode 池与 Prefill/训练池的健康基线**：训练与 Prefill 池盯 `DCGM_FI_PROF_SM_ACTIVE >= 0.80` 且 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE >= 0.35`；Decode 池改盯 `DCGM_FI_PROF_DRAM_ACTIVE >= 0.60` 与 KV 水位 65%–75%，避免因 Decode Tensor Core 活跃度低（0.07–0.20）误触发缩容。
 - [ ] **5. 每周核算每百万 Goodput Token 真实单位成本**：用周期内全口径 GPU 支出除以达标 TTFT/TPOT 的输出 Token 总量，对照 `python3 calc/19.py` 敏感度表。若实际单价超满载甜区 2.5 倍，按批大小（是否落入 $`B < 16`$）与时间利用率（是否 < 40%）两轴排查并合并零散副本。
 - [ ] **6. 按月重算专用基线与溢出 API 的临界满载时长 $`H^*`$**：导出过去 30 天小时级输出曲线，算出峰谷比 P/A 与各阶梯持续小时数，运行 `python3 calc/19.py` 更新 $`H^*`$。持续时长低于 $`H^*`$ 的峰值层切入网关溢出 API 或云按需弹性，高于 $`H^*`$ 的基线层锁入 1–3 年承诺或自建，将基线利用率稳守 80%–90%。
 - [ ] **7. 审计千卡训练 MFU × ETTR 与现金损耗**：每周拉取 `effective_step_time / wall_clock_time`（ETTR）与实测 MFU。千卡作业 ETTR 连续两周低于 85% 时，用 `python3 calc/19.py` 算例 5 量化沉没现金，优先治理坏卡预检、慢卡在线剔除与异步检查点（[AI-05](./05-distributed-training-fault-tolerance.md)–[AI-07](./07-checkpoint-orchestration-ettr.md)）。
-- [ ] **8. 扩容前跑通 TPOT SLO 硬件代际拐点测算**：新增 70B+ 在线推理集群前，用 `python3 calc/19.py` 算例 6 代入业务真实上下文与目标 TPOT。若候选卡型空载 $`T_{\min}`$ 超过目标 TPOT 的 60%（如 4×L40S 跑 70B 达 32.7 ms），驳回低带宽旧卡采购，改评估 H200（FP8）或 B200（FP4 + [AI-15](./15-quantization-drift-eval-gates.md) 精度门禁）。
+- [ ] **8. 扩容前跑通 TPOT SLO 硬件代际拐点测算**：新增 70B+ 在线推理集群前，用 `python3 calc/19.py` 算例 6 代入业务真实上下文与目标 TPOT。若候选卡型空载 $`T_{\min}`$ 超过目标 TPOT 的 60%（如 4×L40S 跑 70B 达 32.7 ms），驳回低带宽旧卡采购，改评估 H200（FP8）或 B200（FP4 + [AI-15](./15-quantization-drift-eval-gates.md) 精度校验机制）。
 - [ ] **9. 为全部 API 密钥绑定硬消费上限（含免费与测试额度）**：盘点组织、项目、研发沙箱及赠予额度密钥，逐一配置日/月硬性 Spend Cap 与 HTTP 429 阻断，杜绝无上限密钥（防范第 5.1 节 METR 式 60 万美元失控）；单密钥小时 Token 增速超 7 天 P95 基线 5 倍自动告警并支持一键吊销。
 - [ ] **10. 每日执行网关计费与云商原始账单自动对账**：比对模型网关 Spend Log 与 OpenAI / Anthropic / AWS / Azure 账单 API（显式包含 AWS Marketplace 实体下的 Bedrock 第三方模型支出）。偏差超过 3% 触发 P1 审计，排查 `cache_read_input_tokens`、`cache_creation_input_tokens` 与自定义单价表是否命中类似 LiteLLM #26807 / #29145 的错算路径。
 - [ ] **11. 监测 Prompt Cache 命中率骤降与前缀破坏**：追踪主力模型 `cached_tokens / prompt_tokens` 比率。命中率较基线跌超 20 个百分点时，排查近期系统提示变更是否把动态时间戳、请求 ID 或易变工具列表塞入前缀头部，修复以恢复 90%–97.5% 缓存读取折扣（[AI-11](./11-kv-cache-prefix-routing.md)、[AI-13](./13-llm-slo-token-rate-limiting.md)）。
@@ -299,7 +299,7 @@ METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://m
 ## 延伸阅读
 
 - [AI-04｜算力池化与调度｜潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离](./04-train-infer-colocation.md)：数据合规限制外部 API 溢出时，用 Spot 弹性与夜间混部填谷的工程实现。
-- [LLM-75｜系统｜GPU 利用率与 AI 成本治理：从指标失真、算力弹性到 Token 预算闭环](https://zyaochen.github.io/llm-atlas/75-gpu-util-cost-governance/)：本篇 FinOps 视角的姊妹篇，按口径 → 池化 → Token 三层把利用率治理与账单治理连起来，并按章给出业界对照（LLaMA-3 故障画像 / Koordinator 与 Kueue / KEDA 与 Karpenter 与 SkyPilot / Kubecost 与 FOCUS 1.0 / AWS SP 与 Reserved 与短租 / Anthropic 与 OpenAI 与 Bedrock 缓存定价）。
+- [LLM-75｜系统｜GPU 利用率与 AI 成本治理：从指标失真、算力弹性到 Token 预算完整链路](https://zyaochen.github.io/llm-atlas/75-gpu-util-cost-governance/)：本篇 FinOps 视角的姊妹篇，按口径 → 池化 → Token 三层把利用率治理与账单治理连起来，并按章给出业界对照（LLaMA-3 故障画像 / Koordinator 与 Kueue / KEDA 与 Karpenter 与 SkyPilot / Kubecost 与 FOCUS 1.0 / AWS SP 与 Reserved 与短租 / Anthropic 与 OpenAI 与 Bedrock 缓存定价）。
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：通过异步检查点与最优保存周期把千卡 ETTR 推过 92%。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：本篇 4×H100 Llama 3.1 70B 吞吐基线、KV 安全水位与重算损耗的来源。
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：通过 Prefill 算力池与 Decode 带宽池异构分工进一步压低单位 Goodput 成本。

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单区失联按热备、跨区、降档、API 溢出四步接管</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">以策略 D 接管失联区 16 节点（100% 流量）为例；各层按水位逐级触发并设 KV 熔断护栏</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">以策略 D 接管失联区 16 节点（100% 流量）为例；各层按水位逐级触发并设 KV 熔断保护机制</text>
 <rect x="40" y="156" width="201.4" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="217.4" cy="182" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="217.4" y="186.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>

@@ -1,6 +1,6 @@
-# AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁
+# AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验
 
-> 权重量化与 KV 量化在离群值、超长规约维与反量化边界处容易引发精度退化，推理引擎升级与动态合批又会经浮点非结合律打破 `temperature=0` 的逐位复现，导致线上出现 HTTP 200 全绿但长尾输出损坏的静默故障。本文给定量化显存算术与退化机制、批不变性边界、序贯统计样本窗口，以及覆盖离线黄金集、全量影子流量、零模型成本在线哨兵与秒级回滚的四道发布门禁（公开资料核对于 2026 年 12 月）。
+> 权重量化与 KV 量化在离群值、超长规约维与反量化边界处容易引发精度退化，推理引擎升级与动态合批又会经浮点非结合律打破 `temperature=0` 的逐位复现，导致线上出现 HTTP 200 全绿但长尾输出损坏的静默故障。本文给定量化显存算术与退化机制、批不变性边界、序贯统计样本窗口，以及覆盖离线黄金集、全量影子流量、零模型成本在线哨兵与秒级回滚的四道发布校验（公开资料核对于 2026 年 12 月）。
 
 ## 核心结论
 
@@ -8,11 +8,11 @@
 - **`temperature=0` 不保逐位复现，核心诱因是批不变性缺失**：Thinking Machines Lab（2025）指出常规前向核并无原子加竞态，非确定性源于并发波动改变批大小，进而切换 Split-K 与 Split-KV 切分策略并经浮点非结合律改写舍入顺序[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。Qwen3-235B-A22B 零温度采样 1,000 次在第 103 字首次分叉并衍生 80 种回答；启用批不变核后 1,000/1,000 逐位一致，但单卡 Qwen3-8B 耗时从 26 s 升至 42 s[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。PyTorch 与 cuBLAS 也明确声明跨版本、跨架构与多流共享句柄不保证逐位一致[[15]](https://docs.pytorch.org/docs/2.15/notes/randomness.html)[[16]](https://docs.nvidia.com/cuda/cublas/index.html)。
 - **稀疏格式退化所需样本远超直觉，反复偷看会把误报推高六倍**：基线 JSON 错率 $`p_0 = 0.5\%`$，以 80% 功效、单侧 $`\alpha = 0.05`$ 检出 $`p_1 = 1.5\%`$ 时，正态近似低估为 477 条，精确二项检验需 604 条（$`c \ge 7`$，功效 80.1%）。5% 金丝雀双样本需金丝雀侧 520 条（全站 10,400 条），在 10 req/s 下耗时 17.3 分钟，1% 分流耗时 81.0 分钟。16 次朴素偷看会让健康版本误报从 5% 胀至 30.5%；改用 Wald SPRT 可把期望检出样本压至 292 条（误报 3.36%），Beta-mSPRT[[19]](https://arxiv.org/abs/1512.04922)在任意停机时刻均严守误报上限（实测 2.27%，中位 451 条）。
 - **前置 100% 异步影子流量，让低 QPS 检出提速数十倍且用户零暴露**：10 req/s 服务开启 100% 影子加 SPRT 仅需 0.49 分钟（292 条）；2 req/s 端点可把 1% 金丝雀的 405.0 分钟压至 2.43 分钟，且不向真实用户返回候选结果。
-- **四类零模型成本在线哨兵联动 120 s 回滚，将 HTTP 200 爆炸半径压低三个数量级**：200 req/s 服务遇到 +1.0% 静默坏响应时，人工发现（6 h + 30 m）放出 46,800 条损坏响应，1 h 批检放出 7,800 条。接入 JSON SPRT、8-gram 死循环、非预期字符与长度 CUSUM（`ARL0 = 40,390`、`ARL1 = 93`）并配合 5% 金丝雀回滚，可把损坏响应压至 15 条；前置 Golden Eval 与影子门禁可将其清零。
+- **四类零模型成本在线哨兵联动 120 s 回滚，将 HTTP 200 爆炸半径压低三个数量级**：200 req/s 服务遇到 +1.0% 静默坏响应时，人工发现（6 h + 30 m）放出 46,800 条损坏响应，1 h 批检放出 7,800 条。接入 JSON SPRT、8-gram 死循环、非预期字符与长度 CUSUM（`ARL0 = 40,390`、`ARL1 = 93`）并配合 5% 金丝雀回滚，可把损坏响应压至 15 条；前置 Golden Eval 与影子校验机制可将其清零。
 
-本篇落在全书「正确性与韧性」与「效能与经济性」的交汇点，沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的显存口径量化压缩收益，再拆解数值退化、批不变性缺失与发布统计门禁。相邻分工如下：[AI-06](./06-stragglers-silent-corruption.md) 讲训练侧 SDC，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀路由与 SGLang PR #24198，[AI-14](./14-model-gateway-routing-fallback.md) 讲容灾与 Anthropic 1M 池误路由，[AI-16](./16-semantic-cache-structured-output.md) 讲语义缓存与文法约束。统计理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)，埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)，权重安全见 [SEC-19](https://zyaochen.github.io/sre-security/19-model-supply-weight-security/)。
+本篇落在全书「正确性与韧性」与「效能与经济性」的交汇点，沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的显存口径量化压缩收益，再拆解数值退化、批不变性缺失与发布统计校验机制。相邻分工如下：[AI-06](./06-stragglers-silent-corruption.md) 讲训练侧 SDC，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀路由与 SGLang PR #24198，[AI-14](./14-model-gateway-routing-fallback.md) 讲容灾与 Anthropic 1M 池误路由，[AI-16](./16-semantic-cache-structured-output.md) 讲语义缓存与文法约束。统计理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)，埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)，权重安全见 [SEC-19](https://zyaochen.github.io/sre-security/19-model-supply-weight-security/)。
 
-![四道门禁拦住 HTTP 200 下的量化与内核漂移](assets/15-quantization-drift-eval-gates/fig-01.svg)
+![四道校验机制拦住 HTTP 200 下的量化与内核漂移](assets/15-quantization-drift-eval-gates/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -74,7 +74,7 @@
 
 1. **涌现激活离群值**：Dettmers 等人在 `LLM.int8()`（NeurIPS 2022）发现，参数过 6.7B 后约 0.1% 特征维会出现幅值大数十倍的离群值[[1]](https://arxiv.org/abs/2208.07339)。均匀 INT8 缩放 $`s = \max(|X|)/127`$ 会把其余 99.9% 特征压进 $`[-2, 2]`$ 甚至归零。`LLM.int8()` 将离群列拆回 FP16 混合计算[[1]](https://arxiv.org/abs/2208.07339)；SmoothQuant（ICML 2023）以对角变换 $`Y = (X S^{-1})(S W)`$ 把尖刺平滑移向权重端，在 175B–530B 模型上兼顾 W8A8-INT8 精度与最高 1.56× 加速[[3]](https://arxiv.org/abs/2211.10438)。
 2. **4-bit 校准偏倚**：GPTQ（ICLR 2023）以近似 Hessian 逆逐列补偿误差，将 OPT-175B 压至 4-bit 仅增 0.03 困惑度[[2]](https://arxiv.org/abs/2210.17323)；AWQ（MLSys 2024）依激活幅值保护约 1% 关键高幅值通道，避免过拟合校准集[[4]](https://arxiv.org/abs/2306.00978)。Kurtic 等人（ACL 2025）指出指令数据（OpenPlatypus）配 MSE 裁剪的 128 分组 GPTQ 在代码任务上优于默认 AWQ[[6]](https://arxiv.org/abs/2411.02355)；若校准集仅含英文闲聊，生产 SQL、代码与多语言 JSON 通道会集中失真。
-3. **FP8 缩放粒度与未校准 `scale = 1.0`**：TensorRT-LLM 与 vLLM 支持 Per-Tensor、Rowwise、128×128 Block Scaling 与动态/静态激活配方[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)[[13]](https://nvidia.github.io/TensorRT-LLM/features/quantization.html)。动态逐 Token 缩放跨规模近无损[[6]](https://arxiv.org/abs/2411.02355)，静态缩放遇超极值输入则会被截在 ±448。对 KV Cache 而言，未加载 `llm-compressor` 校准尺度时 vLLM 默认令 `k_scale`/`v_scale` 为 `1.0`[[12]](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)，高幅值模型在长窗下容易静默饱和。
+3. **FP8 缩放粒度与未校准 `scale = 1.0`**：TensorRT-LLM 与 vLLM 支持 Per-Tensor、Rowwise、128×128 Block Scaling 与动态/静态激活配方[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)[[13]](https://nvidia.github.io/TensorRT-LLM/features/quantization.html)。动态逐 Token 缩放跨规模近无损[[6]](https://arxiv.org/abs/2411.02355)，静态缩放遇超极值输入则会被截在 ±448。对 KV Cache 而言，未加载 `llm-compressor` 校准尺度时 vLLM 默认令 `k_scale`/`v_scale` 为 1.0[[12]](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)，高幅值模型在长窗下容易静默饱和。
 4. **Hopper FP8 长规约维累加失准**：2026 年 4 月 vLLM 联合 AWS 与 Red Hat AI 证实，Hopper FP8 Tensor Core 中间累加在规约维超过约 100K Token 时会丢失精度，DeepSeek-V3 技术报告图 7(b) 也记录了这一现象[[8]](https://arxiv.org/abs/2412.19437)。该缺陷导致 128K 大海捞针准确率从 91% 跌至 13%；经 FlashAttention-3 两级累加冲刷至真 FP32 寄存器后恢复至 89%，短窗滑窗层可用 `--kv-cache-dtype-skip-layers` 保持原精度[[12]](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。
 5. **困惑度钝化与串联零容错**：困惑度把误差摊在数千普通虚词上，而代码、数学与嵌套 JSON 呈严格串联可靠性，250 字里错 1 个闭合引号即整条废止。
 
@@ -121,7 +121,7 @@ IEEE 754 有限尾数浮点加法不满足结合律：$`(a + b) + c \neq a + (b 
 | 0.010 | 39.5% | 63.4% | 86.6% | 99.3% | 100.0% |
 | 0.020 | 63.6% | 86.7% | 98.2% | 100.0% | 100.0% |
 
-单步 0.5% 翻转率在 500 字输出下就会导致 91.8% 样本偏离复现，1,000 字时达到 99.3%。因此线上不可用逐字精确比对做灰度门禁；离线只发 $`B=1`$ 单请求，也复现不出仅在特定线上批大小下触发的编译器或核函数缺陷，例如第 5.1 节的 Anthropic XLA 近似 Top-K 误编译[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
+单步 0.5% 翻转率在 500 字输出下就会导致 91.8% 样本偏离复现，1,000 字时达到 99.3%。因此线上不可用逐字精确比对做灰度校验；离线只发 $`B=1`$ 单请求，也复现不出仅在特定线上批大小下触发的编译器或核函数缺陷，例如第 5.1 节的 Anthropic XLA 近似 Top-K 误编译[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
 
 ![单步 0.5% 翻转率在 500 字输出后致 91.8% 偏离复现](assets/15-quantization-drift-eval-gates/fig-05.svg)
 
@@ -149,9 +149,9 @@ export VLLM_BATCH_INVARIANT=1            # 启用批不变 RMSNorm/GEMM/Attentio
 vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cache-dtype fp8_e4m3
 ```
 
-## 第 3 章 · 发布质量门禁的统计样本算术：二项检验、SPRT 与观察窗口
+## 第 3 章 · 发布质量校验的统计样本算术：二项检验、SPRT 与观察窗口
 
-在线池运行在非确定性内核上，质量门禁本质是统计假设检验。以下算术由 `python3 calc/15.py` 复算，通用序贯理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)。
+在线池运行在非确定性内核上，质量校验本质是统计假设检验。以下算术由 `python3 calc/15.py` 复算，通用序贯理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)。
 
 ### 3.1 基线 0.5% → 1.5%：精确二项检验与双样本偏斜分流
 
@@ -214,13 +214,13 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ![全量影子加 SPRT 把 10 QPS 检出窗口从 81 分钟压到 0.49 分钟](assets/15-quantization-drift-eval-gates/fig-07.svg)
 
-## 第 4 章 · 线上质量门禁体系：黄金集、影子流量、在线哨兵与快速回滚
+## 第 4 章 · 线上质量校验体系：黄金集、影子流量、在线哨兵与快速回滚
 
 统计标尺落地为防护，需把离线黄金集、异步影子、零模型成本在线哨兵与温备回滚串成控制环。
 
-### 4.1 离线黄金集门禁（Golden Eval）
+### 4.1 离线黄金集校验机制（Golden Eval）
 
-每次量化配方变更、引擎或 CUDA/cuBLAS 镜像升级，在进入生产流量前先于 `VLLM_BATCH_INVARIANT=1` 环境下过两级离线门禁，可用 EleutherAI `lm-evaluation-harness`[[20]](https://github.com/EleutherAI/lm-evaluation-harness) 与业务脚本编排：
+每次量化配方变更、引擎或 CUDA/cuBLAS 镜像升级，在进入生产流量前先于 `VLLM_BATCH_INVARIANT=1` 环境下过两级离线校验机制，可用 EleutherAI `lm-evaluation-harness`[[20]](https://github.com/EleutherAI/lm-evaluation-harness) 与业务脚本编排：
 
 1. **Eager 与 CUDA Graph 双模式对账（5–10 分钟）**：64 条探针提示在 `--enforce-eager` 与生产默认 CUDA Graph 下比对首字 Top-1 一致率（≥ 99%）与 Logit KL 散度（< 0.01）。该步骤离线拦截 vLLM #50881 这类图捕获污染[[24]](https://github.com/vllm-project/vllm/issues/50881)及 PR #34577 这类反量化尺度下溢[[23]](https://github.com/vllm-project/vllm/pull/34577)。
 2. **四维长尾任务与满窗口回归（20–45 分钟）**：对照「同模型 BF16 基线 + 当前生产镜像」，覆盖多步数学（GSM8K/MATH）、代码单测（HumanEval+/MBPP）、至少 604 条严格 JSON Schema 工具调用，以及覆盖 32K/64K 至线上 `max_model_len`（如 128K）的大海捞针，专门排查 Hopper FP8 FA3 在 100K 规约维暴露的累加漂移[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。FP8 配方相对 BF16 数学/代码跌幅超 1.0pp、JSON 失败率升超 0.3pp 或满窗口捞针跌超 3.0pp 即阻断晋级。
@@ -260,7 +260,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 | 5% 金丝雀 + 在线 SPRT 哨兵 + 自动回滚 | 5% | 29.2 s | 120 s | 1,492 | 15 条 | 3,120× |
 | Golden Eval + 100% 影子流量前置拦截 | 0% | 1.5 s | 0 s | 0 | 0 条 | 完全拦截 |
 
-![四阶段门禁把静默坏响应从 46,800 条压至 15 条以内](assets/15-quantization-drift-eval-gates/fig-08.svg)
+![四阶段校验机制把静默坏响应从 46,800 条压至 15 条以内](assets/15-quantization-drift-eval-gates/fig-08.svg)
 
 至于不触发规则的软语义滑坡，可在旁路按 1%–2% 抽样送锁定版 LLM-as-a-Judge 跟踪小时至周级慢漂移。
 
@@ -281,22 +281,22 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 2026 年 4 月 22 日，AWS 与 Red Hat AI 的 vLLM 贡献者发布《The State of FP8 KV-Cache and Attention Quantization in vLLM》[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。在 Hopper（H100）压测 `--kv-cache-dtype fp8`（E4M3，QK 与 ScoreV 全程 FP8）时，128K 大海捞针准确率从 BF16 的 91% 坠至 13% 且零报错[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。根因是 Hopper FP8 Tensor Core 中间累加器有效精度不足（DeepSeek-V3 技术报告图 7(b) 也有记载[[8]](https://arxiv.org/abs/2412.19437)），上下文规约维过约 100K 后误差累积导致检索失效。
 
-团队在 FlashAttention-3 实现两级累加，定期冲刷至真 FP32 寄存器（`flash-attention#104`），将 128K 捞针恢复至 89%。其中 `head_dim=256` 预填充因寄存器压力略慢于 BF16，B200 则无需该补丁[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。修复后 H100 跑 Llama 3.1 8B 的 Decode KV 开销降至 BF16 的 54%，高负载输出吞吐升 14.9%（450.3 → 517.5 tok/s）、中位 ITL 降 14.8%（15.18 → 12.93 ms）。对含滑窗的 `gpt-oss-20b`，全层 FP8 斜率仍占 BF16 的 96%、盈亏点超 700K，经 `--kv-cache-dtype-skip-layers` 跳过滑窗层后吞吐较 BF16 升 4.8%[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。离线门禁测试长度必须直抵线上 `max_model_len`。
+团队在 FlashAttention-3 实现两级累加，定期冲刷至真 FP32 寄存器（`flash-attention#104`），将 128K 捞针恢复至 89%。其中 `head_dim=256` 预填充因寄存器压力略慢于 BF16，B200 则无需该补丁[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。修复后 H100 跑 Llama 3.1 8B 的 Decode KV 开销降至 BF16 的 54%，高负载输出吞吐升 14.9%（450.3 → 517.5 tok/s）、中位 ITL 降 14.8%（15.18 → 12.93 ms）。对含滑窗的 `gpt-oss-20b`，全层 FP8 斜率仍占 BF16 的 96%、盈亏点超 700K，经 `--kv-cache-dtype-skip-layers` 跳过滑窗层后吞吐较 BF16 升 4.8%[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。离线校验机制测试长度必须直抵线上 `max_model_len`。
 
 ### 5.3 【公开事件·审计报告】开源推理引擎量化核函数三联静默损坏（vLLM PR #34577、Issue #50881 与 TensorRT-LLM Issue #652）
 
 1. **Marlin BF16 反量化尺度下溢归零（vLLM PR #34577，2026-02 提交、2026-03 合并）**：Marlin NVFP4 核将 FP8 尺度乘 $`2^7`$ 转为 S0E5M3 并假定非零尺度 MSB 为 1。`global_scale=1` 等小尺度打破该假定，在 `--dtype bfloat16` 下 `dequant_fp8_scales` 指数扩展误译为约 $`2^{-112}`$，致权重下溢归零吐出乱码，FP16 路径无影响[[23]](https://github.com/vllm-project/vllm/pull/34577)。修复在 Python 加载端以 2 的幂预缩放，并在 `global_scale` 做倒数补偿[[23]](https://github.com/vllm-project/vllm/pull/34577)。
 2. **SM80 上 FP8 KV 在 Eager 正常而 CUDA Graph 乱码（vLLM Issue #50881，2026-08）**：8×A800（SM80）跑 `MiniMax-M3-AWQ-INT4` 配 `--kv-cache-dtype fp8_e5m2` 与 1M 窗口时输出乱码[[24]](https://github.com/vllm-project/vllm/issues/50881)。实测 E5M2 读写误差仅 4.5%；加 `--enforce-eager` 立刻连贯（5.2 tok/s），启用任意 CUDA Graph 即变乱码[[24]](https://github.com/vllm-project/vllm/issues/50881)。根因是 FP8 路径落入纯 Python `MiniMaxM3SparseAttention._insert_kv` 动态分配与索引散射，图捕获损坏索引 K 缓存。社区分支补上 `@eager_break_during_capture`，配合 `reshape_and_cache_flash` 并放开 SM80 守卫后，可容纳 1,048,576 Token 窗口、840K 提示干净预填充，并在约 100K 深度恢复正常捞针；该 Issue 后于 2026-12 因不活跃自动关闭[[24]](https://github.com/vllm-project/vllm/issues/50881)。
-3. **量化工具链默认参数差异致精度倒挂（NVIDIA TensorRT-LLM Issue #652）**：用户反馈早期 AMMO 量化 AWQ 掉点大于原版 `llm-awq`；维护者证实存在三处默认差异：早期误量化 `lm_head`（后禁用）、改用对称量化替代非对称、跳过裁剪[[25]](https://github.com/NVIDIA/TensorRT-LLM/issues/652)。上线门禁须认具体制品哈希与实测分数，不凭算法名免检。
+3. **量化工具链默认参数差异致精度倒挂（NVIDIA TensorRT-LLM Issue #652）**：用户反馈早期 AMMO 量化 AWQ 掉点大于原版 `llm-awq`；维护者证实存在三处默认差异：早期误量化 `lm_head`（后禁用）、改用对称量化替代非对称、跳过裁剪[[25]](https://github.com/NVIDIA/TensorRT-LLM/issues/652)。上线校验须认具体制品哈希与实测分数，不凭算法名免检。
 
-### 5.4 【示意】70B 模型升级 FP8 KV 引发长尾 JSON 退化：四套门禁爆炸半径推演
+### 5.4 【示意】70B 模型升级 FP8 KV 引发长尾 JSON 退化：四套校验机制爆炸半径推演
 
 以下为按机制构造的示意场景，数字为算例（`calc/15.py` 第 4 节）。200 req/s 网关以 BF16 TP=4 运行 Llama 3.1 70B，稳态 JSON 失败率 0.50%。升级至 FP8 权重 + FP8 KV（TP=2，4K 并发 109 条、725 tok/s/GPU）后短提示性能全优，但线上长工具定义触发部分层未校准截断，失败率升至 1.50%（+1.00pp）且全返 HTTP 200：
 
 1. **无质量哨兵全量**：监控全绿，6 h 后工单爆发、排查回滚 30 min，4,680,000 条暴露，额外放出 46,800 条损坏 HTTP 200。
 2. **全量 + 1 h 批检**：T+60 min 报警、5 min 回滚，780,000 条暴露，额外放出 7,800 条坏响应。
 3. **5% 金丝雀 + SPRT + 120 s 回滚**：10 req/s 下 SPRT 29.2 s（292 条）越过 $`\ln A = 2.773`$，破粘切回温备旧池，暴露 1,492 条、坏响应 15 条（降 3,120 倍）。
-4. **Golden Eval + 100% 影子门禁**：200 req/s 全量影子仅 1.5 s（292 条）阻断发布，真实暴露 0 条、坏响应 0 条。
+4. **Golden Eval + 100% 影子校验机制**：200 req/s 全量影子仅 1.5 s（292 条）阻断发布，真实暴露 0 条、坏响应 0 条。
 
 ## 第 6 章 · Runbook：量化上线、引擎升级与质量漂移排障清单
 
@@ -306,22 +306,22 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 - [ ] **2. 执行 `--enforce-eager` 与 CUDA Graph 对账**：64 条探针在 `VLLM_BATCH_INVARIANT=1` 下双模式推理比对。Top-1 一致率低于 99% 或图模式乱码（第 5.3 节 #50881）即拦截镜像。
 - [ ] **3. 离线 Golden Eval 覆盖四维任务与满窗口捞针**：在 `VLLM_BATCH_INVARIANT=1` 下跑数学（GSM8K/MATH）、代码（HumanEval+/MBPP）、至少 604 条 JSON Schema 及至 `max_model_len`（128K）大海捞针。FP8 相对 BF16 数学/代码跌超 1.0pp、JSON 升超 0.3pp 或满窗捞针跌超 3.0pp 即阻断。
 - [ ] **4. 审计 Hopper FP8 KV 校准、两级累加与滑窗跳过**：H100/H200 开启 `--kv-cache-dtype fp8` 前确认 FA3 已含两级累加修复、日志无 `Using KV cache scaling factor 1.0 for fp8_e4m3` 等未校准告警；混合滑窗模型配 `--kv-cache-dtype-skip-layers sliding_window`。
-- [ ] **5. 按四元组隔离路由池**：确认 SM80（A100/A800）、SM90（H100/H200）与 SM100（B200）按「模型 × 精度 × 引擎版本 × GPU 架构」分池，异构卡逐架构过门禁。
+- [ ] **5. 按四元组隔离路由池**：确认 SM80（A100/A800）、SM90（H100/H200）与 SM100（B200）按「模型 × 精度 × 引擎版本 × GPU 架构」分池，异构卡逐架构过校验机制。
 - [ ] **6. 金丝雀之前跑满 100% 异步影子样本**：网关开启异步影子镜像（写工具调用禁执行副作用），按 `python3 calc/15.py` 跑满 292–604 条配对样本（2 req/s 仅 2.43–5.03 min）方放行真实金丝雀。
 - [ ] **7. 用 Wald SPRT / Beta-mSPRT 替代重复偷看**：关闭固定窗口周期性 $`z`$ 检验（16 次偷看误报 30.5%），发布控制器统一切至 Wald SPRT（$`\ln A = 2.773, \ln B = -1.558`$）或 Beta-mSPRT（$`\ln(1/\alpha) = 2.996`$）。
 - [ ] **8. 校验四类零模型成本在线哨兵**：核查网关旁路指标与告警，包括 JSON 解析失败率（0.50% → 1.50% SPRT）、8-gram 连续 4 次重复率（0.10% → 1.00%）、非预期 Unicode Script / `U+FFFD` 率（0.02% → 0.50%），以及输出长度 CUSUM（$`k=0.25, h=16.0`$，$`\text{ARL}_0 > 40{,}000`$）。
 - [ ] **9. 校验破粘与 120 s 温备回滚**：金丝雀格式失败或 30 s 内重生成自动破粘回主池；全量稳定 24 小时前保留旧镜像温备池，演练 TTR ≤ 120 s。
 - [ ] **10. HTTP 200 乱码投诉 5 分钟二分定位**：按 `model_version`、`engine_image`、`gpu_arch` 与 `quant_recipe` 定位异常池并摘流；抽 3 条样本在 `VLLM_BATCH_INVARIANT=1` 沙箱复现，再切 `--enforce-eager` 二分权重/量化与图/算子故障。
 - [ ] **11. 固化非确定性复现环境**：排查 `temperature=0` 分叉先核跨版本、跨卡型与动态批；复现沙箱锁定镜像哈希与同型 GPU，设 `VLLM_BATCH_INVARIANT=1` 与 `CUBLAS_WORKSPACE_CONFIG=:4096:8`，离线复现补充 `VLLM_ENABLE_V1_MULTIPROCESSING=0`。
-- [ ] **12. 基础镜像与采样改动视同模型变更**：将 PyTorch、CUDA、cuBLAS、FlashAttention/FlashInfer、DeepGemm、XLA 标志及 Top-K/Top-P 采样升级全数纳入 Golden Eval + 影子 + 金丝雀门禁，不因「未改权重」豁免。
+- [ ] **12. 基础镜像与采样改动视同模型变更**：将 PyTorch、CUDA、cuBLAS、FlashAttention/FlashInfer、DeepGemm、XLA 标志及 Top-K/Top-P 采样升级全数纳入 Golden Eval + 影子 + 金丝雀校验机制，不因「未改权重」豁免。
 
 ## 延伸阅读
 
 - [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md)：训练侧 SDC 检出与本篇推理侧数值漂移互为对照。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：70B 权重与 KV 容量口径及 FP8 KV 扩容对抢占拐点的影响。
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：复盘 SGLang PR #24198（FP8 KV 混合前缀路径漏传 scale 乱码）。
-- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：复盘 Anthropic 2025-09-17 中的 1M 池误路由与粘性会话放大。
-- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：结构化输出文法约束解码开销与长上下文防护。
+- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：复盘 Anthropic 2025-09-17 中的 1M 池误路由与粘性会话放大。
+- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：结构化输出文法约束解码开销与长上下文防护。
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)：通用金丝雀统计推断与序贯检验理论。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：OpenTelemetry GenAI 遥测与质量哨兵字段埋点。
 - [SEC-19｜AI 安全与韧性｜模型供应链与权重防泄漏：Pickle 反序列化远程执行、safetensors 校验、训练网隔离与权重加密加载](https://zyaochen.github.io/sre-security/19-model-supply-weight-security/)：量化权重哈希签名与供应链防篡改。
@@ -380,4 +380,4 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ---
 
-上一篇：[AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md) · [目录](./README.md) · 下一篇：[AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)
+上一篇：[AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md) · [目录](./README.md) · 下一篇：[AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)

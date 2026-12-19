@@ -110,7 +110,7 @@ Agent 与 AI 经济性 17:12 18:12 19:12 20:12 小计 48
 
 ### 2.1 算力池化与调度（AI-01–04：4 份，48 项）
 
-- **AI-01（12 项，第 1 条）**：`kubectl get nodes -l nvidia.com/gpu.count=8 -o json` 对比 `kubectl get pods -A -o json` 算每节点空卡 $`f_i`$ 与 $`F_8 = \sum (f_i \bmod 8) / \sum f_i`$。判据：分配率 `< 75%` 但 $`F_8 > 40\%`$，或 8 卡作业 Pending 且总空卡 ≥ 16 张，判为碎片拥堵，转第 2 条切 `MostAllocated`。
+- **AI-01（12 项，第 1 条）**：`kubectl get nodes -l nvidia.com/gpu.count=8 -o json` 对比 `kubectl get pods -A -o json` 算每节点空卡 $`f_i`$ 与 $`F_8 = \sum (f_i \bmod 8) / \sum f_i`$。判据：分配率 < 75% 但 $`F_8 > 40\%`$，或 8 卡作业 Pending 且总空卡 ≥ 16 张，判为碎片拥堵，转第 2 条切 `MostAllocated`。
 - **AI-02（12 项，第 1 条）**：`kubectl get podgroups -A` 比对 `kubectl get workloads.kueue.x-k8s.io -A` 与 Running Pod 数。判据：分布式作业持续 5 分钟满足 `0 < running_pods < minMember` 且 DCGM 算力近 0%，判为互锁或残缺 Gang，suspend 较晚或较小一方。
 - **AI-03（12 项，第 1 条）**：`nvidia-smi topo -m` 与 `nvidia-smi nvlink -s`。判据：8 卡间非全 `NV18`（H100/H200）或 `NV12`（A100），或见 `Inactive` 链路与 `SYS`/`PHB` 退化，立即打 taint 摘除。
 - **AI-04（12 项，第 1 条）**：PromQL `sum(increase(tidal_node_role_flips_total[24h]))` 对照中位借出时长。判据：单节点 24 小时翻转超 3 次或中位驻留短于 2 小时，拉长最小借出窗口至 2 小时以上并加 15 分钟迟滞带。
@@ -118,13 +118,13 @@ Agent 与 AI 经济性 17:12 18:12 19:12 20:12 小计 48
 ### 2.2 大规模训练运维（AI-05–08：4 份，48 项）
 
 - **AI-05（12 项，第 1–2 条）**：第 1 条 `python3 calc/05.py` 对照理论 MTBI（1,024 卡 49.49 h，16,384 卡 3.09 h），24 h 实际中断超均值 2 倍转专项；第 2 条 `env | grep -E '^(TORCH_NCCL_|NCCL_IB_)' | sort`。判据：`TORCH_NCCL_ASYNC_ERROR_HANDLING=3`、`ENABLE_MONITORING=1`、`BLOCKING_WAIT` 关闭且心跳超时 ≤ 进程组超时（120–240 s）。
-- **AI-06（12 项，第 2 条）**：第 1 条接 NVRx `report.identify_stragglers()`，连续 2 窗口分 `< 0.75`（慢化 > 33%）标嫌疑机。第 2 条：`dcgmi dmon -e 112,240,241,100,150,155 -c 10` 及 `nvidia-smi --query-gpu=power.limit,enforced.power.limit,clocks.current.sm --format=csv`。判据：`enforced.power.limit < power.limit` 或 `Field 112` 命中硬件保护位（`0x08`/`0x20`/`0x40`/`0x80`）即封锁换机。
-- **AI-07（12 项，第 1–2 条）**：第 1 条 `python3 calc/07.py` 查同步阻塞比 $`\delta / M`$（超 `0.05` 切两阶段异步）；第 2 条 PromQL `histogram_quantile(0.95, sum by (le) (rate(train_ckpt_persist_duration_seconds_bucket[6h])))`。判据：墙钟间隔 $`\tau < 1.25 \times T_{\text{persist,p95}}`$ 时拉大间隔并加串行门控。
-- **AI-08（12 项，第 2 条）**：第 1 条算 `wait_frac = data_loading_time_s / step_total_time_s`，连续 5 分钟超 `5%` 预警、超 `10%` 判饥饿。第 2 条 `python3 calc/08.py` 核单前缀 QPS。判据：单前缀超 `8,000 GET/s` 或 `503` 超 `0.5%` 时切 `32–128 MiB` 顺序分片。
+- **AI-06（12 项，第 2 条）**：第 1 条接 NVRx `report.identify_stragglers()`，连续 2 窗口分 < 0.75（慢化 > 33%）标嫌疑机。第 2 条：`dcgmi dmon -e 112,240,241,100,150,155 -c 10` 及 `nvidia-smi --query-gpu=power.limit,enforced.power.limit,clocks.current.sm --format=csv`。判据：`enforced.power.limit < power.limit` 或 `Field 112` 命中硬件保护位（`0x08`/`0x20`/`0x40`/`0x80`）即封锁换机。
+- **AI-07（12 项，第 1–2 条）**：第 1 条 `python3 calc/07.py` 查同步阻塞比 $`\delta / M`$（超 0.05 切两阶段异步）；第 2 条 PromQL `histogram_quantile(0.95, sum by (le) (rate(train_ckpt_persist_duration_seconds_bucket[6h])))`。判据：墙钟间隔 $`\tau < 1.25 \times T_{\text{persist,p95}}`$ 时拉大间隔并加串行门控。
+- **AI-08（12 项，第 2 条）**：第 1 条算 `wait_frac = data_loading_time_s / step_total_time_s`，连续 5 分钟超 5% 预警、超 10% 判饥饿。第 2 条 `python3 calc/08.py` 核单前缀 QPS。判据：单前缀超 `8,000 GET/s` 或 503 超 0.5% 时切 32–128 MiB 顺序分片。
 
 ### 2.3 在线推理集群（AI-09–12：4 份，48 项）
 
-- **AI-09（12 项，第 2–3 条）**：第 1 条核对启动日志 `GPU KV cache size`（低于 `2 * max_model_len` 拦截发布）；第 2 条 `python3 calc/09.py` 核单卡净余 KV（低于 15 GiB 升 TP 或量化）；线上实时第 3 条 PromQL `max by (instance) (vllm:kv_cache_usage_perc)` 配第 4 条 `sum by (instance) (rate(vllm:num_preemptions[1m]))`。判据：KV 持续 30 s 超 `0.85` 停派新长请求，超 `0.95` 或抢占超 `0.05/s` 立即切流降载。
+- **AI-09（12 项，第 2–3 条）**：第 1 条核对启动日志 `GPU KV cache size`（低于 `2 * max_model_len` 拦截发布）；第 2 条 `python3 calc/09.py` 核单卡净余 KV（低于 15 GiB 升 TP 或量化）；线上实时第 3 条 PromQL `max by (instance) (vllm:kv_cache_usage_perc)` 配第 4 条 `sum by (instance) (rate(vllm:num_preemptions[1m]))`。判据：KV 持续 30 s 超 0.85 停派新长请求，超 0.95 或抢占超 `0.05/s` 立即切流降载。
 - **AI-10（12 项，第 1–2 条）**：第 1 条 `python3 calc/10.py` 验双 SLO 拐点（PD 相对合设低于 1.0× 拦截拆池）；第 2 条 `ibstat` / `rdma link show` 与 `nvidia-smi topo -m`。判据：跨节点带宽低于 1×400G 或跨 NUMA 走 PCIe 时先修拓扑再放量。
 - **AI-11（12 项，第 1 条）**：PromQL `sum(increase(vllm:prefix_cache_hits[5m])) / clamp_min(sum(increase(vllm:prefix_cache_queries[5m])), 1)` 并按 `by (instance)` 拆方差。判据：共享提示命中低于 50% 或趋近 $`1/N`$ 时，排查轮询路由与提示头部动态字段。
 - **AI-12（12 项，第 1 条）**：`kubectl describe pod <pod>` 提取 `Scheduled → Pulled → Created → Started → Ready` 五段壁钟时间。判据：端到端超 90 s 时先治占比超 30% 的主导段。
@@ -138,8 +138,8 @@ Agent 与 AI 经济性 17:12 18:12 19:12 20:12 小计 48
 
 ### 2.5 Agent 与 AI 经济性、扩展专题及索引卷（AI-17–20、22–27：10 份，120 项）
 
-- **AI-17（12 项，第 3 条）**：第 1 条查 `preprocessor_config.json` 将默认 `max_pixels=12845056` 压降至 `1003520`–`2007040` 并限媒体数。线上首条排查见第 3 条：比对 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`、`vllm:num_requests_waiting` 与 `asyncio` 心跳。判据：GPU `< 15%`、等待为 `0`、单核 CPU 100% 且心跳 `> 50 ms`，判为同步预处理锁死事件循环。
-- **AI-18（12 项，第 2 条）**：第 1 条 CI 用恒报错工具断言运行态 `recursion_limit`（交互 `<= 20`、离线 `<= 50`）、`max_wall_seconds` 与 `max_cost_usd`。第 2 条 PromQL `histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_run_cost_usd_bucket[5m])))`。判据：交互型 P99 超 `0.50 USD` 或累计输入超 `400,000` Token 触发告警并抽样 Trace。
+- **AI-17（12 项，第 3 条）**：第 1 条查 `preprocessor_config.json` 将默认 `max_pixels=12845056` 压降至 1003520–2007040 并限媒体数。线上首条排查见第 3 条：比对 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`、`vllm:num_requests_waiting` 与 `asyncio` 心跳。判据：GPU < 15%、等待为 0、单核 CPU 100% 且心跳 > 50 ms，判为同步预处理锁死事件循环。
+- **AI-18（12 项，第 2 条）**：第 1 条 CI 用恒报错工具断言运行态 `recursion_limit`（交互 `<= 20`、离线 `<= 50`）、`max_wall_seconds` 与 `max_cost_usd`。第 2 条 PromQL `histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_run_cost_usd_bucket[5m])))`。判据：交互型 P99 超 `0.50 USD` 或累计输入超 400,000 Token 触发告警并抽样 Trace。
 - **AI-19（12 项，第 1 条）**：PromQL `(DCGM_FI_DEV_GPU_UTIL > 85) and (DCGM_FI_PROF_PIPE_TENSOR_ACTIVE < 0.05) and (DCGM_FI_DEV_POWER_USAGE < 250)`（持续 10 分钟）。判据：命中即判为空转或通信挂起，抓 NCCL Flight Recorder 并隔离作业。
 - **AI-20（12 项，第 2 条）**：第 1 条核对各区带 SLA 物理预留与审批配额差额，审批配额不计入 N-1 备灾。第 2 条 `python3 calc/20.py` 代入近 30 天月增速 $`g`$ 与交期 $`L, \sigma_L`$。判据：有效利用率触及 95% 保障触发线 $`u_{\text{eff,95}}^*`$ 即启动扩采。
 - **AI-23（12 项，第 1–2 条）**：`python3 calc/23.py` 核对草稿显存税与 4K 硬并发折损，并扫频标定真实并发拐点 $`B_{\text{cross}}`$ 与最优步长 $`K^*`$。判据：净 KV 池缩水超阈值或并发越过拐点致吞吐倒挂时自动退回 $`K=0`$。
@@ -161,7 +161,7 @@ Cluster H（1,200+ 节点、6,200+ GPU）在 92% GPU 分配率（CPU 75%）下�
 
 ### 3.2 【厂商公告】NVIDIA Linux 驱动 MIG 分区漏洞 CVE-2026-24197（2026-05）
 
-Bulletin 5821（CVSS 6.5，CWE-1188，影响 R595 `< 595.71.05`、R580 `< 580.159.03`、R535 `< 535.309.01`）指出 MIG 分区重配置存在内存路由初始化缺陷，可致数据损坏或整卡挂起 DoS[[2]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。失效机制：硬件数据面隔离不覆盖内核重配路径（AI-01 第 5.2 节）。
+Bulletin 5821（CVSS 6.5，CWE-1188，影响 R595 < 595.71.05、R580 < 580.159.03、R535 < 535.309.01）指出 MIG 分区重配置存在内存路由初始化缺陷，可致数据损坏或整卡挂起 DoS[[2]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。失效机制：硬件数据面隔离不覆盖内核重配路径（AI-01 第 5.2 节）。
 
 ### 3.3 【公开事件·审计报告】NVIDIA `k8s-device-plugin` MPS 切换崩溃与副本溢出（2025–2026）
 
@@ -173,7 +173,7 @@ Issue #16666（Kueue `v0.19.0`，PR #16738 修复）在双子 Cohort 共享 24 �
 
 ### 3.5 【公开事件·审计报告】Volcano v1.15.1 Gang 永久搁浅与 `Spec.Deserved` 失效（2026-07 至 2026-08）
 
-Issue #5805 复现节点 `drain`/`uncordon` 后，`drf` 排序把已占 `1/2` 卡的残缺 Gang 恒压在 0 份额新任务之后，卡位被 filler 抢走永久死锁，且默认 `proportion` 插件忽略 `Queue.Spec.Deserved`。失效机制：默认无抢占与 DRF 排序压制残缺作业（AI-02 第 5.2 节）。
+Issue #5805 复现节点 `drain`/`uncordon` 后，`drf` 排序把已占 1/2 卡的残缺 Gang 恒压在 0 份额新任务之后，卡位被 filler 抢走永久死锁，且默认 `proportion` 插件忽略 `Queue.Spec.Deserved`。失效机制：默认无抢占与 DRF 排序压制残缺作业（AI-02 第 5.2 节）。
 
 ### 3.6 【公开事件·审计报告】Kueue TAS 碎片抢占误准入与跨队列冲突（2025–2026）
 
@@ -193,7 +193,7 @@ Issue #3562 与 #3383 显示配 10 分钟优雅终止期与 PDB 的 `gpu-spot` �
 
 ### 3.10 【公开事件·审计报告】FlashInfer 在 MPS 限额下按 `%smid` 越界写触发 Xid 31（2026-11 至 2026-12）
 
-Issue #9484（PR #9499 修复）在驱动 `615.71.09`、50% MPS 限额下复现：包装层按缩减 SM 数分配缓冲，内核却按物理 `%smid` 写入引发 `Xid 31` 并连坐同卡全部进程。失效机制：软件限额视角与物理 SM 编号失配（AI-04 第 5.2 节）。
+Issue #9484（PR #9499 修复）在驱动 615.71.09、50% MPS 限额下复现：包装层按缩减 SM 数分配缓冲，内核却按物理 `%smid` 写入引发 `Xid 31` 并连带受波及同卡全部进程。失效机制：软件限额视角与物理 SM 编号失配（AI-04 第 5.2 节）。
 
 ### 3.11 【公开事故】Meta Llama 3 405B 与 RSC 万卡容错及柠檬节点治理（2024–2025）
 
@@ -205,7 +205,7 @@ Issue #9484（PR #9499 修复）在驱动 `615.71.09`、50% MPS 限额下复现�
 
 ### 3.13 【公开事件·审计报告】PyTorch #126544 与 Kubeflow Trainer #1947 / #2320 容错栈缺陷（2023–2024）
 
-PyTorch #126544 中损坏 CUDA 上下文令 `ncclCommWatchdog` 绕过 `ASYNC_ERROR_HANDLING=0/2` 直接 `abort` 强杀进程；Kubeflow #1947 / PR #2320 将弹性 `WORLD_SIZE` 错设为 `replicas` 并引发空指针崩溃。失效机制：受损 CUDA 上下文只能靠进程/Pod 级隔离兜底（AI-05 第 5.3 节）。
+PyTorch #126544 中损坏 CUDA 上下文令 `ncclCommWatchdog` 绕过 `ASYNC_ERROR_HANDLING=0/2` 直接 `abort` 强杀进程；Kubeflow #1947 / PR #2320 将弹性 `WORLD_SIZE` 错设为 `replicas` 并引发空指针崩溃。失效机制：受损 CUDA 上下文只能靠进程/Pod 级隔离备用保障（AI-05 第 5.3 节）。
 
 ### 3.14 【公开事故】Meta 机群 SDC、Google 瞬态错误与 Llama 3 慢卡实证（2021–2024）
 
@@ -229,7 +229,7 @@ OPT-175B（992 张 A100）发散前动态 Loss Scale 跌零且末层激活 $`L_2
 
 ### 3.19 【公开事件·审计报告】PyTorch DCP `async_save` 三类并发与滞留缺陷（2024–2026）
 
-#123447 共用默认进程组致 `dist.barrier()` 挂死；#187996 / PR #191558 在 GB200 AArch64 跨线程释放缓冲致每次保存滞留一份缓冲直至 OOM；#207723 重叠 `async_save` 交错集合通信致挂死或损坏。失效机制：缺独立进程组、同线程释放与单飞门控（AI-07 第 5.3 节）。
+#123447 共用默认进程组致 `dist.barrier()` 挂死；#187996 / PR #191558 在 GB200 AArch64 跨线程释放缓冲致每次保存滞留一份缓冲直至 OOM；#207723 重叠 `async_save` 交错集合通信致挂死或损坏。失效机制：缺独立进程组、同线程释放与请求合并门控（AI-07 第 5.3 节）。
 
 ### 3.20 【公开事件·审计报告】Accelerate #4195 与 TorchData #1555 / #1561 续读静默漂移（2026-08 至 2026-10）
 
@@ -327,7 +327,7 @@ H100 开 `--kv-cache-dtype fp8` 后 128K 大海捞针准确率从 BF16 的 91% �
 
 ### 4.20 【公开事件·审计报告】开源引擎量化核函数三联静默损坏（2023–2026）
 
-vLLM PR #34577 Marlin BF16 小尺度反量化下溢约 $`2^{-112}`$ 归零乱码；vLLM #50881 A800 FP8 E5M2 在 Eager 正常而 CUDA Graph 损坏索引；TensorRT-LLM #652 AWQ 默认误量化 `lm_head`。失效机制：精度、图捕获与输出头保护缺上线对账门禁（AI-15 第 5.3 节）。
+vLLM PR #34577 Marlin BF16 小尺度反量化下溢约 $`2^{-112}`$ 归零乱码；vLLM #50881 A800 FP8 E5M2 在 Eager 正常而 CUDA Graph 损坏索引；TensorRT-LLM #652 AWQ 默认误量化 `lm_head`。失效机制：精度、图捕获与输出头保护缺上线对账校验机制（AI-15 第 5.3 节）。
 
 ### 4.21 【公开事件·审计报告】LiteLLM 精确缓存跨租户泄露与 API 表面串味（2026-10 至 2026-12）
 
@@ -349,7 +349,7 @@ vLLM PR #34577 Marlin BF16 小尺度反量化下溢约 $`2^{-112}`$ 归零乱码
 
 ### 5.1 【厂商公告】vLLM 镜像多模态缓存失步 GHSA-ph3r-5jfg-f84f（2026-09）
 
-CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求写入前端 P0 哈希后因超 `max_model_len` 被拒未达引擎 P1，后续同图命中 P0 发 `None` 占位符触发 P1 断言崩溃[[17]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。失效机制：镜像缓存拒绝路径未回滚前端写入（[AI-17](./17-multimodal-serving-pipelines.md) 第 5.1 节）。
+CVE-2026-105753（CVSS 6.5，CWE-617，影响 < 0.28.0）：超长带图请求写入前端 P0 哈希后因超 `max_model_len` 被拒未达引擎 P1，后续同图命中 P0 发 `None` 占位符触发 P1 断言崩溃[[17]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。失效机制：镜像缓存拒绝路径未回滚前端写入（[AI-17](./17-multimodal-serving-pipelines.md) 第 5.1 节）。
 
 ### 5.2 【公开事件·审计报告】vLLM #49317 与 PR #49608 同步图像预处理锁死事件循环（2026-07 至 2026-08）
 
@@ -361,15 +361,15 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 
 ### 5.4 【公开事件·审计报告】LangGraph #9416 / PR #9417 魔数判等吞掉 `recursion_limit`（2026-03 至 2026-10）
 
-构图绑定 `9999` 步而 `merge_configs` 在传入值等于 `LANGGRAPH_DEFAULT_RECURSION_LIMIT`（如 1,000）时静默丢弃，遗留 9,999 步上限[[25]](https://github.com/langchain-ai/langgraph/issues/9416)；按 AI-18 `calc/18.py` 算例，128K 滑窗敞口由 USD 372.94 推高至 USD 3,869.05。失效机制：魔数判等取代哨兵对象区分显式入参（[AI-18](./18-agent-runtime-reliability.md) 第 5.1 节）。
+构图绑定 9999 步而 `merge_configs` 在传入值等于 `LANGGRAPH_DEFAULT_RECURSION_LIMIT`（如 1,000）时静默丢弃，遗留 9,999 步上限[[25]](https://github.com/langchain-ai/langgraph/issues/9416)；按 AI-18 `calc/18.py` 算例，128K 滑窗敞口由 USD 372.94 推高至 USD 3,869.05。失效机制：魔数判等取代哨兵对象区分显式入参（[AI-18](./18-agent-runtime-reliability.md) 第 5.1 节）。
 
-### 5.5 【公开事件·审计报告】E2B JS SDK 回调泄流绕过超时与默认销毁契约（2026-10 至 2026-11）
+### 5.5 【公开事件·审计报告】E2B JS SDK 回调泄流绕过超时与默认销毁约定（2026-10 至 2026-11）
 
 #2154 中回调抛错清掉 `timeoutMs` 定时器却未关 `/execute` 响应体致内核越时锁死；#2056 中省略 `lifecycle.on_timeout` 静默落入破坏性 `kill` 而非 `pause`。失效机制：错误分支漏关流，默认超时动作具破坏性（AI-18 第 5.2 节）。
 
 ### 5.6 【公开事件·审计报告】OpenAI Agents SDK `tool_choice="required"` 首步误触写工具（2026-10 至 2026-11）
 
-#5461 / PR #5640 中只读请求裁掉读工具后列表仅剩写工具，`tool_choice="required"` 强迫首步执行写操作，`reset_tool_choice` 首步后才复位无法事前拦截。失效机制：采样强制约束凌驾权限门禁（AI-18 第 5.3 节）。
+#5461 / PR #5640 中只读请求裁掉读工具后列表仅剩写工具，`tool_choice="required"` 强迫首步执行写操作，`reset_tool_choice` 首步后才复位无法事前拦截。失效机制：采样强制约束凌驾权限校验机制（AI-18 第 5.3 节）。
 
 ### 5.7 【公开事故】METR API 密钥暴露与无消费硬顶（2026-03，披露 2026-08）
 
@@ -381,7 +381,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 
 ### 5.9 【公开事件·审计报告】`dcgm-exporter` Profiling 静默归零与 `GPU-Util` 溢出（2024–2026）
 
-#662 节点满载时 `DCGM_FI_PROF_GR_ENGINE_ACTIVE` 静默归零且无报错；#418 与 `DCGM#199` 中 `GPU_UTIL` 偶发溢出至 `113,522` 乃至 `4,294,967,295`。失效机制：原始遥测未经活性校验与范围清洗即喂给回收器和归因（AI-19 第 5.3 节）。
+#662 节点满载时 `DCGM_FI_PROF_GR_ENGINE_ACTIVE` 静默归零且无报错；#418 与 `DCGM#199` 中 `GPU_UTIL` 偶发溢出至 113,522 乃至 4,294,967,295。失效机制：原始遥测未经活性校验与范围清洗即喂给回收器和归因（AI-19 第 5.3 节）。
 
 ### 5.10 【公开事故】AWS `us-east-1` DNS 竞态与 EC2 新机中断 8 小时（2025-10-19 至 2025-10-20）
 
@@ -401,7 +401,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 
 | 篇·节 | 示意场景 | 核心量化机制 | 复算脚本 |
 |---|---|---|---|
-| AI-01 5.4 | 64 节点默认 `LeastAllocated` 致 8 卡饥饿与 MPS 连坐 | 320 空卡但 $`F_8=100.0\%`$，同卡 8 副本单错全崩 | `calc/01.py` |
+| AI-01 5.4 | 64 节点默认 `LeastAllocated` 致 8 卡饥饿与 MPS 连带受波及 | 320 空卡但 $`F_8=100.0\%`$，同卡 8 副本单错全崩 | `calc/01.py` |
 | AI-02 5.3 | 三租户潮汐池高频强杀致有效算力跌穿硬隔离 | 分配率 100.00% 但高频强杀令 Goodput 倒挂 | `calc/02.py` |
 | AI-03 5.4 | 跨 Rail 碎片排布叠加两代混跑 MFU 坍缩 | TP=8 跨 2 Leaf 步时 4.05×、MFU 41.4% 跌至 10.2% | `calc/03.py` |
 | AI-04 5.3 | 早高峰冷路径抢回超时叠加未隔离混部 | 178.2 s 抢回多吃 5.34% 容量，60 ms GEMM 拖超 ITL | `calc/04.py` |
@@ -415,7 +415,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 `< 0.28.0`）：超长带图请求
 | AI-12 5.4 | 突发爬坡纯等待扩容叠加源站惊群破线 | 前 2 分钟 `waiting=0` 盲区，18 副本齐拉 40 Gbps 源站 | `calc/12.py` |
 | AI-13 5.4 | 混合流量纯 RPM 与 `max_tokens` 粗预扣失控 | 2% 100K 请求令 Prefill 放大 8.48×、短单 10.20 s 白屏却 0 次 429 | `calc/13.py` |
 | AI-14 5.4 | 16k Prefill 池 94% 负载被 2 次重试锁死 | 到达率微推 7.7% 越拐点，未穿透取消加 2 次重试锁池 | `calc/14.py` |
-| AI-15 5.4 | 70B 升 FP8 KV 长尾 JSON 退化四套门禁对比 | 无哨兵 6 h 放出 46,800 坏响应，5% 金丝雀+SPRT 压低两量级 | `calc/15.py` |
+| AI-15 5.4 | 70B 升 FP8 KV 长尾 JSON 退化四套校验机制对比 | 无哨兵 6 h 放出 46,800 坏响应，5% 金丝雀+SPRT 压低两量级 | `calc/15.py` |
 | AI-16 5.4 | 语义缓存放宽与 1% 128K 长文混跑拖垮网关 | 误召回 4.50% 越 1.87% 盈亏线，净省 +12.4% 倒挂 -52.0% | `calc/16.py` |
 | AI-17 5.4 | 三级扩散流水线 VAE 欠配与同步超时 OOM | 18×H100 推 1.20 req/s 压垮单 L4（0.667 req/s）16 分钟 OOM | `calc/17.py` |
 | AI-18 5.4 | 无收敛循环、缓存失效与沙箱池过载耦合 | 50 步吐 2,037,500 输入 Token，动态时间戳令费用 7.1× | `calc/18.py` |
@@ -452,7 +452,7 @@ AI-23（投机解码）与 AI-24–27（统一观测、值班手册、八案回�
 | AI-27 | 【厂商公告】 | Kueue `waitForPodsReady` 默认演进（`#15701`）与 FairSharing 死循环（`#16738`） | `calc/27.py` |
 | AI-27 | 【厂商公告】 | NVIDIA DCGM Exporter PodMapper（`#626`）、TFU 30 s 窗与活性缺陷（`#777`/`#702`） | `calc/27.py` |
 | AI-27 | 【公开事件·审计报告】 | 多机训练 RDMA 静默退化与 `NCCL_IB_HCA` 误配（`NVIDIA/nccl#1392`） | `calc/27.py` |
-| AI-27 | 【示意】 | 256×H100 集群 24 h 复合「合法默认」雪崩与九项准入门禁 | `calc/27.py` |
+| AI-27 | 【示意】 | 256×H100 集群 24 h 复合「合法默认」雪崩与九项准入校验 | `calc/27.py` |
 
 ## 第 6 章 · 六类跨层共同放大器与五步演练改题法
 
@@ -461,7 +461,7 @@ AI-23（投机解码）与 AI-24–27（统一观测、值班手册、八案回�
 ### 6.1 六类跨层共同放大器
 
 - **口径错位与假信号**：只看总量或失真计数器，把碎片、空转与热点藏在绿盘下。见第 3.1、4.22、5.2、5.9 节；对冲：AI-01 #1、AI-11 #3、AI-16 #4、AI-19 #1–3。
-- **硬边界失配与跨层契约缺失**：上层配置或软件限额未与物理池容、寄存器或云商硬窗口对齐。见第 3.2、3.9、3.10、4.1、4.3、4.5、4.8 节；对冲：AI-04 #6, #11、AI-09 #1、AI-10 #6, #8、AI-11 #9。
+- **硬边界失配与跨层约定缺失**：上层配置或软件限额未与物理池容、寄存器或云商硬窗口对齐。见第 3.2、3.9、3.10、4.1、4.3、4.5、4.8 节；对冲：AI-04 #6, #11、AI-09 #1、AI-10 #6, #8、AI-11 #9。
 - **静默退化与 HTTP 200 损坏**：数值漂移、缩放漏传、缓存泄露或游标错位不报 5xx 却持续污染产出。见第 3.14、3.15、3.20、3.21、4.7、4.18–4.21 节；对冲：AI-06 #9–10、AI-08 #4, #10、AI-11 #10–11、AI-15 #2–4, #8、AI-16 #2。
 - **状态泄漏与同步阻塞**：异常分支漏释放显存/连接，或同步重操作卡死事件循环。见第 3.18、3.19、4.4、5.1–5.3、5.5 节；对冲：AI-07 #4–6、AI-10 #5、AI-17 #3–4, #9、AI-18 #12。
 - **控制面正反馈循环与平方级放大**：调度抢占、无预算重试、缓存失效与 Agent 循环闭合出正反馈。见第 3.4、4.2、4.12、4.13、4.17、5.4、5.7 节；对冲：AI-02 #5, #11、AI-09 #8、AI-13 #6, #8、AI-14 #5, #7、AI-18 #1–4、AI-19 #9–10。
@@ -475,13 +475,13 @@ AI-23（投机解码）与 AI-24–27（统一观测、值班手册、八案回�
 
 把公开案例改成季度演练题分五步：
 
-1. **定失效层**：标出失守的传感器、控制面、执行器或门禁（如第 3.17/3.18 节同步落盘阻塞或第 5.4 节被吞掉的 `recursion_limit`）。
+1. **定失效层**：标出失守的传感器、控制面、执行器或校验机制（如第 3.17/3.18 节同步落盘阻塞或第 5.4 节被吞掉的 `recursion_limit`）。
 2. **转可注入扰动**：在灰度或隔离环境注入最小故障（如 120 s 写盘阻塞或恒返回 403 工具）。
 3. **先算可证伪预期**：用 `tools/arith.py` 算出理论阈值与硬中止红线。
 4. **最小范围实操记录**：按清单处置并记录检测、止血、恢复三段真实时延。
 5. **差距回填清单**：将偏慢时延或漏拦路径改写成 CI 探针、告警命令或阈值修订。
 
-![五步演练改题闭环：把公开复盘压成可证伪判据](assets/21-ai-runbook-index/fig-09.svg)
+![五步演练改题完整链路：把公开复盘压成可证伪判据](assets/21-ai-runbook-index/fig-09.svg)
 
 下面示范两道可在仓库根目录复跑的预期算例。第一道取自第 3.11、3.17、3.18 节（万卡意外 $`M = 3.09\text{ h} = 11,124\text{ s}`$、重启 $`R = 600\text{ s}`$，对比同步 $`\delta = 120\text{ s}`$ 与异步 $`\delta = 2\text{ s}`$）：
 
@@ -507,7 +507,7 @@ total_input_tokens=365,000, final_ctx=32,500, amplification=11.23x
 total_input_tokens=2,037,500, final_ctx=77,500, amplification=26.29x
 ```
 
-步数放宽 2.5 倍令累计输入跳升 5.58 倍并越过 AI-18 #2 的 `400,000` Token 告警线；恒报错工具未在第 20 步前终止即判门禁失败。
+步数放宽 2.5 倍令累计输入跳升 5.58 倍并越过 AI-18 #2 的 400,000 Token 告警线；恒报错工具未在第 20 步前终止即判校验机制失败。
 
 ## 第 7 章 · Runbook：值班定界与架构评审清单
 
@@ -516,15 +516,15 @@ total_input_tokens=2,037,500, final_ctx=77,500, amplification=26.29x
 - [ ] **1. 告警规则全量绑定清单编号与首条命令**：运行 `grep -L 'AI-[0-2][0-9]' alerts/*.yaml`。判据：有输出即补上第 2 章对应命令与阈值。
 - [ ] **2. 告警前 3 分钟按症状五分流**：对照图 4 判别属于调度（01–04）、训练（05–08）、推理（09–12）、网关（13–16）还是多模态/Agent/容灾（17–20）。判据：3 分钟内敲出该阶段首条定界命令，不跨层盲重启。
 - [ ] **3. 先辨假满载再动手扩缩或回收**：交叉查 `GPU_UTIL`、`PIPE_TENSOR_ACTIVE`、`DRAM_ACTIVE` 与 `kv_cache_usage_perc`（AI-19 #1–4）。判据：`Util > 85%` 且 `Tensor < 5%`，或 `Power > 350 W` 且 `GR_ENGINE_ACTIVE == 0` 时，先封锁自动回收与缩容。
-- [ ] **4. 止血优先断正反馈放大器**：训练先 `kubectl cordon <node>` 再重排（AI-05 #6），推理与网关重试比超 `1.10` 即锁重试并弃载（AI-09 #8、AI-14 #7），跨区抖动先停自动切换（AI-20 #11）。判据：放大器计数在一个观测窗内停止上涨后再查深因。
+- [ ] **4. 止血优先断正反馈放大器**：训练先 `kubectl cordon <node>` 再重排（AI-05 #6），推理与网关重试比超 1.10 即锁重试并弃载（AI-09 #8、AI-14 #7），跨区抖动先停自动切换（AI-20 #11）。判据：放大器计数在一个观测窗内停止上涨后再查深因。
 - [ ] **5. 上线评审过硬边界对账**：核 `GPU KV cache size >= 2 * max_model_len`（AI-09 #1）、`max_pixels`（AI-17 #1）、Agent 三元熔断（AI-18 #1）与 API 消费硬顶（AI-19 #9）。判据：任一项缺失或越界即阻塞发版。
-- [ ] **6. 量化、引擎与驱动升级跑三联门禁**：`VLLM_BATCH_INVARIANT=1` 下跑 Eager 对 CUDA Graph（Top-1 < `99%` 拦）与满窗捞针（AI-15 #2–3）、冷热前缀比对（AI-11 #11）、驱动前 MPS 冒烟（AI-04 #11）。判据：任一项退化即拒进灰度。
+- [ ] **6. 量化、引擎与驱动升级跑三联校验机制**：`VLLM_BATCH_INVARIANT=1` 下跑 Eager 对 CUDA Graph（Top-1 < 99% 拦）与满窗捞针（AI-15 #2–3）、冷热前缀比对（AI-11 #11）、驱动前 MPS 冒烟（AI-04 #11）。判据：任一项退化即拒进灰度。
 - [ ] **7. 缓存与多租户网关审计键隔离**：按 AI-11 #10 与 AI-16 #2 确认缓存键从服务端鉴权注入租户、API 表面、模型/LoRA 路径与系统提示哈希。判据：可覆写 `cache.namespace` 或缺类型标签一律禁开共享缓存。
 - [ ] **8. 训练集群每周核 MTBI、柠檬榜与落盘窗**：跑 `python3 tools/arith.py mtbi <gpus> 8 <afr>` 与 `daly <delta> <mtbi_s> <restart_s>`，核 AI-05 #11 柠檬榜与 AI-07 #2 落盘窗。判据：中断超基线 2 倍或 $`\tau < 1.25 \times T_{\text{persist,p95}}`$ 即治理。
-- [ ] **9. 每月做网关计费与物理预留对账**：核网关扣费与云商账单缓存单价（AI-19 #10），核 SLA 物理预留与审批配额差额并重算订货线（AI-20 #1–2）。判据：计费差超 `3%` 查定价；审批配额不计入 N-1 备灾。
-- [ ] **10. 本地化清零占位符**：迁入后跑 `grep -nE '<(node|pod|name|ns|job|ckpt_root|dump_dir)>' runbooks/*.md`。判据：`0` 命中，值班可直接粘贴。
+- [ ] **9. 每月做网关计费与物理预留对账**：核网关扣费与云商账单缓存单价（AI-19 #10），核 SLA 物理预留与审批配额差额并重算订货线（AI-20 #1–2）。判据：计费差超 3% 查定价；审批配额不计入 N-1 备灾。
+- [ ] **10. 本地化清零占位符**：迁入后跑 `grep -nE '<(node|pod|name|ns|job|ckpt_root|dump_dir)>' runbooks/*.md`。判据：0 命中，值班可直接粘贴。
 - [ ] **11. 每季度抽一题跑五步演练**：从第 3–5 章选题，用 `tools/arith.py` 算预期，记检测、止血、恢复三段时延。判据：实测劣于预期即立项并在下季前完成整改。
-- [ ] **12. 新事故按卡片归档回填**：记标签、日期、影响数字、失效机制、放大器与对冲条目。判据：每起至少沉淀一条自动门禁或阈值修订。
+- [ ] **12. 新事故按卡片归档回填**：记标签、日期、影响数字、失效机制、放大器与对冲条目。判据：每起至少沉淀一条自动校验或阈值修订。
 
 ## 延伸阅读
 

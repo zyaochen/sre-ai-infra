@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "GPU 线上值班靠三段预授权、八类首查与二分止血闭环",
+  "title": "GPU 线上值班靠三段预授权、八类首查与二分止血完整链路",
   "subtitle": "从上线准入闸门、首查三联定界、手动高危边界到默认配置校正的运行控制栈",
   "arrows": true,
   "layers": [
@@ -8,36 +8,72 @@
       "name": "止血与切换",
       "tone": "main",
       "items": [
-        {"label": "四类二分门限", "sub": "保留现场 / Swap / 降档 / 换机"},
-        {"label": "故障节点切换", "sub": "热备 15s / Sleep L1 34s"},
-        {"label": "P0 租户保护", "sub": "按 J_victim 低分优先驱逐"}
+        {
+          "label": "四类二分门限",
+          "sub": "保留现场 / Swap / 降档 / 换机"
+        },
+        {
+          "label": "故障节点切换",
+          "sub": "热备 15s / Sleep L1 34s"
+        },
+        {
+          "label": "P0 租户保护",
+          "sub": "按 J_victim 低分优先驱逐"
+        }
       ]
     },
     {
       "name": "症状首查",
       "tone": "good",
       "items": [
-        {"label": "首查三联命令", "sub": "kubectl + DCGM + vLLM"},
-        {"label": "八类症状树", "sub": "3 步定界硬件 / 队列 / 质量"},
-        {"label": "噪声深度校正", "sub": "ε 降至 0.05，步数减 74%"}
+        {
+          "label": "首查三联命令",
+          "sub": "kubectl + DCGM + vLLM"
+        },
+        {
+          "label": "八类症状树",
+          "sub": "3 步定界硬件 / 队列 / 质量"
+        },
+        {
+          "label": "噪声深度校正",
+          "sub": "ε 降至 0.05，步数减 74%"
+        }
       ]
     },
     {
       "name": "变更与配置",
       "tone": "contrast",
       "items": [
-        {"label": "六项高危操作", "sub": "MIG / MPS / TP / MTP / KV / PD"},
-        {"label": "十大默认陷阱", "sub": "Kueue 30m / DCGM 30s / 探针 1s"},
-        {"label": "排空与回滚", "sub": "grace≥120s 压截断至 3.6%"}
+        {
+          "label": "六项高危操作",
+          "sub": "MIG / MPS / TP / MTP / KV / PD"
+        },
+        {
+          "label": "十大默认陷阱",
+          "sub": "Kueue 30m / DCGM 30s / 探针 1s"
+        },
+        {
+          "label": "排空与回滚",
+          "sub": "grace≥120s 压截断至 3.6%"
+        }
       ]
     },
     {
       "name": "准入闸门",
       "tone": "base",
       "items": [
-        {"label": "硬件与 Xid 154", "sub": "DBE/NVLink 预检零带病上线"},
-        {"label": "KV 池一致性", "sub": "实配 KV ≥ 广告上下文窗口"},
-        {"label": "拓扑与碎片审查", "sub": "NVLink 对齐 + 禁止盲目扩容"}
+        {
+          "label": "硬件与 Xid 154",
+          "sub": "DBE/NVLink 预检零带病上线"
+        },
+        {
+          "label": "KV 池一致性",
+          "sub": "实配 KV ≥ 广告上下文窗口"
+        },
+        {
+          "label": "拓扑与碎片审查",
+          "sub": "NVLink 对齐 + 禁止盲目扩容"
+        }
       ]
     }
   ],

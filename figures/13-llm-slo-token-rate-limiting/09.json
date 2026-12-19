@@ -24,7 +24,7 @@
       ]
     },
     {
-      "title": "目标态：双门禁 + 缓存感知",
+      "title": "目标态：双校验机制 + 缓存感知",
       "tone": "good",
       "highlight": true,
       "items": [

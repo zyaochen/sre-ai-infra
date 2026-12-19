@@ -6,12 +6,56 @@
   "per_row": 3,
   "numbered": true,
   "steps": [
-    {"title": "线上并发波动", "lines": ["同请求随到达时刻", "拼入不同批大小 B"], "tone": "base"},
-    {"title": "内核切换切分", "lines": ["Matmul Split-K 与", "Attention Split-KV 变"], "tone": "contrast"},
-    {"title": "浮点非结合律", "lines": ["(a+b)+c != a+(b+c)", "舍入误差改变末位"], "tone": "contrast"},
-    {"title": "Logit 边际翻转", "lines": ["top-1 与 top-2 接近", "temperature=0 亦翻"], "tone": "risk"},
-    {"title": "自回归级联放大", "lines": ["103 字首分叉后", "后续轨迹彻底偏离"], "metric": "1000 次出 80 种", "tone": "risk"},
-    {"title": "批不变内核兜底", "lines": ["固定分块与规约序", "1000/1000 逐位一致"], "metric": "42s vs 26s", "tone": "good"}
+    {
+      "title": "线上并发波动",
+      "lines": [
+        "同请求随到达时刻",
+        "拼入不同批大小 B"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "内核切换切分",
+      "lines": [
+        "Matmul Split-K 与",
+        "Attention Split-KV 变"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "浮点非结合律",
+      "lines": [
+        "(a+b)+c != a+(b+c)",
+        "舍入误差改变末位"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "Logit 边际翻转",
+      "lines": [
+        "top-1 与 top-2 接近",
+        "temperature=0 亦翻"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "自回归级联放大",
+      "lines": [
+        "103 字首分叉后",
+        "后续轨迹彻底偏离"
+      ],
+      "metric": "1000 次出 80 种",
+      "tone": "risk"
+    },
+    {
+      "title": "批不变内核备用保障",
+      "lines": [
+        "固定分块与规约序",
+        "1000/1000 逐位一致"
+      ],
+      "metric": "42s vs 26s",
+      "tone": "good"
+    }
   ],
   "source": "来源：Thinking Machines Lab（2025）与 vLLM Batch Invariance 文档"
 }

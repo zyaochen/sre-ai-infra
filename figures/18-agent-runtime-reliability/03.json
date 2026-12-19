@@ -28,7 +28,7 @@
     },
     {
       "title": "配额击穿",
-      "sub": "打穿费用与下游 API",
+      "sub": "压垮费用与下游 API",
       "tone": "contrast"
     }
   ]

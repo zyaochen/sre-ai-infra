@@ -1,8 +1,8 @@
 {
   "type": "layers",
-  "title": "缓存、文法与上下文护栏分三层拦住在线推理失控",
+  "title": "缓存、文法与上下文保护机制分三层拦住在线推理失控",
   "subtitle": "从请求入网、解码约束到 GPU 显存分池，每层对应独立信号与熔断动作",
-  "source": "来源：vLLM / Redis LangCache 架构与本文护栏模型",
+  "source": "来源：vLLM / Redis LangCache 架构与本文保护机制模型",
   "arrows": true,
   "layers": [
     {
@@ -10,10 +10,23 @@
       "note": "网关拦截",
       "tone": "main",
       "items": [
-        { "label": "精确哈希", "sub": "零误召回 / ~2 ms", "tone": "good" },
-        { "label": "租户硬过滤", "sub": "Key + API 隔离" },
-        { "label": "向量召回", "sub": "阈值 τ 校准" },
-        { "label": "轻模型复核", "sub": "误召回降 10×" }
+        {
+          "label": "精确哈希",
+          "sub": "零误召回 / ~2 ms",
+          "tone": "good"
+        },
+        {
+          "label": "租户硬过滤",
+          "sub": "Key + API 隔离"
+        },
+        {
+          "label": "向量召回",
+          "sub": "阈值 τ 校准"
+        },
+        {
+          "label": "轻模型复核",
+          "sub": "误召回降 10×"
+        }
       ]
     },
     {
@@ -21,10 +34,22 @@
       "note": "引擎 CPU",
       "tone": "contrast",
       "items": [
-        { "label": "Schema 门禁", "sub": "限深度与体积" },
-        { "label": "编译池隔离", "sub": "按 cgroup 配额封顶" },
-        { "label": "掩码位图", "sub": "XGrammar / llguidance" },
-        { "label": "终止校验", "sub": "防空转输出" }
+        {
+          "label": "Schema 校验机制",
+          "sub": "限深度与体积"
+        },
+        {
+          "label": "编译池隔离",
+          "sub": "按 cgroup 配额封顶"
+        },
+        {
+          "label": "掩码位图",
+          "sub": "XGrammar / llguidance"
+        },
+        {
+          "label": "终止校验",
+          "sub": "防空转输出"
+        }
       ]
     },
     {
@@ -32,10 +57,24 @@
       "note": "GPU HBM",
       "tone": "base",
       "items": [
-        { "label": "长度路由", "sub": "≤8K 短池 / >8K 长池", "tone": "main", "emph": true },
-        { "label": "摘要截断", "sub": "入口 Token 硬封顶" },
-        { "label": "KV 池对账", "sub": "防超池准入 OOM" },
-        { "label": "分块预填充", "sub": "稳住短池 ITL" }
+        {
+          "label": "长度路由",
+          "sub": "≤8K 短池 / >8K 长池",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "摘要截断",
+          "sub": "入口 Token 硬封顶"
+        },
+        {
+          "label": "KV 池对账",
+          "sub": "防超池准入 OOM"
+        },
+        {
+          "label": "分块预填充",
+          "sub": "稳住短池 ITL"
+        }
       ]
     }
   ],

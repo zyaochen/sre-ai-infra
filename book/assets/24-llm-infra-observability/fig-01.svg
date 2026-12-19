@@ -1,58 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 696" width="1200" height="696">
-<rect x="0" y="0" width="1200" height="696" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 764" width="1200" height="764">
+<rect x="0" y="0" width="1200" height="764" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">统一观测栈分四层：硬件遥测、引擎导出、口径校准与闭环控制</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从 GPU 底层硬件计数与训推引擎指标，到统一 Recording Rules、OTel 链路与动态 Flag 控制的四层架构</text>
 <rect x="40" y="128" width="904.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">看板与自愈闭环</text>
-<rect x="239.2" y="144" width="214.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="346.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">分层 Grafana 看板</text>
-<text x="346.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">集群总览→池/作业→单卡下钻</text>
-<rect x="465.5" y="144" width="213.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="572.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">三信号挂死告警</text>
-<text x="572.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">Util+Tensor+Power 零误杀</text>
-<rect x="690.7" y="144" width="238.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="809.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">迟滞 KPI Flag 环</text>
-<text x="809.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">动态采样/轻量/metrics/锁回收</text>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">看板与自愈完整链路</text>
+<rect x="280" y="144" width="200.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="380.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">分层 Grafana 看板</text>
+<text x="380.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">集群总览→池/作业→单卡下钻</text>
+<rect x="492.7" y="144" width="199.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="592.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">三信号挂死告警</text>
+<text x="592.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">Util+Tensor+Power 零误杀</text>
+<rect x="704.3" y="144" width="224.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="816.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">迟滞 KPI Flag 环</text>
+<text x="816.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">动态采样/轻量/metrics/锁回收</text>
 <polyline points="492.4,219 492.4,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="486.4,231 492.4,241 498.4,231" fill="#8F959E"/>
 <rect x="40" y="244" width="904.8" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="294.3" font-size="18" fill="#2EA121" font-weight="bold">口径校准与汇聚</text>
-<rect x="239.2" y="260" width="221.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="350.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Recording Rules</text>
-<text x="350.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">对齐 DCGM 4.9 量纲与双引擎名</text>
-<rect x="473.1" y="260" width="221.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="584" y="283" font-size="14" fill="#1F2329" text-anchor="middle">统一桶 / 原生直方图</text>
-<text x="584" y="303" font-size="12" fill="#646A73" text-anchor="middle">消除 +35% 分位插值偏差</text>
-<rect x="706.9" y="260" width="221.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="817.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">OTel GenAI 链路</text>
-<text x="817.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">Trace-Metric Exemplar 关联</text>
+<rect x="280" y="260" width="222.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="391.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Recording Rules</text>
+<text x="391.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">对齐 DCGM 4.9 量纲与双引擎名</text>
+<rect x="514.2" y="260" width="185" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="606.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">统一桶 / 原生直方图</text>
+<text x="606.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">消除 +35% 分位插值偏差</text>
+<rect x="711.3" y="260" width="217.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="820" y="283" font-size="14" fill="#1F2329" text-anchor="middle">OTel GenAI 链路</text>
+<text x="820" y="303" font-size="12" fill="#646A73" text-anchor="middle">Trace-Metric Exemplar 关联</text>
 <polyline points="492.4,335 492.4,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="486.4,347 492.4,357 498.4,347" fill="#8F959E"/>
 <rect x="40" y="360" width="904.8" height="156" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="444.3" font-size="18" fill="#D46B08" font-weight="bold">训推引擎导出层</text>
-<rect x="239.2" y="376" width="338.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="408.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">vLLM /metrics</text>
-<text x="408.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">kv_cache_usage_perc 与 22 桶</text>
-<rect x="590" y="376" width="338.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="759.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">SGLang /metrics</text>
-<text x="759.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">token_usage 与 23 桶/双流标签</text>
-<rect x="239.2" y="444" width="689.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="584" y="467" font-size="14" fill="#1F2329" text-anchor="middle">训练双口径</text>
-<text x="584" y="487" font-size="12" fill="#646A73" text-anchor="middle">MFU/HFU、全局 Loss 与 FlightRecorder</text>
+<rect x="280" y="376" width="318.4" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="439.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">vLLM /metrics</text>
+<text x="439.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">kv_cache_usage_perc 与 22 桶</text>
+<rect x="610.4" y="376" width="318.4" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="769.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">SGLang /metrics</text>
+<text x="769.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">token_usage 与 23 桶/双流标签</text>
+<rect x="280" y="444" width="648.8" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="604.4" y="467" font-size="14" fill="#1F2329" text-anchor="middle">训练双口径</text>
+<text x="604.4" y="487" font-size="12" fill="#646A73" text-anchor="middle">MFU/HFU、全局 Loss 与 FlightRecorder</text>
 <polyline points="492.4,519 492.4,531" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="486.4,531 492.4,541 498.4,531" fill="#8F959E"/>
-<rect x="40" y="544" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="594.3" font-size="18" fill="#646A73" font-weight="bold">GPU 物理底座</text>
-<rect x="239.2" y="560" width="234.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="356.3" y="583" font-size="14" fill="#1F2329" text-anchor="middle">DCGM Profiling</text>
-<text x="356.3" y="603" font-size="12" fill="#646A73" text-anchor="middle">SM/Tensor/DRAM/NVLink 计数</text>
-<rect x="485.5" y="560" width="210.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="590.6" y="583" font-size="14" fill="#1F2329" text-anchor="middle">故障与健康</text>
-<text x="590.6" y="603" font-size="12" fill="#646A73" text-anchor="middle">Xid、ECC DBE、Row Remap</text>
-<rect x="707.7" y="560" width="221.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="818.3" y="583" font-size="14" fill="#1F2329" text-anchor="middle">物理防伪线</text>
-<text x="818.3" y="603" font-size="12" fill="#646A73" text-anchor="middle">实时功耗、温升趋势与限频原因</text>
-<rect x="956.8" y="128" width="203.2" height="504" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<rect x="40" y="544" width="904.8" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="628.3" font-size="18" fill="#646A73" font-weight="bold">GPU 物理基础设施</text>
+<rect x="280" y="560" width="318.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="439.2" y="583" font-size="14" fill="#1F2329" text-anchor="middle">DCGM Profiling</text>
+<text x="439.2" y="603" font-size="12" fill="#646A73" text-anchor="middle">SM/Tensor/DRAM/NVLink 计数</text>
+<rect x="610.4" y="560" width="318.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="769.6" y="583" font-size="14" fill="#1F2329" text-anchor="middle">故障与健康</text>
+<text x="769.6" y="603" font-size="12" fill="#646A73" text-anchor="middle">Xid、ECC DBE、Row Remap</text>
+<rect x="280" y="628" width="648.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604.4" y="651" font-size="14" fill="#1F2329" text-anchor="middle">物理防伪线</text>
+<text x="604.4" y="671" font-size="12" fill="#646A73" text-anchor="middle">实时功耗、温升趋势与限频原因</text>
+<rect x="956.8" y="128" width="203.2" height="572" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
 <text x="1058.4" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">四大观测失真源</text>
 <rect x="972.8" y="184" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
 <text x="1058.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">GPU-Util 假满载</text>
@@ -62,5 +62,5 @@
 <text x="1058.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">高基数 TSDB 爆内存</text>
 <rect x="972.8" y="346" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
 <text x="1058.4" y="373" font-size="14" fill="#1F2329" text-anchor="middle">抓取 500 告警静默</text>
-<text x="40" y="672" font-size="12" fill="#646A73" data-role="source">来源：DCGM 4.10、vLLM v0.35、SGLang v1.0 与 OTel GenAI 规范整理</text>
+<text x="40" y="740" font-size="12" fill="#646A73" data-role="source">来源：DCGM 4.10、vLLM v0.35、SGLang v1.0 与 OTel GenAI 规范整理</text>
 </svg>

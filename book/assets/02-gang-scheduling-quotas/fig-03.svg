@@ -36,7 +36,7 @@
 <text x="532.4" y="323.9" font-size="14" fill="#1F2329">gang 插件校验 minMember</text>
 <text x="842.8" y="323.9" font-size="14" fill="#1F2329">PreEnqueue + PlacementFeasible</text>
 <text x="58" y="365.9" font-size="14" fill="#1F2329">典型边界</text>
-<text x="183.3" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">配额与物理节点不一致需兜底</text>
+<text x="183.3" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">配额与物理节点不一致需备用保障</text>
 <text x="532.4" y="365.9" font-size="14" fill="#1F2329">proportion 忽略 Spec.Deserved</text>
 <text x="842.8" y="365.9" font-size="14" fill="#1F2329">v1.37 Beta 默认关闭需开启门控</text>
 <text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Kueue、Volcano 文档与 Kubernetes KEP-4671（v1.37 Beta）</text>

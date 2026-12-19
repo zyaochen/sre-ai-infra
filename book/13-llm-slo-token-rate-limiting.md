@@ -1,16 +1,16 @@
 # AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶
 
-> 流式 LLM 服务的输出长度与总时长线性耦合，使「HTTP 200 + 整请求 P99」无法区分 2,000 字流畅长文与 10 秒首字白屏；同时单条 100K 请求的 Prefill 算力等价于 375 条短问答，纯 RPM 限流会在零 429 下放行算力与显存过载。本文围绕四维流式 SLI、成本加权两阶段 Token 桶、并发/KV 双门禁与 MWMBR 错误预算告警，给出模型网关的量化治理基线（公开资料核对于 2026 年 12 月）。
+> 流式 LLM 服务的输出长度与总时长线性耦合，使「HTTP 200 + 整请求 P99」无法区分 2,000 字流畅长文与 10 秒首字白屏；同时单条 100K 请求的 Prefill 算力等价于 375 条短问答，纯 RPM 限流会在零 429 下放行算力与显存过载。本文围绕四维流式 SLI、成本加权两阶段 Token 桶、并发/KV 双校验机制与 MWMBR 错误预算告警，给出模型网关的量化治理基线（公开资料核对于 2026 年 12 月）。
 
 ## 核心结论
 
 - **整请求延迟与 Chunk 级口径会制造双重盲区**：$`\text{E2EL} \approx \text{TTFT} + (L_{\text{out}}-1)\cdot\text{TPOT}`$。`calc/13.py` 算例显示，500 tok 正常回复（11.43 s）、10.20 s 白屏故障（11.38 s）与 1,500 ms 间歇卡顿（11.46 s）总时长几乎重合，而 2,000 tok 流畅长文（40.58 s）反被 15 s 阈值误杀。对照 Brysbaert 对 190 项研究（18,573 人）测得的成人英文默读均值 238–260 wpm（5.36–5.85 tok/s、TPOT 170.9–186.7 ms）[[10]](https://www.psyarxiv.org/preprint/xynwg/v1)，DistServe 以 TTFT 与 TPOT 联合定义 Goodput[[7]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)，Sarathi-Serve 则在 TBT（逐 Token 间隔）与 TTFT 尾延迟约束下衡量系统服务容量[[8]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。1,000 条 500 tok 流中若有 50 条在第 400 tok 断连，请求断流率为 5.0%，误按 Chunk 统计仅 0.0101%（低估 495.1 倍）。
 - **纯 RPM 限流在长短混合流量下失明**：4×H100 SXM 跑 Llama 3.1 70B BF16（TP=4）下，单条 100K/1,024 请求 Prefill 达 27,217.94 TFLOP（13.760 s，等价 375.0 条 512/256 短问答），KV 面积 942.30 GiB·s（627.7×）。恒定 300 RPM 掺入 2%（每分 6 条）100K 文档，Prefill 即放大 8.48×（单节点 155.6%）、KV 放大 13.53×；掺入 10% 4K 思维链时未加权 TPM 仅 1.57×，KV 却放大 8.58×，1:4 输出加权 WTPM 升至 2.03× 方能捕获压力。
 - **事后计费在并发突发下会透支，`max_tokens` 粗预扣在紧桶高载下会损吞吐**：Agent Router（原 Envoy AI Gateway）与 Kong 默认响应后置扣减，不中断已放行流，超限只在下一请求生效[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)。在 OTPM 120,000 / 桶容 60,000 的 2× 突发（9.0 req/s）下，在途冲至 90 条、透支 23,297 tok（38.8%）、60 s 峰达 154,898 tok（129.1%）。反之，OpenAI 按 `max(估算输入, max_tokens)` 计算[[1]](https://developers.openai.com/api/docs/guides/rate-limits)；若客户端统一填 `max_tokens=4,096`（均值 445.5 tok），4.0 req/s 即在途锁死 152,535 tok（78.4% 虚占），30k / 60k / 120k 桶下误拒 23.7% / 8.6% / 1.3%，吞吐损失 25.0% / 9.7% / 2.1%。
-- **预测预扣 + 流尾结算 + 双门禁兼得高利用与零透支**：改按 P80–P90 预测值 700 tok 预扣并流尾退补（同 LiteLLM PR #54311[[21]](https://github.com/BerriAI/litellm/pull/54311)），4.2 req/s 下零误拒、实得 OTPM 113,116（94.3%）；2× 突发透支压至 1,750 tok（2.9%）。串联并发上限 40 槽位与 Gateway API Inference Extension 饱和弃载[[15]](https://gateway-api-inference-extension.sigs.k8s.io/)[[16]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)后实现 0 tok 透支。
+- **预测预扣 + 流尾结算 + 双校验机制兼得高利用与零透支**：改按 P80–P90 预测值 700 tok 预扣并流尾退补（同 LiteLLM PR #54311[[21]](https://github.com/BerriAI/litellm/pull/54311)），4.2 req/s 下零误拒、实得 OTPM 113,116（94.3%）；2× 突发透支压至 1,750 tok（2.9%）。串联并发上限 40 槽位与 Gateway API Inference Extension 饱和弃载[[15]](https://gateway-api-inference-extension.sigs.k8s.io/)[[16]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)后实现 0 tok 透支。
 - **流式联合错误预算按 Boole 上界切分并配 MWMBR 告警**：四项子不良率各 0.40%（单项 > 99.6%）时，独立联合不良率 1.590%、Boole 上界 1.60%（1.600%），相对 99.0% Goodput SLO 烧毁率 1.60×，18.8 天烧光 30 天预算。子预算和压至 ≤ 1.00%（0.10%/0.40%/0.40%/0.10%）并配 SRE Workbook 14.4×（1h/5m）与 6×（6h/30m）双窗告警[[4]](https://sre.google/workbook/alerting-on-slos/)，可兼顾快检与高精度。
 
-本篇承接在线推理动力学（[AI-09](./09-inference-queueing-kv-memory.md)–[AI-12](./12-model-weight-distribution-scaling.md)），进入「模型网关与治理」阶段。时延与显存维度把 Prefill/Decode/KV 转译为四维流式 SLI 与并发门禁；算力与拓扑维度以缓存豁免、VTC 公平调度与 EPP 饱和路由护住共享池；正确性与韧性维度剖析 Anthropic、LiteLLM 与 Envoy 真实缺陷；效能与经济性维度以 1:4 成本加权对齐单位 Token 成本（路由降级见 [AI-14](./14-model-gateway-routing-fallback.md)，FinOps 见 [AI-19](./19-ai-finops-unit-economics.md)）。通用 SLO、并发与弃载见 [SRE-02](https://zyaochen.github.io/sre-runbook/02-slo-math/)、[CTL-05](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)、[CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)，遥测埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
+本篇承接在线推理动力学（[AI-09](./09-inference-queueing-kv-memory.md)–[AI-12](./12-model-weight-distribution-scaling.md)），进入「模型网关与治理」阶段。时延与显存维度把 Prefill/Decode/KV 转译为四维流式 SLI 与并发校验机制；算力与拓扑维度以缓存豁免、VTC 公平调度与 EPP 饱和路由护住共享池；正确性与韧性维度剖析 Anthropic、LiteLLM 与 Envoy 真实缺陷；效能与经济性维度以 1:4 成本加权对齐单位 Token 成本（路由降级见 [AI-14](./14-model-gateway-routing-fallback.md)，FinOps 见 [AI-19](./19-ai-finops-unit-economics.md)）。通用 SLO、并发与弃载见 [SRE-02](https://zyaochen.github.io/sre-runbook/02-slo-math/)、[CTL-05](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)、[CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)，遥测埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
 
 ![流式体验、加权配额与并发双桶构成四层网关治理栈](assets/13-llm-slo-token-rate-limiting/fig-01.svg)
 
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | 第 1 章 · 流式 SLI 与 Goodput | 为何 HTTP 200 和 E2EL P99 全绿，用户仍投诉白屏与卡顿 | TTFT / TPOT / ITL / Stream Abort 四维分解、人类阅读基线 | `vllm bench serve --goodput`、`calc/13.py` |
 | 第 2 章 · RPM 失效与加权配额 | 为何 300 RPM 零 429，下游 GPU 却算力过载 8 倍 | Prefill 二次项、KV 时间面积、ITPM/OTPM 加权与缓存豁免 | OpenAI/Anthropic 响应头、VTC |
-| 第 3 章 · 两阶段 Token 桶与双门禁 | 未知输出长度下如何同时压低透支与 `max_tokens` 虚占 | 预测预扣 + 流尾退补（Redis Lua）、并发/KV 门禁、Criticality 弃载 | `calc/13.py` 仿真、Inference Extension |
+| 第 3 章 · 两阶段 Token 桶与双校验机制 | 未知输出长度下如何同时压低透支与 `max_tokens` 虚占 | 预测预扣 + 流尾退补（Redis Lua）、并发/KV 校验机制、Criticality 弃载 | `calc/13.py` 仿真、Inference Extension |
 | 第 4 章 · 联合错误预算与 MWMBR | 为何四项指标各超 99.6%，月底综合 SLO 却烧光预算 | Boole/Fréchet 上界、Chunk 偏差、14.4×/6×/3×/1× 双窗告警 | PromQL、SRE Workbook MWMBR |
 | 第 5 章 · 典型故障与公开事故 | 真实网关与平台限流是在哪些环节失灵的 | 前缀缓存失效、流式回调空值漏计、并发绕过、事后超发 | 官方复盘与 GitHub Issue/PR |
 | 第 6 章 · Runbook | 值班遇到 429 误杀、透支或 Goodput 下滑第一步查什么 | 12 条量化检查项、PromQL、Redis 核验与止损动作 | PromQL、`curl -i`、`calc/13.py` |
@@ -106,7 +106,7 @@ $$C_{\text{req}} = w_{\text{in}} \cdot S_{\text{in,uncached}} + w_{\text{cache\_
 
 权重比对应 PD 池成本或商业定价，常见取 $`w_{\text{in}}:w_{\text{out}} = 1:3`$ 至 $`1:5`$。Agent Router 支持在 `llmRequestCosts` 中用 `CEL` 表达式直接组合 `InputToken`、`CachedInputToken` 与 `OutputToken`[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)。
 
-2. **Prompt Caching 豁免与缓存失效放大**：系统提示与代码前缀复用（[AI-11](./11-kv-cache-prefix-routing.md)）免除了重复 Prefill。Anthropic 规定对绝大多数 Claude 模型仅将 `input_tokens` 与 `cache_creation_input_tokens` 计入 ITPM，`cache_read_input_tokens` 豁免 ITPM（80% 命中率下 2M 名义 ITPM 可承载约 10M 有效输入）[[2]](https://platform.claude.com/docs/en/api/rate-limits)。但豁免也埋下反向风险：一旦客户端变更破坏前缀稳定性，缓存命中率骤降会让未缓存输入成倍放大，迅速耗尽 ITPM 与用量配额（见第 5.1 节 Anthropic 复盘[[17]](https://www.anthropic.com/engineering/april-23-postmortem)）。因此自建网关在给予缓存豁免时，宜附加「物理总输入二级上限」或串联 KV 并发门禁。
+2. **Prompt Caching 豁免与缓存失效放大**：系统提示与代码前缀复用（[AI-11](./11-kv-cache-prefix-routing.md)）免除了重复 Prefill。Anthropic 规定对绝大多数 Claude 模型仅将 `input_tokens` 与 `cache_creation_input_tokens` 计入 ITPM，`cache_read_input_tokens` 豁免 ITPM（80% 命中率下 2M 名义 ITPM 可承载约 10M 有效输入）[[2]](https://platform.claude.com/docs/en/api/rate-limits)。但豁免也埋下反向风险：一旦客户端变更破坏前缀稳定性，缓存命中率骤降会让未缓存输入成倍放大，迅速耗尽 ITPM 与用量配额（见第 5.1 节 Anthropic 复盘[[17]](https://www.anthropic.com/engineering/april-23-postmortem)）。因此自建网关在给予缓存豁免时，宜附加「物理总输入二级上限」或串联 KV 并发校验机制。
 3. **多租户连续批公平性（VTC）**：总量限流拦不住共享队列里的队头饥饿。Sheng 等人（OSDI 2024）提出的虚拟 Token 计数器（VTC）为每个租户累计加权服务量 $`v_i \leftarrow v_i + w_p S_{\text{in}} + w_q L_{\text{out}}`$，每次优先放行 $`v_i`$ 最小的活跃租户，并证明任意两积压租户的服务差存在紧致 2× 上界[[9]](https://www.usenix.org/conference/osdi24/presentation/sheng)。Kubernetes Gateway API Inference Extension 的流控演进亦引入 VTC 思想做租户级公平出队。
 
 ### 2.3 四类主流平台与开源网关的限流语义横评
@@ -115,12 +115,12 @@ $$C_{\text{req}} = w_{\text{in}} \cdot S_{\text{in,uncached}} + w_{\text{cache\_
 
 - **Anthropic Claude API**：连续补充的令牌桶配子分钟平滑（如 60 RPM 可按约 1 req/s 强制执行），并叠加动态爬坡限流（Ramp Limits）。ITPM 在入口预估修正且豁免 `cache_read_input_tokens`，OTPM 按实际生成实时计量且明确声明 `max_tokens` 不计入 OTPM 计算[[2]](https://platform.claude.com/docs/en/api/rate-limits)。响应头暴露 `anthropic-ratelimit-{requests,tokens,input-tokens,output-tokens}-{limit,remaining,reset}`，月度消费封顶 429 不返回 `retry-after` 以提示客户端停止重试[[2]](https://platform.claude.com/docs/en/api/rate-limits)。
 - **OpenAI API**：按 RPM、RPD、TPM、TPD 等维度执行限流，超过 1M 输入 TPM 后建议每 15 分钟爬坡不超过 50% 以防触发 `429 slow_down`[[1]](https://developers.openai.com/api/docs/guides/rate-limits)。官方明确说明限流按「`max_tokens` 与基于请求字符数的估算 Token 数二者的较大值」计算，提示调用方贴近实际回复规模设置 `max_tokens`[[1]](https://developers.openai.com/api/docs/guides/rate-limits)。推理模型的不可见 reasoning tokens 同样按输出 Token 计费并受 `max_output_tokens` 约束[[24]](https://developers.openai.com/api/docs/guides/reasoning)。
-- **Agent Router（原 Envoy AI Gateway）与 Kong `ai-rate-limiting-advanced`**：默认采用响应后置扣减。Agent Router 在 `BackendTrafficPolicy` 中将 `cost.request.number` 设为 `0` 做入场校验、流尾由网关提取 `usage` 扣减，不中断已放行的流[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)。Kong 文档同样注明经 `ai-proxy` 算出的 Token 成本只在下一请求生效，并支持 `local`/`cluster`/`redis` 三种计数存储（`redis` 断连退回本地时会短暂放大全局放行）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)。
+- **Agent Router（原 Envoy AI Gateway）与 Kong `ai-rate-limiting-advanced`**：默认采用响应后置扣减。Agent Router 在 `BackendTrafficPolicy` 中将 `cost.request.number` 设为 0 做入场校验、流尾由网关提取 `usage` 扣减，不中断已放行的流[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)。Kong 文档同样注明经 `ai-proxy` 算出的 Token 成本只在下一请求生效，并支持 `local`/`cluster`/`redis` 三种计数存储（`redis` 断连退回本地时会短暂放大全局放行）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)。
 - **LiteLLM Proxy**：采用入场预扣加流尾结算（有 `max_tokens` 按之、缺省用配置估计值），支持独立 ITPM/OTPM 与 `max_parallel_requests` 经 Redis 协调[[21]](https://github.com/BerriAI/litellm/pull/54311)。其工程难点在于流式回调完整性与并发原子性（见第 5.2 节[[18]](https://github.com/BerriAI/litellm/issues/41610)[[20]](https://github.com/BerriAI/litellm/issues/34732)）。
 
 ![四类主流平台在预扣、缓存与流式计费上各有盲区](assets/13-llm-slo-token-rate-limiting/fig-04.svg)
 
-## 第 3 章 · 未知输出长度下的两阶段 Token 桶与并发/KV 双门禁
+## 第 3 章 · 未知输出长度下的两阶段 Token 桶与并发/KV 双校验机制
 
 输入 Token 在请求进入网关时即可经本地分词器或字符比算出，真正棘手的是输出 Token（OTPM）：准入时刻无人知道模型会输出 80 字还是 3,500 字。不预扣则并发流集体透支，按 `max_tokens` 预扣则虚占额度锁死令牌桶。
 
@@ -149,7 +149,7 @@ $$\mathbb{E}[L_{\text{in-flight}}] = \frac{\mathbb{E}[T \cdot L]}{\mathbb{E}[T]}
 | 事后计费（Post-Response） | 113,116 (94.3%) | 0.0% (0 / 0) | 0.0% (0.0%) | 39.9 (57) | 0 (0.0%) | 127,330 (106.1%) |
 | 按 `max_tokens=4096` 预扣+退还 | 102,189 (85.2%) | 8.6% (110 / 0) | 248.7% (194.2%) | 36.4 (47) | 0 (0.0%) | 117,982 (98.3%) |
 | 按预测 700 tok 预扣+结算 | 113,116 (94.3%) | 0.0% (0 / 0) | 46.6% (13.3%) | 39.9 (57) | 0 (0.0%) | 127,330 (106.1%) |
-| 双门禁（预测 700 + 并发上限 40） | 99,690 (83.1%) | 12.4% (0 / 159) | 41.2% (11.6%) | 35.3 (40) | 0 (0.0%) | 110,267 (91.9%) |
+| 双校验机制（预测 700 + 并发上限 40） | 99,690 (83.1%) | 12.4% (0 / 159) | 41.2% (11.6%) | 35.3 (40) | 0 (0.0%) | 110,267 (91.9%) |
 
 扫描桶容 30,000（15 s）/ 60,000（30 s）/ 120,000（60 s）时，`max_tokens=4096` 粗预扣的实得 OTPM 跌至 84,842 / 102,189 / 110,732（利用率 70.7% / 85.2% / 92.3%），误拒率达 23.7% / 8.6% / 1.3%；预测 700 预扣在三档桶容下均保持 0.0% 误拒与 113,116（94.3%）满额交付。仅因盲信 `max_tokens`，在 30k 桶下就损失了 25.0% 的有效吞吐（60k 桶损失 9.7%，120k 桶损失 2.1%）。
 
@@ -162,13 +162,13 @@ $$\mathbb{E}[L_{\text{in-flight}}] = \frac{\mathbb{E}[T \cdot L]}{\mathbb{E}[T]}
 | 事后计费（Post-Response） | 122,478 (102.1%) | 54.9% (1,502 / 0) | 40.4 (90) | 23,297 (38.8%) | 154,898 (129.1%) |
 | 按 `max_tokens=4096` 预扣+退还 | 111,058 (92.5%) | 53.4% (1,461 / 0) | 38.8 (44) | 0 (0.0%) | 131,144 (109.3%) |
 | 按预测 700 tok 预扣+结算 | 121,395 (101.2%) | 52.0% (1,422 / 0) | 40.8 (55) | 1,750 (2.9%) | 134,686 (112.2%) |
-| 双门禁（预测 700 + 并发上限 40） | 113,253 (94.4%) | 53.3% (0 / 1,459) | 39.2 (40) | 0 (0.0%) | 126,208 (105.2%) |
+| 双校验机制（预测 700 + 并发上限 40） | 113,253 (94.4%) | 53.3% (0 / 1,459) | 39.2 (40) | 0 (0.0%) | 126,208 (105.2%) |
 
-2× 突发把四套策略的边界完全拉开。事后计费只要余额 > 0 就放行，短时间内吞进 90 条在途流，集中结算时把余额压到 -23,297 tok（透支 38.8% 桶容），60 s 峰冲至 154,898 tok（129.1%）；30k 与 120k 桶下最大透支分别为 27,011 与 27,912 tok。预测 700 预扣将透支压降 13 倍至 1,750 tok（2.9%）、峰值在途压至 55 条；叠加并发上限 40 的双门禁把透支清零（0 tok）、峰值在途锁在 40 条。实际部署时并发上限宜留 30%–50% 波动余量（如取 52–55 而非 40），既避免额定高载下的 12.4% 并发误拒，又在突发时守住后端 82% KV 水位。
+2× 突发把四套策略的边界完全拉开。事后计费只要余额 > 0 就放行，短时间内吞进 90 条在途流，集中结算时把余额压到 -23,297 tok（透支 38.8% 桶容），60 s 峰冲至 154,898 tok（129.1%）；30k 与 120k 桶下最大透支分别为 27,011 与 27,912 tok。预测 700 预扣将透支压降 13 倍至 1,750 tok（2.9%）、峰值在途压至 55 条；叠加并发上限 40 的双校验机制把透支清零（0 tok）、峰值在途锁在 40 条。实际部署时并发上限宜留 30%–50% 波动余量（如取 52–55 而非 40），既避免额定高载下的 12.4% 并发误拒，又在突发时守住后端 82% KV 水位。
 
-### 3.3 Redis Lua 原子双桶与断流兜底设计
+### 3.3 Redis Lua 原子双桶与断流备用保障设计
 
-多实例网关用两条原子 Redis Lua 脚本实现跨节点共享的预扣（`acquire`）与结算（`reconcile`），避免 Kong `local` 模式多节点漂移[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)，并以租约 `ZSET` 兜底进程崩溃导致的泄漏。例如预扣 700 tok、尾帧 `usage` 实耗 320 tok 时，`reconcile` 原子退还 380 tok 并释放并发槽：
+多实例网关用两条原子 Redis Lua 脚本实现跨节点共享的预扣（`acquire`）与结算（`reconcile`），避免 Kong `local` 模式多节点漂移[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)，并以租约 `ZSET` 备用保障进程崩溃导致的泄漏。例如预扣 700 tok、尾帧 `usage` 实耗 320 tok 时，`reconcile` 原子退还 380 tok 并释放并发槽：
 
 ```lua
 -- KEYS[1]: bucket_hash, KEYS[2]: inflight_zset (score=expire_ms), KEYS[3]: reserve_hash
@@ -209,19 +209,19 @@ redis.call('HSET', KEYS[3], req_id, need)
 return {1, 'ok', inflight + 1, math.floor(cur)}
 ```
 
-落地该机制需落实四项工程细节。第一，转发 OpenAI 兼容流式请求时强制注入 `stream_options: {"include_usage": true}`；若上游未返回 `usage` 或中途断流，结算路径按已透传文本块本地分词兜底扣费，绝不因空字段静默跳过[[18]](https://github.com/BerriAI/litellm/issues/41610)。第二，`reconcile` 退还差额时封顶至 `bucket_cap`，长尾补扣允许将余额扣入受控负下界（如 `-0.25 * bucket_cap`）以平滑超长输出。第三，按 `(tenant, model)` 维护 15 分钟滑动 P80–P85 输出长度动态更新 $`R_{\text{pred}}`$，并用 `min(R_pred, client_max_tokens)` 钳位。第四，依据 RFC 6585 返回 `429 Too Many Requests` 与 `Retry-After`[[12]](https://www.rfc-editor.org/rfc/rfc6585.html)，同时区分可重试瞬时限流与不带 `Retry-After` 的硬预算耗尽（重试防线见 [AI-14](./14-model-gateway-routing-fallback.md)）。
+落地该机制需落实四项工程细节。第一，转发 OpenAI 兼容流式请求时强制注入 `stream_options: {"include_usage": true}`；若上游未返回 `usage` 或中途断流，结算路径按已透传文本块本地分词备用保障扣费，绝不因空字段静默跳过[[18]](https://github.com/BerriAI/litellm/issues/41610)。第二，`reconcile` 退还差额时封顶至 `bucket_cap`，长尾补扣允许将余额扣入受控负下界（如 `-0.25 * bucket_cap`）以平滑超长输出。第三，按 `(tenant, model)` 维护 15 分钟滑动 P80–P85 输出长度动态更新 $`R_{\text{pred}}`$，并用 `min(R_pred, client_max_tokens)` 钳位。第四，依据 RFC 6585 返回 `429 Too Many Requests` 与 `Retry-After`[[12]](https://www.rfc-editor.org/rfc/rfc6585.html)，同时区分可重试瞬时限流与不带 `Retry-After` 的硬预算耗尽（重试防线见 [AI-14](./14-model-gateway-routing-fallback.md)）。
 
 ### 3.4 并发/KV 槽位与 Kubernetes Gateway API Inference Extension 优先级弃载
 
-租户 Token 桶管住的是时间平均速率，却挡不住多租户同秒齐发 32K 长提示并迅速打满共享 GPU 池的 KV Cache。因此入口配额之后要串联面向物理容量的并发/KV 门禁与优先级弃载（通用原理见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）。
+租户 Token 桶管住的是时间平均速率，却挡不住多租户同秒齐发 32K 长提示并迅速打满共享 GPU 池的 KV Cache。因此入口配额之后要串联面向物理容量的并发/KV 校验机制与优先级弃载（通用原理见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）。
 
-Kubernetes 官方项目 Gateway API Inference Extension 基于 Envoy `ext-proc` 引入 `InferencePool` 与端点选择器（EPP），实时采集下游推理副本的 KV Cache 利用率与等待队列深度[[15]](https://gateway-api-inference-extension.sigs.k8s.io/)。PR #805 将饱和度检测（`SaturationDetector`）与请求关键性（Criticality）分级解耦到 `RequestControl.Director` 的 `PreDispatch` 阶段[[16]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)。池未饱和时按前缀亲和与负载路由；一旦 `SaturationDetector` 判定集群饱和（默认单副本 KV > 80% 且等待队列超阈值），准入层仅对 `Critical` 在线交互流量放行，对非 `Critical`（含 `Standard` 与 `Sheddable`）流量直接返回 `InferencePoolResourceExhausted`（映射为 HTTP 429）快速弃载。将两阶段 Token 桶与这套物理饱和门禁串联，即可同时守住租户预算与 GPU 显存边界。
+Kubernetes 官方项目 Gateway API Inference Extension 基于 Envoy `ext-proc` 引入 `InferencePool` 与端点选择器（EPP），实时采集下游推理副本的 KV Cache 利用率与等待队列深度[[15]](https://gateway-api-inference-extension.sigs.k8s.io/)。PR #805 将饱和度检测（`SaturationDetector`）与请求关键性（Criticality）分级解耦到 `RequestControl.Director` 的 `PreDispatch` 阶段[[16]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)。池未饱和时按前缀亲和与负载路由；一旦 `SaturationDetector` 判定集群饱和（默认单副本 KV > 80% 且等待队列超阈值），准入层仅对 `Critical` 在线交互流量放行，对非 `Critical`（含 `Standard` 与 `Sheddable`）流量直接返回 `InferencePoolResourceExhausted`（映射为 HTTP 429）快速弃载。将两阶段 Token 桶与这套物理饱和校验机制串联，即可同时守住租户预算与 GPU 显存边界。
 
 ![并发/KV 槽位与成本加权 Token 桶串联，把显存和预算一起守住](assets/13-llm-slo-token-rate-limiting/fig-07.svg)
 
 ## 第 4 章 · 流式多维 SLO 错误预算算术与 MWMBR 告警设计
 
-四项流式 SLI 与双门禁就位后，还需把多维体验合成为单一可执行的错误预算与告警规则，绕开「单科全绿、总分烧穿」的联合概率误区。
+四项流式 SLI 与双校验机制就位后，还需把多维体验合成为单一可执行的错误预算与告警规则，绕开「单科全绿、总分烧穿」的联合概率误区。
 
 ### 4.1 联合不良率的 Boole / Fréchet 上界：为何四项 99.6% 守不住 99.0%
 
@@ -289,7 +289,7 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 
 ### 5.3 【公开事件·审计报告】Envoy Per-Route 限流覆写冲突（2026 年）与 Agent Router / Kong 事后超发边界
 
-通用代理原语承接 LLM 动态配额也存在结构摩擦。Envoy Issue #45611（2026 年 6 月 12 日提交，次日由 PR #45613 修复并合入 v1.39.0）曾暴露该割裂：`Router::RateLimitPolicyEntryImpl` 支持 `DynamicMetadata` 动态限额覆写（`RateLimit.Override`），却不支持 `hits_addend` 按成本扣减。相反，`RateLimitPerRoute`（`RateLimitConfig` 路径）支持 `hits_addend`，却拒绝 `RateLimit.Override`（报错 `'limit' field is not supported`）。修复前两者无法合并于同一规则[[22]](https://github.com/envoyproxy/envoy/issues/45611)。同时，Agent Router（入场 `cost.request.number: 0`、不中断已放行流）[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)与 Kong `ai-rate-limiting-advanced`（Token 成本仅在下一请求生效，`redis` 断连退回本地非同步计数）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)均以事后扣减为主。这类设计适合长期平滑账单限流，保护固定显存池仍需串联并发/KV 门禁与 EPP 饱和弃载。
+通用代理原语承接 LLM 动态配额也存在结构摩擦。Envoy Issue #45611（2026 年 6 月 12 日提交，次日由 PR #45613 修复并合入 v1.39.0）曾暴露该割裂：`Router::RateLimitPolicyEntryImpl` 支持 `DynamicMetadata` 动态限额覆写（`RateLimit.Override`），却不支持 `hits_addend` 按成本扣减。相反，`RateLimitPerRoute`（`RateLimitConfig` 路径）支持 `hits_addend`，却拒绝 `RateLimit.Override`（报错 `'limit' field is not supported`）。修复前两者无法合并于同一规则[[22]](https://github.com/envoyproxy/envoy/issues/45611)。同时，Agent Router（入场 `cost.request.number: 0`、不中断已放行流）[[13]](https://theagentrouter.ai/docs/capabilities/traffic/usage-based-ratelimiting/)与 Kong `ai-rate-limiting-advanced`（Token 成本仅在下一请求生效，`redis` 断连退回本地非同步计数）[[14]](https://developer.konghq.com/plugins/ai-rate-limiting-advanced/)均以事后扣减为主。这类设计适合长期平滑账单限流，保护固定显存池仍需串联并发/KV 校验机制与 EPP 饱和弃载。
 
 ### 5.4 【示意】混合长短流量在纯 RPM 与 `max_tokens` 粗预扣下的双重失控推演
 
@@ -297,7 +297,7 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 
 1. **纯 RPM 失明**：文档助手上线 100K 解析（仅占 2%、每分钟 6 条），总流量仍守在 300 RPM、0 次 429；下游 Prefill 算力需求放大 8.48 倍（155.6%）、KV 升至 101.6 GiB（72.3%），短问答出现 10.20 s 白屏，E2EL 11.38 s 逃过 15 s 告警。
 2. **盲切 `max_tokens` 预扣**：紧急启用 OTPM 120,000（30k 子分钟突发桶）并按默认 `max_tokens=4,096` 预扣，4.2 req/s 高载下虚占顶爆桶容，误拒 23.7%、吞吐损失 25.0%（实得 84,842），爆发假性 429。
-3. **双门禁与四维 SLO 收口**：改用 700 tok 预测预扣加流尾退补，误拒归零且利用率回升至 94.3%。按 1:4 加权并将超 32K 文档隔离至 `Sheddable` 队列配并发门禁（40–52 槽位 + 82% KV EPP 弃载），2× 突发透支压至 0 tok；上线 99.0% 四维 Goodput SLO 与 14.4×/6× MWMBR 告警堵住白屏漏报。
+3. **双校验机制与四维 SLO 收口**：改用 700 tok 预测预扣加流尾退补，误拒归零且利用率回升至 94.3%。按 1:4 加权并将超 32K 文档隔离至 `Sheddable` 队列配并发校验机制（40–52 槽位 + 82% KV EPP 弃载），2× 突发透支压至 0 tok；上线 99.0% 四维 Goodput SLO 与 14.4×/6× MWMBR 告警堵住白屏漏报。
 
 ![按计量时机与信号维度定位 AI 网关四类限流失效模式](assets/13-llm-slo-token-rate-limiting/fig-09.svg)
 
@@ -312,20 +312,20 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 - [ ] **5. 检查输出重尾与 ITPM/OTPM 失衡**：对比 `sum(rate(gateway_llm_output_tokens_total[5m])) / sum(rate(gateway_llm_input_tokens_total[5m]))` 与输出 P95。单一总 TPM 未触发但下游 KV 持续 > 80% 时，拆分独立 ITPM/OTPM 或启用 1:3–1:5 输出加权 WTPM。
 - [ ] **6. 监测 Prompt Caching 命中率防配额雪崩**：对缓存豁免路由监控 `sum(rate(gateway_llm_cache_read_tokens_total[5m])) / sum(rate(gateway_llm_total_input_tokens_total[5m]))`。10 分钟内命中率下滑超 20 个百分点且未缓存 ITPM 成倍上升时（第 5.1 节），排查客户端变更是否破坏前缀稳定性。
 - [ ] **7. 诊断 `max_tokens` 预扣引发的假性 429 饥饿**：当租户实际 OTPM 利用率低于 85% 却触发超 5% Token 桶 429，且 `avg(client_max_tokens) / avg(actual_output_tokens) > 4.0` 时，将预扣切为滑动 P80–P85 预测值加流尾退补，并推动调用方收紧 `max_tokens`。
-- [ ] **8. 验证流式路径 `usage` 结算零漏计**：用独立 `tpm_limit=2000` 测试 Key 连发 3 条 `stream=true` 请求，确认 Redis 计数器真实递增并触发 429。检查是否注入 `stream_options.include_usage=true`；若计数停滞（第 5.2 节 #41610），排查流式回调空值并启用本地分词兜底。
+- [ ] **8. 验证流式路径 `usage` 结算零漏计**：用独立 `tpm_limit=2000` 测试 Key 连发 3 条 `stream=true` 请求，确认 Redis 计数器真实递增并触发 429。检查是否注入 `stream_options.include_usage=true`；若计数停滞（第 5.2 节 #41610），排查流式回调空值并启用本地分词备用保障。
 - [ ] **9. 排查事后透支与 Redis 僵尸租约泄漏**：抽检 Redis `HGET bucket:<key> tokens` 与 `ZCARD inflight:<key>`。60 s 实耗持续超配额 120% 或余额负深超桶容 25% 时，核查是否缺失预扣或 Redis 断连退回本地计数；`ZCARD` 远超活跃连接且只增不减时，核查 120–180 s 租约 TTL 清理脚本。
 - [ ] **10. 校验 HTTP 429 响应头与退避语义**：用 `curl -i` 触发限流，确认返回 `429 Too Many Requests`（RFC 6585）、精确 `Retry-After` 及 `x-ratelimit-remaining-*` 头，且月度硬预算耗尽不返回 `Retry-After`，避免 SDK 对永久封顶死循环重试。
-- [ ] **11. 校验并发/KV 双门禁与 Criticality 弃载切线**：核对并发上限落在「稳态均值 × 1.3–1.5」与「后端 82% KV 安全并发」之间；在 Gateway API Inference Extension 检查 EPP `SaturationDetector` 指标，确认 KV > 82% 时优先弃载 `Sheddable` 离线流量。
+- [ ] **11. 校验并发/KV 双校验机制与 Criticality 弃载切线**：核对并发上限落在「稳态均值 × 1.3–1.5」与「后端 82% KV 安全并发」之间；在 Gateway API Inference Extension 检查 EPP `SaturationDetector` 指标，确认 KV > 82% 时优先弃载 `Sheddable` 离线流量。
 - [ ] **12. 季度复核四维子预算之和与 MWMBR 阈值**：拉取 30 天四维不良率与实际联合不良率，确认四项子预算之和严格 ≤ `1 - SLO`（Boole 守恒）；若新增独立失败维度（如文法校验失败，见 [AI-16](./16-semantic-cache-structured-output.md)），用 `python3 calc/13.py` 重算子预算与 MWMBR 阈值。
 
 ## 延伸阅读
 
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：本篇 Prefill 二次算力公式、KV 时间面积二次项与 82% KV 水位保护的物理基础。
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：前缀复用为何能成倍降低未缓存 ITPM，以及前缀扰动对缓存命中率的冲击。
-- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：单供应商或单模型触发 429 / 饱和弃载后的跨模型降级路由与重试预算防线。
+- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：单供应商或单模型触发 429 / 饱和弃载后的跨模型降级路由与重试预算防线。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：把 1:4 输入/输出成本加权配额连接到真实 GPU 折旧与每百万 Token 现金成本。
 - [SRE-02｜地基｜可靠性从写下目标开始：SLI、SLO 与错误预算的算术](https://zyaochen.github.io/sre-runbook/02-slo-math/)：SLI/SLO、错误预算与 MWMBR 烧毁率的通用数学推导。
-- [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：并发门禁从静态阈值演进到自适应并发上限及其漂移陷阱。
+- [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：并发校验机制从静态阈值演进到自适应并发上限及其漂移陷阱。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：按优先级与按成本弃载的控制论原则及分层弃载分工。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：在 OpenTelemetry 与网关层精确埋点 TTFT、TPOT、ITL 与缓存命中率。
 
@@ -381,4 +381,4 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 
 ---
 
-上一篇：[AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md) · [目录](./README.md) · 下一篇：[AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)
+上一篇：[AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md) · [目录](./README.md) · 下一篇：[AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)

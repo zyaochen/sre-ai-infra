@@ -3,9 +3,9 @@
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">突发叠加漂移时固定 K=4 跌至 0.46×，自适配步降保住基线</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">第 5.4 节示意推演（4×H100 W8A16 TP=4 70B + EAGLE-3）四阶段相对无投机基线的有效加速比</text>
 <rect x="211.3" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
-<text x="229.3" y="141" font-size="13" fill="#646A73">固定 K=4（无护栏）</text>
-<rect x="384.3" y="130" width="12" height="12" rx="3" fill="#34C724"/>
-<text x="402.3" y="141" font-size="13" fill="#646A73">自适配步降 K*(B, α)</text>
+<text x="229.3" y="141" font-size="13" fill="#646A73">固定 K=4（无保护机制）</text>
+<rect x="411.9" y="130" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="429.9" y="141" font-size="13" fill="#646A73">自适配步降 K*(B, α)</text>
 <text x="197.3" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">T1 B=8 α=0.80 (K=4)</text>
 <rect x="211.3" y="160" width="948.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="211.3" y="160" width="883.5" height="20" rx="4" fill="#F54A45" data-role="bar"/>

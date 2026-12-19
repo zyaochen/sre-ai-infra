@@ -12,13 +12,13 @@
 
 本篇串联全书四个维度：正确性与韧性覆盖串联衰减、循环熔断、检查点与幂等；时延与显存量化前缀二次膨胀与沙箱排队；效能与经济性对接 [AI-19](./19-ai-finops-unit-economics.md)；算力与拓扑落到 KVM 预热装箱。安全隔离见 [SEC-20](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)，通用持久执行引擎见 [RT-15](https://zyaochen.github.io/sre-runtime/15-durable-execution-workflows/)，遥测归因见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)，重试与熔断见 [CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/) 与 [CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)。
 
-![四道硬护栏把自主 Agent 循环锁进可控边界](assets/18-agent-runtime-reliability/fig-01.svg)
+![四道硬性保护把自主 Agent 循环锁进可控边界](assets/18-agent-runtime-reliability/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
 | 第 1 章 · 串联衰减与无收敛循环 | 为何单步 95% 串联 20 步只剩 35.85%，重试为何有时帮倒忙 | $`p^k`$ 衰减、独立 vs 相关重试、调用指纹熔断 | `calc/18.py`、MAST 分类 |
 | 第 2 章 · 二次膨胀与三元熔断 | 为何长轨迹费用按平方涨，动态前缀为何让缓存反亏钱 | $`O(k^2)`$ 累计输入、Prompt Caching、步数/时间/美元三元帽 | `calc/18.py`、缓存命中仪表盘 |
-| 第 3 章 · 幂等门禁与检查点持久 | 崩溃如何不重跑前 18 步，如何防重放重复扣款删库 | 副作用分级审批、`Idempotency-Key`、超步检查点与 Event History | LangGraph、Temporal |
+| 第 3 章 · 幂等校验机制与检查点持久 | 崩溃如何不重跑前 18 步，如何防重放重复扣款删库 | 副作用分级审批、`Idempotency-Key`、超步检查点与 Event History | LangGraph、Temporal |
 | 第 4 章 · 沙箱池化与僵尸收割 | 突发为何把沙箱 P99 推到 9.5 s，僵尸为何吃满宿主机内存 | Firecracker/gVisor 选型、预热池排队、CoW 快照与心跳收割 | `calc/18.py`、Firecracker/E2B 指标 |
 | 第 5 章 · 典型故障与公开事故 | 开源 Agent 运行时与沙箱在真实环境如何失控 | 配置魔数吞上限、回调泄流绕超时、强制工具首步误写 | GitHub Issue/PR 复现与算例 |
 | 第 6 章 · Runbook | 值班遇费用越限、死循环或沙箱排队如何处置 | 12 条量化检查项、PromQL 与止损阈值 | PromQL、策略网关审计脚本 |
@@ -58,7 +58,7 @@ $$\mathbb{E}[C_{\text{no-retry}}] = \sum_{j=0}^{k-1} p^j = \frac{1 - p^k}{1 - p}
 | 99% | 20 | 81.79% | 18.21 | 22.26 | 99.80% | 20.18 | 20.22 | 83.46% | 18.56 |
 | 99% | 30 | 73.97% | 26.03 | 35.19 | 99.70% | 30.26 | 30.35 | 76.24% | 26.66 |
 
-数字呈现两道剪刀差。第一，单步从 99% 退化到 95% 在单轮测试只差 4 个百分点，串联 20 步后端到端成功率从 81.79% 跌至 35.85%，30 步跌至 21.46%；模型量化或提示词变更上线前必须测完整多步轨迹（评测门禁见 [AI-15](./15-quantization-drift-eval-gates.md)）。第二，在 95% × 20 步下，对独立瞬态错加 1 次重试虽把单次运行期望调用从 12.83 抬到 20.51（更多任务活过前几步），但因成功率跃至 95.12%，平摊到每条成功任务的调用数反而从 35.79 降到 21.56（降 39.8%）。相反，对相关确定性错做重试只把成功率微调至 39.82%，却多灌 9.4% 无效调用（每成功任务仍需 35.27 次），极易诱发下游重试风暴（见 [CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/) 与 [AI-14](./14-model-gateway-routing-fallback.md)）。
+数字呈现两道剪刀差。第一，单步从 99% 退化到 95% 在单轮测试只差 4 个百分点，串联 20 步后端到端成功率从 81.79% 跌至 35.85%，30 步跌至 21.46%；模型量化或提示词变更上线前必须测完整多步轨迹（评测校验见 [AI-15](./15-quantization-drift-eval-gates.md)）。第二，在 95% × 20 步下，对独立瞬态错加 1 次重试虽把单次运行期望调用从 12.83 抬到 20.51（更多任务活过前几步），但因成功率跃至 95.12%，平摊到每条成功任务的调用数反而从 35.79 降到 21.56（降 39.8%）。相反，对相关确定性错做重试只把成功率微调至 39.82%，却多灌 9.4% 无效调用（每成功任务仍需 35.27 次），极易诱发下游重试风暴（见 [CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/) 与 [AI-14](./14-model-gateway-routing-fallback.md)）。
 
 ![单步 95% 串联 20 步跌至 35.85%，独立重试拉回 95.12%](assets/18-agent-runtime-reliability/fig-02.svg)
 
@@ -81,10 +81,10 @@ $$\mathbb{E}[C_{\text{no-retry}}] = \sum_{j=0}^{k-1} p^j = \frac{1 - p^k}{1 - p}
 $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \frac{k(k - 1)}{2}\Delta, \qquad T_{\text{out}}(k) = k O$$
 
 二次项 $`\frac{1}{2}\Delta k^2`$ 使步数翻倍时输入逼近 4 倍。由于相邻两步严格共享前缀，前缀缓存（API Prompt Caching 与自建集群 RadixAttention，见 [AI-11](./11-kv-cache-prefix-routing.md)）成为压平二次项的核心杠杆。核对两家主流平台官方文档：
-- **Anthropic Claude Platform**[[5]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)：按固定顺序 `tools -> system -> messages` 哈希匹配至 `cache_control: {"type": "ephemeral"}` 断点；默认 5 分钟 TTL 写入倍率 `1.25x`、1 小时 TTL 写入 `2x`、命中读取标准倍率 `0.1x`（90% 折扣），TTL 自请求开始而非响应结束起算（若单次流式生成占去 4 分钟，下轮需在约 1 分钟内发起）。
+- **Anthropic Claude Platform**[[5]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)：按固定顺序 `tools -> system -> messages` 哈希匹配至 `cache_control: {"type": "ephemeral"}` 断点；默认 5 分钟 TTL 写入倍率 1.25x、1 小时 TTL 写入 2x、命中读取标准倍率 0.1x（90% 折扣），TTL 自请求开始而非响应结束起算（若单次流式生成占去 4 分钟，下轮需在约 1 分钟内发起）。
 - **OpenAI API**[[6]](https://developers.openai.com/api/docs/guides/prompt-caching)：支持模型默认自动开启，GPT-5.6 及之后最小可缓存前缀 1,024 Token，复用输入最高省 95%；变更模型、工具定义或推理挡位均会令缓存失配。
 
-盈亏平衡立即可算：5 分钟缓存写 1 次加读 1 次总倍率 `1.25 + 0.10 = 1.35 < 2.00`，命中 1 次即回本；1 小时缓存写 1 次加读 2 次为 `2.20 < 3.00`，需 2 次以上命中且单步间隔常超 5 分钟才划算。全命中时，缓存写入退回线性 $`W_{\text{cache}}(k) = S_0 + (k - 1)\Delta`$，二次项全部落入 `0.10x` 读单价 $`R_{\text{cache}}(k) = T_{\text{in}}(k) - W_{\text{cache}}(k)`$。
+盈亏平衡立即可算：5 分钟缓存写 1 次加读 1 次总倍率 `1.25 + 0.10 = 1.35 < 2.00`，命中 1 次即回本；1 小时缓存写 1 次加读 2 次为 `2.20 < 3.00`，需 2 次以上命中且单步间隔常超 5 分钟才划算。全命中时，缓存写入退回线性 $`W_{\text{cache}}(k) = S_0 + (k - 1)\Delta`$，二次项全部落入 0.10x 读单价 $`R_{\text{cache}}(k) = T_{\text{in}}(k) - W_{\text{cache}}(k)`$。
 
 采用示意轨迹参数（$`S_0 = 4{,}000`$、$`O = 300`$、$`R = 1{,}200`$、$`\Delta = 1{,}500`$ tok/步），按 Claude Sonnet 4.6 公开单价计费：基础输入 3.00 USD/1M，输出 15.00 USD/1M，5 分钟写 3.75 USD/1M，1 小时写 6.00 USD/1M，命中读 0.30 USD/1M[[5]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。`python3 calc/18.py` 给出五种策略精确对照：
 
@@ -103,7 +103,7 @@ $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \f
 
 ![20 步 Agent 轨迹五种上下文策略费用跨度达 4.7 倍](assets/18-agent-runtime-reliability/fig-05.svg)
 
-### 2.2 三元硬熔断：步数、墙钟与美元预算联合兜底
+### 2.2 三元硬熔断：步数、墙钟与美元预算联合备用保障
 
 仅配步数上限无法锁死账单。`calc/18.py` 测算了 128K 上下文上限（第 84 步起触发滑窗左移使前缀缓存失效）下，不同步数上限的单会话最坏费用敞口：
 
@@ -118,15 +118,15 @@ $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \f
 
 上表按每步 1 次 LLM 调用计（LangGraph 的 `recursion_limit` 计超步，双节点「模型+工具」循环每 2 超步发起 1 次模型调用，对应费用约折半）。10 步到 9,999 步的费用敞口相差超一万倍（0.37 USD 对 3,869.05 USD），滑窗启动后缓存几乎失效（3,854.81 USD 贴平无缓存）。再叠加单 turn 并行工具扇出（OpenAI Agents SDK 中同轮多个工具调用仅计 1 个 turn[[7]](https://openai.github.io/openai-agents-python/running_agents/)）、单次巨型日志塞满窗口与主/子 Agent 递归放大，线上需要跨主/子 Agent 共享的四维 `ExecutionBudget` 硬控制器，覆盖 `max_turns`、`max_tool_calls`、`max_wall_seconds` 与 `max_cost_usd`（如单会话预算线 `$0.50`）。调用前预扣、返回后按 `usage` 核销，并在模型网关层叠设按 `run_id` 与租户的 Token/美元硬锁（[AI-13](./13-llm-slo-token-rate-limiting.md)）。越限时预留 1 次无工具（`tools=[]`、`max_tokens=512`）软着陆总结调用交回已完成进展，并向 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) 上报 `budget_exhausted`；单次工具观测进入历史前按 2,000 Token 硬截断，大文本外置存储仅回传摘要与路径。
 
-## 第 3 章 · 工具幂等键、副作用分级门禁与检查点式状态持久化
+## 第 3 章 · 工具幂等键、副作用分级校验机制与检查点式状态持久化
 
-锁死循环与费用边界后，长周期 Agent 的下一道硬门槛是进程易失性与外部状态一致性：Pod 滚动更新、OOM 或 Spot 回收发生在第 19 步时，裸内存循环既白烧前 18 步的二次前缀费用，又可能在重跑时把已生效的写操作重复提交。把副作用分级门禁、确定性幂等键与超步检查点成对落地，才能安全断点续跑。
+锁死循环与费用边界后，长周期 Agent 的下一道硬门槛是进程易失性与外部状态一致性：Pod 滚动更新、OOM 或 Spot 回收发生在第 19 步时，裸内存循环既白烧前 18 步的二次前缀费用，又可能在重跑时把已生效的写操作重复提交。把副作用分级校验机制、确定性幂等键与超步检查点成对落地，才能安全断点续跑。
 
 ### 3.1 副作用三级分类与 MCP 注解不可信边界
 
 策略网关在工具注册入库时，将所有工具划入平台侧独立维护的三级副作用目录：
 
-| 副作用分级 | 典型动作 | 自动重试策略 | 幂等键要求 | 审批与门禁策略 |
+| 副作用分级 | 典型动作 | 自动重试策略 | 幂等键要求 | 审批与校验机制策略 |
 |---|---|---|---|---|
 | L0 · 只读查询 | 查文档、`SELECT`、列目录、查监控 | 允许 429/5xx/超时有界退避重试 | 可选（读缓存去重） | 校验读权限后自动放行 |
 | L1 · 可逆/幂等写 | 建草稿工单、更新配置、推分支 PR | 仅在携带确定性 `Idempotency-Key` 后允许重试 | 强制要求服务端 24h 去重 | 按配额自动放行并记审计日志 |
@@ -144,9 +144,9 @@ $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \f
 idempotency_key = sha256(f"{thread_id}:{superstep_id}:{tool_call_id}:{canonical_args_hash}")[:40]
 ```
 
-同一会话线程、超步与逻辑 `tool_call_id` 无论跨节点重放多少次都派生同一键；模型在后续超步改参重调则自然得到新键。对尚未原生支持 `Idempotency-Key` 的遗留内部 API，策略网关可用 PostgreSQL 唯一主键表 `(idempotency_key PRIMARY KEY, args_sha256, status, response_payload, expires_at)` 锁住单次执行：首次以 `INSERT ... ON CONFLICT DO NOTHING` 抢占 `IN_PROGRESS`，重放命中 `SUCCEEDED` 且参数哈希一致直接回放结果，参数不匹配返回 `422`，并发在途命中 `IN_PROGRESS` 返回 `409` 防双飞穿透。
+同一会话线程、超步与逻辑 `tool_call_id` 无论跨节点重放多少次都派生同一键；模型在后续超步改参重调则自然得到新键。对尚未原生支持 `Idempotency-Key` 的遗留内部 API，策略网关可用 PostgreSQL 唯一主键表 `(idempotency_key PRIMARY KEY, args_sha256, status, response_payload, expires_at)` 锁住单次执行：首次以 `INSERT ... ON CONFLICT DO NOTHING` 抢占 `IN_PROGRESS`，重放命中 `SUCCEEDED` 且参数哈希一致直接回放结果，参数不匹配返回 422，并发在途命中 `IN_PROGRESS` 返回 409 防双飞穿透。
 
-![不可逆工具调用须经幂等键、策略门禁与人工审批](assets/18-agent-runtime-reliability/fig-06.svg)
+![不可逆工具调用须经幂等键、策略校验机制与人工审批](assets/18-agent-runtime-reliability/fig-06.svg)
 
 ### 3.3 超步检查点与事件溯源重放的恢复算术
 
@@ -233,19 +233,19 @@ $$W_{\text{target}} \ge \max\!\left(0,\; (\lambda_{\text{burst}} - R_{\text{boot
 
 ### 5.1 【公开事件·审计报告】LangGraph Issue #9416 / PR #9417 与 Issue #7314（2026 年）：配置魔数判等静默吞掉 `recursion_limit`，失控循环直冲 9,999 步
 
-2026 年 3 月 27 日的 Issue #7314 与 10 月 23 日的 Issue #9416 暴露了 LangGraph 配置合并缺陷（10 月 24 日 PR #9417 修复）[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。进程级默认上限由 `LANGGRAPH_DEFAULT_RECURSION_LIMIT` 控制（#7314 时为 `10000`），而 `create_agent` / `create_deep_agent` 构图时显式绑定 `recursion_limit=9999`；底层 `merge_configs` 仅在 `config["recursion_limit"] != DEFAULT_RECURSION_LIMIT` 时覆盖写入。当运维把环境变量收紧为 `1000` 且代码显式调用 `agent.with_config({"recursion_limit": 1000})` 时，等值判别将其静默丢弃，原图绑定的 `9999` 存活，失控 Agent 直冲 9,999 超步。Issue #9416 实测约 10,000 超步即触发约 5,000 次模型调用[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。按本文第 2.2 节 128K 滑窗单价估算，双节点循环（500→5,000 次模型调用）无缓存敞口从 178.69 推高至 1,926.94 USD；若每步触发一次模型调用（1,000→9,999 次），敞口从 372.94 推高至 3,869.05 USD。PR #9417 改以私有 `int` 子类哨兵对象区分自动补齐的默认值，消除等值吞键[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。防失控参数须在 CI 用死循环模拟工具做运行态生效断言，并在独立模型网关叠设硬预算帽。
+2026 年 3 月 27 日的 Issue #7314 与 10 月 23 日的 Issue #9416 暴露了 LangGraph 配置合并缺陷（10 月 24 日 PR #9417 修复）[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。进程级默认上限由 `LANGGRAPH_DEFAULT_RECURSION_LIMIT` 控制（#7314 时为 10000），而 `create_agent` / `create_deep_agent` 构图时显式绑定 `recursion_limit=9999`；底层 `merge_configs` 仅在 `config["recursion_limit"] != DEFAULT_RECURSION_LIMIT` 时覆盖写入。当运维把环境变量收紧为 1000 且代码显式调用 `agent.with_config({"recursion_limit": 1000})` 时，等值判别将其静默丢弃，原图绑定的 9999 存活，失控 Agent 直冲 9,999 超步。Issue #9416 实测约 10,000 超步即触发约 5,000 次模型调用[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。按本文第 2.2 节 128K 滑窗单价估算，双节点循环（500→5,000 次模型调用）无缓存敞口从 178.69 推高至 1,926.94 USD；若每步触发一次模型调用（1,000→9,999 次），敞口从 372.94 推高至 3,869.05 USD。PR #9417 改以私有 `int` 子类哨兵对象区分自动补齐的默认值，消除等值吞键[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。防失控参数须在 CI 用死循环模拟工具做运行态生效断言，并在独立模型网关叠设硬预算帽。
 
 ### 5.2 【公开事件·审计报告】E2B Issue #2154 与 #2056（2026 年）：回调抛错泄流绕过 `timeoutMs` 锁死内核，及超时默认动作引发静默销毁
 
-2026 年 10 月至 11 月，E2B 开源仓库两起 Issue 从正反两面揭示了沙箱超时契约的坑[[24]](https://github.com/e2b-dev/E2B/issues/2154)[[25]](https://github.com/e2b-dev/E2B/issues/2056)。
+2026 年 10 月至 11 月，E2B 开源仓库两起 Issue 从正反两面揭示了沙箱超时约定的坑[[24]](https://github.com/e2b-dev/E2B/issues/2154)[[25]](https://github.com/e2b-dev/E2B/issues/2056)。
 
 第一起为 Issue #2154（2026 年 11 月 18 日提交，复现于 `@e2b/code-interpreter` 2.9.1、`main` `08c4eeba6`、Node 26；截至 2026 年 12 月仍 open，修复 PR #2155 待合入）。代码解释器服务端依赖客户端断开 `/execute` 流式连接来触发内核中断。Python SDK 通过 `with self._client.stream(...)` 在回调抛错时自动关流，但 JS SDK 的 `runCode` 在 `onStdout`/`onStderr`/`onResult`/`onError` 抛错后虽拒绝 Promise 并清除了 `timeoutMs` 定时器，却未取消底层 HTTP 响应体。结果连接悬空、服务端不中断内核，`while True` 或 `time.sleep(300)` 越过 `timeoutMs` 继续占用并锁死同上下文后续全部 `runCode` 调用[[24]](https://github.com/e2b-dev/E2B/issues/2154)。第二起为 Issue #2056（2026 年 10 月 29 日提交，截至 2026 年 12 月仍 open）：创建沙箱只设 `timeout` 而省略 `lifecycle.on_timeout`（JS 为 `onTimeout`）时，SDK 将字段留空，落入 API 默认破坏性 `kill` 动作而非可恢复 `pause`，导致运行进程、内存与文件系统静默销毁[[25]](https://github.com/e2b-dev/E2B/issues/2056)。
 
-教训明确：超时强杀由服务端独立计时与宿主机硬租约兜底，不把客户端断流当唯一开关，客户端流消费一律在 `finally` 中显式取消；同时把 `on_timeout` 与暂停保留期 TTL 设为 SDK 封装层必填项。
+教训明确：超时强杀由服务端独立计时与宿主机硬租约备用保障，不把客户端断流当唯一开关，客户端流消费一律在 `finally` 中显式取消；同时把 `on_timeout` 与暂停保留期 TTL 设为 SDK 封装层必填项。
 
 ### 5.3 【公开事件·审计报告】OpenAI Agents SDK Issue #5461 / PR #5640（2026 年）：`tool_choice="required"` 在工具过滤下首步误触状态变更工具，`reset_tool_choice` 无法事前拦截
 
-2026 年 10 月 31 日提交的 Issue #5461 与 11 月 9 日合入的 PR #5640 揭示了强制工具调用与循环复位之间的盲区[[26]](https://github.com/openai/openai-agents-python/issues/5461)[[27]](https://github.com/openai/openai-agents-python/pull/5640)。OpenAI Agents SDK 默认开启 `Agent.reset_tool_choice=True` 以防止 `tool_choice="required"` 制造死循环[[8]](https://openai.github.io/openai-agents-python/agents/)。但当工具路由器或权限过滤器针对只读请求（如查工单状态）裁掉了读工具、可见列表里仅剩状态变更工具（如「追加评论」或「关闭工单」）时，`tool_choice="required"` 会强迫模型在首轮就执行写或关闭操作；而 `reset_tool_choice` 在首轮执行完毕后才复位为 `"auto"`，事前完全无法拦截[[26]](https://github.com/openai/openai-agents-python/issues/5461)[[27]](https://github.com/openai/openai-agents-python/pull/5640)。PR #5640 明确建议：只读请求仅暴露只读工具；凡需允许模型在不调工具时直接答复的场景，一律用 `tool_choice="auto"`[[27]](https://github.com/openai/openai-agents-python/pull/5640)。采样参数旋钮无法替代模型外策略网关对 L1/L2 写工具的意图校验与人工门禁。
+2026 年 10 月 31 日提交的 Issue #5461 与 11 月 9 日合入的 PR #5640 揭示了强制工具调用与循环复位之间的盲区[[26]](https://github.com/openai/openai-agents-python/issues/5461)[[27]](https://github.com/openai/openai-agents-python/pull/5640)。OpenAI Agents SDK 默认开启 `Agent.reset_tool_choice=True` 以防止 `tool_choice="required"` 制造死循环[[8]](https://openai.github.io/openai-agents-python/agents/)。但当工具路由器或权限过滤器针对只读请求（如查工单状态）裁掉了读工具、可见列表里仅剩状态变更工具（如「追加评论」或「关闭工单」）时，`tool_choice="required"` 会强迫模型在首轮就执行写或关闭操作；而 `reset_tool_choice` 在首轮执行完毕后才复位为 `"auto"`，事前完全无法拦截[[26]](https://github.com/openai/openai-agents-python/issues/5461)[[27]](https://github.com/openai/openai-agents-python/pull/5640)。PR #5640 明确建议：只读请求仅暴露只读工具；凡需允许模型在不调工具时直接答复的场景，一律用 `tool_choice="auto"`[[27]](https://github.com/openai/openai-agents-python/pull/5640)。采样参数旋钮无法替代模型外策略网关对 L1/L2 写工具的意图校验与人工校验机制。
 
 ### 5.4 【示意】无收敛循环、缓存失效与沙箱池过载的耦合失控推演
 
@@ -264,17 +264,17 @@ $$W_{\text{target}} \ge \max\!\left(0,\; (\lambda_{\text{burst}} - R_{\text{boot
 以下 12 条检查项面向多步自主 Agent 编排器、工具策略网关与沙箱平台；参数变更先跑 `python3 calc/18.py` 重算阈值。
 
 - [ ] **1. 验收三元硬熔断生效值**：CI 与探针读取运行态图生效的 `recursion_limit` / `max_turns`、`max_wall_seconds`、`max_cost_usd`，用恒报错工具断言在目标步数（交互 `<= 20`、离线 `<= 50`）熔断；检出等值丢弃（第 5.1 节 #9416）则升级含 PR #9417 版本并在模型网关层加按 `run_id` 硬预算锁。
-- [ ] **2. 监控单会话费用与输入 Token P99**：`histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_run_cost_usd_bucket[5m])))`。交互型 P99 超 `0.50 USD` 或累计输入超 `400,000` Token 触发告警，抽样 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) Trace 区分长任务与死循环。
-- [ ] **3. 监控 Prompt Cache 命中率与写读比**：`sum by (agent_name) (rate(llm_cache_read_input_tokens_total[5m])) / clamp_min(sum by (agent_name) (rate(llm_input_tokens_total[5m]) + rate(llm_cache_read_input_tokens_total[5m]) + rate(llm_cache_creation_input_tokens_total[5m])), 1)`。稳态低于 `65%` 或写大于读时，diff 相邻两步载荷，清除动态时间戳、随机 ID、重排工具列表或超 5 分钟 TTL 阻塞步。
-- [ ] **4. 监控步数触顶率与调用指纹重复率**：`rate(agent_max_turns_exceeded_total[5m]) / clamp_min(rate(agent_runs_total[5m]), 1)` 与 `agent_tool_fingerprint_repeat_total`。触顶率超 `2%` 或同参重复抬头时，收紧策略网关连续同参报错熔断至 2 次、周期 2 振荡至 3 周期。
+- [ ] **2. 监控单会话费用与输入 Token P99**：`histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_run_cost_usd_bucket[5m])))`。交互型 P99 超 `0.50 USD` 或累计输入超 400,000 Token 触发告警，抽样 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) Trace 区分长任务与死循环。
+- [ ] **3. 监控 Prompt Cache 命中率与写读比**：`sum by (agent_name) (rate(llm_cache_read_input_tokens_total[5m])) / clamp_min(sum by (agent_name) (rate(llm_input_tokens_total[5m]) + rate(llm_cache_read_input_tokens_total[5m]) + rate(llm_cache_creation_input_tokens_total[5m])), 1)`。稳态低于 65% 或写大于读时，diff 相邻两步载荷，清除动态时间戳、随机 ID、重排工具列表或超 5 分钟 TTL 阻塞步。
+- [ ] **4. 监控步数触顶率与调用指纹重复率**：`rate(agent_max_turns_exceeded_total[5m]) / clamp_min(rate(agent_runs_total[5m]), 1)` 与 `agent_tool_fingerprint_repeat_total`。触顶率超 2% 或同参重复抬头时，收紧策略网关连续同参报错熔断至 2 次、周期 2 振荡至 3 周期。
 - [ ] **5. 过滤确定性错误重试**：按 `tool_name, http_status` 查 `rate(agent_tool_retries_total[5m])`。凡 400/401/403/404/422 或 Schema 错出现非零重试即移出可重试集，仅保留 429、502/503/504 与超时（[CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)、[CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)）。
-- [ ] **6. 核查单次观测截断与并行扇出帽**：`agent_tool_output_tokens_bucket` P99 超 `2,000` Token 启用外置落盘加头尾摘要；确认 `max_tool_calls` 跨主/子 Agent 共享并拦截单 turn 超 8–10 次扇出。
+- [ ] **6. 核查单次观测截断与并行扇出帽**：`agent_tool_output_tokens_bucket` P99 超 2,000 Token 启用外置落盘加头尾摘要；确认 `max_tool_calls` 跨主/子 Agent 共享并拦截单 turn 超 8–10 次扇出。
 - [ ] **7. 审计 `tool_choice="required"` 与只读隔离**：检索 `tool_choice`，确认 `reset_tool_choice=True` 未关闭、只读路由零 L1/L2 写工具；前置过滤器可能裁掉目标工具时一律用 `tool_choice="auto"`（防第 5.3 节 #5461）。
-- [ ] **8. 对账写工具幂等键与审批门禁**：抽检 24h 写日志，确认 100% L1/L2 调用带确定性 `Idempotency-Key`（保留 `>= 24 h`），零策略规则信任远端 MCP `readOnlyHint`/`idempotentHint`。
-- [ ] **9. 核查检查点模式与落盘延迟**：含写或超 5 步图锁定 `sync` 同步落盘；`agent_checkpoint_write_seconds` P99 超 `100 ms` 或单快照超 `512 KiB` 时将大载荷外置对象存储仅留 URI。
-- [ ] **10. 监控断点续跑率与全量重跑占比**：`rate(agent_full_restarts_total[15m]) / clamp_min(rate(agent_checkpoint_resumes_total[15m]) + rate(agent_full_restarts_total[15m]), 1)`。发布或 Spot 回收期全量重跑超 `5%` 时查 `thread_id` 是否被重置或版本不兼容（[RT-15](https://zyaochen.github.io/sre-runtime/15-durable-execution-workflows/)）。
-- [ ] **11. 监控沙箱预热命中率与获取 P99**：命中率低于 `95%` 或 `sandbox_acquire_seconds` P99 超 `500 ms` 时，按 `max(0, (lambda_burst - R_boot) * D) + lambda_burst * T_cold` 上调预热水位并核查 `C_boot` 与 CoW 余量。
-- [ ] **12. 监控僵尸沙箱、流取消与超时契约**：`sandbox_active_count - sandbox_heartbeat_fresh_count` 超活跃数 `5%` 时查 SDK 回调异常是否漏关流（第 5.2 节 #2154）及宿主机 VMM 强杀通路；审计创建沙箱均显式声明 `on_timeout` 与暂停保留期 TTL（防 #2056）。
+- [ ] **8. 对账写工具幂等键与审批校验机制**：抽检 24h 写日志，确认 100% L1/L2 调用带确定性 `Idempotency-Key`（保留 `>= 24 h`），零策略规则信任远端 MCP `readOnlyHint`/`idempotentHint`。
+- [ ] **9. 核查检查点模式与落盘延迟**：含写或超 5 步图锁定 `sync` 同步落盘；`agent_checkpoint_write_seconds` P99 超 100 ms 或单快照超 512 KiB 时将大载荷外置对象存储仅留 URI。
+- [ ] **10. 监控断点续跑率与全量重跑占比**：`rate(agent_full_restarts_total[15m]) / clamp_min(rate(agent_checkpoint_resumes_total[15m]) + rate(agent_full_restarts_total[15m]), 1)`。发布或 Spot 回收期全量重跑超 5% 时查 `thread_id` 是否被重置或版本不兼容（[RT-15](https://zyaochen.github.io/sre-runtime/15-durable-execution-workflows/)）。
+- [ ] **11. 监控沙箱预热命中率与获取 P99**：命中率低于 95% 或 `sandbox_acquire_seconds` P99 超 500 ms 时，按 `max(0, (lambda_burst - R_boot) * D) + lambda_burst * T_cold` 上调预热水位并核查 `C_boot` 与 CoW 余量。
+- [ ] **12. 监控僵尸沙箱、流取消与超时约定**：`sandbox_active_count - sandbox_heartbeat_fresh_count` 超活跃数 5% 时查 SDK 回调异常是否漏关流（第 5.2 节 #2154）及宿主机 VMM 强杀通路；审计创建沙箱均显式声明 `on_timeout` 与暂停保留期 TTL（防 #2056）。
 
 ## 延伸阅读
 
@@ -282,8 +282,8 @@ $$W_{\text{target}} \ge \max\!\left(0,\; (\lambda_{\text{burst}} - R_{\text{boot
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)
-- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)
-- [SEC-20｜AI 安全与韧性｜AI 推理网关与 Agent 执行护栏：间接提示词注入、工具最小权限、微虚机出口白名单与多租户防刷爆](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)
+- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)
+- [SEC-20｜AI 安全与韧性｜AI 推理网关与 Agent 执行保护机制：间接提示词注入、工具最小权限、微虚机出口白名单与多租户防刷爆](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)
 - [RT-15｜异步与工作流｜长周期工作流与 Durable Execution 运维：事件溯源重放、确定性破坏与版本演进](https://zyaochen.github.io/sre-runtime/15-durable-execution-workflows/)
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)

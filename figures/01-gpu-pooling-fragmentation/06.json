@@ -1,29 +1,91 @@
 {
   "type": "sequence",
   "title": "Kubernetes DRA 用声明式对象取代整数资源计数",
-  "subtitle": "v1.34 GA 后的 ResourceSlice 上报、CEL 过滤调度与 CDI 按需挂载闭环",
+  "subtitle": "v1.34 GA 后的 ResourceSlice 上报、CEL 过滤调度与 CDI 按需挂载完整链路",
   "source": "来源：Kubernetes DRA 文档与 dra-driver-nvidia-gpu 架构",
   "actors": [
-    {"name": "DRA 驱动", "sub": "节点 DaemonSet"},
-    {"name": "API Server", "sub": "resource.k8s.io/v1"},
-    {"name": "Scheduler", "sub": "kube-scheduler", "tone": "main"},
-    {"name": "Kubelet", "sub": "CDI 运行时"},
-    {"name": "Pod", "sub": "工作负载"}
+    {
+      "name": "DRA 驱动",
+      "sub": "节点 DaemonSet"
+    },
+    {
+      "name": "API Server",
+      "sub": "resource.k8s.io/v1"
+    },
+    {
+      "name": "Scheduler",
+      "sub": "kube-scheduler",
+      "tone": "main"
+    },
+    {
+      "name": "Kubelet",
+      "sub": "CDI 运行时"
+    },
+    {
+      "name": "Pod",
+      "sub": "工作负载"
+    }
   ],
   "sections": [
-    {"at": 0, "label": "阶段 1：设备属性与切片能力上报"},
-    {"at": 2, "label": "阶段 2：结构化 CEL 过滤与绑定"},
-    {"at": 6, "label": "阶段 3：按需配置切片并注入容器"}
+    {
+      "at": 0,
+      "label": "阶段 1：设备属性与切片能力上报"
+    },
+    {
+      "at": 2,
+      "label": "阶段 2：结构化 CEL 过滤与绑定"
+    },
+    {
+      "at": 6,
+      "label": "阶段 3：按需配置切片并注入容器"
+    }
   ],
   "messages": [
-    {"from": "DRA 驱动", "to": "API Server", "text": "发布 ResourceSlice (型号/显存/可切属性)"},
-    {"from": "Pod", "to": "API Server", "text": "提交 Pod 与 ResourceClaimTemplate"},
-    {"from": "API Server", "to": "Scheduler", "text": "生成 ResourceClaim 并推送待调度队列"},
-    {"from": "Scheduler", "to": "Scheduler", "text": "按 DeviceClass 与 CEL 表达式过滤切片"},
-    {"from": "Scheduler", "to": "API Server", "text": "写入分配结果至 ResourceClaim.status"},
-    {"from": "Scheduler", "to": "API Server", "text": "绑定 Pod 到目标节点"},
-    {"from": "Kubelet", "to": "DRA 驱动", "text": "NodePrepareResources 触发按需切分/准备"},
-    {"from": "DRA 驱动", "to": "Kubelet", "text": "返回 CDI 设备规范", "reply": true},
-    {"from": "Kubelet", "to": "Pod", "text": "通过 CDI 挂载隔离设备并启动容器"}
+    {
+      "from": "DRA 驱动",
+      "to": "API Server",
+      "text": "发布 ResourceSlice (型号/显存/可切属性)"
+    },
+    {
+      "from": "Pod",
+      "to": "API Server",
+      "text": "提交 Pod 与 ResourceClaimTemplate"
+    },
+    {
+      "from": "API Server",
+      "to": "Scheduler",
+      "text": "生成 ResourceClaim 并推送待调度队列"
+    },
+    {
+      "from": "Scheduler",
+      "to": "Scheduler",
+      "text": "按 DeviceClass 与 CEL 表达式过滤切片"
+    },
+    {
+      "from": "Scheduler",
+      "to": "API Server",
+      "text": "写入分配结果至 ResourceClaim.status"
+    },
+    {
+      "from": "Scheduler",
+      "to": "API Server",
+      "text": "绑定 Pod 到目标节点"
+    },
+    {
+      "from": "Kubelet",
+      "to": "DRA 驱动",
+      "text": "NodePrepareResources 触发按需切分/准备"
+    },
+    {
+      "from": "DRA 驱动",
+      "to": "Kubelet",
+      "text": "返回 CDI 设备规范",
+      "reply": true
+    },
+    {
+      "from": "Kubelet",
+      "to": "Pod",
+      "text": "通过 CDI 挂载隔离设备并启动容器"
+    }
   ]
 }

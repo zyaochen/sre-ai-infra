@@ -7,7 +7,7 @@
 - **碎片与切分吞掉标称之外的物理算力**：64 节点 × 8 卡集群占用 192 张单卡（分配率 37.5%）时，`spread` 令整机 8 卡碎片率达 100.00%（0 台整机可用），`binpack` 降至 0.00%（40 台可用）[[1]](https://www.usenix.org/conference/atc23/presentation/weng)。H100 80 GB 的 7×8 物理切片互质[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[3]](https://www.nvidia.com/en-us/data-center/h100/)，`3×2g.20gb` 会同时闲置 14.3% SM 与 25.0% 带宽（837.5 GB/s）。
 - **同步屏障把单点小异常放大成全集群折损**：参考 Llama 3 405B 的 16,384 卡集群规模（实测 54 天 419 次非计划中断）[[7]](https://arxiv.org/abs/2407.21783)，即便按保守节点年失效率 15% 算，MTBI 也仅 28.52 小时。万卡出现 1 张慢 25% 的掉队卡，每天空转 48,000 卡时；1 小时 MTBI 下把存盘阻塞从 60 s 压到异步快照 2 s，ETTR 由 76.74% 升至 91.67%[[9]](https://doi.org/10.1145/361147.361115)[[10]](https://doi.org/10.1016/j.future.2004.11.016)。
 - **推理瓶颈由 Roofline 拐点与二次 KV 面积锚定**：4×H100 SXM（BF16 3,956 TFLOPS、13.4 TB/s）硬件拐点 295.2 FLOP/B[[3]](https://www.nvidia.com/en-us/data-center/h100/)；Llama 3.1 70B（TP=4）净余 KV 池 140.58 GiB，4K 并发硬上限 112[[7]](https://arxiv.org/abs/2407.21783)[[13]](https://arxiv.org/abs/2309.06180)。长尾输出按 $`O(L_{\text{out}}^2)`$ 膨胀面积，输入输出比漂移直接改写 PD 分离配比[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[16]](https://arxiv.org/abs/2311.18677)。
-- **网关容灾、门禁统计与语义缓存各有隐性折损**：三项流式不良率 0.2%、0.3%、0.1% 的 Boole 联合上界达 0.600%[[19]](https://sre.google/workbook/implementing-slos/)；双商 99.5% 理论主备 99.9975%，计入 5% 兼容折损跌至 99.9726%。纠错代价 50 倍时，2.00% 误召回即抹平语义缓存全部净收益[[21]](https://arxiv.org/abs/2403.02694)。
+- **网关容灾、校验机制统计与语义缓存各有隐性折损**：三项流式不良率 0.2%、0.3%、0.1% 的 Boole 联合上界达 0.600%[[19]](https://sre.google/workbook/implementing-slos/)；双商 99.5% 理论主备 99.9975%，计入 5% 兼容折损跌至 99.9726%。纠错代价 50 倍时，2.00% 误召回即抹平语义缓存全部净收益[[21]](https://arxiv.org/abs/2403.02694)。
 - **Agent 成本二次增长，单价由有效 Goodput 决定**：单步 98% 成功率串行 10 步无重试端到端仅 81.71%，加 1 次独立重试升至 99.60%[[22]](https://www.anthropic.com/research/building-effective-agents)；20 轮 Agent 累计输入 135,000 Token（末轮 11.74 倍）[[23]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。4.00 USD/GPU-h 下有效吞吐从 200 提到 2,400 tok/s/GPU，百万 Token 成本由 5.5556 降至 0.4630 USD。
 
 全书四维映射：算力与拓扑对应 `frag`、`mig`、`deadlock`、`drf`、`allreduce`、`mtbi` 与 `pp_bubble`；时延与显存对应 `kv_tok`、`kv_pool`、`kv_area`、`roofline`、`pd_ratio`、`kv_xfer`、`prefix_breakeven` 与 `warmpool`；正确性与韧性对应 `straggler`、`daly`、`restore_storm`、`rollout_bubble`、`slo_union`、`failover`、`samplesize`、`agent_chain` 与 `dr_rpo`；效能与经济性对应 `spot`、`semcache`、`agent_quad` 与 `cost_1m`。
@@ -19,7 +19,7 @@
 | 1 | 池化、成组与潮汐 | `frag` `mig` `deadlock` `drf` `allreduce` `spot` | 碎片搁浅、切分折损、成组死锁与 Spot 盈亏 | [AI-01](./01-gpu-pooling-fragmentation.md) – [AI-04](./04-train-infer-colocation.md) |
 | 2 | 训练、木桶与 ETTR | `mtbi` `straggler` `pp_bubble` `daly` `restore_storm` `rollout_bubble` | 中断间隔、慢卡损耗、最优周期与恢复风暴 | [AI-05](./05-distributed-training-fault-tolerance.md) – [AI-08](./08-training-data-pipeline-posttrain.md) |
 | 3 | 在线推理与 PD 分离 | `kv_tok` `kv_pool` `kv_area` `roofline` `pd_ratio` `kv_xfer` `prefix_breakeven` `warmpool` | 并发上限、PD 配比、卸载盈亏与热池余量 | [AI-09](./09-inference-queueing-kv-memory.md) – [AI-12](./12-model-weight-distribution-scaling.md) |
-| 4 | 网关、SLO 与治理 | `slo_union` `failover` `samplesize` `semcache` | 联合预算、切商兼容折损、门禁样本与缓存拐点 | [AI-13](./13-llm-slo-token-rate-limiting.md) – [AI-16](./16-semantic-cache-structured-output.md) |
+| 4 | 网关、SLO 与治理 | `slo_union` `failover` `samplesize` `semcache` | 联合预算、切商兼容折损、校验机制样本与缓存拐点 | [AI-13](./13-llm-slo-token-rate-limiting.md) – [AI-16](./16-semantic-cache-structured-output.md) |
 | 5 | Agent 与单位经济 | `agent_chain` `agent_quad` `cost_1m` `dr_rpo` | 链式衰减、二次 Token、百万单价与跨区 RPO | [AI-17](./17-multimodal-serving-pipelines.md) – [AI-20](./20-gpu-fleet-capacity-planning.md) |
 
 ## 第 1 章 · 算力池化、成组调度与潮汐算术
@@ -51,7 +51,7 @@ $$U_{\text{SM}} = \frac{n \cdot s_{\text{SM}}}{7}, \qquad U_{\text{HBM}} = \frac
 
 出处：NVIDIA MIG 架构定义 7 个 SM 切片与 8 个显存切片[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)，H100 80 GB 显存带宽标称 3,350 GB/s[[3]](https://www.nvidia.com/en-us/data-center/h100/)；正文见 [AI-01](./01-gpu-pooling-fragmentation.md) 第 2.1–2.2 节。
 
-适用条件：A100/H100 80 GB 的 7×8 硬件切片几何（默认 `bw_gbs=3350.0`，算 A100 SXM 时第 6 参数传 `2039.0`）。混切须满足物理槽位对齐，重配需清空整卡容器。
+适用条件：A100/H100 80 GB 的 7×8 硬件切片几何（默认 `bw_gbs=3350.0`，算 A100 SXM 时第 6 参数传 2039.0）。混切须满足物理槽位对齐，重配需清空整卡容器。
 
 ```text
 $ python3 tools/arith.py mig 7 1 10
@@ -295,7 +295,7 @@ $$\text{KV}_{\text{total}} = \text{TP} \cdot \left(B_{\text{gpu}} - \frac{W}{\te
 
 出处：PagedAttention 池化模型[[13]](https://arxiv.org/abs/2309.06180)与 4×H100 对账；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 3.2 节与 [AI-15](./15-quantization-drift-eval-gates.md) 第 1.1 节。
 
-适用条件：容量统一用 GiB（`72.0` = 80 GiB × 0.90，`4.0` 为激活/CUDA Graph/NCCL 预留），且需满足 $`\text{TP} \le n_{\text{kv}}`$ 以避免 KV 头跨卡复制；若 $`\text{TP} > n_{\text{kv}}`$，有效唯一 Token 上限需除以复制倍数 $`\text{TP}/n_{\text{kv}}`$。口径差异：`tools/arith.py kv_pool` 传入两位小数 `131.42` GiB 得 `460,652` Token，而 `calc/09.py` 用精确参数量 $`70{,}553{,}706{,}496 \times 2 / 2^{30}`$ 得 `460,663`（差 11 Token，4K 并发均为 112、16K 均为 28）。
+适用条件：容量统一用 GiB（72.0 = 80 GiB × 0.90，4.0 为激活/CUDA Graph/NCCL 预留），且需满足 $`\text{TP} \le n_{\text{kv}}`$ 以避免 KV 头跨卡复制；若 $`\text{TP} > n_{\text{kv}}`$，有效唯一 Token 上限需除以复制倍数 $`\text{TP}/n_{\text{kv}}`$。口径差异：`tools/arith.py kv_pool` 传入两位小数 131.42 GiB 得 460,652 Token，而 `calc/09.py` 用精确参数量 $`70{,}553{,}706{,}496 \times 2 / 2^{30}`$ 得 460,663（差 11 Token，4K 并发均为 112、16K 均为 28）。
 
 ```text
 $ python3 tools/arith.py kv_pool 131.42 4 72.0 4.0 320
@@ -377,7 +377,7 @@ $$V_{\text{GB}} = V_{\text{GiB}} \cdot \frac{1024^3}{10^9}, \qquad T_{\text{xfer
 
 出处：DistServe 与 Mooncake（FAST 2025）[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[17]](https://www.usenix.org/conference/fast25/presentation/qin)；正文见 [AI-10](./10-prefill-decode-disaggregation.md) 第 3.1–3.3 节。
 
-适用条件：纯带宽传输下界。口径差异：`tools/arith.py kv_xfer 5.0 170.0` 输出 `31.58 ms`，`calc/10.py` 额外叠加 0.5 ms 控制面握手得 `32.1 ms`；多对一扇入拥塞退化见 AI-10 第 3.3 节。
+适用条件：纯带宽传输下界。口径差异：`tools/arith.py kv_xfer 5.0 170.0` 输出 31.58 ms，`calc/10.py` 额外叠加 0.5 ms 控制面握手得 32.1 ms；多对一扇入拥塞退化见 AI-10 第 3.3 节。
 
 ```text
 $ python3 tools/arith.py kv_xfer 5.0 170.0
@@ -470,7 +470,7 @@ raw_avail=99.9975%, eff_avail=99.8980%
 
 双商各 99.5% 理论可达 99.9975%；计入 5% 兼容折损降至 99.9726%，折损达 20% 则跌破 3 个 9（99.8980%）。
 
-### 4.3 发布质量门禁两比例样本量（`samplesize`）
+### 4.3 发布质量校验两比例样本量（`samplesize`）
 
 $$n = \left\lceil \frac{\left(z_{1-\alpha/2}\sqrt{2\bar{p}(1-\bar{p})} + z_{1-\beta}\sqrt{p_0(1-p_0)+p_1(1-p_1)}\right)^2}{(p_1 - p_0)^2} \right\rceil$$
 
@@ -653,8 +653,8 @@ arith.py selftest OK (28 formulas + 25 chapter scripts)
 
 显存与检查点容量统一用二进制（KiB / MiB / GiB / TiB，$`1\text{ GiB}=1.07374\text{ GB}`$），互联与存储带宽用十进制（GB/s、TB/s、Gbps），算力用稠密 TFLOPS。`allreduce`、`restore_storm`、`kv_xfer`、`dr_rpo` 均在内部自动完成二进制到十进制换算。速算脚本与章节仿真有三处有意精简差异：
 
-- **权重舍入差异（`kv_pool` vs `calc/09.py`）**：`kv_pool` 传 `131.42` GiB 得 `460,652` Token，`calc/09.py` 用精确参数量算得 `460,663`（差 11 Token，4K/16K 并发硬上限同为 112 / 28）。
-- **控制面握手差异（`kv_xfer` vs `calc/10.py`）**：`kv_xfer` 输出纯带宽项 `31.58 ms`，`calc/10.py` 另加 0.5 ms RDMA 握手得 `32.1 ms`。
+- **权重舍入差异（`kv_pool` vs `calc/09.py`）**：`kv_pool` 传 131.42 GiB 得 460,652 Token，`calc/09.py` 用精确参数量算得 460,663（差 11 Token，4K/16K 并发硬上限同为 112 / 28）。
+- **控制面握手差异（`kv_xfer` vs `calc/10.py`）**：`kv_xfer` 输出纯带宽项 31.58 ms，`calc/10.py` 另加 0.5 ms RDMA 握手得 32.1 ms。
 - **一阶与高阶检查点差异（`daly` vs `calc/07.py`）**：`daly` 用 Young 一阶周期与线性减法近似（适合 $`\delta \ll M`$ 且总损耗 $`w < 20\%`$）；存盘耗时超 MTBI 5% 或总损耗超 20% 时（如 0.5 h MTBI、$`\delta=60\text{ s}`$、$`R=180\text{ s}`$ 偏低约 4.9 pp），用 `run 07` 取 Daly（2006）高阶精确解。
 
 ### 6.3 评审中的五类常见误算陷阱
@@ -675,7 +675,7 @@ arith.py selftest OK (28 formulas + 25 chapter scripts)
 - [ ] **PD 分离与传输延迟核对**：跑 `pd_ratio` 与 `kv_xfer`。传输耗时超 TTFT 目标 15% 或输入输出比昼夜波动超 2 倍时，保留 Flex 池或退回同池 Chunked Prefill（3.5、3.6 节）。
 - [ ] **KV 卸载与冷启动热池校验**：跑 `prefix_breakeven` 与 `warmpool`。有效读带宽低于 `breakeven_BW` 1.5 倍时关闭卸载；热池低于输出值时先优化权重加载再降冗余（3.7、3.8 节）。
 - [ ] **流式 SLO 与双商容灾对账**：跑 `slo_union` 与 `failover`。Boole 上界超错误预算或兼容折损令有效可用性跌穿承诺档位时，收紧单项阈值并补齐跨商回归测试（4.1、4.2 节）。
-- [ ] **量化门禁与语义缓存红线**：跑 `samplesize` 与 `semcache`。影子流量样本低于 `n_per_arm` 不得提前放量；离线误召回率超过 `breakeven_fp` 一半时提高相似度阈值或关闭高危租户缓存（4.3、4.4 节）。
+- [ ] **量化校验与语义缓存红线**：跑 `samplesize` 与 `semcache`。影子流量样本低于 `n_per_arm` 不得提前放量；离线误召回率超过 `breakeven_fp` 一半时提高相似度阈值或关闭高危租户缓存（4.3、4.4 节）。
 - [ ] **Agent 预算与成本/容灾核验**：上线前跑 `agent_chain` 与 `agent_quad` 设步数、墙钟与美元三元硬熔断；季度复算 `cost_1m` 核对全天 Goodput，跨区训练按 `dr_rpo` 核对专线与目标存储写带宽（5.1–5.4 节）。
 
 ## 延伸阅读

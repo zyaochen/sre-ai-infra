@@ -1,13 +1,13 @@
 {
   "type": "sequence",
-  "title": "不可逆工具调用须经幂等键、策略门禁与人工审批",
+  "title": "不可逆工具调用须经幂等键、策略校验机制与人工审批",
   "subtitle": "写操作与不可逆动作必须由模型外策略层强制校验并绑定去重键后执行",
   "source": "来源：MCP Tools 规范、IETF Idempotency-Key 草案与 Stripe 文档",
   "actors": [
     "Agent 编排器",
     {
       "name": "策略网关",
-      "sub": "指纹 · 预算 · 门禁"
+      "sub": "指纹 · 预算 · 校验机制"
     },
     {
       "name": "人工审批",
@@ -56,7 +56,7 @@
   "sections": [
     {
       "at": 0,
-      "label": "准入与人工门禁"
+      "label": "准入与人工校验机制"
     },
     {
       "at": 4,

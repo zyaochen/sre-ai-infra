@@ -49,9 +49,9 @@
 <text x="450" y="640.5" font-size="13" fill="#1F2329" text-anchor="end">逐帧透传 SSE 与响应头余量</text>
 <polyline points="460,649 192,649" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="192,643 182,649 192,655" fill="#8F959E"/>
-<rect x="40" y="665" width="269" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="174.5" y="681.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段三：流尾结算或异常兜底（Reconcile）</text>
-<line x1="317" y1="677" x2="1160" y2="677" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="665" width="294.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="187.2" y="681.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段三：流尾结算或异常备用保障（Reconcile）</text>
+<line x1="342.4" y1="677" x2="1160" y2="677" stroke="#EFF0F1" stroke-width="1"/>
 <text x="470" y="715.5" font-size="13" fill="#1F2329">Lua Reconcile: 退还 700-320=380</text>
 <text x="470" y="735.5" font-size="13" fill="#1F2329">tok，释放并发槽</text>
 <polyline points="460,744 728,744" fill="none" stroke="#8F959E" stroke-width="2"/>

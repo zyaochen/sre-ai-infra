@@ -65,7 +65,7 @@
 <text x="864.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">EPP 实时饱和度</text>
 <text x="864.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">ext-proc 准入反馈</text>
 <rect x="974.4" y="128" width="185.6" height="436" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
-<text x="1067.2" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">跨层闭环</text>
+<text x="1067.2" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">跨层完整链路</text>
 <rect x="990.4" y="184" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
 <text x="1067.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">单次流式 Trace</text>
 <rect x="990.4" y="238" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>

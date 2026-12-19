@@ -12,7 +12,7 @@
 
 本篇落在全书四个核心维度上：时延与显存把 [AI-09](./09-inference-queueing-kv-memory.md) 的 KV 池上限转化为扩缩提前量与 TTFT 保护公式；算力与拓扑说明本地 NVMe 亲和与 TP=4 调度对扩容落地的约束；正确性与韧性剖析编译缓存哈希漂移、惊群与探针重启循环；效能与经济性把冷启动秒数直接换算为 Warm Pool 空卡成本。通用 HPA 与预测缓冲见 [CTL-09](https://zyaochen.github.io/sre-control/09-autoscaling-loops/) 与 [CTL-10](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)，制品库与容器存储底层见 [PLT-06](https://zyaochen.github.io/sre-platform/06-artifact-registry-image-distribution/) 与 [SYS-12](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)。
 
-![推理弹性闭环由四层衔接，任一层拖慢都吃掉热池余量](assets/12-model-weight-distribution-scaling/fig-01.svg)
+![推理弹性完整链路由四层衔接，任一层拖慢都吃掉热池余量](assets/12-model-weight-distribution-scaling/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -246,7 +246,7 @@ spec:
 
 2025 年 6 月 19 日，vLLM 维护者建立主跟踪 Issue #19824（`[Feature]: Improve startup time UX`），指出启动缓慢已成为自动扩缩与模型切换的主要痛点，迫使用户开启 `--enforce-eager` 牺牲性能[[22]](https://github.com/vllm-project/vllm/issues/19824)。Issue 披露的 Llama-70B-FP8（TP=8）实测分项为：手动 P2P 自检约 60 s（可设 `VLLM_SKIP_P2P_CHECK=1` 跳过）、热页缓存加载权重约 10 s、Dynamo 字节码转换约 15 s、`torch.compile` 约 70 s、CUDA Graph 捕获约 60 s。即便权重全热仍超 215 s；非 SM80/SM90 节点还会在首请求触发 30–60 s 动态 PTX 编译[[22]](https://github.com/vllm-project/vllm/issues/19824)。
 
-6 月 30 日，社区在 Issue #20264 贴出持久化 `/root/.cache/vllm/torch_compile_cache/8715b0a56a/rank_0_0` 后的 A100 Kubernetes 扩容日志（1 扩 2 副本）[[23]](https://github.com/vllm-project/vllm/issues/20264)。日志显示权重加载仅 0.69 s（总模型加载 3.4213 GiB、0.90 s），命中缓存后 Dynamo 转换仍耗 7.51 s，CUDA Graph 捕获耗 17 s（0.48 GiB），`init engine` 共计 34.11 s。但 Pod 从 `0/1` 到 `1/1` Ready 仍耗 59 s，有约 25–30 s 未计入 `init engine` 日志的启动前开销[[23]](https://github.com/vllm-project/vllm/issues/20264)。`#19824` 后续社区火焰图剖析显示，这类开销主要来自 Python 依赖导入、模型检查与引擎子进程派生[[22]](https://github.com/vllm-project/vllm/issues/19824)。这要求预算以 K8s 端到端壁钟时间为准，并同步治理 P2P 自检与图捕获档位。
+6 月 30 日，社区在 Issue #20264 贴出持久化 `/root/.cache/vllm/torch_compile_cache/8715b0a56a/rank_0_0` 后的 A100 Kubernetes 扩容日志（1 扩 2 副本）[[23]](https://github.com/vllm-project/vllm/issues/20264)。日志显示权重加载仅 0.69 s（总模型加载 3.4213 GiB、0.90 s），命中缓存后 Dynamo 转换仍耗 7.51 s，CUDA Graph 捕获耗 17 s（0.48 GiB），`init engine` 共计 34.11 s。但 Pod 从 0/1 到 1/1 Ready 仍耗 59 s，有约 25–30 s 未计入 `init engine` 日志的启动前开销[[23]](https://github.com/vllm-project/vllm/issues/20264)。`#19824` 后续社区火焰图剖析显示，这类开销主要来自 Python 依赖导入、模型检查与引擎子进程派生[[22]](https://github.com/vllm-project/vllm/issues/19824)。这要求预算以 K8s 端到端壁钟时间为准，并同步治理 P2P 自检与图捕获档位。
 
 ### 5.2 【公开事件·审计报告】NVIDIA Dynamo v1.2.0 动态 Worker ID 污染 vLLM 编译缓存哈希（Issue #10695，2026 年 6 月）
 
@@ -274,7 +274,7 @@ KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重
 
 - [ ] **1. 拆解单副本五段壁钟时间**：执行 `kubectl describe pod <pod>` 提取 `Scheduled → Pulled → Created → Started → Ready`，并对照 `Loading weights`、`Dynamo bytecode`、`Graph capturing` 与 `init engine` 日志。端到端超 90 s 时先治占比超 30% 的主导段（图 9），不以局部引擎日志代替就绪壁钟。
 - [ ] **2. 排查镜像拉取模式与解压瓶颈**：核查 `/etc/containerd/config.toml` 与 `Pulled - Pulling` 耗时。拉镜像超 30 s 且开了 FUSE 懒加载时，切换 SOCI v0.11.0+ `parallel_pull_unpack` 或主力镜像 DaemonSet 预拉，并将权重剥离至 OCI Image Volume 或独立缓存卷。
-- [ ] **3. 拦截并发扩容源站惊群**：监控扩容窗口内对象存储/制品库出口带宽与 `429`/`503`。并发拉起 ≥ 4 个 70B 副本若单副本速率低于网卡 50%（或 16 副本超 60 s），停增单节点并发连接，改由 Dragonfly/Kraken P2P（发布前预热热种）或 `LocalModelCache` 承接。
+- [ ] **3. 拦截并发扩容源站惊群**：监控扩容窗口内对象存储/制品库出口带宽与 429/503。并发拉起 ≥ 4 个 70B 副本若单副本速率低于网卡 50%（或 16 副本超 60 s），停增单节点并发连接，改由 Dragonfly/Kraken P2P（发布前预热热种）或 `LocalModelCache` 承接。
 - [ ] **4. 核对并移除冗余 `storageInitializer` 落盘**：执行 `kubectl get pod <pod> -o jsonpath='{.spec.initContainers[*].name}'`。已用 `runai_streamer` 或本地 NVMe 缓存却仍带百 GB 下载 InitContainer 时，按 KServe PR #4970 设 `storageInitializer` `enabled: false`。
 - [ ] **5. 校验机内权重加载器吞吐底线**：以 `权重 GB / Loading weights 秒数` 核算。本地 NVMe 或并行存储吞吐低于 5 GB/s（70B 超 28 s）时，将 `--load-format auto` 换为 `fastsafetensors`（GDS）或 `runai_streamer` 并设 `concurrency` 与 `memory_limit`。
 - [ ] **6. 验收 `torch_compile_cache` 跨 Pod 复用**：连续重建两次 Pod 并核对 `kubectl logs <pod> | grep -E "torch_compile_cache|Directly load|torch.compile took"`。若目录哈希漂移（第 5.2 节）或编译超 15 s，排查注入 `additional_config` 的动态字段，并改为只读挂载离线预构建缓存。
@@ -290,14 +290,14 @@ KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：本篇 Llama 3.1 70B 权重与 KV 池常量来源，及 80% 安全水位与 90%+ 抢占拐点推导。
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：P 池与 D 池独立弹性配比与 RDMA KV 传输隔离。
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：配合 EPP 路由器做前缀感知选址，防扩容冲散缓存命中率。
-- [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：冷启动窗口内通过入口 Token 限流与弃载为弹性扩容兜底。
+- [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：冷启动窗口内通过入口 Token 限流与弃载为弹性扩容备用保障。
 - [AI-20｜Agent 与 AI 经济性｜GPU 机群容量规划与多区域容灾：交付周期、配额枯竭、跨区流量切换与架构演进](./20-gpu-fleet-capacity-planning.md)：单区 GPU 配额枯竭使冷节点拉起失败时的跨区容量与切换方案。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](https://zyaochen.github.io/sre-control/09-autoscaling-loops/)：HPA/KEDA 通用相位滞后、死区与稳定窗口控制论。
 - [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)：周期波峰的预测提前量与回退保护。
 - [PLT-06｜交付与自依赖｜制品库、镜像分发与大规模拉取风暴：OCI Registry 高可用、限流熔断与 P2P 加速](https://zyaochen.github.io/sre-platform/06-artifact-registry-image-distribution/)：OCI 制品库高可用、限流熔断与拉取风暴治理。
 - [SYS-12｜容器运行时｜镜像存储与运行时链路：OverlayFS、按需拉取、containerd、runc 与 PLEG](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)：containerd 快照器、OverlayFS 与按需拉取存储栈底层。
 - [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：NVMe、并行文件系统与 GDS 高带宽数据路径。
-- [DATA-18｜AI 数据底座｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：对象存储出口限流、并发读放大与缓存预热。
+- [DATA-18｜AI 数据基础设施｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：对象存储出口限流、并发读放大与缓存预热。
 - [RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](https://zyaochen.github.io/sre-runtime/17-graceful-shutdown-startup-probes/)：探针预算、编译预热与优雅停机排空防线。
 
 ## 参考文献

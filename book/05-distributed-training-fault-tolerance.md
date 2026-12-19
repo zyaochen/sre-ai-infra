@@ -19,7 +19,7 @@
 | 第 1 章 · 串联脆弱性与 MTBI 算术 | 单卡故障为何锁死万卡作业，不同规模多久断一次 | 3D 并行屏障、串联泊松定律、检测空等算术 | `calc/05.py`、作业事件日志 |
 | 第 2 章 · NCCL 看门狗与 Flight Recorder | 集合通信挂起等多久，怎样区分真故障、慢卡与脱同步 | IB 30 s / Watchdog 600 s 分层、心跳、环形缓冲对齐 | `TORCH_NCCL_*`、`torchfrtrace` |
 | 第 3 章 · 隔离、热备池与弹性重配置 | 怎样先隔离再重排，热备留多少，弹性编排怎么选 | NPD + `NoExecute` + `podFailurePolicy`、泊松在修队列 | `kubectl`、NPD、`torchrun`、NVRx |
-| 第 4 章 · 入列健康预检与毒节点拦截 | 怎样挡住重启能开机、满载就 Xid 的间歇性毒节点 | DCGM L1–L4、`all_reduce_perf`、两击与柠檬机门禁 | `dcgmi diag`、`nccl-tests`、`aznhc` |
+| 第 4 章 · 入列健康预检与毒节点拦截 | 怎样挡住重启能开机、满载就 Xid 的间歇性毒节点 | DCGM L1–L4、`all_reduce_perf`、两击与柠檬机校验机制 | `dcgmi diag`、`nccl-tests`、`aznhc` |
 | 第 5 章 · 典型故障与公开事故 | 真实万卡集群和开源控制面都在哪些环节踩过坑 | NVLink 停顿、柠檬机、看门狗强杀、CRD 缺陷 | Llama 3 / RSC / MegaScale / Issue |
 | 第 6 章 · Runbook | 值班遇到 NCCL 超时、连环重启或 Xid 先查什么 | 12 条量化检查项、阈值与止损动作 | `nvidia-smi`、`dcgmi`、`fr_trace` |
 
@@ -43,7 +43,7 @@ $$\Lambda_{\text{day}}(N) = \frac{N \cdot r_f}{1000}, \qquad \text{MTBI}(N) = \f
 
 用 `python3 calc/05.py` 对四组公开一手单节点故障率基准复算 128 至 16,384 卡六档规模。第一组为 Meta RSC-2 轻载，$`r_f = 2.340`$、年化 0.854、单机 MTTF 427.4 d[[2]](https://arxiv.org/abs/2410.21680)。第二组为 Llama 3 405B 硬件三类汇总（Table 5 汇总 GPU/Network/Host 共 324 次，含 6 次归为疑似硬件的 SDC），$`r_f = 2.930`$、年化 1.069、单机 MTTF 341.3 d[[1]](https://arxiv.org/abs/2407.21783)。第三组为 Llama 3 405B 全量意外（419 次），$`r_f = 3.789`$、年化 1.383、单机 MTTF 263.9 d[[1]](https://arxiv.org/abs/2407.21783)。第四组为 Meta RSC-1 重载，$`r_f = 6.500`$、年化 2.373、单机 MTTF 153.8 d[[2]](https://arxiv.org/abs/2410.21680)。
 
-| 作业规模 (GPU / 节点) | RSC-2 (`2.34`) MTBI / 24h 存活 | Llama 3 硬件三类 (`2.93`) MTBI / 24h 存活 | Llama 3 全量意外 (`3.79`) MTBI / 日中断 / 24h 存活 | RSC-1 (`6.50`) MTBI / 日中断 / 24h 存活 |
+| 作业规模 (GPU / 节点) | RSC-2 (2.34) MTBI / 24h 存活 | Llama 3 硬件三类 (2.93) MTBI / 24h 存活 | Llama 3 全量意外 (3.79) MTBI / 日中断 / 24h 存活 | RSC-1 (6.50) MTBI / 日中断 / 24h 存活 |
 |---|---:|---:|---:|---:|
 | 128 卡 / 16 节点 | 641.03 h / 96.33% | 512.00 h / 95.42% | 395.91 h / 0.06 次 / 94.12% | 230.77 h / 0.10 次 / 90.12% |
 | 512 卡 / 64 节点 | 160.26 h / 86.09% | 128.00 h / 82.90% | 98.98 h / 0.24 次 / 78.47% | 57.69 h / 0.42 次 / 65.97% |
@@ -70,9 +70,9 @@ $$\text{ETTR} \approx \frac{\text{MTBI}}{\text{MTBI} + \frac{D + W_{\text{swap}}
 
 ### 2.1 三层超时链条：IB Verbs、PyTorch Watchdog 与心跳监控
 
-1. **传输层（InfiniBand / RoCE Verbs 超时）**：NVIDIA NCCL 由 `NCCL_IB_TIMEOUT` 与 `NCCL_IB_RETRY_CNT` 控制底层 RDMA 重试[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。单次 Local Ack Timeout 公式为 $`4.096\,\mu\text{s} \times 2^{\text{timeout}}`$。自 NCCL 2.23 起默认 `NCCL_IB_TIMEOUT=20`（单次约 4.295 s；2.14–2.22 为 `18`，更早为 `14`，设 `0` 或 `>= 32` 则无限超时）。配合默认 `NCCL_IB_RETRY_CNT=7`，对端失联时约 30.06 s（7 × 4.3 s）即从 `ibv_poll_cq` 报出错误码 12[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。超大拥塞网络可调至 `21`–`22` 防瞬时拥塞误报，避免盲目拉高到 `24` 以上。
+1. **传输层（InfiniBand / RoCE Verbs 超时）**：NVIDIA NCCL 由 `NCCL_IB_TIMEOUT` 与 `NCCL_IB_RETRY_CNT` 控制底层 RDMA 重试[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。单次 Local Ack Timeout 公式为 $`4.096\,\mu\text{s} \times 2^{\text{timeout}}`$。自 NCCL 2.23 起默认 `NCCL_IB_TIMEOUT=20`（单次约 4.295 s；2.14–2.22 为 18，更早为 14，设 0 或 `>= 32` 则无限超时）。配合默认 `NCCL_IB_RETRY_CNT=7`，对端失联时约 30.06 s（7 × 4.3 s）即从 `ibv_poll_cq` 报出错误码 12[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。超大拥塞网络可调至 21–22 防瞬时拥塞误报，避免盲目拉高到 24 以上。
 2. **进程组看门狗层（`ProcessGroupNCCL` Watchdog）**：PyTorch `init_process_group(backend="nccl")` 默认超时 10 分钟（600 s；其他后端 30 分钟）[[6]](https://docs.pytorch.org/docs/stable/distributed.html)。因为 CUDA 异步执行，主线程提交集合通信 kernel 后即返回，由后台 watchdog 线程轮询完成事件。遇到 NVLink load/store 静默停顿、CPU 死锁或未抛底层错误的卡死时，传输层 30 s 机制不会触发，整个作业硬等满 600 s。
-3. **监控心跳兜底层（Monitoring Thread）**：当 watchdog 线程自身因驱动或 GPU 掉线卡死在 `cudaEventQuery` 或 `ncclCommAbort` 等 API 内时，需由独立监控线程兜底。设置 `TORCH_NCCL_ENABLE_MONITORING=1` 后，监控线程会在超过 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC`（默认 480 s）未收到心跳时强行中止进程[[5]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)，防止坏机锁死僵尸作业。
+3. **监控心跳备用保障层（Monitoring Thread）**：当 watchdog 线程自身因驱动或 GPU 掉线卡死在 `cudaEventQuery` 或 `ncclCommAbort` 等 API 内时，需由独立监控线程备用保障。设置 `TORCH_NCCL_ENABLE_MONITORING=1` 后，监控线程会在超过 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC`（默认 480 s）未收到心跳时强行中止进程[[5]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)，防止坏机锁死僵尸作业。
 
 ![默认 600 秒看门狗让故障后的万卡集群空等十倍时间](assets/05-distributed-training-fault-tolerance/fig-03.svg)
 
@@ -82,15 +82,15 @@ $$\text{ETTR} \approx \frac{\text{MTBI}}{\text{MTBI} + \frac{D + W_{\text{swap}}
 
 | 环境变量 | 可选值与默认值 | 真实机制与生产取舍 |
 |---|---|---|
-| `TORCH_NCCL_ASYNC_ERROR_HANDLING` | `0` / `1` / `2` / `3`（默认 `3`） | `0` 不处理；`1` 中止通信域并销毁进程；`2` 仅中止通信域；`3` 直接销毁进程而不调 `ncclCommAbort`（避免在损坏 CUDA 上下文里卡死）。常规弹性重启保持默认 `3`。 |
-| `TORCH_NCCL_BLOCKING_WAIT` | `0` / `1`（默认非阻塞） | 控制 `Work.wait()` 是否阻塞等待完成；开启会破坏计算与通信重叠、压低 MFU，仅用于线下排障复现，生产保持关闭。 |
-| `TORCH_NCCL_ENABLE_MONITORING` | `0` / `1`（建议 `1`） | 启动监控线程，当 watchdog 卡在 CUDA/NCCL 调用且超时无心跳时中止进程。 |
-| `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC` | 正整数秒（默认 `480`） | watchdog 心跳阈值；若通信组超时压到 180–300 s，心跳同步调至 120–240 s。 |
-| `TORCH_NCCL_TRACE_BUFFER_SIZE` | `0` 禁用；正整数（教程默认/推荐 `2000`） | 每 Rank 内存环形缓冲区容量，零磁盘 I/O 记录最近 `N` 条集合通信事件与栈帧。 |
+| `TORCH_NCCL_ASYNC_ERROR_HANDLING` | 0 / 1 / 2 / 3（默认 3） | 0 不处理；1 中止通信域并销毁进程；2 仅中止通信域；3 直接销毁进程而不调 `ncclCommAbort`（避免在损坏 CUDA 上下文里卡死）。常规弹性重启保持默认 3。 |
+| `TORCH_NCCL_BLOCKING_WAIT` | 0 / 1（默认非阻塞） | 控制 `Work.wait()` 是否阻塞等待完成；开启会破坏计算与通信重叠、压低 MFU，仅用于线下排障复现，生产保持关闭。 |
+| `TORCH_NCCL_ENABLE_MONITORING` | 0 / 1（建议 1） | 启动监控线程，当 watchdog 卡在 CUDA/NCCL 调用且超时无心跳时中止进程。 |
+| `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC` | 正整数秒（默认 480） | watchdog 心跳阈值；若通信组超时压到 180–300 s，心跳同步调至 120–240 s。 |
+| `TORCH_NCCL_TRACE_BUFFER_SIZE` | 0 禁用；正整数（教程默认/推荐 2000） | 每 Rank 内存环形缓冲区容量，零磁盘 I/O 记录最近 `N` 条集合通信事件与栈帧。 |
 | `TORCH_NCCL_DUMP_ON_TIMEOUT` | `true` / `false`（默认 `false`） | 需在 `TORCH_NCCL_TRACE_BUFFER_SIZE > 0` 时生效；超时或异常时自动落盘各 Rank 诊断文件至 `TORCH_NCCL_DEBUG_INFO_TEMP_FILE`。 |
-| `TORCH_NCCL_WAIT_TIMEOUT_DUMP_MILSEC` | 毫秒整数 | 退出前额外等待转储落盘的宽限窗；配合 `TORCH_NCCL_COORD_CHECK_MILSEC`（默认 `1000` ms）经 `TCPStore` 侧信道同步触发全员转储。 |
-| `TORCH_NCCL_ENABLE_TIMING` | `0` / `1` | 记录集合通信起始 CUDA Event 以统计单次耗时，区分慢卡与真挂起。 |
-| `TORCH_NCCL_DESYNC_DEBUG` | `0` / `1` | 开启集合通信脱同步定位；有额外协调开销，日常优先常驻 Flight Recorder。 |
+| `TORCH_NCCL_WAIT_TIMEOUT_DUMP_MILSEC` | 毫秒整数 | 退出前额外等待转储落盘的宽限窗；配合 `TORCH_NCCL_COORD_CHECK_MILSEC`（默认 1000 ms）经 `TCPStore` 侧信道同步触发全员转储。 |
+| `TORCH_NCCL_ENABLE_TIMING` | 0 / 1 | 记录集合通信起始 CUDA Event 以统计单次耗时，区分慢卡与真挂起。 |
+| `TORCH_NCCL_DESYNC_DEBUG` | 0 / 1 | 开启集合通信脱同步定位；有额外协调开销，日常优先常驻 Flight Recorder。 |
 
 调低进程组超时前需核查检查点写盘、`torch.compile` 首次编译与全量评估耗时：若存在 6–8 分钟同步阻塞，贸然把全局超时压到 60 s 会引发大面积误杀。成熟做法是将检查点迁为两阶段异步快照（[AI-07](./07-checkpoint-orchestration-ettr.md)），对纯训练通信组设置 120–180 s 超时，并用心跳线程兜住进程级失联。
 
@@ -210,7 +210,7 @@ torchrun \
 
 ## 第 4 章 · 入列前主动健康预检与毒节点拦截
 
-被动自愈有一个天然盲区：节点报 Xid 79 掉卡后被冷重启，空载开机 `nvidia-smi` 能识别全部 8 张卡，调度器误判其恢复健康并放回热备池，半小时后该机满载发热再次掉卡，拖着 1,024 卡作业连续陪葬。Meta RSC 将这类逃过常规检查、反复引发失败的机器定义为柠檬节点（Lemon Nodes）[[2]](https://arxiv.org/abs/2410.21680)。
+被动自愈有一个天然盲区：节点报 Xid 79 掉卡后被冷重启，空载开机 `nvidia-smi` 能识别全部 8 张卡，调度器误判其恢复健康并放回热备池，半小时后该机满载发热再次掉卡，拖着 1,024 卡作业连续中断。Meta RSC 将这类逃过常规检查、反复引发失败的机器定义为柠檬节点（Lemon Nodes）[[2]](https://arxiv.org/abs/2410.21680)。
 
 ### 4.1 为什么被动检测挡不住毒节点：Meta RSC 的 7 维柠檬信号
 
@@ -224,10 +224,10 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 | 预检关卡 | 工具与命令 | 官方参考耗时（Hopper 8 卡） | 覆盖故障类型 | 处置动作 |
 |---|---|---|---|---|
-| 入列前快检（Prologue） | `dcgmi diag -r 1 -j` + Xid/行重映射 + 机内短 `all_reduce_perf` | `< 2.5 s`（DCGM L1）+ 20–40 s 通信基线 | 驱动/NVML 权限、Pending Row Remap、不可恢复 Xid、NVLink 断联 | 任一项不达标拒绝入列并打隔离污点 |
-| 失败后复检（Epilogue） | `dcgmi diag -r 2 -j` + 宿主机内 RNIC-GPU 环回 | `< 10.5 min`（4 卡 `< 2.5 min`） | PCIe 带宽退化、HBM 基础读写与带宽异常、RNIC 失配 | 隔离区跑完通过才允许回归热备池 |
-| 深度烤机（柠檬复测） | `dcgmi diag -r 3 -j` + 同 ToR 跨机 `all_reduce_perf_mpi` | `< 35 min`（4 卡 `< 10 min`） | `diagnostic` 矩阵乘与显存校验、满载功耗/热压（`targeted_power`/`targeted_stress`）、`nvbandwidth`、`nccl_tests` | 两击致败节点需过 L3，失败直转维修 |
-| 返修/交付验收 | `dcgmi diag -r 4 -j` + AzureHPC NHC 全套检验 | `< 2.25 h`（4 卡 `< 45 min`） | 长周期 HBM `memtest`、输入功耗脉冲（`pulse` / Input EDPp） | 新交付与 RMA 换卡归队前全量过门禁 |
+| 入列前快检（Prologue） | `dcgmi diag -r 1 -j` + Xid/行重映射 + 机内短 `all_reduce_perf` | < 2.5 s（DCGM L1）+ 20–40 s 通信基线 | 驱动/NVML 权限、Pending Row Remap、不可恢复 Xid、NVLink 断联 | 任一项不达标拒绝入列并打隔离污点 |
+| 失败后复检（Epilogue） | `dcgmi diag -r 2 -j` + 宿主机内 RNIC-GPU 环回 | < 10.5 min（4 卡 < 2.5 min） | PCIe 带宽退化、HBM 基础读写与带宽异常、RNIC 失配 | 隔离区跑完通过才允许回归热备池 |
+| 深度烤机（柠檬复测） | `dcgmi diag -r 3 -j` + 同 ToR 跨机 `all_reduce_perf_mpi` | < 35 min（4 卡 < 10 min） | `diagnostic` 矩阵乘与显存校验、满载功耗/热压（`targeted_power`/`targeted_stress`）、`nvbandwidth`、`nccl_tests` | 两击致败节点需过 L3，失败直转维修 |
+| 返修/交付验收 | `dcgmi diag -r 4 -j` + AzureHPC NHC 全套检验 | < 2.25 h（4 卡 < 45 min） | 长周期 HBM `memtest`、输入功耗脉冲（`pulse` / Input EDPp） | 新交付与 RMA 换卡归队前全量过校验机制 |
 
 主动预检还需补齐跨机互联与 Xid 精细分类：
 - **NCCL 带宽与环回基准**：用 `nccl-tests` 的 `all_reduce_perf` 核查 `busbw`[[12]](https://github.com/NVIDIA/nccl-tests)。MegaScale（NSDI '24）采用两段轻量自检：先跑宿主机内 RNIC 到内存/GPU 的全网格 Loopback 与 RNIC-to-RNIC 测试查 PCIe 降速，再跑机内 GPU `all-to-all` 验 NVLink，最后与同 ToR 邻居节点跑跨机 `all-reduce` 验 RDMA[[4]](https://arxiv.org/abs/2402.15627)。
@@ -249,7 +249,7 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 | 预检 $`d = 90\%`$ + 复检 + 两击 | 0.110 | 46.93 | 12.93 | 59.87 | 3,353.47 | 259.3× |
 | 预检 $`d = 95\%`$ + 复检 + 两击 | 0.053 | 22.40 | 12.87 | 35.27 | 3,378.07 | 262.5× |
 
-即便单次主动预检对间歇性毒节点的检出率只有 50%，叠加两击隔离即可将总损耗压低 90.2% 至 333.47 GPU·h（ROI 228.7×）；检出率达 90% 时压低 98.2% 至 59.87 GPU·h（ROI 259.3×）。预检只需几十秒，挡住的却是整个 World Size 陪葬重启的爆炸半径。
+即便单次主动预检对间歇性毒节点的检出率只有 50%，叠加两击隔离即可将总损耗压低 90.2% 至 333.47 GPU·h（ROI 228.7×）；检出率达 90% 时压低 98.2% 至 59.87 GPU·h（ROI 259.3×）。预检只需几十秒，挡住的却是整个 World Size 连带失效重启的爆炸半径。
 
 ![90% 检出率的预检叠加两击隔离，将毒节点损耗压低 98%](assets/05-distributed-training-fault-tolerance/fig-08.svg)
 
@@ -273,14 +273,14 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 开源容错栈自身的边界缺陷同样会打断恢复流程：
 
-1. **PyTorch Issue #126544（2024-05-17）**：当 NCCL 集合通信在途期间 CUDA 上下文损坏时，`ProcessGroupNCCL::WorkNCCL::finishedGPUExecutionInternal` 调用 `cudaEventQuery` 经 `c10_cuda_check_implementation` 抛出异常。此时 `ncclCommWatchdog` 直接调用 `abort` 强杀 Python 进程，忽略用户设置的 `TORCH_NCCL_ASYNC_ERROR_HANDLING=0`（NoHandling）、`2`（CleanUpOnly）及 `TORCH_NCCL_ENABLE_MONITORING=0`，阻断框架侧优雅清理与错误通告[[21]](https://github.com/pytorch/pytorch/issues/126544)。这印证了第 3.3 节的结论：面对受损 CUDA 上下文，生产容错需以进程级/Pod 级隔离重拉为兜底防线。
+1. **PyTorch Issue #126544（2024-05-17）**：当 NCCL 集合通信在途期间 CUDA 上下文损坏时，`ProcessGroupNCCL::WorkNCCL::finishedGPUExecutionInternal` 调用 `cudaEventQuery` 经 `c10_cuda_check_implementation` 抛出异常。此时 `ncclCommWatchdog` 直接调用 `abort` 强杀 Python 进程，忽略用户设置的 `TORCH_NCCL_ASYNC_ERROR_HANDLING=0`（NoHandling）、2（CleanUpOnly）及 `TORCH_NCCL_ENABLE_MONITORING=0`，阻断框架侧优雅清理与错误通告[[21]](https://github.com/pytorch/pytorch/issues/126544)。这印证了第 3.3 节的结论：面对受损 CUDA 上下文，生产容错需以进程级/Pod 级隔离重拉为备用保障防线。
 2. **Kubeflow Trainer Issue #1947 与 PR #2320**：Issue #1947（2023-11-17 报告，2023-11-22 关闭）披露，弃用 `elasticPolicy.nProcPerNode` 改用顶层 `spec.nprocPerNode: "2"` 并配 2 个 Worker 副本后，弹性模式将 `WORLD_SIZE` 错设为 `replicas`（2）而非 `replicas * nprocPerNode`（4）[[22]](https://github.com/kubeflow/trainer/issues/1947)。PR #2320（2024-11-04 提交，2024-12-05 合入）则修复了配置 `elasticPolicy` 但省略 `Worker` 规格（仅留 `Master`）导致 `pytorch_defaults.go` 空指针崩溃的缺陷，并在 Validating Webhook 中补齐至少定义 1 个 Worker 副本的校验[[23]](https://github.com/kubeflow/trainer/pull/2320)。升级训练编排组件前需以多机多卡故障注入实测 `WORLD_SIZE` 与驱逐替换链路。
 
 ### 5.4 【示意】单颗间歇性 Xid 79 毒节点绕过裸机启动自检，在 1,024 卡作业引发 8 轮连环重启
 
 以下为按机制构造的示意场景，数字为算例（复算见 `python3 calc/05.py` 第 3 节）。
 
-某 128 台 8 卡节点（1,024 卡）同步预训练作业配有 4 台缓冲备机（共 132 台），无入列压力预检与历史隔离门禁。22:00，`gpu-node-087` 的 3 号卡因供电瞬态跌落在满载 90 min 后抛出 `NVRM: Xid (PCI:0000:5a:00): 79, GPU has fallen off the bus`。
+某 128 台 8 卡节点（1,024 卡）同步预训练作业配有 4 台缓冲备机（共 132 台），无入列压力预检与历史隔离校验机制。22:00，`gpu-node-087` 的 3 号卡因供电瞬态跌落在满载 90 min 后抛出 `NVRM: Xid (PCI:0000:5a:00): 79, GPU has fallen off the bus`。
 
 1. **空等与误放行**：作业沿用默认 600 s 看门狗，127 台健康节点空等 10 分钟后退出；守护脚本对故障机冷重启，空载识别出 8 张卡后立刻标回 `Ready`。
 2. **96.97% 连环重抽**：作业重建时从 132 台节点重抽 128 台，`gpu-node-087` 被再次抽中概率高达 96.97%，单轮叠加 10 min 检测、10 min 加载与 5 min 回退白烧 426.67 GPU·h，随后满载 90 min 再次复发。
@@ -292,15 +292,15 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 - [ ] **核对当前规模对应的理论 MTBI 基线**：运行 `python3 calc/05.py` 对照规模与集群 $`r_f`$ 的正常 MTBI（1,024 卡 49.49 h，16,384 卡 3.09 h）；24 h 实际中断超期望均值 2 倍时转入专项排查。
 - [ ] **核验 `TORCH_NCCL_*` 看门狗与心跳开关**：执行 `env | grep -E '^(TORCH_NCCL_|NCCL_IB_)' | sort`。确认 `TORCH_NCCL_ASYNC_ERROR_HANDLING=3`、`TORCH_NCCL_BLOCKING_WAIT` 关闭、`TORCH_NCCL_ENABLE_MONITORING=1`，且 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC` 不大于进程组超时（120–240 s）。检查点异步化后可将训练通信超时收紧至 180 s。
-- [ ] **检查 InfiniBand / RoCE 传输层超时**：核对 `NCCL_IB_TIMEOUT` 在 `20`–`22`（默认 `20` × `NCCL_IB_RETRY_CNT=7` 约 30.06 s），不设为 `0` 或 `>= 32`。密集出现 `ibv_poll_cq` 错误码 12 时查 `ibstat` 与交换机误码（[NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。
+- [ ] **检查 InfiniBand / RoCE 传输层超时**：核对 `NCCL_IB_TIMEOUT` 在 20–22（默认 20 × `NCCL_IB_RETRY_CNT=7` 约 30.06 s），不设为 0 或 `>= 32`。密集出现 `ibv_poll_cq` 错误码 12 时查 `ibstat` 与交换机误码（[NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。
 - [ ] **采集并对齐 NCCL Flight Recorder 转储**：确认 `TORCH_NCCL_TRACE_BUFFER_SIZE=2000` 与 `TORCH_NCCL_DUMP_ON_TIMEOUT=1` 开启；超时后运行 `torchfrtrace <dump_dir> -o summary.txt`。部分 Rank 未入队判 CPU 脱同步并抓栈；全员已入队或个别无转储则查硬件。
 - [ ] **核查宿主机不可恢复 Xid 与行重映射**：执行 `dmesg -T | grep -i "NVRM: Xid" | tail -n 30`，并查 `nvidia-smi --query-gpu=index,pci.bus_id,remapped_rows.pending,remapped_rows.failure,ecc.errors.uncorrected.volatile.total --format=csv`。命中 Xid 79、95、64 或 `remapped_rows.failure > 0` 立即隔离。
 - [ ] **验证故障节点重排前已完成隔离**：执行 `kubectl get node <node> -o jsonpath='{.spec.unschedulable}{"\t"}{.spec.taints}{"\n"}'`。告警超 10 s 仍可调度则手动 `kubectl cordon <node>`，并打 `gpu.ai/hardware-fault=true:NoExecute` 污点。
 - [ ] **核查 `not-ready` 容忍与 `podFailurePolicy`**：检查 Pod `tolerations` 与 Job `podFailurePolicy`；将默认 `tolerationSeconds: 300` 压至 30–60 s，并对 `DisruptionTarget` 配置 `action: Ignore`。
 - [ ] **核对热备池水位与在修均值**：对照 `python3 calc/05.py` 的 $`\mu_{\text{rep}} + 2.5\sqrt{\mu_{\text{rep}}}`$（1,024 节点 7 天 RMA 配 4%–5%，14 天配 7%）；可用热备连续 24 h 低于 1.5% 触发扩容或压缩 RMA 周期。
-- [ ] **隔离节点执行 DCGM L2/L3 复检**：归队前运行 `dcgmi diag -r 2 -j`（8 卡 Hopper `< 10.5 min`）；Xid 79/95/48 或 24 h 两击节点跑 `dcgmi diag -r 3 -j`（`< 35 min`），任一 `Fail` 转维修。
+- [ ] **隔离节点执行 DCGM L2/L3 复检**：归队前运行 `dcgmi diag -r 2 -j`（8 卡 Hopper < 10.5 min）；Xid 79/95/48 或 24 h 两击节点跑 `dcgmi diag -r 3 -j`（< 35 min），任一 `Fail` 转维修。
 - [ ] **补位前运行 `all_reduce_perf` 巡检**：机内 8 卡与同 ToR 跨机跑 `all_reduce_perf -b 8M -e 2G -f 2 -g 8`，`busbw` 低于健康基线 90% 留在隔离区查链路。
-- [ ] **巡检 24 h 与 28 天柠檬节点榜**：按 RSC 7 特征统计 `multi_node_node_fails`、`xid_cnt` 与 `out_count`；24 h 致败 2 次硬隔离，28 天前 2% 跑 `dcgmi diag -r 4 -j`（`< 2.25 h`）。
+- [ ] **巡检 24 h 与 28 天柠檬节点榜**：按 RSC 7 特征统计 `multi_node_node_fails`、`xid_cnt` 与 `out_count`；24 h 致败 2 次硬隔离，28 天前 2% 跑 `dcgmi diag -r 4 -j`（< 2.25 h）。
 - [ ] **审计重启上限与 Kubeflow 弹性字段**：核对 `torchrun --max-restarts`（2–3）与外层重试乘积并接入零步进熔断；`PyTorchJob` `elasticPolicy` 核验 `WORLD_SIZE == replicas * nprocPerNode` 且已声明 `Worker`。
 
 ## 延伸阅读
@@ -311,7 +311,7 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 - [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md)：承接慢卡在线定位与静默数据损坏（SDC）巡检。
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：异步检查点落盘与恢复风暴治理。
 - [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：器件级硬件失效率与分域搁浅备机算术。
-- [CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：Young/Daly 检查点最优周期与步级控制环。
+- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：Young/Daly 检查点最优周期与步级控制环。
 - [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)：单节点驱动、容器运行时与 Xid 内核自愈。
 - [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)：光模块闪断、RDMA 误码与织网级排障。
 - [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：支撑容错控制面的 DCGM 与 RDMA 遥测采集。

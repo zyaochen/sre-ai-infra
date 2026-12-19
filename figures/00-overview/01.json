@@ -9,8 +9,14 @@
       "note": "21–22 · 2 篇",
       "tone": "base",
       "items": [
-        { "label": "清单与案例库", "sub": "324 项 / 76 起公开案例" },
-        { "label": "算术速查", "sub": "28 公式 / 25 篇脚本" }
+        {
+          "label": "清单与案例库",
+          "sub": "324 项 / 76 起公开案例"
+        },
+        {
+          "label": "算术速查",
+          "sub": "28 公式 / 25 篇脚本"
+        }
       ]
     },
     {
@@ -18,10 +24,22 @@
       "note": "24–27 · 4 篇",
       "tone": "base",
       "items": [
-        { "label": "统一观测", "sub": "DCGM / 双引擎对齐" },
-        { "label": "值班手册", "sub": "75s 定界 / 节点切换" },
-        { "label": "八案回放", "sub": "现场复盘 / 红蓝演练" },
-        { "label": "默认陷阱", "sub": "MIG·Kueue / 90s 存证" }
+        {
+          "label": "统一观测",
+          "sub": "DCGM / 双引擎对齐"
+        },
+        {
+          "label": "值班手册",
+          "sub": "75s 定界 / 节点切换"
+        },
+        {
+          "label": "八案回放",
+          "sub": "现场复盘 / 红蓝演练"
+        },
+        {
+          "label": "默认陷阱",
+          "sub": "MIG·Kueue / 90s 存证"
+        }
       ]
     },
     {
@@ -29,10 +47,22 @@
       "note": "17–20 · 4 篇",
       "tone": "base",
       "items": [
-        { "label": "多模态与扩散", "sub": "视觉膨胀 / 异步队列" },
-        { "label": "Agent 防失控", "sub": "循环熔断 / 沙箱池" },
-        { "label": "AI FinOps", "sub": "$/1M tok / 溢出拐点" },
-        { "label": "容量与容灾", "sub": "交付周期 / 四层保底" }
+        {
+          "label": "多模态与扩散",
+          "sub": "视觉膨胀 / 异步队列"
+        },
+        {
+          "label": "Agent 防失控",
+          "sub": "循环熔断 / 沙箱池"
+        },
+        {
+          "label": "AI FinOps",
+          "sub": "$/1M tok / 溢出拐点"
+        },
+        {
+          "label": "容量与容灾",
+          "sub": "交付周期 / 四层保底"
+        }
       ]
     },
     {
@@ -40,10 +70,22 @@
       "note": "13–16 · 4 篇",
       "tone": "base",
       "items": [
-        { "label": "SLO 与限流", "sub": "TTFT·ITL / Token 双桶" },
-        { "label": "多模型网关", "sub": "SSE 容灾 / 动态路由" },
-        { "label": "量化与漂移", "sub": "FP8 退化 / 评测门禁" },
-        { "label": "缓存与文法", "sub": "语义误召回 / 长上下文" }
+        {
+          "label": "SLO 与限流",
+          "sub": "TTFT·ITL / Token 双桶"
+        },
+        {
+          "label": "多模型网关",
+          "sub": "SSE 容灾 / 动态路由"
+        },
+        {
+          "label": "量化与漂移",
+          "sub": "FP8 退化 / 评测校验"
+        },
+        {
+          "label": "缓存与文法",
+          "sub": "语义误召回 / 长上下文"
+        }
       ]
     },
     {
@@ -51,10 +93,22 @@
       "note": "09–12, 23 · 5 篇",
       "tone": "base",
       "items": [
-        { "label": "排队与 KV", "sub": "连续批 / 重算亚稳态" },
-        { "label": "PD 分离", "sub": "配比算术 / RDMA 传输" },
-        { "label": "前缀与冷启", "sub": "Radix 卸载 / 权重分发" },
-        { "label": "投机解码", "sub": "EAGLE·MTP / 接受率门禁" }
+        {
+          "label": "排队与 KV",
+          "sub": "连续批 / 重算亚稳态"
+        },
+        {
+          "label": "PD 分离",
+          "sub": "配比算术 / RDMA 传输"
+        },
+        {
+          "label": "前缀与冷启",
+          "sub": "Radix 卸载 / 权重分发"
+        },
+        {
+          "label": "投机解码",
+          "sub": "EAGLE·MTP / 接受率校验机制"
+        }
       ]
     },
     {
@@ -62,10 +116,22 @@
       "note": "05–08 · 4 篇",
       "tone": "base",
       "items": [
-        { "label": "训练容错", "sub": "NCCL / 预检 / 备机" },
-        { "label": "掉队与 SDC", "sub": "木桶效应 / 静默损坏" },
-        { "label": "检查点 ETTR", "sub": "Young-Daly / 恢复风暴" },
-        { "label": "数据与后训练", "sub": "DataLoader / RL 长尾" }
+        {
+          "label": "训练容错",
+          "sub": "NCCL / 预检 / 备机"
+        },
+        {
+          "label": "掉队与 SDC",
+          "sub": "木桶效应 / 静默损坏"
+        },
+        {
+          "label": "检查点 ETTR",
+          "sub": "Young-Daly / 恢复风暴"
+        },
+        {
+          "label": "数据与后训练",
+          "sub": "DataLoader / RL 长尾"
+        }
       ]
     },
     {
@@ -73,10 +139,22 @@
       "note": "01–04 · 4 篇",
       "tone": "main",
       "items": [
-        { "label": "池化与碎片", "sub": "MIG / MPS / 装箱" },
-        { "label": "Gang 与配额", "sub": "Kueue / DRF / 抢占" },
-        { "label": "拓扑与异构", "sub": "NVLink / Rail 对齐" },
-        { "label": "潮汐与混部", "sub": "Spot 回收 / 干扰隔离" }
+        {
+          "label": "池化与碎片",
+          "sub": "MIG / MPS / 装箱"
+        },
+        {
+          "label": "Gang 与配额",
+          "sub": "Kueue / DRF / 抢占"
+        },
+        {
+          "label": "拓扑与异构",
+          "sub": "NVLink / Rail 对齐"
+        },
+        {
+          "label": "潮汐与混部",
+          "sub": "Spot 回收 / 干扰隔离"
+        }
       ]
     }
   ],

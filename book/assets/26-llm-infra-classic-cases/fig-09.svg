@@ -19,7 +19,7 @@
 <circle cx="699.9" cy="265" r="3" fill="#F54A45"/>
 <text x="711.9" y="269.9" font-size="14" fill="#1F2329">C7 PD 2:1：L3 $1,300/10m · ROI 4.7×</text>
 <rect x="179.9" y="314" width="484.1" height="150" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="quadrant"/>
-<text x="199.9" y="354.3" font-size="18" fill="#245BDB" font-weight="bold">自动化 CI 门禁区 · 零人工常驻</text>
+<text x="199.9" y="354.3" font-size="18" fill="#245BDB" font-weight="bold">自动化 CI 校验区 · 零人工常驻</text>
 <circle cx="203.9" cy="383" r="3" fill="#3370FF"/>
 <text x="215.9" y="387.9" font-size="14" fill="#1F2329">C5 正则回溯：1 卡 $28 · 保真 95%</text>
 <circle cx="203.9" cy="405" r="3" fill="#3370FF"/>

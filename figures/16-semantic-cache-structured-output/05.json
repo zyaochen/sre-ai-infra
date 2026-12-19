@@ -4,24 +4,85 @@
   "subtitle": "172 核宿主机上按 host CPU 建 86 个编译线程，并发未命中把容器 CFS 节流率打满至 1.00",
   "source": "来源：vLLM Issue #49460 / PR #49461 与 calc/16.py",
   "actors": [
-    { "name": "并发客户端", "sub": "8–25 路 JSON", "tone": "base" },
-    { "name": "EngineCore", "sub": "Decode 调度环", "tone": "main" },
-    { "name": "编译线程池", "sub": "86 workers × 8 线程", "tone": "risk" },
-    { "name": "cgroup v2 CFS", "sub": "配额 6 核", "tone": "contrast" },
-    { "name": "GPU HBM", "sub": "SM 利用率 7–12%", "tone": "base" }
+    {
+      "name": "并发客户端",
+      "sub": "8–25 路 JSON",
+      "tone": "base"
+    },
+    {
+      "name": "EngineCore",
+      "sub": "Decode 调度环",
+      "tone": "main"
+    },
+    {
+      "name": "编译线程池",
+      "sub": "86 workers × 8 线程",
+      "tone": "risk"
+    },
+    {
+      "name": "cgroup v2 CFS",
+      "sub": "配额 6 核",
+      "tone": "contrast"
+    },
+    {
+      "name": "GPU HBM",
+      "sub": "SM 利用率 7–12%",
+      "tone": "base"
+    }
   ],
   "sections": [
-    { "at": 0, "label": "阶段 1：多变体 Schema 击穿编译缓存" },
-    { "at": 4, "label": "阶段 2：CFS 满载节流拖垮在途 Decode" }
+    {
+      "at": 0,
+      "label": "阶段 1：多变体 Schema 击穿编译缓存"
+    },
+    {
+      "at": 4,
+      "label": "阶段 2：CFS 满载节流拖垮在途 Decode"
+    }
   ],
   "messages": [
-    { "from": "并发客户端", "to": "EngineCore", "text": "提交 16 路新 JSON Schema" },
-    { "from": "EngineCore", "to": "编译线程池", "text": "异步派发 16 次文法编译" },
-    { "from": "编译线程池", "to": "cgroup v2 CFS", "text": "128 线程抢占 6 核配额 (21.58×)" },
-    { "from": "cgroup v2 CFS", "to": "编译线程池", "text": "周期预算耗尽，强制节流", "reply": true },
-    { "from": "EngineCore", "to": "cgroup v2 CFS", "text": "请求调度切片提交下一步" },
-    { "from": "cgroup v2 CFS", "to": "EngineCore", "text": "同桶连坐阻塞，等下个 100 ms", "reply": true },
-    { "from": "EngineCore", "to": "GPU HBM", "text": "喂料断档，SM 跌至 7–12%" },
-    { "from": "EngineCore", "to": "并发客户端", "text": "ITL P99 9.9→196 ms / 502", "reply": true }
+    {
+      "from": "并发客户端",
+      "to": "EngineCore",
+      "text": "提交 16 路新 JSON Schema"
+    },
+    {
+      "from": "EngineCore",
+      "to": "编译线程池",
+      "text": "异步派发 16 次文法编译"
+    },
+    {
+      "from": "编译线程池",
+      "to": "cgroup v2 CFS",
+      "text": "128 线程抢占 6 核配额 (21.58×)"
+    },
+    {
+      "from": "cgroup v2 CFS",
+      "to": "编译线程池",
+      "text": "周期预算耗尽，强制节流",
+      "reply": true
+    },
+    {
+      "from": "EngineCore",
+      "to": "cgroup v2 CFS",
+      "text": "请求调度切片提交下一步"
+    },
+    {
+      "from": "cgroup v2 CFS",
+      "to": "EngineCore",
+      "text": "同桶连带受波及阻塞，等下个 100 ms",
+      "reply": true
+    },
+    {
+      "from": "EngineCore",
+      "to": "GPU HBM",
+      "text": "喂料断档，SM 跌至 7–12%"
+    },
+    {
+      "from": "EngineCore",
+      "to": "并发客户端",
+      "text": "ITL P99 9.9→196 ms / 502",
+      "reply": true
+    }
   ]
 }

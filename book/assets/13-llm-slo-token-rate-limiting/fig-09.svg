@@ -11,7 +11,7 @@
 <circle cx="152.9" cy="265" r="3" fill="#FF8800"/>
 <text x="164.9" y="269.9" font-size="14" fill="#1F2329">LiteLLM #34732 并发绕过预算</text>
 <rect x="650.4" y="152" width="509.5" height="150" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="quadrant"/>
-<text x="670.4" y="192.3" font-size="18" fill="#2EA121" font-weight="bold">目标态：双门禁 + 缓存感知</text>
+<text x="670.4" y="192.3" font-size="18" fill="#2EA121" font-weight="bold">目标态：双校验机制 + 缓存感知</text>
 <circle cx="674.4" cy="221" r="3" fill="#34C724"/>
 <text x="686.4" y="225.9" font-size="14" fill="#1F2329">预测预扣 + 流尾退补（透支 ＜=2.9%）</text>
 <circle cx="674.4" cy="243" r="3" fill="#34C724"/>

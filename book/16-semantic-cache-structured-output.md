@@ -1,4 +1,4 @@
-# AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截
+# AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截
 
 > 语义缓存、结构化受限解码与超长上下文叠加在模型网关上时，故障往往伪装成 HTTP 200 与低 GPU 利用率：缓存阈值过松会因误召回让净成本转负，文法编译池未按 cgroup 限核会饿死 GPU 解码，1% 的 128K 长请求则足以占掉近四成算力并拖垮短请求尾延迟。本文给出误召回盈亏平衡算术、受限解码引擎选型与双层限池方法、长上下文显存与二次注意力拐点，以及 20×H100 长短分池隔离仿真（公开资料核对于 2026 年 12 月）。
 
@@ -9,9 +9,9 @@
 - **超过 105.1K 后二次注意力反超线性层，1% 长请求吃掉 38.1% 集群算力**：FlashAttention-2/3 把注意力激活显存从 $`O(L^2)`$ 压到 $`O(L)`$，在 H100 FP16 达 740 TFLOPS、FP8 逼近 1.2 PFLOPS[[12]](https://arxiv.org/abs/2307.08691)[[13]](https://arxiv.org/abs/2407.08608)，但 KV 仍按 $`O(L)`$ 增长、因果注意力 FLOPs 仍按 $`O(L^2)`$ 膨胀。对齐 [AI-09](./09-inference-queueing-kv-memory.md) 的 Llama 3.1 70B BF16 口径（权重 131.42 GiB、320 KiB/tok、4×H100 KV 池 140.58 GiB[[14]](https://arxiv.org/abs/2407.21783)[[15]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)[[16]](https://www.nvidia.com/en-us/data-center/h100/)），线性与二次项交叉点为 107,656 Token（105.1K）。128K 相对 4K 显存放大 32× 至 40.00 GiB（占 TP4 池 28.5%），算力放大 68.4× 至 41,013.2 TFLOP（20.73 s）；512K 单请求 KV 达 160.00 GiB（113.8%）直接越池。
 - **同等 20×H100 算力下，长短分池隔离比单机分块更直接解决队头阻塞**：5 副本（20×H100）承载 5.5 req/s（99% 2–4K 短请求 + 1% 128K 长请求）的 600 s 仿真中，整段混跑短请求 TTFT P99 达 27,399 ms，1 s SLO 仅 74.8%。FIFO 1K 分块虽把 ITL P99 从 287.5 ms 降至 182.6 ms，TTFT P99 仍达 27,065 ms（SLO 75.1%）；交错限块把 P95 压到 721 ms，却留有 15,794 ms P99 尾刺与 231.2 ms ITL P99。不加卡拆为「3 短 + 2 长」后，短请求 TTFT P99 降至 511 ms（压缩 53.6×），ITL P99 稳守 78.5 ms，SLO 达 100.0%，长池 P50 维持 20.8 s。
 
-本篇收官「模型网关与治理」阶段，贯通全书四维：在「正确性与韧性」维度管控 HTTP 200 静默故障，包括误召回、跨租户或协议串味以及状态机失步空转；在「时延与显存」维度打通 CFS 节流、KV 对账与队头阻塞；在「算力与拓扑」维度按 38.1% 算力份额确定长短池配比；在「效能与经济性」维度用含纠错成本的净收益替代纯命中率。向量索引引擎原理见 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，正则回溯 CPU DoS 见 [RT-12](https://zyaochen.github.io/sre-runtime/12-regex-parsers-cpu-dos/)，推理排队与前缀复用承接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-11](./11-kv-cache-prefix-routing.md)，限流、路由与量化门禁承接 [AI-13](./13-llm-slo-token-rate-limiting.md)–[AI-15](./15-quantization-drift-eval-gates.md)。
+本篇收官「模型网关与治理」阶段，贯通全书四维：在「正确性与韧性」维度管控 HTTP 200 静默故障，包括误召回、跨租户或协议串味以及状态机失步空转；在「时延与显存」维度打通 CFS 节流、KV 对账与队头阻塞；在「算力与拓扑」维度按 38.1% 算力份额确定长短池配比；在「效能与经济性」维度用含纠错成本的净收益替代纯命中率。向量索引引擎原理见 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，正则回溯 CPU DoS 见 [RT-12](https://zyaochen.github.io/sre-runtime/12-regex-parsers-cpu-dos/)，推理排队与前缀复用承接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-11](./11-kv-cache-prefix-routing.md)，限流、路由与量化校验承接 [AI-13](./13-llm-slo-token-rate-limiting.md)–[AI-15](./15-quantization-drift-eval-gates.md)。
 
-![缓存、文法与上下文护栏分三层拦住在线推理失控](assets/16-semantic-cache-structured-output/fig-01.svg)
+![缓存、文法与上下文保护机制分三层拦住在线推理失控](assets/16-semantic-cache-structured-output/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -143,7 +143,7 @@ $$E[\Delta \text{TTFT}] = (1 - h_{\text{schema}}) \cdot T_{\text{compile}}, \qqu
 
 ### 2.3 容器 cgroup CFS 节流与异常 Schema 防护
 
-比单请求冷编译更具杀伤力的，是并发 Schema 未命中触发的容器 CPU 饥饿。vLLM V1 的 GPU 迭代每 8–30 ms 就依赖 `EngineCore` CPU 线程执行调度与 Kernel 下发；一旦后台文法编译线程打满 Kubernetes cgroup v2 的 `cpu.max` 周期配额，CFS 带宽控制会把整个容器线程连坐冻结至下个 100 ms 周期，GPU 因喂料断档而空转。
+比单请求冷编译更具杀伤力的，是并发 Schema 未命中触发的容器 CPU 饥饿。vLLM V1 的 GPU 迭代每 8–30 ms 就依赖 `EngineCore` CPU 线程执行调度与 Kernel 下发；一旦后台文法编译线程打满 Kubernetes cgroup v2 的 `cpu.max` 周期配额，CFS 带宽控制会把整个容器线程连带受波及冻结至下个 100 ms 周期，GPU 因喂料断档而空转。
 
 以第 5.2 节 vLLM Issue #49460 为蓝本[[19]](https://github.com/vllm-project/vllm/issues/49460)，在 `python3 calc/16.py` 中还原 172 核宿主机、6 核 cgroup 配额 Pod 的线程竞争：未封顶线程池按 `(172 + 1) // 2` 建 86 个 worker，单次 XGrammar 编译又派生 8 个内部线程。设健康 Decode 基线 ITL 为 8.0 ms、引擎调度稳态耗 1.5 核，16 路并发新 Schema 突发的对比如下：
 
@@ -252,7 +252,7 @@ $$\text{FLOPs}_{\text{pf}}(L) = \underbrace{2 N L}_{\text{线性投影 } O(L)} +
 
 ### 4.3 网关长度分流、上下文压缩与 OOM 拦截的工程落地
 
-分池落地遵循四条规则。第一，按精确分词结果设三档路由（短池 `≤ 8K`、中池 `8K–32K`、长池 `> 32K`），短池突发可短时借用空闲长池，但单向禁止长请求溢出回短池（舱壁弃载见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/) 与 [AI-14](./14-model-gateway-routing-fallback.md)）。第二，分池定制引擎参数：短池配 `--max-model-len 16384`、`--max-num-batched-tokens 1024` 守低 ITL；长池配 `--max-model-len 131072`、`--max-num-batched-tokens 8192` 并压低 `--max-num-seqs`（如 TP=4 设 2–3 条），过 [AI-15](./15-quantization-drift-eval-gates.md) 门禁后启用 FP8 KV 翻倍容量，更大规模再演进至 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离。第三，网关按第 3.2 节算力权重折算配额，1 条 128K 折 60+ 条 4K 配额（见 [AI-13](./13-llm-slo-token-rate-limiting.md)）。第四，长池等待队超 2–3 条即返 HTTP 429 快速弃载或转异步批处理。
+分池落地遵循四条规则。第一，按精确分词结果设三档路由（短池 `≤ 8K`、中池 `8K–32K`、长池 `> 32K`），短池突发可短时借用空闲长池，但单向禁止长请求溢出回短池（舱壁弃载见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/) 与 [AI-14](./14-model-gateway-routing-fallback.md)）。第二，分池定制引擎参数：短池配 `--max-model-len 16384`、`--max-num-batched-tokens 1024` 守低 ITL；长池配 `--max-model-len 131072`、`--max-num-batched-tokens 8192` 并压低 `--max-num-seqs`（如 TP=4 设 2–3 条），过 [AI-15](./15-quantization-drift-eval-gates.md) 校验机制后启用 FP8 KV 翻倍容量，更大规模再演进至 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离。第三，网关按第 3.2 节算力权重折算配额，1 条 128K 折 60+ 条 4K 配额（见 [AI-13](./13-llm-slo-token-rate-limiting.md)）。第四，长池等待队超 2–3 条即返 HTTP 429 快速弃载或转异步批处理。
 
 ## 第 5 章 · 典型故障与公开事故：缓存跨租户污染、文法编译饿死解码与长上下文越池 OOM
 
@@ -262,7 +262,7 @@ $$\text{FLOPs}_{\text{pf}}(L) = \underbrace{2 N L}_{\text{线性投影 } O(L)} +
 
 2026 年 10 月 30 日与 12 月 4 日，LiteLLM 社区先后报告两起缓存键隔离缺失缺陷[[22]](https://github.com/BerriAI/litellm/issues/49313)[[23]](https://github.com/BerriAI/litellm/issues/56205)。Issue #49313（复现版本 `v1.106.6`，`ghcr.io/berriai/litellm:v1.106.6`）证实：LiteLLM 自 1.106 起虽为语义缓存加入了虚拟密钥/团队/组织作用域，但精确匹配响应缓存（`redis`/`local`/`s3`）仍未绑定调用方租户。同一代理下团队 A 与 B 的虚拟密钥发送相同 `model` 和 `messages` 时会命中同一缓存键，密钥 B 直接拿到密钥 A 的历史回复，且客户端还能通过请求体 `cache.namespace` / `cache_key` 跨出作用域。报告者用 `pre-call` 钩子强制以密钥哈希覆写命名空间并忽略客户端值止损[[22]](https://github.com/BerriAI/litellm/issues/49313)。
 
-Issue #56205 复现于 `v1.114.0` 主干 `26a596cb` 及 `1.108.x`，涉及 Python 缓存路径（如 `local`、非原生 Redis 与 SDK）；`#55441` 新增的原生 Redis 路径已按 API 表面分版本。该问题指出 `Cache.get_cache_key` 漏掉了 API 表面（Call Type）维度[[23]](https://github.com/BerriAI/litellm/issues/56205)。当 `/v1/messages`（Anthropic 协议）参数匹配早先 `/v1/chat/completions`（OpenAI 协议）条目时，`convert_cached_anthropic_messages_result` 未校验返回体形状即原样返回 HTTP 200 的 OpenAI `chat.completion` 字典（含 `choices`、缺 `type`/`content`），致使 Anthropic SDK 解析崩溃，反向同样报错。由于哈希片段按 `kwargs` 顺序拼接，碰撞呈间歇性出现，排查成本极高[[23]](https://github.com/BerriAI/litellm/issues/56205)。
+Issue #56205 复现于 `v1.114.0` 主干 `26a596cb` 及 1.108.x，涉及 Python 缓存路径（如 `local`、非原生 Redis 与 SDK）；`#55441` 新增的原生 Redis 路径已按 API 表面分版本。该问题指出 `Cache.get_cache_key` 漏掉了 API 表面（Call Type）维度[[23]](https://github.com/BerriAI/litellm/issues/56205)。当 `/v1/messages`（Anthropic 协议）参数匹配早先 `/v1/chat/completions`（OpenAI 协议）条目时，`convert_cached_anthropic_messages_result` 未校验返回体形状即原样返回 HTTP 200 的 OpenAI `chat.completion` 字典（含 `choices`、缺 `type`/`content`），致使 Anthropic SDK 解析崩溃，反向同样报错。由于哈希片段按 `kwargs` 顺序拼接，碰撞呈间歇性出现，排查成本极高[[23]](https://github.com/BerriAI/litellm/issues/56205)。
 
 ### 5.2 【公开事件·审计报告】vLLM Issue #49460 / PR #49461 与 Issue #55313（2026 年）：文法编译池忽略 cgroup 饿死解码与状态机失步吐出 25 万空格
 
@@ -274,7 +274,7 @@ Issue #56205 复现于 `v1.114.0` 主干 `26a596cb` 及 `1.108.x`，涉及 Pytho
 
 2026 年 12 月 4 日的 vLLM Issue #71763 运行于单卡 A40 48 GB、`Qwen/Qwen3-8B`，参数为 `--max-model-len 40960 --max-num-batched-tokens 16384 --long-prefill-token-threshold 2048 --max-num-seqs 16`，KV 池约 163K Token。该问题指出，默认 `scheduler_reserve_full_isl` 调用 `KVCacheManager.allocate_slots(full_sequence_must_fit=True)` 时，只检查新提示是否装得进此刻空闲块，未扣除已准入但仍在分块预填充途中的长提示剩余块[[24]](https://github.com/vllm-project/vllm/issues/71763)。8 条 30,000 Token 提示同时抵达后合并超池并触发预填充中途抢占重算；精简复现（4 条 960 Token 压入仅容 1 条的池）录得 3 次抢占[[24]](https://github.com/vllm-project/vllm/issues/71763)。
 
-2026 年 4 月 21 日的 vLLM Issue #40420 运行于 RTX 5090 32 GiB、`cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit` 加实验性混合 TurboQuant 4-bit KV 分支 PR #39931，参数为 `--max-model-len=262144 --gpu-memory-utilization=0.87`，启动汇报 KV 池 548,864 Token。按 15K 步长梯度探针复现时，160,083、172,080、184,079 Token 均通过；但单条提示达约 196,000 Token（远低于 262,144 上限与 548,864 KV 池）时，在 `turboquant_attn.py` 第 729 行 `_continuation_prefill` 的 `torch.cat` 处触发 `torch.OutOfMemoryError`，直接杀掉整个 vLLM 引擎进程。后续评论报告在 vLLM 0.26 主干已不再复现，该 Issue 于 2026 年 12 月 9 日因不活跃自动关闭[[25]](https://github.com/vllm-project/vllm/issues/40420)。上线前执行 80%/90%/100% 满长探针是拦住续算 OOM 的硬门禁。
+2026 年 4 月 21 日的 vLLM Issue #40420 运行于 RTX 5090 32 GiB、`cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit` 加实验性混合 TurboQuant 4-bit KV 分支 PR #39931，参数为 `--max-model-len=262144 --gpu-memory-utilization=0.87`，启动汇报 KV 池 548,864 Token。按 15K 步长梯度探针复现时，160,083、172,080、184,079 Token 均通过；但单条提示达约 196,000 Token（远低于 262,144 上限与 548,864 KV 池）时，在 `turboquant_attn.py` 第 729 行 `_continuation_prefill` 的 `torch.cat` 处触发 `torch.OutOfMemoryError`，直接杀掉整个 vLLM 引擎进程。后续评论报告在 vLLM 0.26 主干已不再复现，该 Issue 于 2026 年 12 月 9 日因不活跃自动关闭[[25]](https://github.com/vllm-project/vllm/issues/40420)。上线前执行 80%/90%/100% 满长探针是拦住续算 OOM 的强制校验。
 
 ### 5.4 【示意】语义缓存阈值放宽与 1% 128K 长文混跑叠加拖垮在线网关推演
 
@@ -295,13 +295,13 @@ Issue #56205 复现于 `v1.114.0` 主干 `26a596cb` 及 `1.108.x`，涉及 Pytho
 - [ ] **3. 监控隐式重问率与误召回退避**：统计缓存命中后 15 秒内同会话重问率与点踩率。滑动 15 分钟估算误召回突破 $`0.7\, p_{\text{fp}}^*`$ 或重问率高出基线 2 个百分点时，自动收紧 `distance_threshold` 0.03 或降级为精确缓存。
 - [ ] **4. 低 SM 低 KV 高 ITL 首检容器 CFS 节流**：GPU SM < 20%、`vllm:kv_cache_usage_perc` < 50%、等待队列 ≈ 0 但 ITL P99 > 100 ms 时，查 `cat /sys/fs/cgroup/cpu.stat` 与 `rate(container_cpu_cfs_throttled_periods_total[1m]) / rate(container_cpu_cfs_periods_total[1m])`。节流比 > 0.50 且开启结构化输出，立即转第 5 项收敛编译池或扩容 CPU limit。
 - [ ] **5. 实施受限解码限池与按复用率选后端**：核对构建版本（参照 vLLM #49460 与未合入 PR #49461）。若已含 PR #49461 补丁并调低 `backend_xgrammar.py` 的 `max_threads`（`OMP_NUM_THREADS` 不限制 XGrammar 的 C++ `std::thread` 池），配 `VLLM_STRUCTURED_OUTPUT_MAX_COMPILE_WORKERS=2` 与内层 2 线程，控总编译线程在 cgroup 配额 65% 以内。标准上游构建暂无法靠环境变量封顶时，应扩容 CPU limit、在网关限制并发新 Schema 未命中数，或将动态一次性 Schema 流量直接切至 `guidance`（llguidance），高复用固定模板（≥ 90% 命中）再走 `xgrammar`。
-- [ ] **6. 前置 JSON Schema 复杂度门禁与规范化哈希**：网关拦截字节 > 32 KiB、属性 > 100、嵌套 > 8 层、含循环 `$ref` 或大范围量词的 Schema（返 HTTP 400）；转发前剥离 `description`/`title` 并按键名排序。单次文法编译 P99 > 2.0 s 触发告警。
+- [ ] **6. 前置 JSON Schema 复杂度校验机制与规范化哈希**：网关拦截字节 > 32 KiB、属性 > 100、嵌套 > 8 层、含循环 `$ref` 或大范围量词的 Schema（返 HTTP 400）；转发前剥离 `description`/`title` 并按键名排序。单次文法编译 P99 > 2.0 s 触发告警。
 - [ ] **7. 拦截状态机失步与空白符空转**：对 `structured_outputs` 请求强制加 `max_tokens` 上限（常规 ≤ 4,096）并开启流式空白检测（连续 > 256 空白符或占比 > 80% 即断流报 500）。日志见 `Failed to advance FSM` 且叠投机解码时，解耦投机解码或切非投机副本（参照 #55313）。
 - [ ] **8. 发布前 KV 池对账与满长 OOM 探针**：从启动日志核对 `GPU KV cache size >= 2 * max_model_len`；对新模型与量化/注意力后端按 80%/90%/100% `max_model_len` 实发满长探针，验证续算分块不触发 `torch.OutOfMemoryError`（拦截 #40420 类缺陷）。
-- [ ] **9. 监控长请求占比与短池 TTFT 尾延迟**：vLLM 默认 `request_tokens` 桶按 1-2-5 序列生成（含 `5000`、`10000` 等，默认无 `8192` 桶）。用默认桶可查 `1 - (sum(rate(vllm:request_prompt_tokens_bucket{le="10000.0"}[5m])) / sum(rate(vllm:request_prompt_tokens_bucket{le="+Inf"}[5m])))` 监控 > 10K 占比，或通过 `--custom-histogram-buckets` 为 `request_tokens` 加入 `8192` 桶后再查 `le="8192.0"`。长提示占比超 0.5% 且短请求 TTFT P99 超 SLO 1.5 倍（或 1 s 达标率 < 95%）时，启动长短分池。
+- [ ] **9. 监控长请求占比与短池 TTFT 尾延迟**：vLLM 默认 `request_tokens` 桶按 1-2-5 序列生成（含 5000、10000 等，默认无 8192 桶）。用默认桶可查 `1 - (sum(rate(vllm:request_prompt_tokens_bucket{le="10000.0"}[5m])) / sum(rate(vllm:request_prompt_tokens_bucket{le="+Inf"}[5m])))` 监控 > 10K 占比，或通过 `--custom-histogram-buckets` 为 `request_tokens` 加入 8192 桶后再查 `le="8192.0"`。长提示占比超 0.5% 且短请求 TTFT P99 超 SLO 1.5 倍（或 1 s 达标率 < 95%）时，启动长短分池。
 - [ ] **10. 按算力权重划定长短池配比与单向舱壁**：运行 `python3 calc/16.py` 算长文算力占比（如 1% 128K 占 38.1% 算力），按此比例划长池副本数（如 3 短 + 2 长）；网关按精确分词 8K 硬分流，禁止长请求溢出回短池。
 - [ ] **11. 拦截交错分块预填充的长提示超额准入**：长池监控 `rate(vllm:num_preemptions[1m])`；遇预填充中途抢占（参照 #71763），将长池 `--max-num-seqs` 收紧至 `floor(KV_pool_tokens * 0.80 / max_model_len)`（4×H100 跑 128K 封顶 2 条）并在网关加副本并发信号量。
-- [ ] **12. 对齐分池预算与超长载荷优雅弃载**：短池 `--max-num-batched-tokens` 收敛在 `1024`–`2048` 守 ITL P99 ≤ 80 ms，长池放宽至 `8192`–`16384`；超硬上限提示直返 HTTP 413 引导摘要或 RAG 切片，长池排队估算超 SLO 50% 直返 HTTP 429 弃载。
+- [ ] **12. 对齐分池预算与超长载荷优雅弃载**：短池 `--max-num-batched-tokens` 收敛在 1024–2048 守 ITL P99 ≤ 80 ms，长池放宽至 8192–16384；超硬上限提示直返 HTTP 413 引导摘要或 RAG 切片，长池排队估算超 SLO 50% 直返 HTTP 429 弃载。
 
 ## 延伸阅读
 
@@ -309,14 +309,14 @@ Issue #56205 复现于 `v1.114.0` 主干 `26a596cb` 及 `1.108.x`，涉及 Pytho
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：长上下文规模继续扩大时，通过 PD 分离把二次 Prefill 算力与流式 Decode 拆池部署。
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：应用层语义缓存与引擎层精确前缀 KV 复用的互补关系及系统提示前缀保活。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：把 128K 长上下文 60.9× 算力权重转化为多租户成本加权 Token 桶限流。
-- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：网关长上下文池误路由的 HTTP 200 质量劣化案例与多供应商故障转移防线。
-- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md)：启用 FP8 KV Cache 翻倍长上下文显存池前的质量漂移门禁。
-- [DATA-20｜AI 数据底座｜向量检索索引与推理 KV 存储池：HNSW/DiskANN 内存算术、过滤召回退化与跨机分布式 KV 缓存池](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)：语义缓存底层 HNSW/IVF 向量索引的内存开销与过滤召回退化机制。
+- [AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：网关长上下文池误路由的 HTTP 200 质量劣化案例与多供应商故障转移防线。
+- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md)：启用 FP8 KV Cache 翻倍长上下文显存池前的质量漂移校验机制。
+- [DATA-20｜AI 数据基础设施｜向量检索索引与推理 KV 存储池：HNSW/DiskANN 内存算术、过滤召回退化与跨机分布式 KV 缓存池](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)：语义缓存底层 HNSW/IVF 向量索引的内存开销与过滤召回退化机制。
 - [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：承载语义缓存的 Redis 实例在大 Key、主线程阻塞与扩缩容时的底层稳定性边界。
-- [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析护栏](https://zyaochen.github.io/sre-runtime/12-regex-parsers-cpu-dos/)：异常正则与深嵌套 JSON Schema 触发解析器 CPU 耗尽的通用运行时机制。
+- [RT-12｜客户端与协议｜正则回溯、模板与解析器 CPU 耗尽：ReDoS 机制、深嵌套载荷与安全解析保护机制](https://zyaochen.github.io/sre-runtime/12-regex-parsers-cpu-dos/)：异常正则与深嵌套 JSON Schema 触发解析器 CPU 耗尽的通用运行时机制。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：按成本加权弃载及将过载拦截前置至网关层的控制论依据。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：语义缓存命中、文法编译耗时与长上下文分池延迟的链路级埋点规范。
-- [SEC-20｜AI 安全与韧性｜AI 推理网关与 Agent 执行护栏：间接提示词注入、工具最小权限、微虚机出口白名单与多租户防刷爆](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)：恶意超长提示、畸形 Schema 与多租户缓存投毒的安全攻防边界。
+- [SEC-20｜AI 安全与韧性｜AI 推理网关与 Agent 执行保护机制：间接提示词注入、工具最小权限、微虚机出口白名单与多租户防刷爆](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)：恶意超长提示、畸形 Schema 与多租户缓存投毒的安全攻防边界。
 - [ZTL-20｜系统｜减少注意力的内存搬运](https://zyaochen.github.io/zero-to-llm/20-flash-attention/)：FlashAttention 片上 SRAM 分块与在线 Softmax 的底层算法推导。
 - [ZTL-24｜系统｜长上下文与混合专家怎样改变账单](https://zyaochen.github.io/zero-to-llm/24-long-context-moe/)：长上下文注意力复杂度与 MoE 稀疏激活对计费结构的影响。
 
@@ -374,4 +374,4 @@ Issue #56205 复现于 `v1.114.0` 主干 `26a596cb` 及 `1.108.x`，涉及 Pytho
 
 ---
 
-上一篇：[AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md) · [目录](./README.md) · 下一篇：[AI-17｜Agent 与 AI 经济性｜多模态与扩散模型推理运维：视觉编码器、视频/图像长任务队列与异构流水线背压](./17-multimodal-serving-pipelines.md)
+上一篇：[AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md) · [目录](./README.md) · 下一篇：[AI-17｜Agent 与 AI 经济性｜多模态与扩散模型推理运维：视觉编码器、视频/图像长任务队列与异构流水线背压](./17-multimodal-serving-pipelines.md)

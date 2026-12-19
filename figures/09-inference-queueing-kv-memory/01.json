@@ -1,6 +1,6 @@
 {
   "type": "graph",
-  "title": "显存线性增长把排队、批处理与抢占耦合成一个闭环",
+  "title": "显存线性增长把排队、批处理与抢占耦合成一个完整链路",
   "subtitle": "请求进入等待队列后经连续批调度驱动 Prefill 与 Decode；KV 块池耗尽则触发重算回流",
   "source": "来源：vLLM V1 调度架构与本文排队模型",
   "stages": [
@@ -75,13 +75,42 @@
     }
   ],
   "edges": [
-    { "from": "wait", "to": "sched", "label": "准入" },
-    { "from": "sched", "to": "pf", "label": "提示块" },
-    { "from": "sched", "to": "dec", "label": "活跃批" },
-    { "from": "pf", "to": "kv" },
-    { "from": "dec", "to": "kv" },
-    { "from": "dec", "to": "out" },
-    { "from": "kv", "to": "preempt", "label": "池满" },
-    { "from": "preempt", "to": "wait", "label": "重算回流" }
+    {
+      "from": "wait",
+      "to": "sched",
+      "label": "准入"
+    },
+    {
+      "from": "sched",
+      "to": "pf",
+      "label": "提示块"
+    },
+    {
+      "from": "sched",
+      "to": "dec",
+      "label": "活跃批"
+    },
+    {
+      "from": "pf",
+      "to": "kv"
+    },
+    {
+      "from": "dec",
+      "to": "kv"
+    },
+    {
+      "from": "dec",
+      "to": "out"
+    },
+    {
+      "from": "kv",
+      "to": "preempt",
+      "label": "池满"
+    },
+    {
+      "from": "preempt",
+      "to": "wait",
+      "label": "重算回流"
+    }
   ]
 }

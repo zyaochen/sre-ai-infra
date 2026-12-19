@@ -52,7 +52,7 @@
 <text x="518.9" y="487" font-size="12" fill="#646A73" text-anchor="middle">SSE 容灾 / 动态路由</text>
 <rect x="610.6" y="444" width="158.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="689.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">量化与漂移</text>
-<text x="689.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">FP8 退化 / 评测门禁</text>
+<text x="689.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">FP8 退化 / 评测校验</text>
 <rect x="781" y="444" width="169.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="865.7" y="467" font-size="14" fill="#1F2329" text-anchor="middle">缓存与文法</text>
 <text x="865.7" y="487" font-size="12" fill="#646A73" text-anchor="middle">语义误召回 / 长上下文</text>
@@ -70,7 +70,7 @@
 <text x="837.3" y="587" font-size="12" fill="#646A73" text-anchor="middle">Radix 卸载 / 权重分发</text>
 <rect x="248" y="612" width="702.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="599.2" y="635" font-size="14" fill="#1F2329" text-anchor="middle">投机解码</text>
-<text x="599.2" y="655" font-size="12" fill="#646A73" text-anchor="middle">EAGLE·MTP / 接受率门禁</text>
+<text x="599.2" y="655" font-size="12" fill="#646A73" text-anchor="middle">EAGLE·MTP / 接受率校验机制</text>
 <rect x="40" y="696" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="736.8" font-size="18" fill="#646A73" font-weight="bold">大规模训练运维</text>
 <text x="60" y="758.2" font-size="12" fill="#646A73">05–08 · 4 篇</text>

@@ -1,7 +1,7 @@
 {
   "type": "flow",
   "title": "单区失联按热备、跨区、降档、API 溢出四步接管",
-  "subtitle": "以策略 D 接管失联区 16 节点（100% 流量）为例；各层按水位逐级触发并设 KV 熔断护栏",
+  "subtitle": "以策略 D 接管失联区 16 节点（100% 流量）为例；各层按水位逐级触发并设 KV 熔断保护机制",
   "source": "来源：本篇 calc/20.py 与 Google SRE Handling Overload",
   "numbered": true,
   "steps": [

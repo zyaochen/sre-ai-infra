@@ -1,66 +1,66 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 900" width="1200" height="900">
 <rect x="0" y="0" width="1200" height="900" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">七类合法默认与二分陷阱横跨算力、调度、通信与遥测四层</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每层对应「合法语法却在拐点致命」的默认/二分配置及本文四步治理契约</text>
-<rect x="40" y="128" width="870.1" height="156" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每层对应「合法语法却在拐点致命」的默认/二分配置及本文四步治理约定</text>
+<rect x="40" y="128" width="846" height="156" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="212.3" font-size="18" fill="#D46B08" font-weight="bold">GPU 切分与共享层</text>
-<rect x="280" y="144" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="430.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MIG 细切与全卡开 MIG</text>
-<text x="430.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">1g.10gb ITL 7.30× · 禁跨卡 NVLink</text>
-<rect x="593" y="144" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="743.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MPS 50% 线程硬顶</text>
-<text x="743.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">突发 P99 5.04× · 不隔 HBM 带宽</text>
-<rect x="280" y="212" width="614.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="587" y="235" font-size="14" fill="#1F2329" text-anchor="middle">虚构 ERROR_BACKOFF</text>
-<text x="587" y="255" font-size="12" fill="#646A73" text-anchor="middle">无效环境变量 · 单端 FAULT 全卡连坐</text>
-<polyline points="475,287 475,299" fill="none" stroke="#8F959E" stroke-width="1.5"/>
-<polygon points="469,299 475,309 481,299" fill="#8F959E"/>
-<rect x="40" y="312" width="870.1" height="156" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<rect x="280" y="144" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="424.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MIG 细切与全卡开 MIG</text>
+<text x="424.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">1g.10gb ITL 7.30× · 禁跨卡 NVLink</text>
+<rect x="581" y="144" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="725.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">MPS 50% 线程硬顶</text>
+<text x="725.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">突发 P99 5.04× · 不隔 HBM 带宽</text>
+<rect x="280" y="212" width="590" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="575" y="235" font-size="14" fill="#1F2329" text-anchor="middle">虚构 ERROR_BACKOFF</text>
+<text x="575" y="255" font-size="12" fill="#646A73" text-anchor="middle">无效环境变量 · 单端 FAULT 全卡连带受波及</text>
+<polyline points="463,287 463,299" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="457,299 463,309 469,299" fill="#8F959E"/>
+<rect x="40" y="312" width="846" height="156" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="396.3" font-size="18" fill="#D83931" font-weight="bold">队列调度与借用层</text>
-<rect x="280" y="328" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="430.5" y="351" font-size="14" fill="#1F2329" text-anchor="middle">lending 不限 + Never</text>
-<text x="430.5" y="371" font-size="12" fill="#646A73" text-anchor="middle">高优 P95 41.9 m · SLA 跌至 79.1%</text>
-<rect x="593" y="328" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="743.6" y="351" font-size="14" fill="#1F2329" text-anchor="middle">FairSharing 抢占震荡</text>
-<text x="743.6" y="371" font-size="12" fill="#646A73" text-anchor="middle">跨 Flavor 死循环 · 6 次/h 剩 20% 吞吐</text>
-<rect x="280" y="396" width="614.1" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="587" y="419" font-size="14" fill="#1F2329" text-anchor="middle">waitForPodsReady 5m</text>
-<text x="587" y="439" font-size="12" fill="#646A73" text-anchor="middle">8 节点首次仅 44.3% · 白烧 59.8% 冷启</text>
-<polyline points="475,471 475,483" fill="none" stroke="#8F959E" stroke-width="1.5"/>
-<polygon points="469,483 475,493 481,483" fill="#8F959E"/>
-<rect x="40" y="496" width="870.1" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<rect x="280" y="328" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="424.5" y="351" font-size="14" fill="#1F2329" text-anchor="middle">lending 不限 + Never</text>
+<text x="424.5" y="371" font-size="12" fill="#646A73" text-anchor="middle">高优 P95 41.9 m · SLA 跌至 79.1%</text>
+<rect x="581" y="328" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="725.5" y="351" font-size="14" fill="#1F2329" text-anchor="middle">FairSharing 抢占震荡</text>
+<text x="725.5" y="371" font-size="12" fill="#646A73" text-anchor="middle">跨 Flavor 死循环 · 6 次/h 剩 20% 吞吐</text>
+<rect x="280" y="396" width="590" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="575" y="419" font-size="14" fill="#1F2329" text-anchor="middle">waitForPodsReady 5m</text>
+<text x="575" y="439" font-size="12" fill="#646A73" text-anchor="middle">8 节点首次仅 44.3% · 白烧 59.8% 冷启</text>
+<polyline points="463,471 463,483" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="457,483 463,493 469,483" fill="#8F959E"/>
+<rect x="40" y="496" width="846" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="580.3" font-size="18" fill="#245BDB" font-weight="bold">跨机通信与硬件层</text>
-<rect x="280" y="512" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="430.5" y="535" font-size="14" fill="#1F2329" text-anchor="middle">GPUDirect RDMA 二跳</text>
-<text x="430.5" y="555" font-size="12" fill="#646A73" text-anchor="middle">ACS SrcValid+ / 缺 peermem 静默降速</text>
-<rect x="593" y="512" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="743.6" y="535" font-size="14" fill="#1F2329" text-anchor="middle">GDR_LEVEL=SYS 误配</text>
-<text x="743.6" y="555" font-size="12" fill="#646A73" text-anchor="middle">步时 +67.5% · 14 天多烧 14,515 GPU-h</text>
-<rect x="280" y="580" width="614.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="587" y="603" font-size="14" fill="#1F2329" text-anchor="middle">Xid 94/95 一刀切</text>
-<text x="587" y="623" font-size="12" fill="#646A73" text-anchor="middle">盲重启洗证据 · 仅重启容器反复毒杀</text>
-<polyline points="475,655 475,667" fill="none" stroke="#8F959E" stroke-width="1.5"/>
-<polygon points="469,667 475,677 481,667" fill="#8F959E"/>
-<rect x="40" y="680" width="870.1" height="156" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<rect x="280" y="512" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="424.5" y="535" font-size="14" fill="#1F2329" text-anchor="middle">GPUDirect RDMA 二跳</text>
+<text x="424.5" y="555" font-size="12" fill="#646A73" text-anchor="middle">ACS SrcValid+ / 缺 peermem 静默降速</text>
+<rect x="581" y="512" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="725.5" y="535" font-size="14" fill="#1F2329" text-anchor="middle">GDR_LEVEL=SYS 误配</text>
+<text x="725.5" y="555" font-size="12" fill="#646A73" text-anchor="middle">步时 +67.5% · 14 天多烧 14,515 GPU-h</text>
+<rect x="280" y="580" width="590" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="575" y="603" font-size="14" fill="#1F2329" text-anchor="middle">Xid 94/95 一刀切</text>
+<text x="575" y="623" font-size="12" fill="#646A73" text-anchor="middle">盲重启洗证据 · 仅重启容器反复毒杀</text>
+<polyline points="463,655 463,667" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="457,667 463,677 469,667" fill="#8F959E"/>
+<rect x="40" y="680" width="846" height="156" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="764.3" font-size="18" fill="#2EA121" font-weight="bold">遥测采样与保护现场</text>
-<rect x="280" y="696" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="430.5" y="719" font-size="14" fill="#1F2329" text-anchor="middle">DCGM 采集/抓取错配</text>
-<text x="430.5" y="739" font-size="12" fill="#646A73" text-anchor="middle">c=30s/s=5s 6× 重复 · 60s 破 TFU 窗</text>
-<rect x="593" y="696" width="301" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="743.6" y="719" font-size="14" fill="#1F2329" text-anchor="middle">幂等存证隔离夹具</text>
-<text x="743.6" y="739" font-size="12" fill="#646A73" text-anchor="middle">90s 取证 + 分级处置 · 月损降 82%</text>
-<rect x="280" y="764" width="614.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="587" y="787" font-size="14" fill="#1F2329" text-anchor="middle">Exporter 活性解耦</text>
-<text x="587" y="807" font-size="12" fill="#646A73" text-anchor="middle">up==0 仅告警 · 严禁触发业务驱逐</text>
-<rect x="922.1" y="128" width="237.9" height="708" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
-<text x="1041" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">四步治理契约</text>
-<rect x="938.1" y="184" width="205.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
-<text x="1041" y="211" font-size="14" fill="#1F2329" text-anchor="middle">1. 现状与通用适用边界</text>
-<rect x="938.1" y="238" width="205.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
-<text x="1041" y="265" font-size="14" fill="#1F2329" text-anchor="middle">2. 踩坑现场与 calc/27 复算</text>
-<rect x="938.1" y="292" width="205.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
-<text x="1041" y="319" font-size="14" fill="#1F2329" text-anchor="middle">3. 稳态指引与默认覆写门禁</text>
-<rect x="938.1" y="346" width="205.9" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
-<text x="1041" y="373" font-size="14" fill="#1F2329" text-anchor="middle">4. 事后回放与 Runbook 核对</text>
+<rect x="280" y="696" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="424.5" y="719" font-size="14" fill="#1F2329" text-anchor="middle">DCGM 采集/抓取错配</text>
+<text x="424.5" y="739" font-size="12" fill="#646A73" text-anchor="middle">c=30s/s=5s 6× 重复 · 60s 破 TFU 窗</text>
+<rect x="581" y="696" width="289" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="725.5" y="719" font-size="14" fill="#1F2329" text-anchor="middle">幂等存证隔离夹具</text>
+<text x="725.5" y="739" font-size="12" fill="#646A73" text-anchor="middle">90s 取证 + 分级处置 · 月损降 82%</text>
+<rect x="280" y="764" width="590" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="575" y="787" font-size="14" fill="#1F2329" text-anchor="middle">Exporter 活性解耦</text>
+<text x="575" y="807" font-size="12" fill="#646A73" text-anchor="middle">up==0 仅告警 · 严禁触发业务驱逐</text>
+<rect x="898" y="128" width="262" height="708" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1029" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">四步治理约定</text>
+<rect x="914" y="184" width="230" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1029" y="211" font-size="14" fill="#1F2329" text-anchor="middle">1. 现状与通用适用边界</text>
+<rect x="914" y="238" width="230" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1029" y="265" font-size="14" fill="#1F2329" text-anchor="middle">2. 踩坑现场与 calc/27 复算</text>
+<rect x="914" y="292" width="230" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1029" y="319" font-size="14" fill="#1F2329" text-anchor="middle">3. 稳态指引与默认覆写校验机制</text>
+<rect x="914" y="346" width="230" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1029" y="373" font-size="14" fill="#1F2329" text-anchor="middle">4. 事后回放与 Runbook 核对</text>
 <text x="40" y="876" font-size="12" fill="#646A73" data-role="source">来源：本文七类二分陷阱分类与 calc/27.py 复算汇总</text>
 </svg>

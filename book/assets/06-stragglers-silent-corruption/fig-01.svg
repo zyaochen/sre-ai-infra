@@ -5,7 +5,7 @@
 <rect x="40" y="128" width="916.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">语义与回滚</text>
 <rect x="217.6" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="334.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Loss / 梯度范数门禁</text>
+<text x="334.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Loss / 梯度范数校验机制</text>
 <text x="334.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">NaN 与激活 L2 突刺拦截</text>
 <rect x="462.7" y="144" width="233.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="579.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">单步重算与回滚</text>
@@ -53,11 +53,11 @@
 <text x="824.3" y="515" font-size="14" fill="#1F2329" text-anchor="middle">致命 Xid 隔离</text>
 <text x="824.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">Xid 48 / 64 / 94 / 95 摘除</text>
 <rect x="968.8" y="128" width="191.2" height="436" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
-<text x="1064.4" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">跨层闭环</text>
+<text x="1064.4" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">跨层完整链路</text>
 <rect x="984.8" y="184" width="159.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
 <text x="1064.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">分钟级慢卡摘除</text>
 <rect x="984.8" y="238" width="159.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
-<text x="1064.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">落盘前干净门禁</text>
+<text x="1064.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">落盘前干净校验机制</text>
 <rect x="984.8" y="292" width="159.2" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
 <text x="1064.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">全周期 Goodput 对账</text>
 <text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Meta Llama 3、NVIDIA NVRx/DCGM 与本文防线模型</text>

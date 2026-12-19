@@ -15,34 +15,34 @@
 <line x1="41" y1="256" x2="1159" y2="256" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">拦截策略</text>
-<text x="386.8" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">常态税</text>
-<text x="479.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">基准日损 (0.111/天)</text>
-<text x="724.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">高发日损 (1.0/天)</text>
-<text x="965.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">工程定位</text>
+<text x="375" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">常态税</text>
+<text x="464.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">基准日损 (0.111/天)</text>
+<text x="700.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">高发日损 (1.0/天)</text>
+<text x="933.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">工程定位</text>
 <text x="58" y="197.9" font-size="14" fill="#1F2329">被动等 Loss Spike</text>
-<text x="386.8" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">0.000%</text>
-<text x="479.8" y="197.9" font-size="14" fill="#1F2329">0.707% (2,781 h)</text>
-<text x="724.1" y="197.9" font-size="14" fill="#1F2329">6.366% (25,031 h)</text>
-<text x="965.2" y="197.9" font-size="14" fill="#1F2329">仅作兜底门禁</text>
+<text x="375" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">0.000%</text>
+<text x="464.1" y="197.9" font-size="14" fill="#1F2329">0.707% (2,781 h)</text>
+<text x="700.5" y="197.9" font-size="14" fill="#1F2329">6.366% (25,031 h)</text>
+<text x="933.7" y="197.9" font-size="14" fill="#1F2329">仅作备用保障校验机制</text>
 <text x="58" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">落盘前 1 秒探针 (I=900)</text>
-<text x="386.8" y="239.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">0.056%</text>
-<text x="479.8" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">0.424% (1,667 h)</text>
-<text x="724.1" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">3.372% (13,257 h)</text>
-<text x="965.2" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">生产默认推荐</text>
+<text x="375" y="239.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">0.056%</text>
+<text x="464.1" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">0.424% (1,667 h)</text>
+<text x="700.5" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">3.372% (13,257 h)</text>
+<text x="933.7" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">生产默认推荐</text>
 <text x="58" y="281.9" font-size="14" fill="#1F2329">高频 100 步探针</text>
-<text x="386.8" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">0.500%</text>
-<text x="479.8" y="281.9" font-size="14" fill="#1F2329">0.781% (3,071 h)</text>
-<text x="724.1" y="281.9" font-size="14" fill="#1F2329">3.029% (11,910 h)</text>
-<text x="965.2" y="281.9" font-size="14" fill="#1F2329">高发/老化机群</text>
+<text x="375" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">0.500%</text>
+<text x="464.1" y="281.9" font-size="14" fill="#1F2329">0.781% (3,071 h)</text>
+<text x="700.5" y="281.9" font-size="14" fill="#1F2329">3.029% (11,910 h)</text>
+<text x="933.7" y="281.9" font-size="14" fill="#1F2329">高发/老化机群</text>
 <text x="58" y="323.9" font-size="14" fill="#1F2329">全时 7% ABFT</text>
-<text x="386.8" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">7.000%</text>
-<text x="479.8" y="323.9" font-size="14" fill="#1F2329">7.036% (27,665 h)</text>
-<text x="724.1" y="323.9" font-size="14" fill="#1F2329">7.320% (28,785 h)</text>
-<text x="965.2" y="323.9" font-size="14" fill="#1F2329">极高故障/核心层</text>
+<text x="375" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">7.000%</text>
+<text x="464.1" y="323.9" font-size="14" fill="#1F2329">7.036% (27,665 h)</text>
+<text x="700.5" y="323.9" font-size="14" fill="#1F2329">7.320% (28,785 h)</text>
+<text x="933.7" y="323.9" font-size="14" fill="#1F2329">极高故障/核心层</text>
 <text x="58" y="365.9" font-size="14" fill="#1F2329">全时双跑复算</text>
-<text x="386.8" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">50.00%</text>
-<text x="479.8" y="365.9" font-size="14" fill="#1F2329">50.01%</text>
-<text x="724.1" y="365.9" font-size="14" fill="#1F2329">50.07%</text>
-<text x="965.2" y="365.9" font-size="14" fill="#1F2329">仅限离线定界</text>
+<text x="375" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">50.00%</text>
+<text x="464.1" y="365.9" font-size="14" fill="#1F2329">50.01%</text>
+<text x="700.5" y="365.9" font-size="14" fill="#1F2329">50.07%</text>
+<text x="933.7" y="365.9" font-size="14" fill="#1F2329">仅限离线定界</text>
 <text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：calc/06.py、ATTNChecker (2025) 与 Meta Llama 3 实测率</text>
 </svg>

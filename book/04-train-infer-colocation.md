@@ -1,13 +1,13 @@
 # AI-04｜算力池化与调度｜潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离
 
-> 在线推理的昼夜双峰与离线训练天然互补，但合并 GPU 池的成败取决于四条硬边界：整节点借出的最小驻留窗口、云厂商 30–120 s Spot 通知窗口与落盘带宽比、早高峰抢回节点的冷热耗时，以及同卡共享下的 HBM 显存上限、PCIe/HBM 带宽争抢与 MPS 故障连坐域。本文用 256 节点双峰模型与三大云 Spot 算术划清边界，给出整节点潮汐翻转配热路径直载的生产基线（公开资料核对于 2026 年 12 月）。
+> 在线推理的昼夜双峰与离线训练天然互补，但合并 GPU 池的成败取决于四条硬边界：整节点借出的最小驻留窗口、云厂商 30–120 s Spot 通知窗口与落盘带宽比、早高峰抢回节点的冷热耗时，以及同卡共享下的 HBM 显存上限、PCIe/HBM 带宽争抢与 MPS 故障连带受波及域。本文用 256 节点双峰模型与三大云 Spot 算术划清边界，给出整节点潮汐翻转配热路径直载的生产基线（公开资料核对于 2026 年 12 月）。
 
 ## 核心结论
 
 - **节点级潮汐填谷能把推理池利用率从 54.2% 拉到 89.5%，过度保守缓冲会吞掉逾两成收益**：256 台 8×H100（2,048 卡）、峰值 204 节点、峰谷比 3.6:1、15% 缓冲的双峰算例（`calc/04.py`）下，纯专用池利用率仅 54.2%，每日 22,535.0 GPU-小时闲置（按 3.00 美元/卡·小时计日沉没 67,605 美元）。借出连续闲置 ≥ 2 小时整节点后，扣除 225 次翻转损耗（120.0 GPU-小时）与 5% 训练开销，日净释放 17,381.2 GPU-小时（35.4%，等效 724.2 卡）。总利用率随之升至 89.5%，日省 52,144 美元（年省 1,903 万美元）；而缓冲从 10% 抬到 25% 会让净释放从 776.0 卡降至 616.5 卡（少 159.5 卡）。
 - **Spot 折扣能否省钱由节点数、中断频率与通知落盘比决定，128 卡同步作业盲跑反亏 50.6%**：AWS EC2 提供 2 分钟中断通知与 Rebalance 建议[[1]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)[[2]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/rebalance-recommendations.html)，GCP 默认 30 秒关机期（可配 120 秒元数据预通知）[[3]](https://cloud.google.com/compute/docs/instances/spot)，Azure 提供 30 秒通知[[4]](https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms)。单台 8 卡写 160 GiB 优化器状态经 25 Gbps 需 55.0 s，超出 30 s 窗口；16 机 128 卡同步训练在单机 MTBF 4 h（作业 0.25 h）下，30 min 定期存盘盲跑 ETTR 跌至 19.0%，3 折 Spot 反比按需贵 50.6%。改用 120 s 优雅落盘后 ETTR 回升至 62.9%，转为净省 54.5%。
 - **早高峰节点抢回是潮汐架构的 SLO 生死线，热路径把耗时从 178.2 s 压到 30.5 s**：8×H100 节点切回 Llama 3.1 70B BF16（131.42 GiB）推理时，冷路径要等训练同步写远端检查点（90.0 s），再经 25 Gbps 拉权重（45.2 s）并做完整 CUDA Graph 捕获（25.0 s），合计 178.2 s，在 1.8%/min 爬坡下多吃 5.34% 热备缓冲。热路径改用 10.0 s 异步驱逐，配本地 RAM/NVMe 经 PCIe Gen5（40 GB/s）3.5 s 直载（参考 ServerlessLLM[[18]](https://www.usenix.org/conference/osdi24/presentation/fu)），将总耗时压至 30.5 s，额外缓冲仅 0.92%。
-- **同卡训推混部受显存缝隙、共享带宽与 MPS 故障连坐三重硬约束，不作大规模主力解**：单张 H100（80.0 GiB 基数，0.90 上限 72.0 GiB）装下 70B TP=4 权重（32.85 GiB）、运行时（4.00 GiB）与最小安全 KV（24.00 GiB）后仅余 11.15 GiB，装不下 7B 全量训练（104.31 GiB）或 7B LoRA（18.5 GiB）。共享 50.0 GB/s PCIe Gen5 时，训练占 30.0 GB/s 会令 1.25 GiB KV 卸载从 26.8 ms 放慢 2.50 倍至 67.1 ms。同卡 60 ms 后台不可抢占大算子叠加 35% HBM 争抢，会把 26.2 ms Decode ITL 推至 99.2 ms（3.79 倍）；且 NVIDIA MPS 下单客户端 `Xid 31` 会广播给同卡全部进程连坐退出[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
+- **同卡训推混部受显存缝隙、共享带宽与 MPS 故障连带受波及三重硬约束，不作大规模主力解**：单张 H100（80.0 GiB 基数，0.90 上限 72.0 GiB）装下 70B TP=4 权重（32.85 GiB）、运行时（4.00 GiB）与最小安全 KV（24.00 GiB）后仅余 11.15 GiB，装不下 7B 全量训练（104.31 GiB）或 7B LoRA（18.5 GiB）。共享 50.0 GB/s PCIe Gen5 时，训练占 30.0 GB/s 会令 1.25 GiB KV 卸载从 26.8 ms 放慢 2.50 倍至 67.1 ms。同卡 60 ms 后台不可抢占大算子叠加 35% HBM 争抢，会把 26.2 ms Decode ITL 推至 99.2 ms（3.79 倍）；且 NVIDIA MPS 下单客户端 `Xid 31` 会广播给同卡全部进程连带受波及退出[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
 - **控制面细节决定回收成败**：Karpenter Issue #3562 与 #3383 显示，长 `terminationGracePeriodSeconds`、阻断型 PDB 或 `do-not-evict` 会在 2 分钟 Spot 窗口内卡死排空并滞留僵尸节点超 16 分钟[[25]](https://github.com/aws/karpenter-provider-aws/issues/3562)[[26]](https://github.com/aws/karpenter-provider-aws/issues/3383)。FlashInfer Issue #9484 证实，CUDA MPS 缩减 SM 数与物理 `%smid` 失配会直接诱发 `Xid 31` 越界写[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)[[24]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。
 
 本篇落点全书四个维度。算力与拓扑对比整节点池、MIG、MPS/Green Contexts 与算子级调度，承接 [AI-01](./01-gpu-pooling-fragmentation.md)、[AI-02](./02-gang-scheduling-quotas.md) 与 [AI-03](./03-topology-aware-placement.md)，节点硬件见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，CPU 与内存混部见 [SYS-16](https://zyaochen.github.io/sre-system/16-colocation-isolation/)。时延与显存核算权重直载、PCIe 卸载与非抢占 Kernel 对 ITL 的冲击（衔接 [AI-09](./09-inference-queueing-kv-memory.md)、[AI-12](./12-model-weight-distribution-scaling.md)）；正确性与韧性拆解 Spot 排空、优雅检查点与 MPS 故障域（衔接 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)、[CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)）；效能与经济性以净 GPU-小时与 Goodput 单位成本取代纸面折扣（衔接 [AI-19](./19-ai-finops-unit-economics.md)）。
@@ -19,7 +19,7 @@
 | 第 1 章 · 昼夜潮汐算术 | 夜间闲置推理卡能榨出多少有效训练算力，缓冲该留多厚 | 双峰曲线、最小驻留窗口、翻转损耗与缓冲敏感性 | `calc/04.py`、Kueue/Volcano 弹性队列 |
 | 第 2 章 · Spot 回收与盈亏平衡 | 30 s 与 120 s 通知够不够存盘，多大规模跑 Spot 会反亏 | 通知通道、带宽落盘校验、更新过程 ETTR 与冗余训练 | EventBridge/IMDS、SkyPilot、Karpenter |
 | 第 3 章 · 节点角色翻转预算 | 早高峰抢回节点为什么慢，冷热切换差在哪里 | 异步驱逐、本地 NVMe/RAM 权重缓存、精简 Graph 预热 | `calc/04.py`、ServerlessLLM 本地缓存 |
-| 第 4 章 · 同卡混部硬边界 | 为什么不把大模型训练和在线推理塞进同一张卡 | HBM 缝隙、PCIe 争抢、大算子阻塞与 MPS 故障连坐 | `nvidia-smi`、DCGM、Green Contexts |
+| 第 4 章 · 同卡混部硬边界 | 为什么不把大模型训练和在线推理塞进同一张卡 | HBM 缝隙、PCIe 争抢、大算子阻塞与 MPS 故障连带受波及 | `nvidia-smi`、DCGM、Green Contexts |
 | 第 5 章 · 典型故障与公开事故 | Spot 排空与 MPS 混部在生产中具体怎么翻车 | PDB/Finalizer 僵尸节点、MPS `%smid` 越界 Xid 31 | `kubectl describe node`、`dmesg`、Issue 日志 |
 | 第 6 章 · Runbook | 值班与上线评审怎样校验潮汐、Spot 与混部策略 | 12 条量化检查项、阈值与一键止损动作 | PromQL、`kubectl`、DCGM、`calc/04.py` |
 
@@ -87,7 +87,7 @@ AntMan（OSDI '20）在阿里巴巴数千张 GPU 生产集群上验证了按优�
 
 ### 2.1 三大云 Spot 中断窗口与信号交付机制
 
-各云厂商的 Spot 回收契约差异很大，架构设计不能用同一套超时参数套用多云：
+各云厂商的 Spot 回收约定差异很大，架构设计不能用同一套超时参数套用多云：
 
 - **AWS EC2 Spot**：终止或停止前提供尽力而为的 2 分钟（120 s）中断通知（配置 Hibernate 休眠时虽发通知但休眠立即启动，无 2 分钟等待）[[1]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)。通知经 EventBridge（`EC2 Spot Instance Interruption Warning`）和实例元数据服务（IMDS，官方建议每 5 秒轮询）双通道下发[[1]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)；另有更早发出的 Rebalance Recommendation 信号，在实例处于高中断风险时提醒业务提前迁移[[2]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/rebalance-recommendations.html)。
 - **Google Cloud Spot VMs**：提供最高 91% 折扣且默认不设最短或最长运行时间上限，发 ACPI G2 Soft Off 后提供尽力而为的 30 秒关机窗口（超时即 ACPI G3 硬断电）[[3]](https://cloud.google.com/compute/docs/instances/spot)。建机时可显式指定 120 秒预通知时长（preemption notice duration）：Compute Engine 先将元数据 `preempted` 置为 `TRUE`，等待 120 秒后再发 ACPI G2 启动 30 秒关机期[[3]](https://cloud.google.com/compute/docs/instances/spot)。
@@ -119,7 +119,7 @@ $$M_{\text{job}} = \frac{M_{\text{node}}}{N}$$
 
 $$\text{ETTR}_{\text{blind}} = \frac{\tau}{(M_{\text{job}} + R)\left(e^{(\tau + \delta)/M_{\text{job}}} - 1\right)}$$
 
-对比利用 120 s 通知窗口优雅落盘：平时保持与按需基线一致的 60 分钟硬件兜底检查点（单机硬件 MTBF 720 小时），收到 Spot 通知后在 90 s（1.5 min）内把最新步刷盘，进度损失压到仅最后 1 微步（0.25 min）外加 6.0 min 重调度恢复（共 7.75 min 不可用）。设按需基线在 1 / 8 / 16 节点下 ETTR 分别为 96.69% / 96.11% / 95.46%，盲跑定期存盘设 $`\tau = 30\text{ min}`$、$`\delta = 2\text{ min}`$、$`R = 6\text{ min}`$。代入上式时按 $`1/M_{\text{eff}} = 1/M_{\text{job}} + N/720\text{ h}`$ 叠加同口径硬件故障率。盈亏平衡价格比 $`\alpha_{\text{BE}} = \text{ETTR}_{\text{spot}} / \text{ETTR}_{\text{od}}`$，Spot 为按需价 30%（70% 折扣）时的净有效产出节省率为 $`1 - 0.30 / \alpha_{\text{BE}}`$。`calc/04.py` 完整结果如下：
+对比利用 120 s 通知窗口优雅落盘：平时保持与按需基线一致的 60 分钟硬件备用保障检查点（单机硬件 MTBF 720 小时），收到 Spot 通知后在 90 s（1.5 min）内把最新步刷盘，进度损失压到仅最后 1 微步（0.25 min）外加 6.0 min 重调度恢复（共 7.75 min 不可用）。设按需基线在 1 / 8 / 16 节点下 ETTR 分别为 96.69% / 96.11% / 95.46%，盲跑定期存盘设 $`\tau = 30\text{ min}`$、$`\delta = 2\text{ min}`$、$`R = 6\text{ min}`$。代入上式时按 $`1/M_{\text{eff}} = 1/M_{\text{job}} + N/720\text{ h}`$ 叠加同口径硬件故障率。盈亏平衡价格比 $`\alpha_{\text{BE}} = \text{ETTR}_{\text{spot}} / \text{ETTR}_{\text{od}}`$，Spot 为按需价 30%（70% 折扣）时的净有效产出节省率为 $`1 - 0.30 / \alpha_{\text{BE}}`$。`calc/04.py` 完整结果如下：
 
 | 作业规模 | 单节点 MTBF | 作业 MTBF | 盲跑 ETTR | 盲跑盈亏平衡 | 3 折盲跑净省 | 120 s 优雅 ETTR | 优雅盈亏平衡 | 3 折优雅净省 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -246,7 +246,7 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 | 隔离方案 | 显存与带宽隔离 | 故障域隔离 | 核心工程代价 | 适用场景 |
 |---|---|---|---|---|
-| 整节点潮汐翻转（推荐） | 物理独占，零运行时争抢 | 节点级独立，无连坐 | 30.5 s 热切与 10%–15% 缓冲 | 70B+ 在线推理与大规模离线训练 |
+| 整节点潮汐翻转（推荐） | 物理独占，零运行时争抢 | 节点级独立，无连带受波及 | 30.5 s 热切与 10%–15% 缓冲 | 70B+ 在线推理与大规模离线训练 |
 | 硬件 MIG 切分 | 独立显存通道与 L2，最多 7 实例[[8]](https://www.nvidia.com/en-us/data-center/h100/) | 硬件级故障隔离 | 粒度固定，无跨片 NVLink TP | 7B 以下小模型与轻量评测（[AI-01](./01-gpu-pooling-fragmentation.md)） |
 | CUDA MPS / Green Contexts | 仅 SM 与显存限额，L2/HBM 共享[[5]](https://docs.nvidia.com/deploy/mps/index.html)[[7]](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html) | Xid 31 牵连同卡全部进程[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html) | ITL 涨 16%–50%，驱动兼容敏感 | 同信任域小模型或短批填缝 |
 | 细粒度算子调度（Orion / Tally / AntMan） | 算子级限流，尾延迟 7.2%–15%[[21]](https://arxiv.org/abs/2410.07381)[[22]](https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf) | 软件层无硬件隔离 | 需拦截 CUDA API 或改框架 | 自研全栈统一运行时集群 |
@@ -255,7 +255,7 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 ![整节点翻转是训推混部主解，同卡切分仅作轻量填缝](assets/04-train-infer-colocation/fig-07.svg)
 
-## 第 5 章 · 典型故障与公开事故：Spot 排空卡死、MPS 越界连坐与早高峰抢回失守
+## 第 5 章 · 典型故障与公开事故：Spot 排空卡死、MPS 越界连带受波及与早高峰抢回失守
 
 潮汐与混部在生产中高频暴露的故障集中在抢占回收窗口与共享隔离边界交界处。以下结合两起开源社区公开事件与一组早高峰推演，还原机制落地时的关键细节。
 
@@ -275,13 +275,13 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 ### 5.2 【公开事件·审计报告】FlashInfer 在 CUDA MPS 限额下按缩减 SM 数分配却按物理 `%smid` 写入触发 Xid 31（Issue #9484 与 PR #9499，2026 年 11–12 月）
 
-2026 年 11 月 14 日，社区提交 FlashInfer Issue #9484，完整复现了 CUDA MPS 同卡限额下的底层越界崩塌[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。测试环境为 AWS `g7e.2xlarge` 单卡 NVIDIA RTX PRO 6000 Blackwell Server Edition（SM120，188 个物理 SM），宿主机开启 `nvidia-cuda-mps-control`、驱动 `615.71.09`（旧驱动 `595.112.07` 未触发）。客户端以 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=50` 运行 `vllm serve Qwen/Qwen3.6-27B-FP8`（vLLM 0.33.0、FlashInfer 0.7.2.post1）。
+2026 年 11 月 14 日，社区提交 FlashInfer Issue #9484，完整复现了 CUDA MPS 同卡限额下的底层越界崩塌[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。测试环境为 AWS `g7e.2xlarge` 单卡 NVIDIA RTX PRO 6000 Blackwell Server Edition（SM120，188 个物理 SM），宿主机开启 `nvidia-cuda-mps-control`、驱动 615.71.09（旧驱动 595.112.07 未触发）。客户端以 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=50` 运行 `vllm serve Qwen/Qwen3.6-27B-FP8`（vLLM 0.33.0、FlashInfer 0.7.2.post1）。
 
 引擎调用 FlashInfer GDN Prefill 内核时触发 `RuntimeError: CUDA driver error: an illegal memory access was encountered`。`#9484` 贴出的堆栈来自开启 `CUDA_LAUNCH_BLOCKING=1` 且关闭 vLLM CUDA Graph 的复现日志，其关联上游 vLLM 报告在默认启动的 CUDA Graph 捕获阶段即崩溃。宿主机 `dmesg` 记录 `NVRM: Xid (PCI:0000:2b:00): 31 ... MMU Fault: ENGINE GRAPHICS GPC6 GPCCLIENT_T1_12 faulted @ 0x7a02_1ae00000. Fault is of type FAULT_PDE ACCESS_TYPE_VIRT_WRITE`[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
 
-根因是软硬件契约错位：FlashInfer GDN Prefill 包装层（`delta_rule_sm120.py` 及 `sm90` 变体）按进程可见 SM 数分配工作区 `workspace_size = get_device_sm_count(device) * 128`。在 50% MPS 限额下驱动汇报 `multi_processor_count = 94`，仅申请 $`94 \times 128 = 12{,}032`$ 字节（实分 12,288 字节，末址紧贴 `0x7a021ae00000`），但内核按物理 `%smid` 寄存器寻址 `g_tensormaps.iterator + smid() * 128`。独立 CuPy 探针证实，驱动 `615.71.09` 在 50% / 25% / 10% MPS 限额下虽汇报 94 / 46 / 18 个 SM，实际调度线程块落在了物理 `%smid` 0–107 / 0–59 / 0–27（旧驱动 `595.112.07` 落在 0–93 / 0–45 / 0–17）[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。落在 96–107 号物理 SM 的写入直接越界，遇未映射页即报 `Xid 31`，若下一页已映射则演变为静默张量损坏。
+根因是软硬件约定错位：FlashInfer GDN Prefill 包装层（`delta_rule_sm120.py` 及 `sm90` 变体）按进程可见 SM 数分配工作区 `workspace_size = get_device_sm_count(device) * 128`。在 50% MPS 限额下驱动汇报 `multi_processor_count = 94`，仅申请 $`94 \times 128 = 12{,}032`$ 字节（实分 12,288 字节，末址紧贴 `0x7a021ae00000`），但内核按物理 `%smid` 寄存器寻址 `g_tensormaps.iterator + smid() * 128`。独立 CuPy 探针证实，驱动 615.71.09 在 50% / 25% / 10% MPS 限额下虽汇报 94 / 46 / 18 个 SM，实际调度线程块落在了物理 `%smid` 0–107 / 0–59 / 0–27（旧驱动 595.112.07 落在 0–93 / 0–45 / 0–17）[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。落在 96–107 号物理 SM 的写入直接越界，遇未映射页即报 `Xid 31`，若下一页已映射则演变为静默张量损坏。
 
-2026 年 12 月 4 日合入的 PR #9499 通过设备侧单线程 NVRTC 探针读取硬件上界寄存器 `%nsmid` 替代 `multi_processor_count` 修复了该缺陷[[24]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。该事件同时放大了第 4 章的架构警示：驱动升级会改变 MPS 下的物理 `%smid` 映射，而 NVIDIA MPS 会把不可恢复的 `Xid 31` 广播给同卡全部客户端[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)，让一次离线或单租户核函数越界直接连坐同卡在线推理进程。
+2026 年 12 月 4 日合入的 PR #9499 通过设备侧单线程 NVRTC 探针读取硬件上界寄存器 `%nsmid` 替代 `multi_processor_count` 修复了该缺陷[[24]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。该事件同时放大了第 4 章的架构警示：驱动升级会改变 MPS 下的物理 `%smid` 映射，而 NVIDIA MPS 会把不可恢复的 `Xid 31` 广播给同卡全部客户端[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)，让一次离线或单租户核函数越界直接连带受波及同卡在线推理进程。
 
 ### 5.3 【示意】早高峰冷路径抢回超时叠加未隔离混部诱发的级联 SLO 违约
 
@@ -299,8 +299,8 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 - [ ] **2. 校验早高峰抢回耗时与缓冲**：查 `histogram_quantile(0.95, sum by (le) (rate(tidal_reclaim_duration_seconds_bucket[7d])))`。超 45 s 则查是否等训练写远端检查点或远程拉权重，切为 10 s 异步驱逐配本地直载，达标前按 `T_reclaim / 60 * ramp_rate` 补足热备缓冲。
 - [ ] **3. 核查 Spot 落盘带宽红线**：跑 `python3 calc/04.py` 核对 `state_GB / eff_BW_GBs > notice_window_s - 20`（如 160 GiB 经 25 Gbps 需 55.0 s 超 30 s 窗口），在 GCP 启 120 s 预通知、升 100 Gbps 实例或改增量检查点。
 - [ ] **4. 拦截高风险裸跑 Spot 同步训练**：超 8 节点（64 卡）同步训练核查近 7 天单机 Spot MTBF；`MTBF_node / N < 1.0 h` 且无 120 s 优雅落盘或冗余容错时拦截（16 机 4 h MTBF 3 折盲跑反亏 50.6%），拆小规模或迁回潮汐/按需池。
-- [ ] **5. 巡检 Spot 通知延迟与 kubelet 优雅关机**：先查 AWS IMDS/SQS 延迟（超 5 s 则修代理）。再在节点执行 `kubectl get --raw /api/v1/nodes/<node>/proxy/configz | jq '{grace:.kubeletconfig.shutdownGracePeriod, critical:.kubeletconfig.shutdownGracePeriodCriticalPods}'`。若默认 `0s`，按云窗口设非零值（AWS `90s`/`30s`，GCP 默认 30 s 设 `25s`/`10s`）。
-- [ ] **6. 审计 Spot 节点池 PDB 与终止宽限期**：运行 `kubectl get pods -A -o json | jq '.items[] | select(.spec.nodeSelector["karpenter.sh/capacity-type"]=="spot") | {ns:.metadata.namespace, name:.metadata.name, grace:.spec.terminationGracePeriodSeconds, dnd:.metadata.annotations["karpenter.sh/do-not-disrupt"]}'`。凡 `grace > 90`（AWS）或 `> 20`（30 s 窗口）或 `minAvailable: 100%` PDB 一律下调，并给 NodePool 设有界 `terminationGracePeriod`。
+- [ ] **5. 巡检 Spot 通知延迟与 kubelet 优雅关机**：先查 AWS IMDS/SQS 延迟（超 5 s 则修代理）。再在节点执行 `kubectl get --raw /api/v1/nodes/<node>/proxy/configz | jq '{grace:.kubeletconfig.shutdownGracePeriod, critical:.kubeletconfig.shutdownGracePeriodCriticalPods}'`。若默认 0s，按云窗口设非零值（AWS 90s/30s，GCP 默认 30 s 设 25s/10s）。
+- [ ] **6. 审计 Spot 节点池 PDB 与终止宽限期**：运行 `kubectl get pods -A -o json | jq '.items[] | select(.spec.nodeSelector["karpenter.sh/capacity-type"]=="spot") | {ns:.metadata.namespace, name:.metadata.name, grace:.spec.terminationGracePeriodSeconds, dnd:.metadata.annotations["karpenter.sh/do-not-disrupt"]}'`。凡 `grace > 90`（AWS）或 > 20（30 s 窗口）或 `minAvailable: 100%` PDB 一律下调，并给 NodePool 设有界 `terminationGracePeriod`。
 - [ ] **7. 应急清理 Spot 僵尸节点**：`DeletingNode` 连续超 5 分钟且呈 `NotReady,SchedulingDisabled` 时，先跑 `aws ec2 describe-instances --instance-ids <id>` 确认底层已 `terminated` 且无卷写入。再按 Karpenter 版本排查中断控制器或清 Finalizer。
 - [ ] **8. 审计 70B+ 在线卡混入离线进程**：跑 `nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_memory --format=csv`。70B+ 在线卡现多于 1 个非推理进程且余显存不足 15 GiB 时驱逐离线进程，补加污点 `workload=online-inference:NoSchedule`。
 - [ ] **9. 排查同节点 PCIe 带宽争抢**：跑 `nvidia-smi topo -m` 查在离线卡是否同挂 `PHB`/`PIX`，查 `DCGM_FI_PROF_PCIE_TX_BYTES` 与 `DCGM_FI_PROF_PCIE_RX_BYTES`（[OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）。同 Root Complex 超 30 GB/s 且 KV 卸载超 50 ms 时按 NUMA 迁离离线作业或限速刷盘。
@@ -321,7 +321,7 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 - [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：PCIe Switch、NUMA 与锁页内存竞争原理。
 - [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)：节点级 `Xid 31` 处置与坏卡自动隔离。
 - [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)：潮汐预测提前量、缓冲厚度与回退控制律。
-- [CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：Young/Daly 公式与可抢占训练自动重启预算。
+- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：Young/Daly 公式与可抢占训练自动重启预算。
 - [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：DCGM PCIe 带宽与 SM 活跃度定位混部干扰。
 
 ## 参考文献

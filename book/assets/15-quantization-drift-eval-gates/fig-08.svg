@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 796" width="1200" height="796">
 <rect x="0" y="0" width="1200" height="796" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四阶段门禁把静默坏响应从 46,800 条压至 15 条以内</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">量化与推理引擎升级的离线黄金集、全量影子、金丝雀哨兵与自动回滚闭环</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四阶段校验机制把静默坏响应从 46,800 条压至 15 条以内</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">量化与推理引擎升级的离线黄金集、全量影子、金丝雀哨兵与自动回滚完整链路</text>
 <line x1="180" y1="186" x2="180" y2="732" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">发布流水线</text>
@@ -56,5 +56,5 @@
 <text x="1010" y="709.5" font-size="13" fill="#1F2329" text-anchor="end">条错）</text>
 <polyline points="1020,718 472,718" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="472,712 462,718 472,724" fill="#8F959E"/>
-<text x="40" y="772" font-size="12" fill="#646A73" data-role="source">来源：calc/15.py 200 QPS 爆炸半径模型与本文发布门禁架构</text>
+<text x="40" y="772" font-size="12" fill="#646A73" data-role="source">来源：calc/15.py 200 QPS 爆炸半径模型与本文发布校验架构</text>
 </svg>

@@ -1,8 +1,8 @@
 {
   "type": "graph",
   "title": "并发/KV 槽位与成本加权 Token 桶串联，把显存和预算一起守住",
-  "subtitle": "两道门禁各管一类物理瓶颈；高饱和时结合 Criticality 优先弃载 Sheddable 流量",
-  "source": "来源：Kubernetes Gateway API Inference Extension PR #805 与本文双门禁架构",
+  "subtitle": "两道校验机制各管一类物理瓶颈；高饱和时结合 Criticality 优先弃载 Sheddable 流量",
+  "source": "来源：Kubernetes Gateway API Inference Extension PR #805 与本文双校验机制架构",
   "stages": [
     {
       "name": "请求分类",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "name": "门禁一：配额",
+      "name": "校验机制一：配额",
       "nodes": [
         {
           "id": "itpm",
@@ -39,11 +39,11 @@
       ]
     },
     {
-      "name": "门禁二：容量",
+      "name": "校验机制二：容量",
       "nodes": [
         {
           "id": "conc",
-          "title": "并发 / KV 门禁",
+          "title": "并发 / KV 校验机制",
           "sub": "在途 <=40 且 KV<82%",
           "tone": "main",
           "emph": true

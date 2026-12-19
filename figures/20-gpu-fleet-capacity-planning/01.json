@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "GPU 容量与多区容灾由四层约束与保底闭环构成",
+  "title": "GPU 容量与多区容灾由四层约束与保底完整链路构成",
   "subtitle": "自上而下为流量与调度承接路径；最底层长交期与配额刚性反向决定上层容灾策略",
   "source": "来源：本文架构综合与云厂商公开预留文档",
   "layers": [
@@ -9,9 +9,15 @@
       "note": "推理保底",
       "tone": "main",
       "items": [
-        { "label": "薄热备吸收", "sub": "25% 冗余" },
+        {
+          "label": "薄热备吸收",
+          "sub": "25% 冗余"
+        },
         "跨区网关切流",
-        { "label": "模型降档", "sub": "70B → 8B" },
+        {
+          "label": "模型降档",
+          "sub": "70B → 8B"
+        },
         "外部 API 溢出"
       ]
     },
@@ -20,10 +26,16 @@
       "note": "池化弹性",
       "tone": "base",
       "items": [
-        { "label": "训推联合缓冲", "sub": "潮汐回收" },
+        {
+          "label": "训推联合缓冲",
+          "sub": "潮汐回收"
+        },
         "MultiKueue 派发",
         "SkyPilot 跨云",
-        { "label": "弹性缩容续训", "sub": "torchrun min:max" }
+        {
+          "label": "弹性缩容续训",
+          "sub": "torchrun min:max"
+        }
       ]
     },
     {
@@ -31,9 +43,15 @@
       "note": "跨区状态",
       "tone": "base",
       "items": [
-        { "label": "异步检查点", "sub": "RPO 15–120 分" },
+        {
+          "label": "异步检查点",
+          "sub": "RPO 15–120 分"
+        },
         "S3 RTC / GCS Turbo",
-        { "label": "低通信岛同步", "sub": "DiLoCo 500× 省流" }
+        {
+          "label": "低通信岛同步",
+          "sub": "DiLoCo 500× 省流"
+        }
       ]
     },
     {
@@ -41,7 +59,12 @@
       "note": "物理瓶颈",
       "tone": "contrast",
       "items": [
-        { "label": "长交付提前期", "sub": "3–12 月", "emph": true, "tone": "risk" },
+        {
+          "label": "长交付提前期",
+          "sub": "3–12 月",
+          "emph": true,
+          "tone": "risk"
+        },
         "配额与容量分离",
         "区域卡型异构",
         "电网与机房前置"

@@ -6,7 +6,7 @@
 <rect x="40" y="128" width="4" height="68" rx="2" fill="#FF8800"/>
 <text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">隐蔽双盲区：</text>
 <text x="164.8" y="155.9" font-size="14" fill="#1F2329">① SM 硬顶不隔 HBM 带宽，同卡并发 Decode 仍退化 +51.5%–58.0%；② NVIDIA 不存在 CUDA_MPS_ERROR_BACKOFF，单端故障触发全卡</text>
-<text x="164.8" y="177.9" font-size="14" fill="#1F2329">FAULT 连坐。</text>
+<text x="164.8" y="177.9" font-size="14" fill="#1F2329">FAULT 连带受波及。</text>
 <text x="40" y="232" font-size="12" fill="#646A73">延迟（ms）</text>
 <line x1="90.6" y1="544" x2="939.7" y2="544" stroke="#C9CDD4" stroke-width="1"/>
 <text x="80.6" y="548" font-size="12" fill="#646A73" text-anchor="end">0</text>

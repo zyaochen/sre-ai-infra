@@ -20,7 +20,7 @@
 | 第 2 章 · 集群前缀感知路由 | 为何扩容后命中率滑坡，网关怎样在不读显存时定位前缀 | 1/N 碎裂算术、近似滚动哈希、ZMQ KVEvents 精确索引 | GAIE `InferencePool`、llm-d Router EPP |
 | 第 3 章 · 多级卸载与带宽拐点 | 什么时候从主机内存、NVMe 或远端池拉 KV 慢于重算 | 四层分级缓存、$`\text{BW}_{\min}(S)`$ 盈亏线、CacheGen 压缩 | `calc/11.py`、HiCache、LMCache、Mooncake |
 | 第 4 章 · 热键倾斜与路由治理 | 为何 95% 命中仍 P99 超时，有界负载 $`c`$ 怎么定 | 有界负载一致性哈希、EPP 复合评分、滞后羊群效应 | `calc/11.py` 仿真器、副本 Gini 监控 |
-| 第 5 章 · 典型故障与公开事故 | 线上前缀缓存怎样在不报错的情况下污染输出或丢命中 | 键命名碰撞、FP8 缩放漏传、L1 暂存失压、热键打爆 | GitHub 缺陷审计、双请求回归门禁 |
+| 第 5 章 · 典型故障与公开事故 | 线上前缀缓存怎样在不报错的情况下污染输出或丢命中 | 键命名碰撞、FP8 缩放漏传、L1 暂存失压、热键打爆 | GitHub 缺陷审计、双请求回归校验机制 |
 | 第 6 章 · Runbook | 值班遇到命中率下滑、卸载拖慢或单副本队爆如何排查 | 12 条量化核查项、PromQL 口径与止损阈值 | PromQL、参数审计、盈亏校准 |
 
 ## 第 1 章 · 单节点 Prefix Caching：基数树、链式哈希与 1-Token 失效边界
@@ -144,7 +144,7 @@ $$T_{\text{recompute}}(S) = \frac{2 N S + 2 L H S^2}{C_{\text{eff}}}, \qquad T_{
 
 $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}$$
 
-公式直接揭示三条选型规律：第一，前缀越长，$`2 L H S`$ 使单 Token 计算越重，盈亏带宽单调下降，超长上下文天然利于卸载；第二，启用 FP8 KV 使 $`m_{\text{kv}}`$ 减半，盈亏带宽同步砍半（精度门禁见 [AI-15](./15-quantization-drift-eval-gates.md)）；第三，稀疏 MoE 激活参数 $`N`$ 小且 FP8 算力 $`C_{\text{eff}}`$ 翻倍，重算极快，若 KV 体积未同比压缩，盈亏带宽会成倍抬高。
+公式直接揭示三条选型规律：第一，前缀越长，$`2 L H S`$ 使单 Token 计算越重，盈亏带宽单调下降，超长上下文天然利于卸载；第二，启用 FP8 KV 使 $`m_{\text{kv}}`$ 减半，盈亏带宽同步砍半（精度校验机制见 [AI-15](./15-quantization-drift-eval-gates.md)）；第三，稀疏 MoE 激活参数 $`N`$ 小且 FP8 算力 $`C_{\text{eff}}`$ 翻倍，重算极快，若 KV 体积未同比压缩，盈亏带宽会成倍抬高。
 
 `python3 calc/11.py` 给出四类模型在 2K–128K 的精确重算耗时与最小盈亏带宽。硬件口径为 4×H100 BF16 有效 1,978 TFLOPS、FP8 有效 3,958 TFLOPS，1×H100 BF16 有效 494.5 TFLOPS；MoE 为 16B 激活参数、64 层、$`H=5{,}120`$、8 KV 头、256 KiB/tok BF16 KV 示意模型：
 
@@ -218,7 +218,7 @@ $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 | 2.00 | 88.6% | 115 | 1,824 | 99.3% | 13.8% | 73.9% |
 | 3.00 | 91.8% | 131 | 3,695 | 96.9% | 19.4% | 82.6% |
 
-$`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未命中，拉慢 P50 至 335–672 ms；$`c`$ 过松（3.00）重新退化为单副本过载（占比 19.4%、利用率 82.6%），P99 反弹至 3,695 ms；`1.25–2.00` 为稳健甜区。将热键占比从 5% 扫至 50%，纯哈希 P99 在 10% / 20% / 30% / 40% / 50% 分别冲至 7,202 / 16,242 / 47,462 / 83,866 / 120,067 ms（Goodput 由 96.7% 滑至 47.9%）。相比之下，有界负载（$`c=1.25`$）全区间将 P99 稳在 2,065–2,961 ms，40%–50% 高倾斜下 Goodput 维持 98.4%–98.7%。消除 EPP 羊群效应的工程要点，是在网关内存维护「本地派发未返回请求数」，路由决策时立即累加，待新鲜后端指标回流再校准，并在多活网关间以 Power-of-Two 随机化打破并发平局。
+$`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未命中，拉慢 P50 至 335–672 ms；$`c`$ 过松（3.00）重新退化为单副本过载（占比 19.4%、利用率 82.6%），P99 反弹至 3,695 ms；1.25–2.00 为稳健甜区。将热键占比从 5% 扫至 50%，纯哈希 P99 在 10% / 20% / 30% / 40% / 50% 分别冲至 7,202 / 16,242 / 47,462 / 83,866 / 120,067 ms（Goodput 由 96.7% 滑至 47.9%）。相比之下，有界负载（$`c=1.25`$）全区间将 P99 稳在 2,065–2,961 ms，40%–50% 高倾斜下 Goodput 维持 98.4%–98.7%。消除 EPP 羊群效应的工程要点，是在网关内存维护「本地派发未返回请求数」，路由决策时立即累加，待新鲜后端指标回流再校准，并在多活网关间以 Power-of-Two 随机化打破并发平局。
 
 ## 第 5 章 · 典型故障与公开事故：静默污染、数值错乱、卸载失压与热键雪崩
 
@@ -238,7 +238,7 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 2026 年 5 月 1 日提交、8 月 19 日因同项修复已于 8 月 10 日经 PR #34217 合入主干而关闭的 SGLang PR #24198（关联 Issue #19603）暴露了 FP8 KV 量化叠加 RadixCache 命中路径的静默数值损坏[[20]](https://github.com/sgl-project/sglang/pull/24198)。启用 `--kv-cache-dtype fp8_e4m3` 与 FlashInfer 后端时，RadixCache 命中会让 `forward_extend()` 将注意力切分为两段：新增后缀走 ragged 路径，已缓存前缀走 paged 路径（`prefill_wrapper_paged.forward_return_lse()`）。2025 年 4 月补传 KV 缩放因子的提交（`2695ab053`）覆盖了非 ragged paged 与 Decode 路径，却遗漏了更早提交（`99ec439da`）引入的 ragged+paged 切分路径[[20]](https://github.com/sgl-project/sglang/pull/24198)。
 
-其线上表现极具迷惑性：首条冷请求未走缓存切分分支，返回完全正确结果；任何共享前缀的次条及后续命中请求因 paged 路径缺失 `k_scale=layer.k_scale_float` 与 `v_scale=layer.v_scale_float`，读回的 FP8 KV 未还原缩放除法，零报错、零崩溃地以 HTTP 200 输出重复或错乱文本[[20]](https://github.com/sgl-project/sglang/pull/24198)。补传两个参数后，在 Qwen3.6-27B-FP8 上验证超过 182K 缓存 Token 恢复连贯输出[[20]](https://github.com/sgl-project/sglang/pull/24198)。单次冷跑评测无法发现此类命中路径缺陷，涉及 KV 量化或注意内核变更时，发布门禁（联动 [AI-15](./15-quantization-drift-eval-gates.md)）应对相同共享长前缀连发两次请求，核验冷未命中与热命中输出一致。
+其线上表现极具迷惑性：首条冷请求未走缓存切分分支，返回完全正确结果；任何共享前缀的次条及后续命中请求因 paged 路径缺失 `k_scale=layer.k_scale_float` 与 `v_scale=layer.v_scale_float`，读回的 FP8 KV 未还原缩放除法，零报错、零崩溃地以 HTTP 200 输出重复或错乱文本[[20]](https://github.com/sgl-project/sglang/pull/24198)。补传两个参数后，在 Qwen3.6-27B-FP8 上验证超过 182K 缓存 Token 恢复连贯输出[[20]](https://github.com/sgl-project/sglang/pull/24198)。单次冷跑评测无法发现此类命中路径缺陷，涉及 KV 量化或注意内核变更时，发布校验（联动 [AI-15](./15-quantization-drift-eval-gates.md)）应对相同共享长前缀连发两次请求，核验冷未命中与热命中输出一致。
 
 ### 5.3 【公开事件·审计报告】LMCache Issue #7340（2026 年 12 月）：L1 主机内存近满时加载静默退化重算与分块静默丢失
 
@@ -272,7 +272,7 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 - [ ] **8. 监控外部缓存命中率与拉取退化**：PromQL 对比 `vllm:external_prefix_cache_hits / vllm:external_prefix_cache_queries`[[4]](https://docs.vllm.ai/en/stable/usage/metrics/) 与 `vllm:request_prefill_time_seconds` P99。外部命中高但 Prefill P99 超越本地重算基线时，排查网卡丢包、PFC 暂停帧（[NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）或单 NIC 并发争抢，必要时降级关闭远端拉取。
 - [ ] **9. 审计多级卸载暂存层容量与驱逐步长**：检查主机内存配额与 `eviction_trigger_watermark × eviction_ratio` 单次释放量，确保单次释放 ≥ 2 × 最大单请求 KV 体积、空闲区覆盖全部并发预取加在途写回；为日志 `l1_alloc_failed` 与 `Failed to batched allocate` 配硬告警（防第 5.3 节 Issue #7340 静默退化）。
 - [ ] **10. 审计跨租户与 LoRA 哈希隔离及升级窗口**：核查 `--prefix-caching-hash-algo` 为 `sha256` 或 `sha256_cbor`（跨机共享优先 `sha256_cbor`）[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)；多租户网关注入不可伪造 `cache_salt`；确认版本含源标签（PR #51899）与 LoRA 路径（PR #59335）修复，动态更新 LoRA 换新版本号路径不原地覆写，升级变更块哈希前预留冷缓存余量。
-- [ ] **11. 执行双请求冷热一致质量回归门禁**：启用 `--kv-cache-dtype fp8`、升级 FlashInfer 或部署混合 Mamba 模型前，对同一共享长前缀连发两次请求（首冷未命中、次热命中且 `cached_tokens > 0`），校验输出一致（拦截第 5.2 节 SGLang PR #24198 一类静默乱码）。
+- [ ] **11. 执行双请求冷热一致质量回归校验机制**：启用 `--kv-cache-dtype fp8`、升级 FlashInfer 或部署混合 Mamba 模型前，对同一共享长前缀连发两次请求（首冷未命中、次热命中且 `cached_tokens > 0`），校验输出一致（拦截第 5.2 节 SGLang PR #24198 一类静默乱码）。
 - [ ] **12. 审校非自回归模型的前缀缓存开关**：双向编码器、重排模型（Reranker）与 CLIP 视觉编码器部署前确认关闭前缀缓存与分块预填充，防止预热或首 Token 缓存破坏双向全注意力语义。
 
 ## 延伸阅读
@@ -280,10 +280,10 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：Llama 3.1 70B 显存常数、PagedAttention 容量算术与 KV 水位保护基础。
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：PD 分离后前缀感知路由如何与 P/D 池配比和 RDMA 传输协同。
 - [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：弹性扩缩触发哈希环重映射时的冷启动防护与队列扩缩信号。
-- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md)：启用 FP8 KV Cache 降带宽扩池容前的数值精度回归门禁。
-- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：精确 Token 级 KV 前缀缓存与应用层语义缓存的边界分工。
+- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md)：启用 FP8 KV Cache 降带宽扩池容前的数值精度回归校验机制。
+- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：精确 Token 级 KV 前缀缓存与应用层语义缓存的边界分工。
 - [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：LMCache 对接 Redis/Valkey 后端时的内存大 Key、热 Key 与淘汰机制。
-- [DATA-20｜AI 数据底座｜向量检索索引与推理 KV 存储池：HNSW/DiskANN 内存算术、过滤召回退化与跨机分布式 KV 缓存池](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)：跨机分布式 KV 缓存存储池的底层持久层与索引架构。
+- [DATA-20｜AI 数据基础设施｜向量检索索引与推理 KV 存储池：HNSW/DiskANN 内存算术、过滤召回退化与跨机分布式 KV 缓存池](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)：跨机分布式 KV 缓存存储池的底层持久层与索引架构。
 - [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)：L3 分布式 KV 池高速 RDMA 传输的拥塞控制与无损网络运维。
 - [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：决定 L2 主机 DRAM 卸载上限的 PCIe Gen5、NUMA 与锁页内存路径。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：KV Cache 命中率、外部缓存命中与分阶段 TTFT 的链路埋点口径。

@@ -4,11 +4,11 @@
 
 ## 核心结论
 
-- **GPU 硬件层弃用纯 `GPU-Util`，先过 DCGM 4.9/4.10 量纲与探活门禁**：NVML `nvmlUtilization_t.gpu` 仅测至少有 1 个 kernel 驻留的时间占比[[1]](https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html)，无法区分张量计算满载与空转或自旋。硬件层须切 DCGM Profiling 四维信号，并配功耗与 Xid/ECC/Row Remap[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[3]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)[[5]](https://docs.nvidia.com/deploy/xid-errors/)。DCGM Exporter 4.9.0/4.10.0（2026-11）重命名 23 项字段（4.10.0 再改 4 项速率）、切换 11 项量纲（利用率 `0–100%`→`0–1`、显存 MiB→Bytes、时钟 MHz→Hz），并把探针迁至 9401 端口 `/healthz` 与 `/readyz`[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)，混跑须先上 Recording Rules 对齐。
+- **GPU 硬件层弃用纯 `GPU-Util`，先过 DCGM 4.9/4.10 量纲与探活校验机制**：NVML `nvmlUtilization_t.gpu` 仅测至少有 1 个 kernel 驻留的时间占比[[1]](https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html)，无法区分张量计算满载与空转或自旋。硬件层须切 DCGM Profiling 四维信号，并配功耗与 Xid/ECC/Row Remap[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[3]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)[[5]](https://docs.nvidia.com/deploy/xid-errors/)。DCGM Exporter 4.9.0/4.10.0（2026-11）重命名 23 项字段（4.10.0 再改 4 项速率）、切换 11 项量纲（利用率 0–100%→0–1、显存 MiB→Bytes、时钟 MHz→Hz），并把探针迁至 9401 端口 `/healthz` 与 `/readyz`[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)，混跑须先上 Recording Rules 对齐。
 - **vLLM 与 SGLang `/metrics` 语义分歧，默认桶造出最高 63.6% 假偏差**：核验 vLLM v0.35.0[[6]](https://docs.vllm.ai/en/stable/usage/metrics/)[[7]](https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/buckets.py) 与 SGLang v1.0.0[[8]](https://docs.sglang.ai/references/production_metrics.html)[[9]](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/observability/metrics_collector.py)，两者在 KV 水位、前缀命中（双 Counter vs Gauge）、抢占、标签（`is_streaming` 翻倍）与桶边界均不同。`calc/24.py` 20,000 请求复算显示：交互 ITL 真值 P95 34.63 ms / P99 135.60 ms，vLLM 报 P95 46.77 ms（+35.1%），SGLang 报 P99 160.22 ms（+18.2%）；快前缀 TTFT 真值 P50 44.81 ms / P99 127.80 ms，SGLang 报 P50 51.90 ms（+15.8%），vLLM 报 P99 209.07 ms（+63.6%）。统一 16 桶将 P95 误差压至 7.3%，Native Histogram（`schema=3`）[[17]](https://prometheus.io/docs/specs/native_histograms/) 全分位误差锁在 -0.3% 至 +0.4%。
 - **同步训练守住 MFU/HFU 分离、全局 Loss 归约与单卡掉队定界**：512×H100 跑 70.55B（4M Token/步、8.374 s）下，PaLM 真实 MFU（6ND）为 41.87%[[14]](https://arxiv.org/abs/2204.02311)，全量重计算（8ND）把 HFU 虚高至 55.83%（+13.96 pp）。单卡 NVLink 退化 1.75× 令步时涨至 13.02 s（+55.6%）、511 卡空等 4.65 s、35.6% 算力白烧。Rank-0 微批（`[1.946, 2.268]`）会漏单卡 18.5 损坏，须并录全局 AllReduce Loss（2.150→2.406）与 `max_rank_loss`，常驻 `StragglerDetector`[[10]](https://github.com/NVIDIA/Megatron-LM/blob/main/megatron/core/README_STRAGGLER.md) 与 Flight Recorder（`TORCH_FR_BUFFER_SIZE=2000`）[[13]](https://github.com/pytorch/pytorch/blob/main/docs/source/torch_nccl_environment_variables.md)。
 - **采集成本受标签基数与抓取混叠支配，高基数把月费推高 63 倍**：按 Prometheus TSDB 1–2 B/sample（算例 1.5 B/sample、头块 4 KiB/序列、USD 0.15/1M 样本）[[16]](https://prometheus.io/docs/prometheus/latest/storage/)，512 卡治理基线（15 s、统一 16 桶）仅 30,528 序列、0.12 GiB 内存、7.4 GiB 落盘与 USD 791/月；5 s 盲采有 83.3% 重复样本（USD 5,355/月）。注入 64× 租户/LoRA 标签后，序列冲至 1,923,584、内存 7.34 GiB、落盘 464.4 GiB、月费 USD 49,859；4,096 卡 16× 标签达 4,083,712 序列、USD 105,850/月。
-- **三信号挂死检测、活性门禁与迟滞 Flag 环消除误杀与抖动**：2,000 窗仿真显示，单看 `TENSOR < 0.05` 受 #662[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662) 污染，精确率仅 59.7%（166 次误杀）。三信号复合规则（`Util>85% & Tensor<0.05 & Power<260 W`）精确率与召回率双达 100.0%（210 s），`Power>350 W & Tensor==0` 100.0% 锁回收，`up==0`（165 s）与 `absent()`（495 s）堵死静默失明。四项 KPI Flag 加迟滞与 5 分钟驻留，把 60 分钟翻转从 22 次降至 8 次（-63.6%），均摊开销 1.244×。
+- **三信号挂死检测、活性校验机制与迟滞 Flag 环消除误杀与抖动**：2,000 窗仿真显示，单看 `TENSOR < 0.05` 受 #662[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662) 污染，精确率仅 59.7%（166 次误杀）。三信号复合规则（`Util>85% & Tensor<0.05 & Power<260 W`）精确率与召回率双达 100.0%（210 s），`Power>350 W & Tensor==0` 100.0% 锁回收，`up==0`（165 s）与 `absent()`（495 s）堵死静默失明。四项 KPI Flag 加迟滞与 5 分钟驻留，把 60 分钟翻转从 22 次降至 8 次（-63.6%），均摊开销 1.244×。
 
 本篇是全书「运维与治理」阶段首篇，收束硬件层（[AI-03](./03-topology-aware-placement.md)、[AI-06](./06-stragglers-silent-corruption.md)）、训练（[AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)）、推理（[AI-09](./09-inference-queueing-kv-memory.md)、[AI-13](./13-llm-slo-token-rate-limiting.md)）与经济性（[AI-19](./19-ai-finops-unit-economics.md)）的观测口径；底层硬件采集与 Agent 链路细节见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/) 与 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)，物理失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)。
 
@@ -42,18 +42,18 @@
 
 核对 `NVIDIA/dcgm-exporter` v4.10.0（内置 DCGM 4.8.0）随包的 `default-counters.csv`（4.9.0 起 `dcp-metrics-included.csv` 已弃用）[[3]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)，训推集群最小必要字段组分为四维：
 
-- **计算与显存流水（DCP Profiling）**：`DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO`（旧 `GR_ENGINE_ACTIVE`, ID 1001）；`SM_UTIL_RATIO`（旧 `SM_ACTIVE`, ID 1002，NVIDIA 提示等待显存返回的 warp 也计活跃，`< 0.5` 代表并行不足、`>= 0.8` 仅是必要条件[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)）；`TENSOR_UTIL_RATIO`（旧 `PIPE_TENSOR_ACTIVE`, ID 1004，训练/Prefill 健康线 `0.35–0.65`，低批 Decode `0.06–0.20`，NCCL 自旋近 `0`）；`DRAM_UTIL_RATIO`（旧 `DRAM_ACTIVE`, ID 1005，实测可达峰值约 `0.80`[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)，Decode 池满载主标尺 `>= 0.60`）。
-- **Xid、ECC 与行重映射**：保留 `DCGM_FI_DEV_XID_ERROR`（最近 Xid 码）的同时，告警必须绑定 Counter `DCGM_EXP_XID_ERRORS_TOTAL` 以防单抓取周期内连发漏计，并按 NVIDIA Xid 指南对 Xid 31（MMU 越界）、48（DBE）、63/64（行重映射）、79（掉总线）与 94/95（ECC 异常）分级处置[[5]](https://docs.nvidia.com/deploy/xid-errors/)。同步采 `ECC_SBE/DBE_VOL_TOTAL`、`ROW_REMAP_UNCORRECTABLE_TOTAL` 与 `ROW_REMAP_FAILED`，一旦后者为 `1` 即备用行耗尽，立刻 cordon 报修（见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）。
+- **计算与显存流水（DCP Profiling）**：`DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO`（旧 `GR_ENGINE_ACTIVE`, ID 1001）；`SM_UTIL_RATIO`（旧 `SM_ACTIVE`, ID 1002，NVIDIA 提示等待显存返回的 warp 也计活跃，< 0.5 代表并行不足、`>= 0.8` 仅是必要条件[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)）；`TENSOR_UTIL_RATIO`（旧 `PIPE_TENSOR_ACTIVE`, ID 1004，训练/Prefill 健康线 0.35–0.65，低批 Decode 0.06–0.20，NCCL 自旋近 0）；`DRAM_UTIL_RATIO`（旧 `DRAM_ACTIVE`, ID 1005，实测可达峰值约 0.80[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)，Decode 池满载主标尺 `>= 0.60`）。
+- **Xid、ECC 与行重映射**：保留 `DCGM_FI_DEV_XID_ERROR`（最近 Xid 码）的同时，告警必须绑定 Counter `DCGM_EXP_XID_ERRORS_TOTAL` 以防单抓取周期内连发漏计，并按 NVIDIA Xid 指南对 Xid 31（MMU 越界）、48（DBE）、63/64（行重映射）、79（掉总线）与 94/95（ECC 异常）分级处置[[5]](https://docs.nvidia.com/deploy/xid-errors/)。同步采 `ECC_SBE/DBE_VOL_TOTAL`、`ROW_REMAP_UNCORRECTABLE_TOTAL` 与 `ROW_REMAP_FAILED`，一旦后者为 1 即备用行耗尽，立刻 cordon 报修（见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）。
 - **NVLink 与 PCIe（三代芯片错包分叉）**：吞吐采 `DCGM_FI_PROF_NVLINK_{TX,RX}_BYTES_PER_SECOND`、`PCIE_{TX,RX}_BYTES_PER_SECOND`（18 条单通道 `L0..L17` 默认不启，防止每卡多 18 条序列）。错包计数器按代际分三套[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)：Pre-Hopper（A100）用 `CRC_FLIT`/`CRC_DATA`/`REPLAY`/`RECOVERY_ERROR_TOTAL`；Hopper（H100/H200）用 `NVLINK_CRC_ERROR_TOTAL`、`REPLAY_TOTAL`、`RECOVERY_TOTAL`；Blackwell（B200/GB200）用 `NVLINK_RECOVERY_SUCCESSFUL/FAILED/EVENT_TOTAL` 与 `PPCNT_RECOVERY_LAST_GAP_SECONDS`。PCIe 侧盯 `PCIE_REPLAY_TOTAL`、`LINK_GEN` 与 `LINK_WIDTH`。
 - **功耗、温度与限频（物理防伪线）**：采 `DCGM_FI_DEV_BOARD_POWER_WATTS`、`BOARD_POWER_LIMIT_ENFORCED_WATTS`、`GPU_TEMP_CELSIUS`、`MEMORY_TEMP_CELSIUS`、`GPU_TEMP_MARGIN_CELSIUS`（距降频温线余量，可直接做环境温升斜率告警）与分因限频秒数 `GPU_{POWER,THERMAL,RELIABILITY}_THROTTLE_SECONDS_TOTAL`。
 
 ### 1.3 DCGM Exporter 4.9.0 / 4.10.0 破坏性重命名与量纲校准
 
-2026 年 11 月发布的 4.9.0（DCGM 4.7.0）与 4.10.0（DCGM 4.8.0）将 23 项默认与 Profiling 字段改为 OpenMetrics 规范名，其中 11 项同步换量纲：时钟 MHz→Hz（$`10^6\times`$）、能耗 mJ→J（$`10^{-3}\times`$）、利用率 `0–100%`→`0–1`、显存 MiB→Bytes（1,048,576×）、NVLink MB/s→B/s。4.10.0 再将 4 项 PCIe/NVLink Profiling 速率改为 `*_BYTES_PER_SECOND`，并将探针迁至独立 HTTP 端口（Helm 默认 9401 端口 `/healthz` 与 `/readyz`，删除旧 `/health`）[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)。此前 4.8.3 已把标签 `Hostname` 改为小写 `hostname`。
+2026 年 11 月发布的 4.9.0（DCGM 4.7.0）与 4.10.0（DCGM 4.8.0）将 23 项默认与 Profiling 字段改为 OpenMetrics 规范名，其中 11 项同步换量纲：时钟 MHz→Hz（$`10^6\times`$）、能耗 mJ→J（$`10^{-3}\times`$）、利用率 0–100%→0–1、显存 MiB→Bytes（1,048,576×）、NVLink MB/s→B/s。4.10.0 再将 4 项 PCIe/NVLink Profiling 速率改为 `*_BYTES_PER_SECOND`，并将探针迁至独立 HTTP 端口（Helm 默认 9401 端口 `/healthz` 与 `/readyz`，删除旧 `/health`）[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)。此前 4.8.3 已把标签 `Hostname` 改为小写 `hostname`。
 
 ![DCGM 4.9/4.10 重命名 23 项字段并切换 11 项量纲](assets/24-llm-infra-observability/fig-02.svg)
 
-跨版本滚动升级时，若不经兼容层清洗，新节点的 `0–1` 比率会使旧 `> 85` 告警永久静默，旧节点偶发的 `GPU_UTIL = 4,294,967,295` 脏点（[AI-19](./19-ai-finops-unit-economics.md)）也会污染聚合。生产应在 Prometheus 入口统一产出版本无关的 `gpu:*` Recording Rules，并在 CI 中跑 4.10.0 新增的 `dcgm-exporter config validate` 校验配置：
+跨版本滚动升级时，若不经兼容层清洗，新节点的 0–1 比率会使旧 > 85 告警永久静默，旧节点偶发的 `GPU_UTIL = 4,294,967,295` 脏点（[AI-19](./19-ai-finops-unit-economics.md)）也会污染聚合。生产应在 Prometheus 入口统一产出版本无关的 `gpu:*` Recording Rules，并在 CI 中跑 4.10.0 新增的 `dcgm-exporter config validate` 校验配置：
 
 ```yaml
 groups:
@@ -96,9 +96,9 @@ groups:
 
 | 观测维度 | vLLM v0.35.0 | SGLang v1.0.0 | 口径差异与校准要点 |
 |---|---|---|---|
-| KV 水位 | `vllm:kv_cache_usage_perc` (Gauge, `0..1`) | `sglang:token_usage` (`0..1`) + `kv_{used,evictable,available}_tokens` | vLLM 名带 `_perc` 实为 `0..1`；SGLang 拆出可驱逐 Radix 页，混合模型须另看 `full_token_usage`/`swa_token_usage`/`mamba_usage`[[9]](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/observability/metrics_collector.py) |
+| KV 水位 | `vllm:kv_cache_usage_perc` (Gauge, 0..1) | `sglang:token_usage` (0..1) + `kv_{used,evictable,available}_tokens` | vLLM 名带 `_perc` 实为 0..1；SGLang 拆出可驱逐 Radix 页，混合模型须另看 `full_token_usage`/`swa_token_usage`/`mamba_usage`[[9]](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/observability/metrics_collector.py) |
 | 运行与排队 | `num_requests_running` / `waiting`（含 `waiting_by_reason`）、`iteration_tokens_total` | `num_running_reqs` / `num_queue_reqs` / `num_grammar_queue_reqs`、`decode_sum_seq_lens` | SGLang 单列文法编译排队与在途总上下文；vLLM 用 `iteration_tokens_total` 刻画每步真实 Token 批 |
-| 抢占 / 退回 | `vllm:num_preemptions_total` (Counter) | `sglang:num_retracted_reqs` (Gauge) + `num_retracted_requests_total` (Counter) | 均取 `rate(...[1m])`；持续 > `0.05 req/s` 即越过 [AI-09](./09-inference-queueing-kv-memory.md) KV 活锁拐点 |
+| 抢占 / 退回 | `vllm:num_preemptions_total` (Counter) | `sglang:num_retracted_reqs` (Gauge) + `num_retracted_requests_total` (Counter) | 均取 `rate(...[1m])`；持续 > 0.05 req/s 即越过 [AI-09](./09-inference-queueing-kv-memory.md) KV 活锁拐点 |
 | 前缀缓存 | `prefix_cache_hits_total` / `queries_total`（双 Counter） | `sglang:cache_hit_rate` (Gauge) + 按源拆 `cached_tokens` | vLLM 天然按 Token 速率加权；对 SGLang Gauge 直接跨 Pod `avg()` 会等权混算空载副本，须改按 Token 速率加权 |
 | 引擎 MFU | `vllm:estimated_flops_per_gpu_total` | 引擎日志 + 外部 DCGM 联合计算 | vLLM #72594 证实 float64 累计值约 60 步越 $`2^{53}`$ 失真，只可用 `rate()` 不可读绝对值[[26]](https://github.com/vllm-project/vllm/issues/72594) |
 
@@ -107,8 +107,8 @@ SGLang 在 `page_size > 1` 下还曾曝出 #32475：`KvMetrics.kv_total_blocks` 
 ### 2.3 TTFT / TPOT / ITL 默认直方图桶几何与插值偏差
 
 Prometheus `histogram_quantile(q, ...)` 在目标桶内做均匀线性插值，SLO 敏感区的粗桶会凭空造出巨大假误差。直接核对两套引擎源码中的默认有限桶：
-- **TTFT**：vLLM v0.35.0 含 22 个有限桶（`0.001..2560 s`），`100 ms` 后直跳 `250 ms`、`1.0 s` 直跳 `2.5 s`[[7]](https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/buckets.py)；SGLang v1.0.0 含 18 个有限桶，首桶从 `0.1 s`（100 ms）起步[[9]](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/observability/metrics_collector.py)。
-- **ITL / TPOT**：vLLM 含 19 个有限桶，`10–50 ms` 内仅有 `10, 25, 50 ms` 三界[[7]](https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/buckets.py)；SGLang 含 23 个有限桶，`10–40 ms` 每 5 ms 一档，但 `100 ms` 上直跨 `200 ms`[[9]](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/observability/metrics_collector.py)。
+- **TTFT**：vLLM v0.35.0 含 22 个有限桶（0.001..2560 s），100 ms 后直跳 250 ms、1.0 s 直跳 2.5 s[[7]](https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/buckets.py)；SGLang v1.0.0 含 18 个有限桶，首桶从 0.1 s（100 ms）起步[[9]](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/observability/metrics_collector.py)。
+- **ITL / TPOT**：vLLM 含 19 个有限桶，10–50 ms 内仅有 `10, 25, 50 ms` 三界[[7]](https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/buckets.py)；SGLang 含 23 个有限桶，10–40 ms 每 5 ms 一档，但 100 ms 上直跨 200 ms[[9]](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/observability/metrics_collector.py)。
 
 运行 `python3 calc/24.py`，将同一批 20,000 条请求（负载 A 快前缀 TTFT；负载 B 带 3% 120 ms 尾的交互 ITL）送入四套桶及 Prometheus Native Histogram（`schema=3`，底数 $`2^{1/8} \approx 1.0905`$）[[17]](https://prometheus.io/docs/specs/native_histograms/)：
 
@@ -184,7 +184,7 @@ groups:
 
 ### 3.2 Loss 与梯度范数的双重口径
 
-1. **Rank-0 本地微批 Loss vs 全局 AllReduce Loss + `max_rank_loss`**：`calc/24.py` 模拟 64 DP Rank、16 微批累积（基准 Loss 2.150）：Rank-0 微批本身在 `[1.946, 2.268]` 间锯齿波动（均值 2.095），且对远端完全失明；若 Rank 37 因坏块或硬件 SDC（[AI-06](./06-stragglers-silent-corruption.md)）输出合法有限值 `18.5`（非 `NaN`），Rank-0 本地曲线毫无波澜，全局 AllReduce Loss 则由 `2.150` 跳至 `2.406`（`+0.255`），`max_rank_loss` 直接飙至 `18.5` 锁定坏 Rank。生产须同步记录全局归约 Loss、`max_rank_loss`、`global_grad_norm`、`skipped_steps_total` 与动态 `loss_scale`。
+1. **Rank-0 本地微批 Loss vs 全局 AllReduce Loss + `max_rank_loss`**：`calc/24.py` 模拟 64 DP Rank、16 微批累积（基准 Loss 2.150）：Rank-0 微批本身在 `[1.946, 2.268]` 间锯齿波动（均值 2.095），且对远端完全失明；若 Rank 37 因坏块或硬件 SDC（[AI-06](./06-stragglers-silent-corruption.md)）输出合法有限值 18.5（非 `NaN`），Rank-0 本地曲线毫无波澜，全局 AllReduce Loss 则由 2.150 跳至 2.406（+0.255），`max_rank_loss` 直接飙至 18.5 锁定坏 Rank。生产须同步记录全局归约 Loss、`max_rank_loss`、`global_grad_norm`、`skipped_steps_total` 与动态 `loss_scale`。
 2. **训练滑窗 Loss vs 固定验证集 Loss**：语料配比切换会令训练 Loss 自然阶跃，必须每隔 500–1,000 步在冻结确定性验证集跑 `val_loss` 作为收敛锚点。
 
 ![训练监控须守双口径：分离 MFU/HFU 并对齐全局归约 Loss](assets/24-llm-infra-observability/fig-06.svg)
@@ -239,7 +239,7 @@ Prometheus TSDB 落盘压缩后平均仅占 1–2 字节/样本[[16]](https://pr
 统一 Grafana 按三层变量下钻（`cluster` → `namespace/pool/job` → `node/pod/gpu`）：
 - **L1 机群总览（≤ 12 面板）**：流式 Goodput、每百万 Goodput Token 成本、训练 `MFU × ETTR`、`up == 0` 失联数、Xid/DBE/Row Remap 坏卡数、最高温与温余量、三信号挂死卡数。
 - **L2 推理池 / 训练作业视图**：推理全读 `llm_infer:*`，四宫格并排 TTFT/ITL P95&P99（附 SLO 虚线）、KV 活跃与可驱逐比、排队与抢占速率、加权前缀命中与抓取耗时；训练四宫格并排 MFU/HFU 双线、全局 Loss + `max_rank_loss` + `loss_scale`、步时四段拆解、最慢 Top-5 Rank RTT 与功耗散点。
-- **L3 单机单卡下钻**：按 GPU UUID 呈现 SM/Tensor/DRAM 比率、功耗 vs 强制限功、NVLink 吞吐与错包、PCIe Replay 与 Gen/Width。颜色规范全站统一：绿=健康、琥珀=软预警（KV 75%–85%、温余量 10–15 °C）、红=硬违约或物理坏件；所有比率底层存 `0..1`、前端统一渲染 `0–100%`。
+- **L3 单机单卡下钻**：按 GPU UUID 呈现 SM/Tensor/DRAM 比率、功耗 vs 强制限功、NVLink 吞吐与错包、PCIe Replay 与 Gen/Width。颜色规范全站统一：绿=健康、琥珀=软预警（KV 75%–85%、温余量 10–15 °C）、红=硬违约或物理坏件；所有比率底层存 0..1、前端统一渲染 0–100%。
 
 跨层定界依赖 `open-telemetry/semantic-conventions-genai` 规范[[18]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md)。服务端指标为 `gen_ai.server.time_to_first_token`、`time_per_output_token` 与 `request.duration`；客户端 Token 计数为 `gen_ai.client.inference.usage.{input,output,cache_read.input,cache_write.input,reasoning.output}_tokens`。规范明令禁止不按 `gen_ai.operation.name` 过滤就直接对整条 Trace 求和 `gen_ai.usage.*`（防止 Agent 外层与内层调用双计），并要求 `gen_ai.agent.name` 保持低基数[[31]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-token-metrics.md)。通过 W3C `traceparent` 与 Prometheus Exemplar，值班员可完成四跳定界：Grafana L2 点延迟尖刺 Exemplar → Tempo/Jaeger 查 `trace_id` 定位慢段 → 取 Span `k8s.pod.name`/`k8s.node.name` 回跳 L3 → 核对同秒 DCGM Tensor、功耗与 NVLink 错包。
 
@@ -250,7 +250,7 @@ Prometheus TSDB 落盘压缩后平均仅占 1–2 字节/样本[[16]](https://pr
 `calc/24.py` 第 4 节对 2,000 个生产窗口（45% 健康训练/Prefill、35% 健康低批 Decode、12% 真实 NCCL 自旋/空转挂死、8% DCGM #662 静默归零[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)）仿真验证：
 - **单信号规则（`TENSOR < 0.05`）**：虽抓全 246 次真挂死，但把 166 次 #662 满载窗全部误报，精确率仅 59.7%。
 - **三信号复合规则（`GPU_UTIL > 85% & TENSOR < 0.05 & POWER < 260 W`）**：246 次真挂死全中、0 误报，精确率 100.0%、召回率 100.0%，`for: 3m` 下检出耗时 210 s（3.50 min）。
-- **遥测故障守卫与抓取兜底**：`POWER > 350 W & TENSOR == 0` 捕获 166/166（100.0%）静默归零并锁死自动回收；`up == 0`（`for: 2m`）165 s 捕获 `/metrics` 500 或阻塞超时；`absent(DCGM_FI_PROF_TENSOR_UTIL_RATIO)`（含 5 m staleness + `for: 3m`）495 s（8.25 min）捕获空文件静默启动（#788）[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/788)。
+- **遥测故障守卫与抓取备用保障**：`POWER > 350 W & TENSOR == 0` 捕获 166/166（100.0%）静默归零并锁死自动回收；`up == 0`（`for: 2m`）165 s 捕获 `/metrics` 500 或阻塞超时；`absent(DCGM_FI_PROF_TENSOR_UTIL_RATIO)`（含 5 m staleness + `for: 3m`）495 s（8.25 min）捕获空文件静默启动（#788）[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/788)。
 - **训练步时 Page 单侧 CUSUM**：$`S_t = \max(0, S_{t-1} + z_t - k)`$（$`k=0.50, h=5.0`$），1,000 次仿真得 `ARL0 = 895.5` 步，`+1σ` 偏移仅 10.24 步（约 86 s）报警，`+2σ` 仅 4.05 步（约 34 s）报警。
 
 在控制面叠加 KPI 驱动的四项自适应观测 Flag，分别是 `trace_boost`（ITL ≥ 50 ms 提采样至 25%、≤ 38 ms 退）、`metrics_light`（抓取 ≥ 200 ms 切轻量指标、≤ 120 ms 退）、`dcgm_fast`（温度 ≥ 80 °C 切 5 s、≤ 75 °C 退）与 `reclaim_lock`（归零即锁、3 m 恢复解锁），在 60 分钟四相振荡仿真中对比防抖效果：
@@ -276,9 +276,9 @@ Prometheus TSDB 落盘压缩后平均仅占 1–2 字节/样本[[16]](https://pr
 
 ### 5.2 【厂商公告】NVIDIA DCGM Exporter `CVE-2026-47483`（CVSS 8.2）与 4.9.0/4.10.0 指标重构及启动缺陷
 
-- **未鉴权 `/debug/pprof` DoS（`CVE-2026-47483`，2026-07-28 发布，CVSS 8.2 High）**：MITRE/NVIDIA CNA 披露默认暴露的 `/debug/pprof` 端点允许未认证并发请求耗尽资源，打崩 GPU 监控、冲击同机 AI 负载并泄露信息[[20]](https://cveawg.mitre.org/api/cve/CVE-2026-47483)。NVIDIA 自 `4.5.3-4.8.2` 起将其改为 `--enable-pprof` 显式 opt-in，生产须升级并加 NetworkPolicy 限制 9400 端口仅对 Prometheus 开放。
+- **未鉴权 `/debug/pprof` DoS（`CVE-2026-47483`，2026-07-28 发布，CVSS 8.2 High）**：MITRE/NVIDIA CNA 披露默认暴露的 `/debug/pprof` 端点允许未认证并发请求耗尽资源，打崩 GPU 监控、冲击同机 AI 负载并泄露信息[[20]](https://cveawg.mitre.org/api/cve/CVE-2026-47483)。NVIDIA 自 4.5.3-4.8.2 起将其改为 `--enable-pprof` 显式 opt-in，生产须升级并加 NetworkPolicy 限制 9400 端口仅对 Prometheus 开放。
 - **4.9.0/4.10.0 改名换量纲与未接 NVLink 崩溃（Issue #777，2026-11-21）**：除 23 项改名、11 项换单位与 4.10.0 剥离 `/health` 外[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)，#777 记录在未装物理 NVLink 桥的 RTX A6000/A4500 节点上，4.9.0 只要 CSV 含 NVLink Profiling 字段即在初始化 NvLink 采集器时崩溃进入 `CrashLoopBackOff`，令整节点监控归零[[21]](https://github.com/NVIDIA/dcgm-exporter/issues/777)。
-- **空指标文件绿探针静默上线（Issue #788，2026-12-08）**：4.10.0 传入空或纯注释 CSV 时，`config validate` 报合法、`/healthz` 与 `/readyz` 全绿，`/metrics` 却输出 0 条指标且无任何日志警告[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/788)；叠加长跑静默归零 #662[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)，必须用 `absent()` 与功耗交叉校验兜底。
+- **空指标文件绿探针静默上线（Issue #788，2026-12-08）**：4.10.0 传入空或纯注释 CSV 时，`config validate` 报合法、`/healthz` 与 `/readyz` 全绿，`/metrics` 却输出 0 条指标且无任何日志警告[[22]](https://github.com/NVIDIA/dcgm-exporter/issues/788)；叠加长跑静默归零 #662[[23]](https://github.com/NVIDIA/dcgm-exporter/issues/662)，必须用 `absent()` 与功耗交叉校验备用保障。
 
 ### 5.3 【公开事件·审计报告】推理引擎观测路径失效群：vLLM OTLP 零 Span 与多进程 500、SGLang 抓取阻塞与容量错报
 
@@ -299,8 +299,8 @@ Prometheus TSDB 落盘压缩后平均仅占 1–2 字节/样本[[16]](https://pr
 
 - [ ] **1. 排查「高 GPU-Util、零有效计算」假满载与 NCCL 挂死**：执行 PromQL `(gpu:dev_util_ratio > 0.85) and (gpu:prof_tensor_ratio < 0.05) and (gpu:board_power_watts < 260)`（配合 `for: 3m`，精确率 100.0%），并定位宿主机 Pod：`kubectl get pods -A -o wide --field-selector spec.nodeName=gpu-node-01 | grep -E 'train|vllm|sglang'`。判据：训练命中即抓 Flight Recorder 隔离节点；Decode 池追加 `gpu:prof_dram_ratio < 0.15` 排除正常低批解码。
 - [ ] **2. 核验 DCGM Profiling 静默归零并封锁误回收**：执行 PromQL `(gpu:board_power_watts > 350) and (gpu:prof_tensor_ratio == 0)`，并进容器实测硬件计数器：`kubectl -n monitoring exec daemonset/dcgm-exporter -- dcgmi dmon -e 1001,1002,1004,1005 -c 3`。判据：功耗 > 350 W 而 Profiling 全 0 持续 5 分钟即命中 #662，立即置位 `reclaim_lock` 封锁自动回收，并用 `dcgmi dmon -e 1001 -c 1` 重新激活 Profiling 会话或重启 `nv-hostengine`。
-- [ ] **3. 审计 DCGM 4.9/4.10 升级后的空指标与 9401 探针**：执行 PromQL `up{job="dcgm-exporter"} == 0 or absent(gpu:prof_tensor_ratio)`，并核验独立健康端口与有效指标行数：`kubectl -n monitoring exec daemonset/dcgm-exporter -- sh -c 'wget -qO- http://127.0.0.1:9401/readyz && wget -qO- http://127.0.0.1:9400/metrics | grep -cv "^#"'`。判据：指标行数为 `0`（#788 空文件）或 9401 探针失败即阻断灰度并跑 `dcgm-exporter config validate`。
-- [ ] **4. 拦截 `pprof` 暴露面（CVE-2026-47483）与溢出脏点**：执行 PromQL `count(DCGM_FI_DEV_GPU_UTIL > 100 or DCGM_FI_DEV_GPU_UTIL < 0)`，并审参数与网络策略：`kubectl -n monitoring get ds dcgm-exporter -o jsonpath='{.spec.template.spec.containers[0].args}'; kubectl -n monitoring get networkpolicy -l app=dcgm-exporter`。判据：含 `--enable-pprof` 或缺仅放行 Prometheus 的 NetworkPolicy 立即整改并升至 `4.8.2+`；脏点超 0.1% 强制经 `gpu:dev_util_ratio` 清洗。
+- [ ] **3. 审计 DCGM 4.9/4.10 升级后的空指标与 9401 探针**：执行 PromQL `up{job="dcgm-exporter"} == 0 or absent(gpu:prof_tensor_ratio)`，并核验独立健康端口与有效指标行数：`kubectl -n monitoring exec daemonset/dcgm-exporter -- sh -c 'wget -qO- http://127.0.0.1:9401/readyz && wget -qO- http://127.0.0.1:9400/metrics | grep -cv "^#"'`。判据：指标行数为 0（#788 空文件）或 9401 探针失败即阻断灰度并跑 `dcgm-exporter config validate`。
+- [ ] **4. 拦截 `pprof` 暴露面（CVE-2026-47483）与溢出脏点**：执行 PromQL `count(DCGM_FI_DEV_GPU_UTIL > 100 or DCGM_FI_DEV_GPU_UTIL < 0)`，并审参数与网络策略：`kubectl -n monitoring get ds dcgm-exporter -o jsonpath='{.spec.template.spec.containers[0].args}'; kubectl -n monitoring get networkpolicy -l app=dcgm-exporter`。判据：含 `--enable-pprof` 或缺仅放行 Prometheus 的 NetworkPolicy 立即整改并升至 4.8.2+；脏点超 0.1% 强制经 `gpu:dev_util_ratio` 清洗。
 - [ ] **5. 定界 Xid、ECC DBE、Row Remap 与机房温升斜率**：执行 PromQL `sum by (node, gpu) (increase(DCGM_EXP_XID_ERRORS_TOTAL[15m])) > 0 or DCGM_FI_DEV_ROW_REMAP_FAILED == 1 or deriv(gpu:temp_celsius[15m]) * 60 > 0.5`，并核节点污点与事件：`kubectl get nodes -l nvidia.com/gpu.present=true -o custom-columns=NODE:.metadata.name,TAINTS:.spec.taints && kubectl describe node gpu-node-01 | grep -iE 'xid|ecc|thermal|taint'`。判据：`ROW_REMAP_FAILED == 1`、严重 Xid（48/63/64/79/95）或温升 > `0.5 °C/min` 立刻 `kubectl cordon` 并联动设施核查冷源。
 - [ ] **6. 核对推理 `/metrics` 可用性与本地内存盘挂载**：执行 PromQL `up{job=~"vllm|sglang"} == 0 or scrape_duration_seconds{job=~"vllm|sglang"} > 0.2`，并查 `PROMETHEUS_MULTIPROC_DIR` 介质：`kubectl -n ai-infer get pod -l app.kubernetes.io/part-of=llm-serving -o jsonpath='{range .items[*]}{.metadata.name}{" -> "}{.spec.volumes[*].emptyDir.medium}{"\n"}{end}'`。判据：报 500（#49983）或抓取 > 200 ms（#28157/#56832）即迁 `emptyDir.medium=Memory`、开异步抓取或切 `metrics_light`。
 - [ ] **7. 校准双引擎直方图桶误差与 KV / 前缀口径**：执行 PromQL `abs(llm_infer:itl_p95_seconds - histogram_quantile(0.95, sum by (le, model_name) (rate(vllm:inter_token_latency_seconds_bucket[5m]))))`，并查启动参数：`kubectl -n ai-infer get deploy -l app.kubernetes.io/part-of=llm-serving -o yaml | grep -E 'bucket|page-size|enable-metrics|kv-cache'`。判据：跨引擎 P95 偏差超 5% 即统一 16 桶或切 Native Histogram；核对 SGLang `kv_used + evictable + available` 与总槽位及 `dp_rank`（#32475/#47409）。
@@ -384,4 +384,4 @@ Prometheus TSDB 落盘压缩后平均仅占 1–2 字节/样本[[16]](https://pr
 
 ---
 
-上一篇：[AI-23｜在线推理集群｜投机解码线上化：草稿模型与 MTP/EAGLE 路线、接受率量化与发布门禁](./23-speculative-decoding-sre.md) · [目录](./README.md)
+上一篇：[AI-23｜在线推理集群｜投机解码线上化：草稿模型与 MTP/EAGLE 路线、接受率量化与发布校验](./23-speculative-decoding-sre.md) · [目录](./README.md)

@@ -1,18 +1,18 @@
-# AI-14｜模型网关与治理｜多模型网关、动态路由与降级护栏：多供应商容灾、上下文溢写与重试风暴防线
+# AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线
 
 > 多模型网关横跨异构模型能力、流式 SSE 相位、非幂等高算力 Prefill 与分级成本边界。接入两家 99.9% 的供应商并不会自动换来高可用：跨商兼容与备池配额折损、HTTP 200 流内报错穿透，以及长上下文超时重试触发的 3×–6× 算力放大，都会在表层冗余下造成实际停服与重复扣费。本文结合双商容灾折损、SSE 状态机、16k Prefill 重试仿真与动态路由算术，给出多模型网关的容灾与降级基线（公开资料核对于 2026 年 12 月）。
 
 ## 核心结论
 
 - **双商容灾上限被兼容折损、备池配额与网关可用率锁死**：两家 99.5% 供应商理想容灾达 99.9975%（年停 13.1 分钟），计入 99.99% 网关、88% 兼容与 80% 温备配额（$`c_{\text{eff}} = 0.704`$）后回落至 99.8403%（年停 839.6 分钟）。若网关仅 99.95%（年停 262.8 分钟），两家 99.9% 供应商也会被拖至 99.9354%（339.4 分钟），且冷备切流叠加 1.15–1.25 分词膨胀与单价溢价会把输入账单推至 3.08×–4.62×。
-- **SSE 打破状态码重试契约，网关只在建连与首字可见正文前自动切流**：Anthropic 文档指出，SSE 发出 HTTP 200 后的过载（原 529）只能以流内 `event: error`（`overloaded_error`）送达且 SDK 不自动重试[[12]](https://platform.claude.com/docs/en/api/errors)[[13]](https://platform.claude.com/docs/en/build-with-claude/streaming)。按 RFC 9110 §9.2.2，请求体被读取后断连属非幂等故障[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)。LiteLLM #55036 实测默认重试令主商收 3 次、备商收 1 次[[23]](https://github.com/BerriAI/litellm/issues/55036)，16k 旗舰账单从 0.10240 USD 放大至 0.34816–0.40960 USD（3.40×–4.00×）。
-- **超窗与配额耗尽须按四级有损阶梯旁路**：LiteLLM 独立设置 `context_window_fallbacks`，超窗在重试处理后优先于通用备链切往长窗备池[[7]](https://docs.litellm.ai/docs/proxy/reliability)；Portkey 按 `on_status_codes`（如 `[429]`）组合嵌套备链[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)。对 160k 请求，从 200k 旗舰直通（0.9840 USD / TTFT 4.2 s）经 RAG 压缩至 16k 回旗舰（0.1000 USD / 1.15 s）降本 89.8%、缩 TTFT 72.6%，全熔断再退轻量长窗（0.0656 USD / 1.6 s）与检索模板兜底（0.0005 USD / 80 ms）。
+- **SSE 打破状态码重试约定，网关只在建连与首字可见正文前自动切流**：Anthropic 文档指出，SSE 发出 HTTP 200 后的过载（原 529）只能以流内 `event: error`（`overloaded_error`）送达且 SDK 不自动重试[[12]](https://platform.claude.com/docs/en/api/errors)[[13]](https://platform.claude.com/docs/en/build-with-claude/streaming)。按 RFC 9110 §9.2.2，请求体被读取后断连属非幂等故障[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)。LiteLLM #55036 实测默认重试令主商收 3 次、备商收 1 次[[23]](https://github.com/BerriAI/litellm/issues/55036)，16k 旗舰账单从 0.10240 USD 放大至 0.34816–0.40960 USD（3.40×–4.00×）。
+- **超窗与配额耗尽须按四级有损阶梯旁路**：LiteLLM 独立设置 `context_window_fallbacks`，超窗在重试处理后优先于通用备链切往长窗备池[[7]](https://docs.litellm.ai/docs/proxy/reliability)；Portkey 按 `on_status_codes`（如 `[429]`）组合嵌套备链[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)。对 160k 请求，从 200k 旗舰直通（0.9840 USD / TTFT 4.2 s）经 RAG 压缩至 16k 回旗舰（0.1000 USD / 1.15 s）降本 89.8%、缩 TTFT 72.6%，全熔断再退轻量长窗（0.0656 USD / 1.6 s）与检索模板备用保障（0.0005 USD / 80 ms）。
 - **16k Prefill 叠 2 次超时重试在 94% 负载处令 Goodput 归零**：Llama 3.1 70B 单条 16,384 Token Prefill 耗 2,663.7 TFLOPs，4×H100（1,978.0 TFLOPS 有效算力）需 1.347 s（2k 的 9.05 倍）。10 副本额定 7.43 req/s，7.0 req/s 时无重试守 6.67 req/s，而网关重试 2 次（3.00×）或叠客户端重试（6.00×）均把 Goodput 打至 0.00 req/s。接入 Google SRE 10% 重试预算[[19]](https://sre.google/sre-book/handling-overload/)、有界队列与分层弃载后，128% 过载（9.5 req/s）仍保 6.71 req/s Goodput、99.8% 核心达标与 2,761 ms TTFT P99。
 - **预判式多级路由降本 77.5%–89.5%，高误判级联反噬延迟与费用**：RouteLLM（arXiv:2406.18665）在 MT Bench 仅送 13.40% 请求往强模型即达 95% GPT-4 质量、降本超 2×[[16]](https://arxiv.org/abs/2406.18665)；FrugalGPT 级联最高降本 98%[[17]](https://arxiv.org/abs/2305.05176)。月千万次请求下，80/20 两级路由把月账单从 180,000 降至 40,420 USD（省 77.5%、4.45×，E2E 7,186 ms），三级路由 B（80/15/5）降至 18,820 USD（省 89.5%、9.56×）；而 50% 误判级联使月账单反弹至 112,420 USD、E2E 爬回 13,566 ms。
 
 本篇落在全书「模型网关与治理」阶段，把四条维度收束到入口控制面。算力与拓扑将自建池（经 Gateway API Inference Extension `ext-proc` 接入[[11]](https://gateway-api-inference-extension.sigs.k8s.io/)）与多云 API 抽象为统一池；时延与显存阻断长 Prefill 孤儿重试；正确性与韧性划定 SSE 切流边界并防 HTTP 200 误路由；效能与经济性以动态路由换取更高 Goodput/USD。通用重试与熔断见 [CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/)、[CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)，普通 HTTP 网关见 [NET-16](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)。
 
-![模型网关用四层控制面承接多商路由与降级护栏](assets/14-model-gateway-routing-fallback/fig-01.svg)
+![模型网关用四层控制面承接多商路由与降级保护机制](assets/14-model-gateway-routing-fallback/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -79,7 +79,7 @@ $$A_{\text{eff}} = A_{\text{gw}} \cdot \left[ A_1 + (1 - A_1) \cdot A_2 \cdot c_
 | 1.25 | 1.00 | 0.325 | 1.250 | 3.85× |
 | 1.20 | 1.25 | 0.325 | 1.500 | 4.62× |
 
-即便备商同价同分词，仅缓存冷启动就使输入费用升至 3.08×；叠加 20% 分词膨胀与 25% 溢价更达 4.62×。若网关按常态费用设死分钟级硬熔断，切流后几分钟就会触发自断。此外，各家对 `tool_choice` 严格模式、JSON Schema 子集与 `reasoning_content` 返回格式各异。Portkey 支持在备选目标上配合 `override_params`[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks) 与按模型优化的 Prompt Templates（`prompt_id`）[[26]](https://portkey.ai/docs/guides/use-cases/smart-fallback-with-model-optimized-prompts)，并接入定期跨商评测门禁（[AI-15](./15-quantization-drift-eval-gates.md)）。
+即便备商同价同分词，仅缓存冷启动就使输入费用升至 3.08×；叠加 20% 分词膨胀与 25% 溢价更达 4.62×。若网关按常态费用设死分钟级硬熔断，切流后几分钟就会触发自断。此外，各家对 `tool_choice` 严格模式、JSON Schema 子集与 `reasoning_content` 返回格式各异。Portkey 支持在备选目标上配合 `override_params`[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks) 与按模型优化的 Prompt Templates（`prompt_id`）[[26]](https://portkey.ai/docs/guides/use-cases/smart-fallback-with-model-optimized-prompts)，并接入定期跨商评测校验（[AI-15](./15-quantization-drift-eval-gates.md)）。
 
 ## 第 2 章 · 流式 SSE 协议下的重试与容灾陷阱
 
@@ -89,7 +89,7 @@ $$A_{\text{eff}} = A_{\text{gw}} \cdot \left[ A_1 + (1 - A_1) \cdot A_2 \cdot c_
 
 按 WHATWG HTML 标准第 9.2 节，标准 `EventSource` 断线后可携 `Last-Event-ID` 自动重连，直至收到 HTTP 204 停止[[14]](https://html.spec.whatwg.org/multipage/server-sent-events.html)。但大模型流式 API 多以 `POST` 携带完整上下文发起且不持久化可回放事件缓冲，无法无损断点续传。
 
-更关键的是 HTTP 状态码不可逆：上游一旦开始流式传输即发出 `HTTP 200 OK`，中途遭遇 GPU 过载时无法改写状态码，只能在 SSE 正文里写入错误帧后断开。Anthropic 官方错误与流式文档明确写明：非流式过载返回 HTTP `529`（`overloaded_error`），而流式通道发出 `200` 后的过载改为推送流内错误事件[[12]](https://platform.claude.com/docs/en/api/errors)[[13]](https://platform.claude.com/docs/en/build-with-claude/streaming)：
+更关键的是 HTTP 状态码不可逆：上游一旦开始流式传输即发出 `HTTP 200 OK`，中途遭遇 GPU 过载时无法改写状态码，只能在 SSE 正文里写入错误帧后断开。Anthropic 官方错误与流式文档明确写明：非流式过载返回 HTTP 529（`overloaded_error`），而流式通道发出 200 后的过载改为推送流内错误事件[[12]](https://platform.claude.com/docs/en/api/errors)[[13]](https://platform.claude.com/docs/en/build-with-claude/streaming)：
 
 ```text
 event: error
@@ -104,7 +104,7 @@ Anthropic 同时强调官方 SDK 不会自动重试流内错误，调用方须�
 
 ![SSE 流式响应只有建连与首字前适合网关自动切流](assets/14-model-gateway-routing-fallback/fig-03.svg)
 
-1. **阶段一：建连拒收或上游明确拒单（安全幂等区）**。TCP 建连失败（`connect-failure`）、TLS 失败，或上游直接返回 HTTP `429`、`529`、`503`。请求尚未消耗 Prefill 算力，按 RFC 9110 第 9.2.2 节原则可零副作用切往备池[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)。Envoy HTTP Router Filter 提供 `x-envoy-retry-on`、`x-envoy-retriable-status-codes`、`x-envoy-max-retries` 与 `x-envoy-upstream-rq-per-try-timeout-ms` 等控制头[[3]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/router_filter)。Envoy Gateway `BackendTrafficPolicy` 则将其封装为声明式 `triggers` 与 `perRetry` 退避策略[[2]](https://gateway.envoyproxy.io/docs/tasks/traffic/retry/)；Cloudflare AI Gateway 的 `cf-aig-request-timeout` 以首段响应返回时刻为计时终点，只要首段按时返回即保持流不断开[[4]](https://developers.cloudflare.com/ai-gateway/configuration/request-handling/)。
+1. **阶段一：建连拒收或上游明确拒单（安全幂等区）**。TCP 建连失败（`connect-failure`）、TLS 失败，或上游直接返回 HTTP 429、529、503。请求尚未消耗 Prefill 算力，按 RFC 9110 第 9.2.2 节原则可零副作用切往备池[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)。Envoy HTTP Router Filter 提供 `x-envoy-retry-on`、`x-envoy-retriable-status-codes`、`x-envoy-max-retries` 与 `x-envoy-upstream-rq-per-try-timeout-ms` 等控制头[[3]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/router_filter)。Envoy Gateway `BackendTrafficPolicy` 则将其封装为声明式 `triggers` 与 `perRetry` 退避策略[[2]](https://gateway.envoyproxy.io/docs/tasks/traffic/retry/)；Cloudflare AI Gateway 的 `cf-aig-request-timeout` 以首段响应返回时刻为计时终点，只要首段按时返回即保持流不断开[[4]](https://developers.cloudflare.com/ai-gateway/configuration/request-handling/)。
 2. **阶段二：请求体已写完后的断连、或首字前超时（灰色非幂等区）**。数万 Token 请求体已写完，上游可能已开始 Prefill，此时连接重置或触发首字空闲超时。因客户端尚未收到可见回答，网关仍可在不破坏输出的前提下切往备商，但暗藏两颗地雷：
    - **非幂等重复扣费与副作用**：RFC 9110 第 9.2.2 节规定，客户端在不确定服务器是否已应用非幂等请求前不应自动重复发送[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)。LiteLLM Issue #55036 实测主商读完请求体即关连接时，默认配置对主商重发 2 次（主商共收 3 次）后再转发备商（备商收 1 次），客户端见 200 而后台实际发出 4 份全量请求[[23]](https://github.com/BerriAI/litellm/issues/55036)。阶段二切流宜将每优先级最大尝试锁死为 1（直接跨优先级切备商而非原商重发），含外部写副作用的 Tool Call 则交由上层编排器对账（[AI-18](./18-agent-runtime-reliability.md)）。
    - **推理模型思考前缀误封切流**：LiteLLM Issue #49795 显示，若网关在收到任意首个 delta（含 `reasoning_content` / `thinking_blocks`）即置位 `sent_first_chunk = True`，推理模型在纯思考阶段断流就会被误判为已交付正文而放弃切流[[24]](https://github.com/BerriAI/litellm/issues/49795)。网关应区分是否已向客户端刷出首个可见正文块；采用首 1–2 个有效正文帧缓冲再发 `HTTP 200` 头，仅增约 20–60 ms TTFT 即可把首帧错误拉回安全切流区。
@@ -135,17 +135,17 @@ Anthropic 同时强调官方 SDK 不会自动重试流内错误，调用方须�
 
 模型网关在路由前将异构供应商报错映射为四类语义：
 
-1. **瞬时过载与配额枯竭（HTTP `429`/`529`/`503` 与流内 `overloaded_error`）**：宜立即旁路或遵循 `Retry-After` 退避。Portkey 支持用 `on_status_codes: [429]` 定向切备链并在自动重试中遵循上游 `Retry-After` 头[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)[[10]](https://portkey.ai/docs/product/ai-gateway/automatic-retries)。LiteLLM 的 `usage-based-routing` 通过 Redis 追踪各部署当分钟 TPM/RPM，发包前即过滤超额部署并导向当分钟占用最低者[[8]](https://docs.litellm.ai/docs/routing)。
+1. **瞬时过载与配额枯竭（HTTP 429/529/503 与流内 `overloaded_error`）**：宜立即旁路或遵循 `Retry-After` 退避。Portkey 支持用 `on_status_codes: [429]` 定向切备链并在自动重试中遵循上游 `Retry-After` 头[[9]](https://portkey.ai/docs/product/ai-gateway/fallbacks)[[10]](https://portkey.ai/docs/product/ai-gateway/automatic-retries)。LiteLLM 的 `usage-based-routing` 通过 Redis 追踪各部署当分钟 TPM/RPM，发包前即过滤超额部署并导向当分钟占用最低者[[8]](https://docs.litellm.ai/docs/routing)。
 2. **上下文窗口溢写（`ContextWindowExceededError`）**：原窗重发 100% 失败。LiteLLM 将 `context_window_fallbacks` 独立于通用 `fallbacks`，命中超窗时在组内重试处理后优先于后续 `order` 与通用备链切往大窗备组（设 `num_retries: 0` 可禁用组内重试）[[7]](https://docs.litellm.ai/docs/proxy/reliability)。开启 `enable_pre_call_checks = True` 还可在发包前按 Token 估算剔除窗口不足的部署[[8]](https://docs.litellm.ai/docs/routing)。
-3. **内容安全策略拦截（`ContentPolicyViolationError`）**：LiteLLM 提供 `content_policy_fallbacks`[[7]](https://docs.litellm.ai/docs/proxy/reliability)，Portkey 支持 `on_status_codes: [246, 446]`（其中 `446` 为安全拦截码）在策略阻断后转备选模型[[27]](https://portkey.ai/docs/product/guardrails)。对明确违规越狱请求则禁止跨商绕过审核（详见 [SRE-Security](https://zyaochen.github.io/sre-security/)）。
-4. **客户端永久错误（`400`、`401`/`403`）**：`400` 属请求体缺陷直接返回；单供应商密钥过期引发的 `401`/`403` 属单部署故障，立切备商凭证池并摘除故障密钥。
+3. **内容安全策略拦截（`ContentPolicyViolationError`）**：LiteLLM 提供 `content_policy_fallbacks`[[7]](https://docs.litellm.ai/docs/proxy/reliability)，Portkey 支持 `on_status_codes: [246, 446]`（其中 446 为安全拦截码）在策略阻断后转备选模型[[27]](https://portkey.ai/docs/product/guardrails)。对明确违规越狱请求则禁止跨商绕过审核（详见 [SRE-Security](https://zyaochen.github.io/sre-security/)）。
+4. **客户端永久错误（400、401/403）**：400 属请求体缺陷直接返回；单供应商密钥过期引发的 401/403 属单部署故障，立切备商凭证池并摘除故障密钥。
 
 ### 3.2 冷却熔断与异常摘除：避免请求持续打向故障上游
 
 无跨请求健康状态的顺序试错会让故障期每条请求都先白等一次超时。成熟网关把重试（单请求内）、故障转移（跨模型组）与冷却熔断（跨请求全局摘除）解耦（熔断状态机与半开振荡见 [CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)）：
 
-- **主动冷却与防环**：LiteLLM Router 通过 `allowed_fails`（如 `3`）与 `cooldown_time`（如 `30` 秒）在部署连续失败后全局摘除，并支持按错误类型配 `allowed_fails_policy`。同时通过 `max_fallbacks`（默认 `5`）和跳过已试目标防止路由环路[[7]](https://docs.litellm.ai/docs/proxy/reliability)[[8]](https://docs.litellm.ai/docs/routing)。
-- **多副本状态共享与全池冷却逃生口**：多 Pod 网关需经 Redis 或控制面聚合冷却计数，避免 N 个副本放大 N 倍探测冲击。当同组部署全部进入冷却时，LiteLLM 支持绕过冷却检查强切至兜底模型 ID[[7]](https://docs.litellm.ai/docs/proxy/reliability)。底层 Envoy Proxy 则借助默认 `1.4` 过载系数（overprovisioning factor），在主优先级健康后端跌破约 71.4%（整数健康率低于 72%）时即按比例平滑溢流至次优先级备池，避免主池归零后引发备池惊群[[25]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)。
+- **主动冷却与防环**：LiteLLM Router 通过 `allowed_fails`（如 3）与 `cooldown_time`（如 30 秒）在部署连续失败后全局摘除，并支持按错误类型配 `allowed_fails_policy`。同时通过 `max_fallbacks`（默认 5）和跳过已试目标防止路由环路[[7]](https://docs.litellm.ai/docs/proxy/reliability)[[8]](https://docs.litellm.ai/docs/routing)。
+- **多副本状态共享与全池冷却逃生口**：多 Pod 网关需经 Redis 或控制面聚合冷却计数，避免 N 个副本放大 N 倍探测冲击。当同组部署全部进入冷却时，LiteLLM 支持绕过冷却检查强切至备用保障模型 ID[[7]](https://docs.litellm.ai/docs/proxy/reliability)。底层 Envoy Proxy 则借助默认 1.4 过载系数（overprovisioning factor），在主优先级健康后端跌破约 71.4%（整数健康率低于 72%）时即按比例平滑溢流至次优先级备池，避免主池归零后引发备池惊群[[25]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)。
 
 ```yaml
 # 参考配置：错误分类旁路 + 冷却熔断 + 有界跳数（示意）
@@ -174,11 +174,11 @@ router_settings:
 | L1 长窗同档直通 | 跨区/异商 200k 同档旗舰 | 160,000 / 1,000 | 0.9840 | 4,200 ms | 完整保留上下文，单次近 1 USD，仅限高优租户 |
 | L2 裁剪回落同档 | RAG/摘要压缩至 16k + 同档旗舰 | 16,000 / 1,000 | 0.1000 | 1,150 ms | 较 L1 降本 89.8%、TTFT 降 72.6%，需防漏召回 |
 | L3 轻量长窗降级 | 切至 200k 轻量模型池 | 160,000 / 1,000 | 0.0656 | 1,600 ms | 成本仅为 L1 的 6.7%，保长窗可达，推理力下降 |
-| L4 检索/模板兜底 | 返回召回片段或静态模板 | 0 / 0 | 0.0005 | 80 ms | 脱离 GPU 与 LLM API 依赖，守住核心业务可用 |
+| L4 检索/模板备用保障 | 返回召回片段或静态模板 | 0 / 0 | 0.0005 | 80 ms | 脱离 GPU 与 LLM API 依赖，守住核心业务可用 |
 
 ![配额耗尽与 160k 超窗按四级有损阶梯逐层止损](assets/14-model-gateway-routing-fallback/fig-05.svg)
 
-落地四级阶梯需守两条纪律。其一，降级响应携带显式观测头，避免 HTTP 200 掩盖大规模静默降级；例如 Cloudflare AI Gateway 用 `cf-aig-step` 标示 `0` 为主池、`1/2` 为第几跳备池，LiteLLM 则暴露 `x-litellm-attempted-fallbacks`[[7]](https://docs.litellm.ai/docs/proxy/reliability)。其二，按租户关键度跳过昂贵层级：核心付费代码 Agent 允许 `L0 → L1 → L2`，免费批量摘要直接 `L0 → L2 → L3 → L4`，避免非核心流量抽干 L1 200k 配额。
+落地四级阶梯需守两条纪律。其一，降级响应携带显式观测头，避免 HTTP 200 掩盖大规模静默降级；例如 Cloudflare AI Gateway 用 `cf-aig-step` 标示 0 为主池、1/2 为第几跳备池，LiteLLM 则暴露 `x-litellm-attempted-fallbacks`[[7]](https://docs.litellm.ai/docs/proxy/reliability)。其二，按租户关键度跳过昂贵层级：核心付费代码 Agent 允许 `L0 → L1 → L2`，免费批量摘要直接 `L0 → L2 → L3 → L4`，避免非核心流量抽干 L1 200k 配额。
 
 ## 第 4 章 · 重试风暴防线与多级动态路由经济性算术
 
@@ -213,23 +213,23 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 | 到达率 (req/s) | 策略 | Goodput (req/s) | 总成功率 | 放大 / 放行比 | 算力浪费 | TTFT P99 (ms) | CRITICAL 成功率 | SHEDDABLE 成功率 | 弃载数 |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 4.0 | `no_retry` / `retry_2` / `6x` | 3.89 | 100.0% | 1.00× | 0.0% | 2,426 | 100.0% | 100.0% | 0 |
+| 4.0 | `no_retry` / `retry_2` / 6x | 3.89 | 100.0% | 1.00× | 0.0% | 2,426 | 100.0% | 100.0% | 0 |
 | 4.0 | `budget_10_shed` | 3.85 | 98.8% | 0.99× | 0.0% | 2,469 | 100.0% | 97.2% | 7 |
-| 5.5 | `no_retry` / `retry_2` / `6x` | 5.47 | 100.0% | 1.00× | 0.0% | 2,680 | 100.0% | 100.0% | 0 |
+| 5.5 | `no_retry` / `retry_2` / 6x | 5.47 | 100.0% | 1.00× | 0.0% | 2,680 | 100.0% | 100.0% | 0 |
 | 5.5 | `budget_10_shed` | 5.13 | 93.7% | 0.94× | 0.0% | 2,467 | 100.0% | 84.6% | 52 |
 | 6.5 | `no_retry` | 6.37 | 99.9% | 1.00× | 0.1% | 2,761 | 99.8% | 100.0% | 0 |
-| 6.5 | `retry_2_orphan` / `6x` | 6.37 | 100.0% | 1.00× | 0.2% | 2,747 | 100.0% | 100.0% | 0 |
+| 6.5 | `retry_2_orphan` / 6x | 6.37 | 100.0% | 1.00× | 0.2% | 2,747 | 100.0% | 100.0% | 0 |
 | 6.5 | `budget_10_shed` | 5.59 | 87.7% | 0.88× | 0.0% | 2,665 | 100.0% | 69.6% | 118 |
 | 7.0 (94%) | `no_retry` | 6.67 | 95.5% | 1.00× | 4.5% | 3,103 | 96.3% | 94.3% | 0 |
 | 7.0 (94%) | `retry_2_orphan` | 0.00 | 0.0% | 3.00× | 100.0% | — | 0.0% | 0.0% | 0 |
 | 7.0 (94%) | `stacked_retry_6x` | 0.00 | 0.0% | 6.00× | 100.0% | — | 0.0% | 0.0% | 0 |
 | 7.0 (94%) | `budget_10_shed` | 5.95 | 85.1% | 0.85× | 0.0% | 2,697 | 100.0% | 62.9% | 156 |
 | 7.5 (101%) | `no_retry` | 2.48 | 33.0% | 1.00× | 67.1% | 3,465 | 32.5% | 33.9% | 0 |
-| 7.5 (101%) | `retry_2_orphan` / `6x` | 0.00 | 0.0% | 3.00× / 6.00× | 100.0% | — | 0.0% | 0.0% | 0 |
+| 7.5 (101%) | `retry_2_orphan` / 6x | 0.00 | 0.0% | 3.00× / 6.00× | 100.0% | — | 0.0% | 0.0% | 0 |
 | 7.5 (101%) | `budget_10_shed` | 6.17 | 82.1% | 0.82× | 0.0% | 2,702 | 100.0% | 54.3% | 201 |
-| 8.5 (114%) | `no_retry` / `retry_2` / `6x` | 0.00 | 0.0% | 1.00× / 3.00× / 6.00× | 100.0% | — | 0.0% | 0.0% | 0 |
+| 8.5 (114%) | `no_retry` / `retry_2` / 6x | 0.00 | 0.0% | 1.00× / 3.00× / 6.00× | 100.0% | — | 0.0% | 0.0% | 0 |
 | 8.5 (114%) | `budget_10_shed` | 6.42 | 76.1% | 0.76× | 0.0% | 2,732 | 100.0% | 37.7% | 302 |
-| 9.5 (128%) | `no_retry` / `retry_2` / `6x` | 0.00 | 0.0% | 1.00× / 3.00× / 6.00× | 100.0% | — | 0.0% | 0.0% | 0 |
+| 9.5 (128%) | `no_retry` / `retry_2` / 6x | 0.00 | 0.0% | 1.00× / 3.00× / 6.00× | 100.0% | — | 0.0% | 0.0% | 0 |
 | 9.5 (128%) | `budget_10_shed` | 6.71 | 71.7% | 0.72× | 0.0% | 2,761 | 99.8% | 25.4% | 398 |
 
 ![16k Prefill 超时重试 2 次让集群在 94% 负载处归零](assets/14-model-gateway-routing-fallback/fig-06.svg)
@@ -300,7 +300,7 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 2026 年下半年 `BerriAI/litellm` 的三起公开 Issue 精准复现了第 2 章拆解的流式切流暗雷：
 
-1. **流中失败按部署名查表，11 跳备链归零（Issue #35578）**：该 Issue 于 2026 年 8 月 2 日提交（11 月 8 日因无活动自动关闭，状态 `not_planned`）。客户端请求 `pool-free` 并在首块后失败时，Router 错用已选部署名（`minimax-m3-nvidia`）查 `fallbacks` 表而非请求组名，导致 `Available Model Group Fallbacks=None`。尽管配置含 11 条备链且 `Cooldown Deployments=[]` 显示其余 10 个部署全空闲，仍零切流报错（非流式路径却正常）[[22]](https://github.com/BerriAI/litellm/issues/35578)。网关发布门禁须把「流中途切断」纳入自动化回归。
+1. **流中失败按部署名查表，11 跳备链归零（Issue #35578）**：该 Issue 于 2026 年 8 月 2 日提交（11 月 8 日因无活动自动关闭，状态 `not_planned`）。客户端请求 `pool-free` 并在首块后失败时，Router 错用已选部署名（`minimax-m3-nvidia`）查 `fallbacks` 表而非请求组名，导致 `Available Model Group Fallbacks=None`。尽管配置含 11 条备链且 `Cooldown Deployments=[]` 显示其余 10 个部署全空闲，仍零切流报错（非流式路径却正常）[[22]](https://github.com/BerriAI/litellm/issues/35578)。网关发布校验须把「流中途切断」纳入自动化回归。
 2. **纯思考前缀触发 `sent_first_chunk` 封死切流（Issue #49795）**：2026 年 11 月 3 日提交的 Issue #49795 指出，`CustomStreamWrapper._handle_stream_fallback_error` 以 `is_pre_first_chunk = not self.sent_first_chunk` 门控切流。但 `sent_first_chunk` 在收到 `reasoning_content` 或 `thinking_blocks` 增量时即置真，导致推理模型思考中途报错时客户端未见一字回答却被拒绝切流[[24]](https://github.com/BerriAI/litellm/issues/49795)。
 3. **读体后断连触发「主 3 + 备 1」四倍重发（Issue #55036）**：2026 年 11 月 29 日提交的 Issue #55036 用脚本上游复现该问题。主商（9100）读完完整请求即关连接，备商（9101）正常应答，客户端得 `client status: 200`，日志却打印 `primary (9100) received 3 request(s), fallback (9101) received 1`[[23]](https://github.com/BerriAI/litellm/issues/55036)。该行为违背 RFC 9110 第 9.2.2 节非幂等重试准则[[15]](https://www.rfc-editor.org/rfc/rfc9110.html)，直接引出 3.40×–4.00× 重复扣费与工具副作用风险。
 
@@ -322,18 +322,18 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 - [ ] **4. 监控 SSE 流内报错与归因**：用 `curl -N` 模拟 HTTP 200 后推送 `overloaded_error` 或缺 `message_stop` 提前 EOF，并核查 `ai_gateway_stream_error_events_total` 的 5 分钟分供应商与分模型速率。流内报错率超 0.5% 时扣减原故障商健康分并防误记备商。
 - [ ] **5. 锁死读体后断连重试，防 3+1 重发**：审计 `RetryPolicy` / `BackendTrafficPolicy`，对读体后断连与含副作用 Tool Call 锁死每优先级最多 1 次；用脚本上游回归验证总收包 ≤ 2 次（防 #55036）。
 - [ ] **6. 回归测试流式查找键与思考前缀边界**：向推理模型池注入思考中断与流中断连，验证纯 `reasoning_content` 断流可正常切流（防 #49795），且按客户端 `model_group` 而非部署名查备链（防 #35578）。
-- [ ] **7. 严守 10% 重试预算并阻断多层叠加**：按 2 分钟窗口计算 `upstream_attempts / client_requests - 1` 的重试比。持续 2 分钟超 `0.10` 即告警并收紧重试令牌；超 `0.30` 时排查客户端叠加重试并下发 `x-should-retry: false`。
+- [ ] **7. 严守 10% 重试预算并阻断多层叠加**：按 2 分钟窗口计算 `upstream_attempts / client_requests - 1` 的重试比。持续 2 分钟超 0.10 即告警并收紧重试令牌；超 0.30 时排查客户端叠加重试并下发 `x-should-retry: false`。
 - [ ] **8. 验证长 Prefill 取消穿透与有界排队**：对比网关超时断连数与引擎 `abort` 数；16k+ 请求超时后 500 ms 内未撤队则启用联动关闭，单副本排队封顶 `floor(TTFT_SLO / T_prefill) - 1`。
 - [ ] **9. 按关键度落实分层弃载**：确认入口标齐 `CRITICAL` / `SHEDDABLE`；主池在途达副本数 100% 或 TTFT P95 越 SLO 70% 时将 `SHEDDABLE` 转轻量池或返 429，保核心达标 ≥ 99%。
-- [ ] **10. 审计超窗旁路与 L2 压缩门禁**：确认 `ContextWindowExceededError` 走 `context_window_fallbacks` 并开 `enable_pre_call_checks`；160k+ 占比超 2% 冲击 L1 预算时切入 L2 压缩至 16k（降本 89.8%）。
-- [ ] **11. 监控非零跳数与在线语义探针**：`cf-aig-step > 0` 或 `ai_gateway_fallback_hop > 0` 持续 5 分钟超 `5%` 告警；各池挂每分钟合成探针校验 JSON 与异常语种，单池退化即破粘摘除（防 1M 误路由类事故）。
-- [ ] **12. 巡检路由分布漂移与级联升级率**：每周核对小/中/旗舰占比与抽样胜率；级联 `escalate_rate` 持续超 `20%` 即冻结阈值、重训预判分类器或加白名单直通中/旗舰池。
+- [ ] **10. 审计超窗旁路与 L2 压缩校验机制**：确认 `ContextWindowExceededError` 走 `context_window_fallbacks` 并开 `enable_pre_call_checks`；160k+ 占比超 2% 冲击 L1 预算时切入 L2 压缩至 16k（降本 89.8%）。
+- [ ] **11. 监控非零跳数与在线语义探针**：`cf-aig-step > 0` 或 `ai_gateway_fallback_hop > 0` 持续 5 分钟超 5% 告警；各池挂每分钟合成探针校验 JSON 与异常语种，单池退化即破粘摘除（防 1M 误路由类事故）。
+- [ ] **12. 巡检路由分布漂移与级联升级率**：每周核对小/中/旗舰占比与抽样胜率；级联 `escalate_rate` 持续超 20% 即冻结阈值、重训预判分类器或加白名单直通中/旗舰池。
 
 ## 延伸阅读
 
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：在路由与降级前置阶段用 Token 双桶与成本加权配额约束多租户入口流量。
-- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md)：建立跨商与备选模型质量门禁，拦截 HTTP 200 下的静默退化。
-- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文护栏：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：用语义缓存削峰、用文法约束与超长上下文拦截配合网关防线。
+- [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md)：建立跨商与备选模型质量校验，拦截 HTTP 200 下的静默退化。
+- [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：用语义缓存削峰、用文法约束与超长上下文拦截配合网关防线。
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：自建集群内前缀感知路由与粘性亲和的收益和热键副作用。
 - [AI-20｜Agent 与 AI 经济性｜GPU 机群容量规划与多区域容灾：交付周期、配额枯竭、跨区流量切换与架构演进](./20-gpu-fleet-capacity-planning.md)：从请求级网关切流上升到机群级跨区容量与灾备演练。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：按关键度与成本弃载的一般控制模型与弃载点选型。
@@ -400,4 +400,4 @@ $$M(R_g, p_{\text{to}}) = \sum_{k=0}^{R_g} p_{\text{to}}^k = \frac{1 - p_{\text{
 
 ---
 
-上一篇：[AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md) · [目录](./README.md) · 下一篇：[AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测门禁](./15-quantization-drift-eval-gates.md)
+上一篇：[AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md) · [目录](./README.md) · 下一篇：[AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md)

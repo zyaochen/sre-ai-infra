@@ -7,12 +7,12 @@
 - **三段预授权机制把止血 P50 从 19.74 分钟压到 3.35 分钟，月预算消耗从 80.5% 降到 10.6%**：`calc/25.py` 20,000 次蒙特卡洛模拟显示，无手册盲查 P50 为 1,184.6 s（19.74 min），P95 达 2,086.5 s（34.77 min，占月度 99.9% 预算 43.2 分钟的 80.5%）；落入探针自杀或控制面放大后 P50 飙至 34.13 min、P95 达 70.62 min（163.5% 月预算）。执行三段预授权手册（DCGM 10 s、`for: 30s`、首查三联与预授权止血）后，P50 降至 200.9 s（3.35 min），P95 锁在 275.7 s（4.59 min，占月预算 10.6%）。
 - **四类核心二选一均由盈亏门限定界**：32 卡 H100 池上，留机取证上限 $`T_{\text{hold}}^*`$ 随爆炸半径骤降：已摘流单副本（1/16 池）可留 39.88 min，1/4 池缩至 9.97 min，同步训练整群停滞仅剩 2.49 min（149.5 s）。Llama 3.1 70B（4×H100 TP=4）KV 抢占选 `RECOMPUTE` 还是 `SWAP` 的拐点为 BF16 $`S^* = 10,220`$ tokens、FP8 $`S^* = 9,552`$ tokens。原地重启 vs 立即换机门限为 $`p_{\text{hw}}^* = 1 - T_{\text{restart}} / T_{\text{evict}}`$，面对 240 s 冷启为 81.2%，而具备 33.9 s Sleep L1 或 15.0 s 热备时 $`p_{\text{hw}}^* = 0.0\%`$，应永远先切流再诊断旧卡。
 - **被害者按 $`J_{\text{victim}}`$ 排序，Sleep L1 与热备比冷启快 4.8 至 14.6 倍**：离线批处理（24.40）与 P2 短文本（28.71）优先牺牲，P1 32K Agent（76.45）与 P0 主力（89.55）受硬保护。70B FP8 冷启需 162.6 s（BF16 219.6 s），Sleep L2 48.2 s（3.37×），Sleep L1 33.9 s（4.79× / BF16 6.41×），薄热备切流 15.0 s（10.84× / 14.64×）。`terminationGracePeriodSeconds` 从 30 s 提至 120 s，混合 SSE 截断率从 31.16% 降至 3.55%，300 s 时降至 0.13%。
-- **首查三联把单步噪声压至 `0.05`，校正排障深度缩减逾七成**：16 类根因熵 $`H(P) = 3.739\text{ bits}`$、无噪深度 $`D_0 = 4`$。单步误差 $`\varepsilon = 0.25`$ 时容量跌至 `0.189 bits`，误诊率 $`\delta \le 0.01`$ 的校正最大深度 $`D_{\max}^{\text{corr}}`$ 飙至 57 步（P95 为 49 步）；首查三联将 $`\varepsilon`$ 压至 `0.05` 后，$`D_{\max}^{\text{corr}}`$ 降至 15 步（-73.7%），贝叶斯均值 6.06 步、准确率 99.63%。
+- **首查三联把单步噪声压至 0.05，校正排障深度缩减逾七成**：16 类根因熵 $`H(P) = 3.739\text{ bits}`$、无噪深度 $`D_0 = 4`$。单步误差 $`\varepsilon = 0.25`$ 时容量跌至 `0.189 bits`，误诊率 $`\delta \le 0.01`$ 的校正最大深度 $`D_{\max}^{\text{corr}}`$ 飙至 57 步（P95 为 49 步）；首查三联将 $`\varepsilon`$ 压至 0.05 后，$`D_{\max}^{\text{corr}}`$ 降至 15 步（-73.7%），贝叶斯均值 6.06 步、准确率 99.63%。
 - **六项手动变更划清禁热改红线，十条默认配置上线强制覆写**：PP/TP（9/10）与 MIG（8/10）禁热改；MPS（7/10）须重启守护且无单进程错误隔离；PD 重配（7/10）核对 NIXL/UCX 与 30 s 租约；KV Sleep（5/10）须鉴权隔离；仅 MTP 降档（3/10）可热操作。十大默认配置在第一权闸门硬阻断覆写。
 
 本篇承接统一观测（[AI-24](./24-llm-infra-observability.md)），把调度（[AI-01](./01-gpu-pooling-fragmentation.md)、[AI-02](./02-gang-scheduling-quotas.md)、[AI-03](./03-topology-aware-placement.md)）、训练（[AI-05](./05-distributed-training-fault-tolerance.md)、[AI-06](./06-stragglers-silent-corruption.md)）、推理（[AI-09](./09-inference-queueing-kv-memory.md)、[AI-10](./10-prefill-decode-disaggregation.md)、[AI-12](./12-model-weight-distribution-scaling.md)、[AI-23](./23-speculative-decoding-sre.md)）及网关治理（[AI-13](./13-llm-slo-token-rate-limiting.md)、[AI-14](./14-model-gateway-routing-fallback.md)、[AI-15](./15-quantization-drift-eval-gates.md)）收束为值班执行手册。
 
-![GPU 线上值班靠三段预授权、八类首查与二分止血闭环](assets/25-llm-infra-runbook/fig-01.svg)
+![GPU 线上值班靠三段预授权、八类首查与二分止血完整链路](assets/25-llm-infra-runbook/fig-01.svg)
 
 | 章节 | 解决的值班问题 | 核心模型与工具 | 算例与图示 |
 |---|---|---|---|
@@ -61,9 +61,9 @@ $$T_{\text{hold}}^* = 60 \cdot \frac{\Delta p_{\text{recur}} \cdot C_{\text{recu
 
 | 故障爆炸半径场景 | 占比 $`\beta`$ | 损失速率 (USD/min) | 最大理性取证上限 $`T_{\text{hold}}^*`$ | 预授权动作 |
 |---|---:|---:|---:|---|
-| 已摘流单推理副本（仅占空卡） | `1/16` (6.25%) | 37.62 | `2,392.6 s` (39.88 min) | 隔离留盘，30 min 内抓全量日志 |
-| 单高权重副本或 1/4 池受损 | `1/4` (25.0%) | 150.47 | `598.1 s` (9.97 min) | 限时 5 min 自动脚本抓 dump 后驱逐 |
-| 同步训练整群停滞 | `1.00` (100%) | 601.87 | `149.5 s` (2.49 min) | 禁人工登机，靠常驻 Flight Recorder 2 min 内摘除 |
+| 已摘流单推理副本（仅占空卡） | 1/16 (6.25%) | 37.62 | 2,392.6 s (39.88 min) | 隔离留盘，30 min 内抓全量日志 |
+| 单高权重副本或 1/4 池受损 | 1/4 (25.0%) | 150.47 | 598.1 s (9.97 min) | 限时 5 min 自动脚本抓 dump 后驱逐 |
+| 同步训练整群停滞 | 1.00 (100%) | 601.87 | 149.5 s (2.49 min) | 禁人工登机，靠常驻 Flight Recorder 2 min 内摘除 |
 
 能否留现场不取决于好奇心，而取决于坏机是否已从在线流量与同步通信域摘干净；未摘除就原地登机抓包，等于用整群 SLA 给单次取证买单。
 
@@ -73,7 +73,7 @@ $$T_{\text{hold}}^* = 60 \cdot \frac{\Delta p_{\text{recur}} \cdot C_{\text{recu
 
 #### 门限三：投机解码 / MTP 热降档 vs 完全关闭
 
-当平均接受率 $`\alpha`$ 跌破 [AI-23](./23-speculative-decoding-sre.md) 盈亏线时：若仅局部垂直流量使 $`\alpha \in [0.45, 0.55]`$ 且 KV `< 75%`，对目标池热降步长（如 $`K=5 \to 2`$）；若全池 ITL P99 越线且 `accepted / draft < 0.40`，或并发已越计算瓶颈，直接热切 $`K=0`$ 回退标准自回归。
+当平均接受率 $`\alpha`$ 跌破 [AI-23](./23-speculative-decoding-sre.md) 盈亏线时：若仅局部垂直流量使 $`\alpha \in [0.45, 0.55]`$ 且 KV < 75%，对目标池热降步长（如 $`K=5 \to 2`$）；若全池 ITL P99 越线且 `accepted / draft < 0.40`，或并发已越计算瓶颈，直接热切 $`K=0`$ 回退标准自回归。
 
 #### 门限四：原地应用重启 vs 节点驱逐换机
 
@@ -81,7 +81,7 @@ $$T_{\text{hold}}^* = 60 \cdot \frac{\Delta p_{\text{recur}} \cdot C_{\text{recu
 
 $$p_{\text{hw}}^* = \max\!\left(0,\; 1 - \frac{T_{\text{restart}}}{T_{\text{evict}}}\right)$$
 
-`calc/25.py` 第 3c 节给出三组对照：45 s 重启 vs 240 s 对象存储冷启得 $`p_{\text{hw}}^* = 81.2\%`$（需强 Xid 证据才直接冷启换机）；35 s 重启 vs 108 s 本地 NVMe 重建得 `67.6%`；而 45 s 重启 vs 33.9 s 的 vLLM Sleep L1（取整 34 s）或 15 s 薄热备切流时，$`p_{\text{hw}}^* = 0.0\%`$，切流比原地重启还快，应永远先切健康卡再诊断旧卡。
+`calc/25.py` 第 3c 节给出三组对照：45 s 重启 vs 240 s 对象存储冷启得 $`p_{\text{hw}}^* = 81.2\%`$（需强 Xid 证据才直接冷启换机）；35 s 重启 vs 108 s 本地 NVMe 重建得 67.6%；而 45 s 重启 vs 33.9 s 的 vLLM Sleep L1（取整 34 s）或 15 s 薄热备切流时，$`p_{\text{hw}}^* = 0.0\%`$，切流比原地重启还快，应永远先切健康卡再诊断旧卡。
 
 #### 故障节点损害评分与五种切换路径
 
@@ -93,10 +93,10 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 
 | 候选被害者 | 等级 | 单卡 KV | 进度损失 | 重热 | 损害分 $`J_{\text{victim}}`$ | 驱逐顺位 |
 |---|---:|---:|---:|---:|---:|---|
-| 离线批处理 / 潮汐微调（刚落检查点） | 1.0 | 0.0K | 4.0 min | 20.0 s | `24.40` | 第 1 顺位 |
-| 低优 P2 短文本推理副本（低并发） | 2.0 | 12.0K | 0.3 min | 18.0 s | `28.71` | 第 2 顺位 |
-| P1 长上下文 Agent 副本（32K 满载） | 3.5 | 128.0K | 2.5 min | 75.0 s | `76.45` | 第 3 顺位（极端熔断） |
-| P0 核心在线对话主力（热前缀） | 5.0 | 96.0K | 1.5 min | 95.0 s | `89.55` | 禁止驱逐 |
+| 离线批处理 / 潮汐微调（刚落检查点） | 1.0 | 0.0K | 4.0 min | 20.0 s | 24.40 | 第 1 顺位 |
+| 低优 P2 短文本推理副本（低并发） | 2.0 | 12.0K | 0.3 min | 18.0 s | 28.71 | 第 2 顺位 |
+| P1 长上下文 Agent 副本（32K 满载） | 3.5 | 128.0K | 2.5 min | 75.0 s | 76.45 | 第 3 顺位（极端熔断） |
+| P0 核心在线对话主力（热前缀） | 5.0 | 96.0K | 1.5 min | 95.0 s | 89.55 | 禁止驱逐 |
 
 对 4×H100 Llama 3.1 70B（FP8 67.68 GiB / BF16 131.42 GiB，对象存储 1.2 GB/s、本地 NVMe 6.5 GB/s、四卡 PCIe Gen5 H2D 4×45 GB/s），五种切换路径端到端耗时如下：
 
@@ -104,13 +104,13 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 
 | 切换模式 | 摘流 | 排空 | 权重加载 (FP8/BF16) | CUDA Graph | 重热 | FP8 总耗时 (加速) | BF16 总耗时 (加速) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1. 对象存储冷启重建 | 5.0 s | 30.0 s | 60.6 / 117.6 s | 42.0 s | 25.0 s | `162.6 s` (1.00×) | `219.6 s` (1.00×) |
-| 2. 本地 NVMe 预热重建 | 5.0 s | 30.0 s | 11.2 / 21.7 s | 38.0 s | 20.0 s | `104.2 s` (1.56×) | `114.7 s` (1.91×) |
-| 3. vLLM Sleep L2 唤醒 | 3.0 s | 15.0 s | 11.2 / 21.7 s | 4.0 s | 15.0 s | `48.2 s` (3.37×) | `58.7 s` (3.74×) |
-| 4. vLLM Sleep L1 唤醒 | 3.0 s | 15.0 s | 2.4 / 2.8 s | 1.5 s | 12.0 s | `33.9 s` (4.79×) | `34.3 s` (6.41×) |
-| 5. 薄热备池网关切流 | 3.0 s | 0.0 s | 0.0 / 0.0 s | 0.0 s | 12.0 s | `15.0 s` (10.84×) | `15.0 s` (14.64×) |
+| 1. 对象存储冷启重建 | 5.0 s | 30.0 s | 60.6 / 117.6 s | 42.0 s | 25.0 s | 162.6 s (1.00×) | 219.6 s (1.00×) |
+| 2. 本地 NVMe 预热重建 | 5.0 s | 30.0 s | 11.2 / 21.7 s | 38.0 s | 20.0 s | 104.2 s (1.56×) | 114.7 s (1.91×) |
+| 3. vLLM Sleep L2 唤醒 | 3.0 s | 15.0 s | 11.2 / 21.7 s | 4.0 s | 15.0 s | 48.2 s (3.37×) | 58.7 s (3.74×) |
+| 4. vLLM Sleep L1 唤醒 | 3.0 s | 15.0 s | 2.4 / 2.8 s | 1.5 s | 12.0 s | 33.9 s (4.79×) | 34.3 s (6.41×) |
+| 5. 薄热备池网关切流 | 3.0 s | 0.0 s | 0.0 / 0.0 s | 0.0 s | 12.0 s | 15.0 s (10.84×) | 15.0 s (14.64×) |
 
-仅 Sleep L2、Sleep L1 与薄热备落在 60 s SLA 止血线内（[AI-12](./12-model-weight-distribution-scaling.md)）。同时，旧副本优雅排空宽度直接决定 SSE 流是否被半程腰斩。`calc/25.py` 对 50,000 条混合请求（70% 对话中位 12 s / $`\sigma=0.70`$，30% 长推理中位 55 s / $`\sigma=0.65`$；混合剩余 P50 = 17.2 s、P95 = 102.6 s、P99 = 184.5 s）仿真得：`terminationGracePeriodSeconds` 为 `30 s`（K8s 默认）时半程截断率高达 `31.16%`，`60 s` 为 `13.91%`，`120 s` 压至 `3.55%`，`300 s` 降至 `0.13%`。
+仅 Sleep L2、Sleep L1 与薄热备落在 60 s SLA 止血线内（[AI-12](./12-model-weight-distribution-scaling.md)）。同时，旧副本优雅排空宽度直接决定 SSE 流是否被半程腰斩。`calc/25.py` 对 50,000 条混合请求（70% 对话中位 12 s / $`\sigma=0.70`$，30% 长推理中位 55 s / $`\sigma=0.65`$；混合剩余 P50 = 17.2 s、P95 = 102.6 s、P99 = 184.5 s）仿真得：`terminationGracePeriodSeconds` 为 30 s（K8s 默认）时半程截断率高达 31.16%，60 s 为 13.91%，120 s 压至 3.55%，300 s 降至 0.13%。
 
 ### 1.4 端到端响应时间分布：采集混叠与月度 Error Budget 边界
 
@@ -118,10 +118,10 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 
 | DCGM `-c` | 抓取周期 | 告警 `for` | 期望检出 | 最坏检出 | 8 s 脉冲漏检率 |
 |---:|---:|---:|---:|---:|---:|
-| `30 s`（默认） | `30 s` | `120 s` | `150.0 s` | `180.0 s` | `73.3%` |
-| `15 s` | `15 s` | `60 s` | `75.0 s` | `90.0 s` | `46.7%` |
-| `10 s` | `10 s` | `30 s` | `40.0 s` | `50.0 s` | `20.0%` |
-| `5 s` | `5 s` | `15 s` | `20.0 s` | `25.0 s` | `0.0%` |
+| 30 s（默认） | 30 s | 120 s | 150.0 s | 180.0 s | 73.3% |
+| 15 s | 15 s | 60 s | 75.0 s | 90.0 s | 46.7% |
+| 10 s | 10 s | 30 s | 40.0 s | 50.0 s | 20.0% |
+| 5 s | 5 s | 15 s | 20.0 s | 25.0 s | 0.0% |
 
 叠加定界、决策与止血执行四段，20,000 次蒙特卡洛模拟对比三类运维体制对月度 99.9% 预算（43.2 min = 2,592 s）的消耗：
 
@@ -129,9 +129,9 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 
 | 运维场景 | 阶段 P50（检出 / 定界 / 决策 / 切换） | 总耗时 P50 | 总耗时 P90 | 总耗时 P95 (占月预算) | 总耗时 P99 |
 |---|---|---:|---:|---:|---:|
-| A. 无手册盲查（DCGM 30 s + 会商） | 150.1 / 419.8 / 240.6 / 278.7 s | `1,184.6 s` (19.74 m) | 1,827.9 s | `2,086.5 s` (34.77 m · 80.5%) | 2,693.8 s |
-| B. 三段预授权手册（DCGM 10 s + 三联 + 预授权） | 40.0 / 75.0 / 35.0 / 45.4 s | `200.9 s` (3.35 m) | 255.0 s | `275.7 s` (4.59 m · 10.6%) | 339.2 s |
-| C. 探针自杀 / 控制面放大 | 150.0 / 539.4 / 357.5 / 765.9 s | `2,047.8 s` (34.13 m) | 3,576.9 s | `4,237.3 s` (70.62 m · 163.5%) | 5,759.6 s |
+| A. 无手册盲查（DCGM 30 s + 会商） | 150.1 / 419.8 / 240.6 / 278.7 s | 1,184.6 s (19.74 m) | 1,827.9 s | 2,086.5 s (34.77 m · 80.5%) | 2,693.8 s |
+| B. 三段预授权手册（DCGM 10 s + 三联 + 预授权） | 40.0 / 75.0 / 35.0 / 45.4 s | 200.9 s (3.35 m) | 255.0 s | 275.7 s (4.59 m · 10.6%) | 339.2 s |
+| C. 探针自杀 / 控制面放大 | 150.0 / 539.4 / 357.5 / 765.9 s | 2,047.8 s (34.13 m) | 3,576.9 s | 4,237.3 s (70.62 m · 163.5%) | 5,759.6 s |
 
 图 9 红色竖线是单次 15% 预算警戒线（389 s）：三段预授权手册即便在 P99（339.2 s）也守在线内，而探针自杀放大一次就会耗穿全年多月预算。
 
@@ -201,35 +201,35 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 - **首条 `kubectl`**：`kubectl -n ai-infer describe pods -l app.kubernetes.io/part-of=llm-serving | grep -E 'Name:|Node:|Liveness|Readiness|Killing|Unhealthy|Restart Count'`
 - **DCGM PromQL**：`changes(DCGM_FI_DEV_FB_USED[15m])`（抓重启显存锯齿）对照 `avg by (pod)(DCGM_FI_DEV_GPU_UTIL)`。
 - **vLLM `/metrics`**：`sum by (pod, model_name)(rate(vllm:num_preemptions_total[2m]))`、`max by (pod, model_name)(vllm:kv_cache_usage_perc)` 与 `vllm:num_requests_waiting`。
-- **二分定位与迁移**：① 见 `Liveness probe failed` → 默认 1 s 探针撞长 Prefill/GC，立刻放宽至 `timeoutSeconds >= 10, failureThreshold >= 6` 并网关降载 30%；② 抢占 > `0.05 req/s` 且 KV ≥ 95% → 抢占重算活锁（[AI-09](./09-inference-queueing-kv-memory.md)），网关主动 429 泄洪 60–90 s 降并发。
+- **二分定位与迁移**：① 见 `Liveness probe failed` → 默认 1 s 探针撞长 Prefill/GC，立刻放宽至 `timeoutSeconds >= 10, failureThreshold >= 6` 并网关降载 30%；② 抢占 > 0.05 req/s 且 KV ≥ 95% → 抢占重算活锁（[AI-09](./09-inference-queueing-kv-memory.md)），网关主动 429 泄洪 60–90 s 降并发。
 
 ### 2.3 有噪二分排查的最大深度算法校正
 
-值班定界本质是在 $`M`$ 个互斥根因中做带观测噪声的序贯二分搜索。`calc/25.py` 第 5 节构造了 $`M = 16`$ 类 GPU 线上根因（8 类症状各 2 类核心根因，先验权重参考 Meta Llama 3 405B 16,384×H100 集群 54 天 419 次意外中断的硬件/网络/软件实证占比[[16]](https://arxiv.org/abs/2407.21783)并融入推理运维分布，如 GPU Xid 掉卡 `0.14`、KV 抢占雪崩 `0.13` 至 SDC `0.015`），香农熵 $`H(P) = -\sum p_i \log_2 p_i = 3.739\text{ bits}`$，无噪平衡深度 $`D_0 = 4`$ 步，最优 Huffman 期望深度 `3.765` 步（最大 6 步）。
+值班定界本质是在 $`M`$ 个互斥根因中做带观测噪声的序贯二分搜索。`calc/25.py` 第 5 节构造了 $`M = 16`$ 类 GPU 线上根因（8 类症状各 2 类核心根因，先验权重参考 Meta Llama 3 405B 16,384×H100 集群 54 天 419 次意外中断的硬件/网络/软件实证占比[[16]](https://arxiv.org/abs/2407.21783)并融入推理运维分布，如 GPU Xid 掉卡 0.14、KV 抢占雪崩 0.13 至 SDC 0.015），香农熵 $`H(P) = -\sum p_i \log_2 p_i = 3.739\text{ bits}`$，无噪平衡深度 $`D_0 = 4`$ 步，最优 Huffman 期望深度 3.765 步（最大 6 步）。
 
 当单步诊断命令以概率 $`\varepsilon \in [0, 0.5)`$ 出错（把自旋误看成满载、30 s 混叠漏检尖刺、把 HTTP 200 误判为质量正常），每步最多提供二元对称信道容量 $`C(\varepsilon) = 1 - H_2(\varepsilon)`$ 比特信息。参考 Burnashev（1976）带反馈变长编码可靠性边界[[19]](https://www.mathnet.ru/eng/ppi1706)，将误诊上限控制在 $`\delta = 0.01`$（99% 置信度）的校正最大深度为：
 
 $$D_{\max}^{\text{corr}}(M, \varepsilon, \delta) = \left\lceil \frac{\log_2 M + \log_2\!\left(\frac{1-\delta}{\delta}\right)}{1 - H_2(\varepsilon)} \right\rceil \quad (\varepsilon > 0)$$
 
-`calc/25.py` 第 5 节同步运行 10,000 次 Horstein（1963）后验中位数贝叶斯二分蒙特卡洛[[20]](https://doi.org/10.1109/TIT.1963.1057832)（每步按后验质量最接近 `0.5` 二分根因集合，直至最大后验 $`\ge 1-\delta`$）：
+`calc/25.py` 第 5 节同步运行 10,000 次 Horstein（1963）后验中位数贝叶斯二分蒙特卡洛[[20]](https://doi.org/10.1109/TIT.1963.1057832)（每步按后验质量最接近 0.5 二分根因集合，直至最大后验 $`\ge 1-\delta`$）：
 
 ![指标噪声从 0.25 压到 0.05，校正排障深度缩减逾七成](assets/25-llm-infra-runbook/fig-04.svg)
 
 | 单步噪声 $`\varepsilon`$ | 容量 $`C(\varepsilon)`$ | 期望下界 $`H(P)/C`$ | 校正最大深度 $`D_{\max}^{\text{corr}}`$ | Horstein 均值 | P50 | P95 | 准确率 |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| `0.00`（理想无噪） | 1.000 b | 3.74 步 | `4 步` | 3.78 步 | 4.0 | 5.0 | 100.00% |
-| `0.02`（强三联校验） | 0.859 b | 4.35 步 | `13 步` | 5.15 步 | 5.0 | 8.0 | 99.89% |
-| `0.05`（标准首查三联） | 0.714 b | 5.24 步 | `15 步` | 6.06 步 | 5.0 | 11.0 | 99.63% |
-| `0.10`（单源指标混查） | 0.531 b | 7.04 步 | `21 步` | 8.37 步 | 7.0 | 16.0 | 99.59% |
-| `0.15`（口径未对齐） | 0.390 b | 9.58 步 | `28 步` | 11.54 步 | 10.0 | 23.0 | 99.54% |
-| `0.20`（依赖 `GPU-Util`） | 0.278 b | 13.45 步 | `39 步` | 16.30 步 | 14.0 | 33.0 | 99.07% |
-| `0.25`（高噪盲查） | 0.189 b | 19.81 步 | `57 步` | 23.53 步 | 20.0 | 49.0 | 98.95% |
+| 0.00（理想无噪） | 1.000 b | 3.74 步 | 4 步 | 3.78 步 | 4.0 | 5.0 | 100.00% |
+| 0.02（强三联校验） | 0.859 b | 4.35 步 | 13 步 | 5.15 步 | 5.0 | 8.0 | 99.89% |
+| 0.05（标准首查三联） | 0.714 b | 5.24 步 | 15 步 | 6.06 步 | 5.0 | 11.0 | 99.63% |
+| 0.10（单源指标混查） | 0.531 b | 7.04 步 | 21 步 | 8.37 步 | 7.0 | 16.0 | 99.59% |
+| 0.15（口径未对齐） | 0.390 b | 9.58 步 | 28 步 | 11.54 步 | 10.0 | 23.0 | 99.54% |
+| 0.20（依赖 `GPU-Util`） | 0.278 b | 13.45 步 | 39 步 | 16.30 步 | 14.0 | 33.0 | 99.07% |
+| 0.25（高噪盲查） | 0.189 b | 19.81 步 | 57 步 | 23.53 步 | 20.0 | 49.0 | 98.95% |
 
-噪声从 `0.25` 压到 `0.05` 时，$`D_{\max}^{\text{corr}}`$ 从 57 步骤降至 15 步（-73.7%），贝叶斯 P95 从 49 步压至 11 步（-77.6%）。把单步三联信号洗干净，比扩写一百条人工分支划算一个数量级。
+噪声从 0.25 压到 0.05 时，$`D_{\max}^{\text{corr}}`$ 从 57 步骤降至 15 步（-73.7%），贝叶斯 P95 从 49 步压至 11 步（-77.6%）。把单步三联信号洗干净，比扩写一百条人工分支划算一个数量级。
 
 ## 第 3 章 · 运维手动变更与风险评分卡：六项高危操作的前置闸门与操作边界
 
-日常调优与应急离不开六项底层手动操作：MIG 切分、CUDA MPS 限额调整、PP/TP 重配、MTP 降档、KV 抢占与休眠、PD 分离重配。把不可热改的操作在线硬敲，会把局部调优变成整机连坐。
+日常调优与应急离不开六项底层手动操作：MIG 切分、CUDA MPS 限额调整、PP/TP 重配、MTP 降档、KV 抢占与休眠、PD 分离重配。把不可热改的操作在线硬敲，会把局部调优变成整机连带受波及。
 
 ![六项手动变更风险差异显著，切 MIG 与改 TP 不可热操作](assets/25-llm-infra-runbook/fig-05.svg)
 
@@ -241,7 +241,7 @@ MIG 在硬件层将单卡划为最多 7 个带独立交叉开关、L2 与显存�
 
 ### 3.2 CUDA MPS 限额调整（7/10 · 须重启守护且无故障隔离）
 
-MPS 经共享 `nvidia-cuda-mps-server` 重叠多进程 kernel 与拷贝[[7]](https://docs.nvidia.com/deploy/mps/)。调限额表须守三限制：① Legacy MPS v2 下 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 与 `CUDA_MPS_PINNED_DEVICE_MEM_LIMIT`（如 `0=24G`）启动时分层收紧，改运行中守护环境不热生效，须重启 Server（MPS v3 支持 TOML 与命名空间覆写，上线前须验兼容）；② 客户端共享显存带宽、L2 与错误域，单客户端 Xid 31 等严重异常会连坐同卡进程，禁 P0 推理与不可信作业混卡；③ MIG 叠用 MPS 时每实例须独立 `CUDA_MPS_PIPE_DIRECTORY`，且 MIG 模式下不支持 `EXCLUSIVE_PROCESS`。
+MPS 经共享 `nvidia-cuda-mps-server` 重叠多进程 kernel 与拷贝[[7]](https://docs.nvidia.com/deploy/mps/)。调限额表须守三限制：① Legacy MPS v2 下 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 与 `CUDA_MPS_PINNED_DEVICE_MEM_LIMIT`（如 `0=24G`）启动时分层收紧，改运行中守护环境不热生效，须重启 Server（MPS v3 支持 TOML 与命名空间覆写，上线前须验兼容）；② 客户端共享显存带宽、L2 与错误域，单客户端 Xid 31 等严重异常会连带受波及同卡进程，禁 P0 推理与不可信作业混卡；③ MIG 叠用 MPS 时每实例须独立 `CUDA_MPS_PIPE_DIRECTORY`，且 MIG 模式下不支持 `EXCLUSIVE_PROCESS`。
 
 ### 3.3 PP / TP 并行度重启与拓扑审查（9/10 · 禁热改）
 
@@ -259,12 +259,12 @@ MPS 经共享 `nvidia-cuda-mps-server` 重叠多进程 kernel 与拷贝[[7]](htt
 
 | 上下文 $`S`$ | BF16 KV | BF16 重算 | BF16 Swap | BF16 胜出 (4 GiB/卡容) | FP8 重算 | FP8 Swap | FP8 胜出 |
 |---:|---:|---:|---:|---|---:|---:|---|
-| `2,048` | 0.62 GiB | 155.3 ms | 287.8 ms | `RECOMPUTE` (25 条) | 87.2 ms | 203.9 ms | `RECOMPUTE` |
-| `4,096` | 1.25 GiB | 328.8 ms | 455.5 ms | `RECOMPUTE` (12 条) | 186.7 ms | 287.8 ms | `RECOMPUTE` |
-| `8,192` | 2.50 GiB | 731.0 ms | 791.1 ms | `RECOMPUTE` (6 条) | 422.2 ms | 455.5 ms | `RECOMPUTE` |
-| `16,384` | 5.00 GiB | 1,755.2 ms | 1,462.2 ms | `SWAP` (3 条) | 1,039.9 ms | 791.1 ms | `SWAP` |
-| `32,768` | 10.00 GiB | 4,683.2 ms | 2,804.4 ms | `SWAP` (1 条) | 2,861.7 ms | 1,462.2 ms | `SWAP` |
-| `65,536` | 20.00 GiB | 14,057.6 ms | 5,488.7 ms | `SWAP` (0 条) | 8,851.0 ms | 2,804.4 ms | `SWAP` |
+| 2,048 | 0.62 GiB | 155.3 ms | 287.8 ms | `RECOMPUTE` (25 条) | 87.2 ms | 203.9 ms | `RECOMPUTE` |
+| 4,096 | 1.25 GiB | 328.8 ms | 455.5 ms | `RECOMPUTE` (12 条) | 186.7 ms | 287.8 ms | `RECOMPUTE` |
+| 8,192 | 2.50 GiB | 731.0 ms | 791.1 ms | `RECOMPUTE` (6 条) | 422.2 ms | 455.5 ms | `RECOMPUTE` |
+| 16,384 | 5.00 GiB | 1,755.2 ms | 1,462.2 ms | `SWAP` (3 条) | 1,039.9 ms | 791.1 ms | `SWAP` |
+| 32,768 | 10.00 GiB | 4,683.2 ms | 2,804.4 ms | `SWAP` (1 条) | 2,861.7 ms | 1,462.2 ms | `SWAP` |
+| 65,536 | 20.00 GiB | 14,057.6 ms | 5,488.7 ms | `SWAP` (0 条) | 8,851.0 ms | 2,804.4 ms | `SWAP` |
 
 8K 以下坚持 vLLM V1 默认 `RECOMPUTE`；16K+ 长池启用 `kv_offloading_size`[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/)前按峰值并发扩足宿主机 RAM。
 
@@ -283,15 +283,15 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 | # | 组件与参数 | 上游默认值 | 常见误解 | 失效机制与量化后果 | 推荐生产覆写 |
 |---:|---|---|---|---|---|
 | 1 | Kueue `waitForPodsReady.timeout` | `30m`[[10]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/) | 以为坏卡几分钟就会重排 | 单 Pod 卡死或 DRA 分配失败时配额被死占 30 min；`recoveryTimeout` 未设默认同为 30 m，阻塞同队列高优作业 | 按预热时长设 `5m–10m`，显式配 `recoveryTimeout: 3m`、`blockAdmission: true` 与指数退避 |
-| 2 | DCGM Exporter `-c` 采集间隔 | `30000` ms (30 s)[[4]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html) | 以为 Prometheus 10 s 抓取就有 10 s 精度 | 30 s 缓存致高频抓取产出 67%–83% 重复样本；8 s 瞬态脉冲漏检 `73.3%`，配 `for: 2m` 期望检出 `150.0 s` | 在线池统一配 `-c 10000`（10 s）或 `15000` 并与 `scrape_interval` 对齐，告警 `for: 30s` |
+| 2 | DCGM Exporter `-c` 采集间隔 | 30000 ms (30 s)[[4]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html) | 以为 Prometheus 10 s 抓取就有 10 s 精度 | 30 s 缓存致高频抓取产出 67%–83% 重复样本；8 s 瞬态脉冲漏检 73.3%，配 `for: 2m` 期望检出 150.0 s | 在线池统一配 `-c 10000`（10 s）或 15000 并与 `scrape_interval` 对齐，告警 `for: 30s` |
 | 3 | Runbook 可靠性指标（SLI） | HTTP `2xx` 占比 | 以为 200 OK 就是模型正常 | 乱码、异语、FP8 掉点、首字 25 s 卡顿与 SSE 半程截断在接入层全报 200（见 5.1 节） | 改四维流式 Goodput SLI：完整结束 × TTFT × ITL × 黄金探针质量通过率（[AI-13](./13-llm-slo-token-rate-limiting.md)） |
 | 4 | DCGM `GPU_UTIL` vs `SM_ACTIVE` / `TENSOR` | 看板常用 `DEV_GPU_UTIL` | 把 `GPU_UTIL=100%` 当算力打满 | NVML `nvmlUtilization_t.gpu` 仅测至少 1 kernel 驻留时间占比[[2]](https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html)，自旋照样 100%；`SM_ACTIVE` 亦计等显存 warp[[3]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) | 主看板用 DCP 四维（`SM`/`TENSOR`/`DRAM` + 功耗）并加 4.9/4.10 Recording Rules（[AI-24](./24-llm-infra-observability.md)） |
-| 5 | 显存总量口径与 vLLM `gpu_memory_utilization` | 旧版 `0.90` / 现行非可扩展 `0.92`；可扩展 KV `1.0`[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留 8%–10% 或自动探底不会 OOM | 启动即一次性向驱动预占物理显存，`FB_USED` 恒贴近上限无容量指示意义；未给多模态峰值、NCCL 或 NIXL MR 留余量 | 文本池设 `0.85–0.88`，多模态/NIXL 池降为 `0.75–0.82`；业务水位盯 `vllm:kv_cache_usage_perc` |
+| 5 | 显存总量口径与 vLLM `gpu_memory_utilization` | 旧版 0.90 / 现行非可扩展 0.92；可扩展 KV 1.0[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留 8%–10% 或自动探底不会 OOM | 启动即一次性向驱动预占物理显存，`FB_USED` 恒贴近上限无容量指示意义；未给多模态峰值、NCCL 或 NIXL MR 留余量 | 文本池设 0.85–0.88，多模态/NIXL 池降为 0.75–0.82；业务水位盯 `vllm:kv_cache_usage_perc` |
 | 6 | Kubernetes `livenessProbe` | `timeoutSeconds=1`, `period=10`, `failureThreshold=3`[[8]](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) | 以为 1 s 探活能最快自愈 | 长 Prefill、CUDA Graph、GC 或同步 `/metrics` 轻易阻塞 > 1 s，3 次即误杀满载副本引爆雪崩（场景 C P95 达 70.62 min） | 必配 `startupProbe`；`livenessProbe` 设 `timeoutSeconds: 10`、`period: 15`、`failureThreshold: 6` 且走无锁路径 |
-| 7 | Kubernetes `terminationGracePeriodSeconds` | `30` s[[9]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) | 以为 30 s 够跑完在途请求 | 混合流式对话 + 长推理剩余 P95 达 102.6 s、P99 达 184.5 s；默认 30 s 直接截断 `31.16%` 在途 SSE | 常规在线池 `120 s`（截断率降至 `3.55%`），长推理/Agent 池 `300 s`（`0.13%`），配 `preStop` 等摘流 |
-| 8 | vLLM `swap_space`（V1 改为 `kv_offloading_size`） | 旧版 V0 `4` GiB/GPU；V1 移除 `--swap-space`，`kv_offloading_size` 默认 `None`（按 TP 总量计，默认 `RECOMPUTE`）[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为开了 Swap 能扛任意长上下文 | TP=1 4K BF16 仅容 3 条，TP=4 32K 仅容 1 条、64K 容 0 条，突发抢占迅速溢出 | 8K 以下坚持 `RECOMPUTE`；16K+ 长池按峰值抢占公式扩充宿主 RAM 与 Offload 限额 |
-| 9 | PyTorch NCCL 心跳与异步处理 | `HEARTBEAT_TIMEOUT_SEC` `480` s（`nccl-legacy`）；`init_process_group` 超时 `600` s；`ASYNC_ERROR_HANDLING=3`[[15]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html) | 以为训练卡死会自动秒退 | 心跳 480 s 与集合超时 600 s 令千卡整群空晾 8–10 分钟；`=3` 不 abort 通信域（`torchrun` 默认覆写为 `1`），直接启动时在部分驱动下可能残留挂起 | 训练池收紧 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=120–180`、开 `TORCH_FR_DUMP_ON_TIMEOUT=1` 与 Flight Recorder |
-| 10 | vLLM `max_num_seqs` / `batched_tokens` | 动态默认（≥ 70 GiB 卡自动拉至 `1024`）[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留空最省心 | 大显存卡默认放开 1,024 并发序列，无网关硬限流时把 Decode 批拉爆 ITL 尾延迟并迅速越过 KV 水位红线 | 严禁留空动态默认，按目标 ITL P99 SLO 实测显式锁定 `max_num_seqs` 与 `max_num_batched_tokens` |
+| 7 | Kubernetes `terminationGracePeriodSeconds` | 30 s[[9]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) | 以为 30 s 够跑完在途请求 | 混合流式对话 + 长推理剩余 P95 达 102.6 s、P99 达 184.5 s；默认 30 s 直接截断 31.16% 在途 SSE | 常规在线池 120 s（截断率降至 3.55%），长推理/Agent 池 300 s（0.13%），配 `preStop` 等摘流 |
+| 8 | vLLM `swap_space`（V1 改为 `kv_offloading_size`） | 旧版 V0 4 GiB/GPU；V1 移除 `--swap-space`，`kv_offloading_size` 默认 `None`（按 TP 总量计，默认 `RECOMPUTE`）[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为开了 Swap 能扛任意长上下文 | TP=1 4K BF16 仅容 3 条，TP=4 32K 仅容 1 条、64K 容 0 条，突发抢占迅速溢出 | 8K 以下坚持 `RECOMPUTE`；16K+ 长池按峰值抢占公式扩充宿主 RAM 与 Offload 限额 |
+| 9 | PyTorch NCCL 心跳与异步处理 | `HEARTBEAT_TIMEOUT_SEC` 480 s（`nccl-legacy`）；`init_process_group` 超时 600 s；`ASYNC_ERROR_HANDLING=3`[[15]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html) | 以为训练卡死会自动秒退 | 心跳 480 s 与集合超时 600 s 令千卡整群空晾 8–10 分钟；`=3` 不 abort 通信域（`torchrun` 默认覆写为 1），直接启动时在部分驱动下可能残留挂起 | 训练池收紧 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=120–180`、开 `TORCH_FR_DUMP_ON_TIMEOUT=1` 与 Flight Recorder |
+| 10 | vLLM `max_num_seqs` / `batched_tokens` | 动态默认（≥ 70 GiB 卡自动拉至 1024）[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留空最省心 | 大显存卡默认放开 1,024 并发序列，无网关硬限流时把 Decode 批拉爆 ITL 尾延迟并迅速越过 KV 水位红线 | 严禁留空动态默认，按目标 ITL P99 SLO 实测显式锁定 `max_num_seqs` 与 `max_num_batched_tokens` |
 
 其中两点需在评审时重点把关：其一，Kueue `waitForPodsReady.timeout` 不可机械设成 60 s，必须略高于「扩容冷节点 + 权重加载 + Readiness」的 P95 耗时[[10]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)，配合本地 NVMe 预热压到 2 min 内再设 `5m–8m`，才不会制造「启动-超时-重排」活锁；其二，物理显存 `DCGM_FI_DEV_FB_USED` 只用于抓非预期进程泄漏，推理容量告警与弹性伸缩必须锚定引擎内部 KV 水位（[AI-24](./24-llm-infra-observability.md)）。
 
@@ -336,11 +336,11 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 - [ ] **1. 上线闸门：核验 Xid 154、ECC/行重映射与 NVLink**：在待准入节点上（或经其 GPU 驱动 Pod）跑 `nvidia-smi -q | grep -E 'GPU Recovery Action|Remapped Rows|Pending|Failure Occurred'`（注意 `dcgm-exporter` 默认使用 distroless 镜像不含 `nvidia-smi`，且 `exec daemonset/` 只会随机命中单个 Pod）与 PromQL `sum by (node, gpu)(increase(DCGM_EXP_XID_ERRORS_TOTAL[24h])) > 0 or DCGM_FI_DEV_ROW_REMAP_FAILED == 1`。判据：恢复动作非 `None`、`ROW_REMAP_FAILED == 1`、有 DBE 或 NVLink 降速即 `kubectl taint nodes <node> nvidia.com/gpu-quarantine=true:NoSchedule`。
 - [ ] **2. 上线闸门：审计十大默认配置覆写**：跑 `kubectl -n ai-infer get deploy -l app.kubernetes.io/part-of=llm-serving -o jsonpath='{range .items[*]}{.metadata.name}{" grace="}{.spec.template.spec.terminationGracePeriodSeconds}{" live="}{.spec.template.spec.containers[0].livenessProbe.timeoutSeconds}{"\n"}{end}'` 与 `kubectl -n kueue-system get cm kueue-manager-config -o yaml | grep -A6 waitForPodsReady`。判据：`grace < 120`、`live < 5`、DCGM `-c > 15000`、Kueue `timeout == 30m` 或缺显式 `max_num_seqs` 即拦发。
 - [ ] **3. 急性期首分钟：首查三联硬切三大域（≤ 75 s）**：并行跑 ① `kubectl -n ai-infer get pods -l app.kubernetes.io/part-of=llm-serving -o wide`，② `(DCGM_FI_PROF_SM_ACTIVE < 0.2 and DCGM_FI_DEV_GPU_UTIL > 80) or sum by (node)(increase(DCGM_EXP_XID_ERRORS_TOTAL[10m])) > 0`，③ `max by (pod)(vllm:kv_cache_usage_perc)` 与 `sum by (pod)(rate(vllm:num_preemptions_total[2m]))`。判据：定界「基础设施 / 队列配额 / 正确性漂移」后再进分支，禁跳过三联重启。
-- [ ] **4. 二分门限核定：留现场 vs 驱逐、重启 vs 换机**：按爆炸半径 $`\beta`$ 与替补耗时 $`T_{\text{evict}}`$ 落锤：同步训练（$`\beta = 1`$）取证 ≤ `150 s`，1/4 池 ≤ `10 min`，已摘流单副本 ≤ `30–40 min`；有薄热备（15 s）或 Sleep L1（34 s）时 $`p_{\text{hw}}^* = 0\%`$，先切流再查旧卡。
-- [ ] **5. 被害者驱逐与秒级切换**：跑 `kubectl get pods -A -l workload-tier -o custom-columns=NS:.metadata.namespace,POD:.metadata.name,TIER:.metadata.labels.workload-tier,NODE:.spec.nodeName` 优先牺牲低分副本（批处理 `24.40`、P2 `28.71`），经管理侧鉴权发 `curl -sS -X POST http://<standby-ip>:8000/wake_up`（L2 依次发 `/wake_up?tags=weights`、`/collective_rpc` 传 `{"method":"reload_weights"}` 与 `/wake_up?tags=kv_cache`），验 `/is_sleeping` 为 `false` 后切流。
-- [ ] **6. 打断探针自杀与 KV 抢占活锁（症状 ⑧）**：跑 `kubectl -n ai-infer describe pods -l app.kubernetes.io/part-of=llm-serving | grep -E 'Liveness|Killing|Unhealthy'` 与 `sum by (model_name)(rate(vllm:num_preemptions_total[2m])) > 0.05`。判据：见 Liveness 杀进程即放宽至 `timeoutSeconds=10, failureThreshold=6`；抢占 > `0.05 req/s` 且 KV ≥ `95%` 时网关主动 429 降载 30% 持续 60–90 s。
+- [ ] **4. 二分门限核定：留现场 vs 驱逐、重启 vs 换机**：按爆炸半径 $`\beta`$ 与替补耗时 $`T_{\text{evict}}`$ 落锤：同步训练（$`\beta = 1`$）取证 ≤ 150 s，1/4 池 ≤ 10 min，已摘流单副本 ≤ 30–40 min；有薄热备（15 s）或 Sleep L1（34 s）时 $`p_{\text{hw}}^* = 0\%`$，先切流再查旧卡。
+- [ ] **5. 被害者驱逐与秒级切换**：跑 `kubectl get pods -A -l workload-tier -o custom-columns=NS:.metadata.namespace,POD:.metadata.name,TIER:.metadata.labels.workload-tier,NODE:.spec.nodeName` 优先牺牲低分副本（批处理 24.40、P2 28.71），经管理侧鉴权发 `curl -sS -X POST http://<standby-ip>:8000/wake_up`（L2 依次发 `/wake_up?tags=weights`、`/collective_rpc` 传 `{"method":"reload_weights"}` 与 `/wake_up?tags=kv_cache`），验 `/is_sleeping` 为 `false` 后切流。
+- [ ] **6. 打断探针自杀与 KV 抢占活锁（症状 ⑧）**：跑 `kubectl -n ai-infer describe pods -l app.kubernetes.io/part-of=llm-serving | grep -E 'Liveness|Killing|Unhealthy'` 与 `sum by (model_name)(rate(vllm:num_preemptions_total[2m])) > 0.05`。判据：见 Liveness 杀进程即放宽至 `timeoutSeconds=10, failureThreshold=6`；抢占 > 0.05 req/s 且 KV ≥ 95% 时网关主动 429 降载 30% 持续 60–90 s。
 - [ ] **7. 定界 HTTP 200 乱码与量化漂移（症状 ③ / ⑥）**：逐 Pod IP 发 `temperature=0` 黄金探针：`for ip in $(kubectl -n ai-infer get endpoints vllm-svc -o jsonpath='{.subsets[*].addresses[*].ip}'); do curl -sS -m 15 http://$ip:8000/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"llama-70b","temperature":0,"max_tokens":64,"messages":[{"role":"user","content":"Return valid JSON: {\"ok\":true}"}]}' | head -c 120; echo " <- $ip"; done`。判据：单 Pod 错先 `/reset_prefix_cache`，仍错疑似 SDC 摘流校验；全池或跨卡型错切回 BF16 热备或回滚。
-- [ ] **8. 核查突发大量 429 与模式漂移（症状 ④ / ⑦）**：对比 `sum(rate(gateway_http_requests_total{status="429"}[5m]))` 与 `max by (model_name)(vllm:kv_cache_usage_perc)`，并查前缀命中率与 `rate(vllm:spec_decode_num_accepted_tokens_total[5m]) / rate(vllm:spec_decode_num_draft_tokens_total[5m])`。判据：KV < `65%` 而 429 飙升修双桶退还；前缀塌缩查动态 Prompt；$`\alpha < 0.45`$ 热降步长或切 $`K=0`$。
+- [ ] **8. 核查突发大量 429 与模式漂移（症状 ④ / ⑦）**：对比 `sum(rate(gateway_http_requests_total{status="429"}[5m]))` 与 `max by (model_name)(vllm:kv_cache_usage_perc)`，并查前缀命中率与 `rate(vllm:spec_decode_num_accepted_tokens_total[5m]) / rate(vllm:spec_decode_num_draft_tokens_total[5m])`。判据：KV < 65% 而 429 飙升修双桶退还；前缀塌缩查动态 Prompt；$`\alpha < 0.45`$ 热降步长或切 $`K=0`$。
 - [ ] **9. 排查超时、SSE 流断与 PD 分离 NIXL（症状 ⑤）**：跑 `kubectl -n ai-infer logs -l role=decode --since=10m | grep -iE 'nixl|ucx|lease|ibv_reg|kv_load|timeout'` 并查 TTFT P99。判据：TTFT 逼近网关超时停长 Prompt 重试；见 `ibv_reg_dmabuf_mr` 降 `gpu_memory_utilization` 或暂切 `UCX_TLS=tcp,cuda_copy,cuda_ipc`；见 `kv_lease_duration` 过期查 Decode 拥堵。
 - [ ] **10. 高危红线：MIG 重划与 PP/TP 重配（禁热改）**：先 `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data` 并验 `nvidia-smi --query-compute-apps=pid,process_name --format=csv` 零进程，再经 `kubectl label node <node> nvidia.com/mig.config=<profile> --overwrite` 由 `mig-manager` 持久化重划；改 PP/TP 一律蓝绿新建过探针切流。
 - [ ] **11. 高危红线：MPS 限额与 Sleep 鉴权审计**：查 `kubectl -n ai-infer get deploy -o yaml | grep -E 'CUDA_MPS_ACTIVE_THREAD_PERCENTAGE|CUDA_MPS_PINNED_DEVICE_MEM_LIMIT'` 确认不与 MIG `EXCLUSIVE_PROCESS` 冲突且 P0 不混不可信作业；验 `kubectl -n ai-infer get networkpolicy -l app=vllm-sleep-guard` 与业务网关访问 `/sleep`/`/wake_up`/`/collective_rpc` 返回 403/404。
@@ -351,8 +351,8 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 - [AI-24｜运维与治理｜推理训练统一观测与口径校准](./24-llm-infra-observability.md)：DCGM 4.9/4.10 量纲校准、双引擎分位误差与三信号挂死检测。
 - [AI-01｜算力池化与调度｜GPU 算力池化、虚拟化与碎片算术](./01-gpu-pooling-fragmentation.md) 与 [AI-02｜算力池化与调度｜Gang Scheduling 与多租户配额](./02-gang-scheduling-quotas.md)：MIG/MPS 碎片算术与 Kueue 死锁规避。
 - [AI-05｜大规模训练运维｜大规模分布式训练容错](./05-distributed-training-fault-tolerance.md) 与 [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏](./06-stragglers-silent-corruption.md)：Flight Recorder 摘除与硬件 SDC 巡检。
-- [AI-09｜在线推理集群｜推理服务的排队论与显存动力学](./09-inference-queueing-kv-memory.md)、[AI-10｜在线推理集群｜Prefill 与 Decode 分离部署](./10-prefill-decode-disaggregation.md) 与 [AI-23｜在线推理集群｜投机解码线上化](./23-speculative-decoding-sre.md)：KV 抢占活锁、PD 配比与 MTP 接受率门禁。
-- [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流](./13-llm-slo-token-rate-limiting.md) 与 [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移](./15-quantization-drift-eval-gates.md)：流式 Goodput SLO 与量化评测门禁。
+- [AI-09｜在线推理集群｜推理服务的排队论与显存动力学](./09-inference-queueing-kv-memory.md)、[AI-10｜在线推理集群｜Prefill 与 Decode 分离部署](./10-prefill-decode-disaggregation.md) 与 [AI-23｜在线推理集群｜投机解码线上化](./23-speculative-decoding-sre.md)：KV 抢占活锁、PD 配比与 MTP 接受率校验机制。
+- [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流](./13-llm-slo-token-rate-limiting.md) 与 [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移](./15-quantization-drift-eval-gates.md)：流式 Goodput SLO 与量化评测校验。
 
 ## 参考文献
 
