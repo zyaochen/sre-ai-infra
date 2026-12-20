@@ -4,7 +4,7 @@ AI 基础设施 SRE 专著：面向 GPU 算力池化、万卡训练平台（含 
 
 正文在 [`book/`](book/README.md)，从总览 AI-00 读起。在线阅读：<https://zyaochen.github.io/sre-ai-infra/>，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
-交互游乐场：<https://zyaochen.github.io/sre-ai-infra/playground/>，纯浏览器绘制的手绘风格交互演示，把 Gang 调度死锁与串行、KV cache 拼柟内存、prefill/decode 拆分、Checkpoint ETTR 有效训练时间、Daly 最优间隔、Speculative 解码速度提升、GPU 单位经济七个 AI 基础设施问题做成可拖参数、可回放的实验，另有时间剧场当全书结构总览；附通关徽章与单副图存图。餐饮与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
+交互游乐场：<https://zyaochen.github.io/sre-ai-infra/playground/>，纯浏览器绘制的手绘风格交互演示，把 Gang 调度死锁与串行、KV Cache 显存碎片、prefill/decode 拆分、Checkpoint ETTR 有效训练时间、Daly 最优间隔、Speculative 解码速度提升、GPU 单位经济、MoE 专家并行路由倾斜与 RL 在线 Rollout 气泡（AI-28/29）等八个 AI 基础设施问题做成可拖参数、可回放的实验，另有时间剧场当全书结构总览；附通关徽章与单幅图导出。入口与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
 
 ## SRE 系列十二书
 
