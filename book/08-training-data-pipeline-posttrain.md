@@ -5,10 +5,10 @@
 ## 核心结论
 
 - **数据供给毛刺会拖垮表面充裕的平均带宽**：大规模深度学习集群依赖 DSI 管线托管 EB 级语料并以每秒数十 TB 速率喂数[[1]](https://arxiv.org/abs/2108.09373)；Google 对超 200 万个 ML 作业的分析表明输入管线普遍受限，Plumber 修复误配管线最高加速 47×[[2]](https://arxiv.org/abs/2111.04131)。`calc/08.py` 仿真显示，即便均值加载（1.08 s）低于 GPU 步时（1.20 s），叠加 3% 的 4.0 s 限流退避后，队列 $`Q=2`$ 仍将有效 MFU 从 48.0% 压至 41.2%（损失 6.8 个百分点），扩至 $`Q=16`$ 才将等待压到 2.4%（MFU 46.9%）；640 卡直读 128 KiB 小文件聚合带宽仅 4.47 GB/s，请求率却达 34,133.3 req/s（超 S3 单前缀 11,000 GET/s 基准 3.1 倍[[3]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html)），打包为 64 MiB 顺序分片可压低 512 倍至 66.7 req/s。
-- **断点续读漏存排列或 RNG 状态会制造静默样本漂移**：PyTorch 原生 `DataLoader` 无状态[[4]](https://docs.pytorch.org/docs/stable/data.html)，即便改用 TorchData `StatefulDataLoader`[[5]](https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html)，社区仍在 2026 年复现漏存 `epoch` 致回放首轮排列[[17]](https://github.com/huggingface/accelerate/issues/4195)、未迭代重存丢位[[18]](https://github.com/meta-pytorch/data/issues/1555)及共享 `Generator` 改写序列[[19]](https://github.com/meta-pytorch/data/issues/1561)；跨卡数弹性续训（如 24→16 卡）需转向算术分片或 CPU/GPU 解耦流水线[[6]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)[[7]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)[[8]](https://docs.ray.io/en/latest/data/internals.html)。
-- **重尾长思维链使同步 RLVR 七成以上生成算力空转**：后训练进入 DeepSeek-R1 式规则验证（RLVR / GRPO）后[[10]](https://arxiv.org/abs/2501.12948)，同批轨迹呈重尾分布。中位数 1,024 Token、上限 32,768 Token 的 10,000 次仿真中，64 条轨迹同步等待吞掉 69.9%–86.8% 算力；典型 CoT 对数正态 $`\sigma=1.0`$ 气泡达 83.3%，$`N=256`$ 时升至 89.6%。Kimi k1.5 式 Partial Rollout（2,048–4,096 Token 截断）[[11]](https://arxiv.org/abs/2501.12599)将气泡压至 41.7%–63.1%（提速 2.22×–3.51×），全异步系统 AReaL 最高测得 2.77× 端到端加速[[13]](https://arxiv.org/abs/2505.24298)。
-- **权重同步路径与共置休眠决定切换损耗与双端显存安全**：Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）走 S3 检查点中转耗 26.81 s，相对 60 s 推训主体外加同步总步长占 30.9%。RDMA NCCL 广播可压至 3.15 s（5.0%），共置 HybridFlow 3D-HybridEngine NVLink 重分片仅 0.74 s（1.2%）[[9]](https://arxiv.org/abs/2409.19256)。共置 80 GiB HBM 卡直接常驻双引擎以 118.86 GiB OOM，vLLM Sleep Mode Level 2 与分步唤醒将训练期残留显存压至 1.40 GiB、主机缓冲约 2.0 GiB[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[16]](https://vllm.ai/blog/2025-10-26-sleep-mode)（旧版曾漏备份非参数缓冲致唤醒乱码，需升级至修复版本或手动回填[[20]](https://github.com/vllm-project/vllm/issues/16564)）。
-- **长周期 Agent 强化学习把显存天花板传回训练端 Logits**：多轮 Agent 轨迹达 32K–65K Token、词表 248,320 时，训练端全量 `[seq_len, vocab]` 转 FP32 单张量即占 30.3–60.6 GiB，叠梯度达 121 GiB。这会使 178.34 GiB B200 在 ZeRO-3、micro-batch 1 下直接 OOM[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
+- **断点续读漏存排列或 RNG 状态会制造静默样本漂移**：PyTorch 原生 `DataLoader` 无状态[[4]](https://docs.pytorch.org/docs/stable/data.html)，即便改用 TorchData `StatefulDataLoader`[[5]](https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html)，社区仍在 2026 年复现漏存 `epoch` 致回放首轮排列[[6]](https://github.com/huggingface/accelerate/issues/4195)、未迭代重存丢位[[7]](https://github.com/meta-pytorch/data/issues/1555)及共享 `Generator` 改写序列[[8]](https://github.com/meta-pytorch/data/issues/1561)；跨卡数弹性续训（如 24→16 卡）需转向算术分片或 CPU/GPU 解耦流水线[[9]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)[[10]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)[[11]](https://docs.ray.io/en/latest/data/internals.html)。
+- **重尾长思维链使同步 RLVR 七成以上生成算力空转**：后训练进入 DeepSeek-R1 式规则验证（RLVR / GRPO）后[[12]](https://arxiv.org/abs/2501.12948)，同批轨迹呈重尾分布。中位数 1,024 Token、上限 32,768 Token 的 10,000 次仿真中，64 条轨迹同步等待吞掉 69.9%–86.8% 算力；典型 CoT 对数正态 $`\sigma=1.0`$ 气泡达 83.3%，$`N=256`$ 时升至 89.6%。Kimi k1.5 式 Partial Rollout（2,048–4,096 Token 截断）[[13]](https://arxiv.org/abs/2501.12599)将气泡压至 41.7%–63.1%（提速 2.22×–3.51×），全异步系统 AReaL 最高测得 2.77× 端到端加速[[14]](https://arxiv.org/abs/2505.24298)。
+- **权重同步路径与共置休眠决定切换损耗与双端显存安全**：Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）走 S3 检查点中转耗 26.81 s，相对 60 s 推训主体外加同步总步长占 30.9%。RDMA NCCL 广播可压至 3.15 s（5.0%），共置 HybridFlow 3D-HybridEngine NVLink 重分片仅 0.74 s（1.2%）[[15]](https://arxiv.org/abs/2409.19256)。共置 80 GiB HBM 卡直接常驻双引擎以 118.86 GiB OOM，vLLM Sleep Mode Level 2 与分步唤醒将训练期残留显存压至 1.40 GiB、主机缓冲约 2.0 GiB[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[17]](https://vllm.ai/blog/2025-10-26-sleep-mode)（旧版曾漏备份非参数缓冲致唤醒乱码，需升级至修复版本或手动回填[[18]](https://github.com/vllm-project/vllm/issues/16564)）。
+- **长周期 Agent 强化学习把显存天花板传回训练端 Logits**：多轮 Agent 轨迹达 32K–65K Token、词表 248,320 时，训练端全量 `[seq_len, vocab]` 转 FP32 单张量即占 30.3–60.6 GiB，叠梯度达 121 GiB。这会使 178.34 GiB B200 在 ZeRO-3、micro-batch 1 下直接 OOM[[19]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
 
 本篇贯通全书四维：算力与拓扑量化喂数带宽与推训卡池对 MFU 和 ETTR 的约束；时延与显存拆解预取队列、重尾步长、Sleep Mode 双水位与大词表 Logits；正确性与韧性覆盖续读确定性、Level 2 缓冲保护、微批归零死锁与陈旧度上限；效能与经济性以有效生成利用率与同步占比取代原始吞吐。对象存储与数据湖见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)、[DATA-19](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)，单节点 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，检查点承接 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理队列衔接 [AI-09](./09-inference-queueing-kv-memory.md)。
 
@@ -99,9 +99,9 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 
 但在分布式流水线中，仅存 `state_dict()` 并不等于逐样本严格一致，社区已复现三类静默漂移缺口：
 
-1. **漏存 epoch 计数致回放首轮排列（Accelerate #4195）**：DDP 下开启 `use_stateful_dataloader=True` 与 `shuffle=True` 时，分片路径用 `DataLoaderShard.iteration`（经 `set_epoch` 传播）为洗牌设种子，但该计数器未入检查点；重启后 `iteration` 归零，拿着旧游标在第 0 轮排列上快进，造成位置对而样本错[[17]](https://github.com/huggingface/accelerate/issues/4195)。
-2. **共享 RNG Generator 改写后续序列（TorchData #1561）**：`RandomSampler` 与 `StatefulDataLoader` 共享同一个 `torch.Generator` 时，采样器先记初始状态，加载器初始化又消耗该生成器取基础种子；恢复检查点后丢失中间推进，导致后续序列分叉[[19]](https://github.com/meta-pytorch/data/issues/1561)。
-3. **加载后未消费即重存丢失游标（TorchData #1555）**：配合 `StatefulDistributedSampler` 时，`load_state_dict()` 恢复后未拉取新批次即再次 `state_dict()` 落盘会丢失已载位置，二次恢复重复吐出旧批次[[18]](https://github.com/meta-pytorch/data/issues/1555)。
+1. **漏存 epoch 计数致回放首轮排列（Accelerate #4195）**：DDP 下开启 `use_stateful_dataloader=True` 与 `shuffle=True` 时，分片路径用 `DataLoaderShard.iteration`（经 `set_epoch` 传播）为洗牌设种子，但该计数器未入检查点；重启后 `iteration` 归零，拿着旧游标在第 0 轮排列上快进，造成位置对而样本错[[6]](https://github.com/huggingface/accelerate/issues/4195)。
+2. **共享 RNG Generator 改写后续序列（TorchData #1561）**：`RandomSampler` 与 `StatefulDataLoader` 共享同一个 `torch.Generator` 时，采样器先记初始状态，加载器初始化又消耗该生成器取基础种子；恢复检查点后丢失中间推进，导致后续序列分叉[[8]](https://github.com/meta-pytorch/data/issues/1561)。
+3. **加载后未消费即重存丢失游标（TorchData #1555）**：配合 `StatefulDistributedSampler` 时，`load_state_dict()` 恢复后未拉取新批次即再次 `state_dict()` 落盘会丢失已载位置，二次恢复重复吐出旧批次[[7]](https://github.com/meta-pytorch/data/issues/1555)。
 
 ![断点续读漏存 epoch 计数或共享 RNG 会导致静默样本漂移](assets/08-training-data-pipeline-posttrain/fig-04.svg)
 
@@ -109,34 +109,34 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 
 ### 2.2 弹性确定性与零遍历快恢复：算术分片为何优于本地游标
 
-训练接入节点缩容或潮汐扩缩（[AI-04](./04-train-infer-colocation.md)、[AI-05](./05-distributed-training-fault-tolerance.md)）时，`StatefulDataLoader` 游标绑定固定 `world_size` 与 `num_workers`，改卡数即无法重分。MosaicML `StreamingDataset` 用确定性算术分片解开了耦合[[6]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)[[7]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)：
+训练接入节点缩容或潮汐扩缩（[AI-04](./04-train-infer-colocation.md)、[AI-05](./05-distributed-training-fault-tolerance.md)）时，`StatefulDataLoader` 游标绑定固定 `world_size` 与 `num_workers`，改卡数即无法重分。MosaicML `StreamingDataset` 用确定性算术分片解开了耦合[[9]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)[[10]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)：
 - **索引化 MDS 分片**：语料预打成数十 MiB 分片与 `index.json` 偏移索引，样本顺序由 `(epoch, sample_in_epoch)`、`shuffle_seed` 与 `num_canonical_nodes` 共同唯一确定。
-- **跨卡数弹性确定性**：在保持 `num_canonical_nodes` 不变且全局批大小恒定并能被前后各 GPU 数整除的前提下，24 张 GPU 停机后可直接切 16 张 GPU 续跑并再切其他规模，全局样本序列与连续运行严格一致[[6]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)。
-- **轻量 JSON 游标直跳**：恢复时按元数据直跳目标分片字节偏移免快进遍历，并用本地盘 LRU 控盘上限[[7]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)。
+- **跨卡数弹性确定性**：在保持 `num_canonical_nodes` 不变且全局批大小恒定并能被前后各 GPU 数整除的前提下，24 张 GPU 停机后可直接切 16 张 GPU 续跑并再切其他规模，全局样本序列与连续运行严格一致[[9]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)。
+- **轻量 JSON 游标直跳**：恢复时按元数据直跳目标分片字节偏移免快进遍历，并用本地盘 LRU 控盘上限[[10]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)。
 
 ### 2.3 CPU/GPU 解耦流水线与三类供给方案选型
 
-视频抽帧与高分辨率增强等 CPU 重负载绑在 GPU 宿主机上易致 CPU 满载、GPU 饥饿。Ray Data 流式执行器将预处理拆到独立 CPU 节点池，经共享对象存储向 GPU 供数[[8]](https://docs.ray.io/en/latest/data/internals.html)。它默认将块大小约束在 1 MiB 到 128 MiB（可用 `target_min_block_size` 与 `target_max_block_size` 调节），仅在算子有输入、资源充足且未背压时调度。多算子就绪时优先调度输出队列最小者，借背压防对象存储落盘溢写[[8]](https://docs.ray.io/en/latest/data/internals.html)；生产中需避开误调 `materialize()` 或全量洗牌绕过流式背压。
+视频抽帧与高分辨率增强等 CPU 重负载绑在 GPU 宿主机上易致 CPU 满载、GPU 饥饿。Ray Data 流式执行器将预处理拆到独立 CPU 节点池，经共享对象存储向 GPU 供数[[11]](https://docs.ray.io/en/latest/data/internals.html)。它默认将块大小约束在 1 MiB 到 128 MiB（可用 `target_min_block_size` 与 `target_max_block_size` 调节），仅在算子有输入、资源充足且未背压时调度。多算子就绪时优先调度输出队列最小者，借背压防对象存储落盘溢写[[11]](https://docs.ray.io/en/latest/data/internals.html)；生产中需避开误调 `materialize()` 或全量洗牌绕过流式背压。
 
 ![弹性扩缩容需依赖算术分片，单靠本地游标无法跨卡数续训](assets/08-training-data-pipeline-posttrain/fig-05.svg)
 
 | 维度 | PyTorch `StatefulDataLoader` | MosaicML `StreamingDataset` | Ray Data 流式管线 |
 |---|---|---|---|
-| 跨卡数弹性 | 弱：绑定原 `world_size` 与 Worker 数 | 强：算术分片支持 24→16 卡一致[[6]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html) | 强：CPU 预处理池与 GPU 池独立伸缩[[8]](https://docs.ray.io/en/latest/data/internals.html) |
-| 续读方式 | 聚合 Worker 游标；默认快进遍历[[5]](https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html) | 轻量 JSON 直跳字节偏移[[7]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html) | 外部检查点记录块/上游偏移 |
-| 内存与背压 | `prefetch_factor * num_workers` 有界队列 | 分片流式拉取 + 本地 LRU 缓存 | 1–128 MiB 块边界 + 最小出队背压[[8]](https://docs.ray.io/en/latest/data/internals.html) |
-| 主要风险 | `epoch`/RNG/重存三类漂移[[17]](https://github.com/huggingface/accelerate/issues/4195)[[18]](https://github.com/meta-pytorch/data/issues/1555)[[19]](https://github.com/meta-pytorch/data/issues/1561) | 需前置转码 MDS；本地盘容量争抢 | 误调物化触发对象存储磁盘溢写 |
+| 跨卡数弹性 | 弱：绑定原 `world_size` 与 Worker 数 | 强：算术分片支持 24→16 卡一致[[9]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html) | 强：CPU 预处理池与 GPU 池独立伸缩[[11]](https://docs.ray.io/en/latest/data/internals.html) |
+| 续读方式 | 聚合 Worker 游标；默认快进遍历[[5]](https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html) | 轻量 JSON 直跳字节偏移[[10]](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html) | 外部检查点记录块/上游偏移 |
+| 内存与背压 | `prefetch_factor * num_workers` 有界队列 | 分片流式拉取 + 本地 LRU 缓存 | 1–128 MiB 块边界 + 最小出队背压[[11]](https://docs.ray.io/en/latest/data/internals.html) |
+| 主要风险 | `epoch`/RNG/重存三类漂移[[6]](https://github.com/huggingface/accelerate/issues/4195)[[7]](https://github.com/meta-pytorch/data/issues/1555)[[8]](https://github.com/meta-pytorch/data/issues/1561) | 需前置转码 MDS；本地盘容量争抢 | 误调物化触发对象存储磁盘溢写 |
 | 适用场景 | 固定规模 SFT / 轻量微调 | 百卡至万卡预训练与弹性续训 | 多模态解码、异构预处理与 RL 流 |
 
 ## 第 3 章 · 后训练长尾步动力学：同步 Rollout 气泡算术、Partial Rollout 截断与异步陈旧度边界
 
-进入后训练强化学习（RLHF、PPO、GRPO 与 RLVR）后，训练循环从静态语料喂数变成在线自生成回路：策略模型先由推理引擎对一批提示自回归解码生成响应轨迹（Rollout），再交奖励模型或规则校验器（Verifier）打分，回灌训练引擎更新参数并把新权重同步回推理引擎[[9]](https://arxiv.org/abs/2409.19256)[[10]](https://arxiv.org/abs/2501.12948)[[14]](https://arxiv.org/abs/2410.18252)。在 DeepSeek-R1 与 Kimi k1.5 式长思维链（Long-CoT）训练中，生成阶段常吞去整步 65%–85% 的墙钟时间，核心症结正是重尾轨迹制造的同步长尾步。
+进入后训练强化学习（RLHF、PPO、GRPO 与 RLVR）后，训练循环从静态语料喂数变成在线自生成回路：策略模型先由推理引擎对一批提示自回归解码生成响应轨迹（Rollout），再交奖励模型或规则校验器（Verifier）打分，回灌训练引擎更新参数并把新权重同步回推理引擎[[15]](https://arxiv.org/abs/2409.19256)[[12]](https://arxiv.org/abs/2501.12948)[[20]](https://arxiv.org/abs/2410.18252)。在 DeepSeek-R1 与 Kimi k1.5 式长思维链（Long-CoT）训练中，生成阶段常吞去整步 65%–85% 的墙钟时间，核心症结正是重尾轨迹制造的同步长尾步。
 
 ### 3.1 同步 On-Policy 屏障时间线：63 条轨迹为何干等 1 条长尾
 
-传统在线 On-Policy RLHF 串联「Actor 生成 → Reference/Reward 打分 → Critic 估价值 → 策略更新与同步」四阶段[[9]](https://arxiv.org/abs/2409.19256)[[14]](https://arxiv.org/abs/2410.18252)。DeepSeek-R1-Zero 采用的 GRPO 加规则奖励（Accuracy 与 Format 奖励）省掉了独立神经 Critic 与 Reward 模型，改为对同提示采样一组轨迹做组内相对优势归一化[[10]](https://arxiv.org/abs/2501.12948)，显存更轻，却把更高比例的算力压到了并发 Rollout 与代码校验沙箱上（沙箱池化见 [AI-18](./18-agent-runtime-reliability.md)）。
+传统在线 On-Policy RLHF 串联「Actor 生成 → Reference/Reward 打分 → Critic 估价值 → 策略更新与同步」四阶段[[15]](https://arxiv.org/abs/2409.19256)[[20]](https://arxiv.org/abs/2410.18252)。DeepSeek-R1-Zero 采用的 GRPO 加规则奖励（Accuracy 与 Format 奖励）省掉了独立神经 Critic 与 Reward 模型，改为对同提示采样一组轨迹做组内相对优势归一化[[12]](https://arxiv.org/abs/2501.12948)，显存更轻，却把更高比例的算力压到了并发 Rollout 与代码校验沙箱上（沙箱池化见 [AI-18](./18-agent-runtime-reliability.md)）。
 
-同步屏障的物理代价直观而剧烈：同一批次 $`N=64`$ 条并发轨迹需等到最慢那条吐出 EOS 或撞上长度上限才能统一交棒。在典型长思维链 LogNormal $`\sigma=1.0`$ 分布下，中位轨为 1,037 Token、P90 轨约 3,690 Token（3.7K），而 64 条轨迹里的平均最长轨会拉到 11,715 Token。中位轨在跑完 1,037 Token 后便释放计算，却只能随同其余 62 条轨迹在同步屏障前干等超过一万步，导致单步空转气泡高达 83.3%。而 Kimi k1.5 提出的 Partial Rollout 为每轮设置固定输出预算（例如 2,048 Token，2K 同步点），超预算的未完轨迹暂停并存入回放缓冲区，在下一轮从前缀缓存续跑（如续跑至 4,096 乃至 8,192 Token），立竿见影地把同步空转压半[[11]](https://arxiv.org/abs/2501.12599)。
+同步屏障的物理代价直观而剧烈：同一批次 $`N=64`$ 条并发轨迹需等到最慢那条吐出 EOS 或撞上长度上限才能统一交棒。在典型长思维链 LogNormal $`\sigma=1.0`$ 分布下，中位轨为 1,037 Token、P90 轨约 3,690 Token（3.7K），而 64 条轨迹里的平均最长轨会拉到 11,715 Token。中位轨在跑完 1,037 Token 后便释放计算，却只能随同其余 62 条轨迹在同步屏障前干等超过一万步，导致单步空转气泡高达 83.3%。而 Kimi k1.5 提出的 Partial Rollout 为每轮设置固定输出预算（例如 2,048 Token，2K 同步点），超预算的未完轨迹暂停并存入回放缓冲区，在下一轮从前缀缓存续跑（如续跑至 4,096 乃至 8,192 Token），立竿见影地把同步空转压半[[13]](https://arxiv.org/abs/2501.12599)。
 
 ![同步屏障让 63 条轨迹干等 1 条长尾，截断续跑把气泡压半](assets/08-training-data-pipeline-posttrain/fig-06.svg)
 
@@ -165,7 +165,7 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 
 ### 3.3 Partial Rollout 预算扫描与全异步陈旧度上限
 
-为量化 Kimi k1.5 式 Partial Rollout 的工程甜区[[11]](https://arxiv.org/abs/2501.12599)，`calc/08.py` 在 LogNormal $`\sigma=1.0`$、$`N=64`$ 上连续仿真 4,200 步（扣除前 200 步预热，统计后 4,000 步稳态回放混合队列）：
+为量化 Kimi k1.5 式 Partial Rollout 的工程甜区[[13]](https://arxiv.org/abs/2501.12599)，`calc/08.py` 在 LogNormal $`\sigma=1.0`$、$`N=64`$ 上连续仿真 4,200 步（扣除前 200 步预热，统计后 4,000 步稳态回放混合队列）：
 
 | 每步 Token 预算 $`B`$ | 稳态步最长轨均值 (tok) | 跨步结转占比 | 稳态空转气泡 | 有效生成利用率 | 相对 32K 同步加速 |
 |---:|---:|---:|---:|---:|---:|
@@ -177,10 +177,10 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 
 2,048 Token 预算将气泡从 83.4% 压至 41.7%（利用率 58.3%，生成提速 3.51×），代价是 29.1% 轨迹跨版本结转；4,096 Token 档位把结转压至 10.1%，仍保有 2.22× 提速（气泡 63.1%）；预算放宽到 16,384 以上已覆盖 99.7% 轨迹，提速退回 1.01×。
 
-若要完全抹除轮次级屏障，则进入 Noukhovitch 等人与 AReaL 推进的全异步解耦 RL[[13]](https://arxiv.org/abs/2505.24298)[[14]](https://arxiv.org/abs/2410.18252)：推理池与训练池分占独立 GPU 子群，推理池用 Continuous Batching 持续吐出完成轨迹并即时补位新提示，训练池凑满即更新并异步推送权重。AReaL 在数学与代码推理任务上相对同卡数同步系统测得最高 2.77× 训练加速且保持或提升最终性能[[13]](https://arxiv.org/abs/2505.24298)。
+若要完全抹除轮次级屏障，则进入 Noukhovitch 等人与 AReaL 推进的全异步解耦 RL[[14]](https://arxiv.org/abs/2505.24298)[[20]](https://arxiv.org/abs/2410.18252)：推理池与训练池分占独立 GPU 子群，推理池用 Continuous Batching 持续吐出完成轨迹并即时补位新提示，训练池凑满即更新并异步推送权重。AReaL 在数学与代码推理任务上相对同卡数同步系统测得最高 2.77× 训练加速且保持或提升最终性能[[14]](https://arxiv.org/abs/2505.24298)。
 
 全异步系统把核心风险转化为策略陈旧度（Staleness）失控：记训练参数版本为 $`v_{\text{train}}`$、生成轨迹所用版本为 $`v_{\text{gen}}`$，陈旧度定义为 $`\eta = v_{\text{train}} - v_{\text{gen}}`$。一旦长轨迹横跨过多训练步导致 $`\eta`$ 失控，旧策略分布与当前策略偏离过远，重要性采样比率剧烈震荡并诱发熵塌陷与奖励发散。上线前需落实三条约束：
-1. **硬限陈旧度上限 $`\eta_{\max}`$**：参照 AReaL 机制，由 Rollout Controller 执行 $`\lfloor(N_r - 1)/B\rfloor \le i + \eta`$ 约束在途与队列轨迹的最大版本差。生成超前触顶时拒绝新请求实施背压，防止快生慢训堆积过期样本；AReaL 实验默认代码任务取 $`\eta=4`$、数学任务取 $`\eta=8`$，并指出 $`\eta \le 8`$ 对最终效果影响极小[[13]](https://arxiv.org/abs/2505.24298)；
+1. **硬限陈旧度上限 $`\eta_{\max}`$**：参照 AReaL 机制，由 Rollout Controller 执行 $`\lfloor(N_r - 1)/B\rfloor \le i + \eta`$ 约束在途与队列轨迹的最大版本差。生成超前触顶时拒绝新请求实施背压，防止快生慢训堆积过期样本；AReaL 实验默认代码任务取 $`\eta=4`$、数学任务取 $`\eta=8`$，并指出 $`\eta \le 8`$ 对最终效果影响极小[[14]](https://arxiv.org/abs/2505.24298)；
 2. **解耦离策略损失与稳定监控**：配套解耦 PPO 裁剪目标，将回放队列 $`\eta`$ 分位数（P50 / P99）、KL 散度、策略熵与 Clip Fraction 并列告警；
 3. **在途权重热更新对齐**：长轨迹跨版本续写时按新权重重算前缀或分段记录行为策略版本，避免把错位行为概率代入梯度。
 
@@ -190,7 +190,7 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 
 ### 4.1 四类权重同步路径算术：从 26.81 s 压到 0.74 s
 
-训练端常用 FSDP / ZeRO-3 或 3D 并行切分参数，推理引擎（vLLM / SGLang）多用机内 Tensor Parallel（如 TP=8），每轮更新均需完成权重重分片与同步[[9]](https://arxiv.org/abs/2409.19256)。`calc/08.py` 针对 7B（BF16 14.00 GB / 13.04 GiB）、32B（65.00 GB / 60.54 GiB）与 Llama 3.1 70B（70.55B 参数，BF16 141.11 GB / 131.42 GiB，口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)），在示意 64×H100（8 节点×8 卡）下对比四条路径。各路径示意有效带宽设定为：S3 写 15 GB/s + 读 15 GB/s + 8.0 s 重载；PFS 写 40 GB/s + 读 40 GB/s + 4.0 s 元数据；分离 RDMA NCCL 广播端到端流水 60 GB/s + 0.8 s 屏障；共置 3D-HybridEngine 机内 NVLink 320 GB/s 聚合重分片 $`\frac{7}{8}W/320`$ + 0.35 s 切换元数据。
+训练端常用 FSDP / ZeRO-3 或 3D 并行切分参数，推理引擎（vLLM / SGLang）多用机内 Tensor Parallel（如 TP=8），每轮更新均需完成权重重分片与同步[[15]](https://arxiv.org/abs/2409.19256)。`calc/08.py` 针对 7B（BF16 14.00 GB / 13.04 GiB）、32B（65.00 GB / 60.54 GiB）与 Llama 3.1 70B（70.55B 参数，BF16 141.11 GB / 131.42 GiB，口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)），在示意 64×H100（8 节点×8 卡）下对比四条路径。各路径示意有效带宽设定为：S3 写 15 GB/s + 读 15 GB/s + 8.0 s 重载；PFS 写 40 GB/s + 读 40 GB/s + 4.0 s 元数据；分离 RDMA NCCL 广播端到端流水 60 GB/s + 0.8 s 屏障；共置 3D-HybridEngine 机内 NVLink 320 GB/s 聚合重分片 $`\frac{7}{8}W/320`$ + 0.35 s 切换元数据。
 
 | 模型（BF16 体积） | 同步路径 | 单次耗时 (s) | 60 s 推训外加同步占比 | 120 s 推训外加同步占比 | 300 s 推训外加同步占比 |
 |---|---|---:|---:|---:|---:|
@@ -207,7 +207,7 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 | Llama 3.1 70B（141.11 GB / 131.42 GiB） | 分离部署 RDMA NCCL Broadcast | 3.15 | 5.0% | 2.6% | 1.0% |
 | Llama 3.1 70B（141.11 GB / 131.42 GiB） | 共置 3D-HybridEngine NVLink 重分片 | 0.74 | 1.2% | 0.6% | 0.2% |
 
-70B 规模下，经 S3 落盘中转单次耗 26.81 s（占 60 s 步长 30.9%、120 s 步 18.3%、300 s 步 8.2%），PFS 仍需 11.06 s（15.6%），且与容错检查点争抢存储元数据（[AI-07](./07-checkpoint-orchestration-ettr.md)）。切换至分离部署的 Ray 加独立 NCCL 通信组 RDMA 广播后，耗时压至 3.15 s（60 s 步 5.0%、120 s 步 2.6%、300 s 步 1.0%），典型实现如 OpenRLHF 基于 Ray 与 vLLM 构建的 NCCL/CUDA IPC 同步路径[[12]](https://arxiv.org/abs/2405.11143)。若采用 HybridFlow（EuroSys '25，开源实现 veRL）的 3D-HybridEngine 机内 NVLink 零冗余重分片（论文实测相对基线提速 1.53×–20.57×）[[9]](https://arxiv.org/abs/2409.19256)，单次切换仅 0.74 s（60 s 步 1.2%、120 s 步 0.6%、300 s 步 0.2%）。
+70B 规模下，经 S3 落盘中转单次耗 26.81 s（占 60 s 步长 30.9%、120 s 步 18.3%、300 s 步 8.2%），PFS 仍需 11.06 s（15.6%），且与容错检查点争抢存储元数据（[AI-07](./07-checkpoint-orchestration-ettr.md)）。切换至分离部署的 Ray 加独立 NCCL 通信组 RDMA 广播后，耗时压至 3.15 s（60 s 步 5.0%、120 s 步 2.6%、300 s 步 1.0%），典型实现如 OpenRLHF 基于 Ray 与 vLLM 构建的 NCCL/CUDA IPC 同步路径[[21]](https://arxiv.org/abs/2405.11143)。若采用 HybridFlow（EuroSys '25，开源实现 veRL）的 3D-HybridEngine 机内 NVLink 零冗余重分片（论文实测相对基线提速 1.53×–20.57×）[[15]](https://arxiv.org/abs/2409.19256)，单次切换仅 0.74 s（60 s 步 1.2%、120 s 步 0.6%、300 s 步 0.2%）。
 
 ![70B 权重走 S3 中转耗 26.81 s，NVLink 重分片压至 0.74 s](assets/08-training-data-pipeline-posttrain/fig-08.svg)
 
@@ -219,7 +219,7 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 - **策略训练（64 卡 FSDP）**：参数分片 2.05 GiB + 梯度 2.05 GiB + FP32 主权重与 Adam 状态 12.32 GiB = 16.43 GiB 静态，叠 34.0 GiB 激活值，峰值 50.43 GiB/GPU。
 - **Rollout 推理（机内 vLLM TP=8）**：权重 16.43 GiB + KV Cache 池 48.0 GiB + CUDA Graph 与运行时 4.0 GiB，峰值 68.43 GiB/GPU。
 
-双引擎直接常驻需 118.86 GiB > 80 GiB 当场 OOM；若销毁重启进程又会白耗数十秒冷启。vLLM Sleep Mode 通过底层 `CuMemAllocator` 释放物理显存页，同时保留分配器、CUDA Graphs、Python/CUDA 进程状态与内核 JIT 缓存[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[16]](https://vllm.ai/blog/2025-10-26-sleep-mode)，提供两档模式：
+双引擎直接常驻需 118.86 GiB > 80 GiB 当场 OOM；若销毁重启进程又会白耗数十秒冷启。vLLM Sleep Mode 通过底层 `CuMemAllocator` 释放物理显存页，同时保留分配器、CUDA Graphs、Python/CUDA 进程状态与内核 JIT 缓存[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[17]](https://vllm.ai/blog/2025-10-26-sleep-mode)，提供两档模式：
 
 | 共置内存管理模式（8×H100 节点，Llama 3.1 70B） | 训练期 vLLM 残留 HBM | 合并 HBM 峰值 | 装入 80 GiB | 每节点 vLLM 主机 RAM | 切换行为与风险 |
 |---|---:|---:|:---:|---:|---|
@@ -227,16 +227,16 @@ $$\text{Bubble}_{\text{sync}} = 1 - \frac{\bar{L}}{\max_{1 \le i \le N} L_i}, \q
 | vLLM Sleep Level 1（权重卸载 CPU） | 1.40 GiB | 51.83 GiB | 是 | 131.42 GiB | 每节点多占 131.42 GiB 主机内存，叠加训练 offload 易主机 OOM |
 | vLLM Sleep Level 2 + 标签分步唤醒 | 1.40 GiB | 51.83 GiB | 是 | 2.0 GiB | 释放旧权重与 KV，仅留约 2.0 GiB 缓冲；先 `wake_up(weights)` 载权再 `wake_up(kv_cache)` |
 
-Level 1 把即将作废的 131.42 GiB 旧权重卸载进主机 RAM，极易与优化器 offload、DataLoader 预取队列和异步检查点暂存抢爆宿主机内存；Level 2 直接丢弃旧权重与 KV 物理页，仅留约 2.0 GiB 缓冲与 1.40 GiB 显存元数据，训练峰值稳控在 51.83 GiB，随后按 `wake_up(tags=["weights"])` → 灌入新权重 → `wake_up(tags=["kv_cache"])` 分步唤醒[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。需特别留意版本差异：早期 vLLM 的 Level 2 曾一并清空 `named_buffers()`（如 RoPE `cos/sin` 缓存），而 `load_weights()` 只写 `named_parameters()`，漏做缓冲备份回填会导致唤醒后输出乱码（见第 5.2 节[[20]](https://github.com/vllm-project/vllm/issues/16564)）；上游合入 PR #16889 后，现行稳定版 Level 2 已自动将加载期分配的非参数缓冲备份到 CPU 内存并在原地址恢复[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。
+Level 1 把即将作废的 131.42 GiB 旧权重卸载进主机 RAM，极易与优化器 offload、DataLoader 预取队列和异步检查点暂存抢爆宿主机内存；Level 2 直接丢弃旧权重与 KV 物理页，仅留约 2.0 GiB 缓冲与 1.40 GiB 显存元数据，训练峰值稳控在 51.83 GiB，随后按 `wake_up(tags=["weights"])` → 灌入新权重 → `wake_up(tags=["kv_cache"])` 分步唤醒[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。需特别留意版本差异：早期 vLLM 的 Level 2 曾一并清空 `named_buffers()`（如 RoPE `cos/sin` 缓存），而 `load_weights()` 只写 `named_parameters()`，漏做缓冲备份回填会导致唤醒后输出乱码（见第 5.2 节[[18]](https://github.com/vllm-project/vllm/issues/16564)）；上游合入 PR #16889 后，现行稳定版 Level 2 已自动将加载期分配的非参数缓冲备份到 CPU 内存并在原地址恢复[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。
 
 ### 4.3 共置重分片、分离截断与全异步解耦的工程选型
 
 ![重尾长推理下异步解耦消气泡，共置重分片适合中等同步步](assets/08-training-data-pipeline-posttrain/fig-09.svg)
 
 三种架构按业务特征分层落位：
-1. **中小规模或轻尾强 On-Policy（回复 P95/P50 < 3）**：选共置休眠重分片，即 veRL / HybridFlow 3D-HybridEngine 配合 Sleep L2 分步唤醒[[9]](https://arxiv.org/abs/2409.19256)[[15]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。全部 GPU 复用无需调配静态推训池比，70B NVLink 重分片仅 0.74 s；代价是面对重尾长 CoT 仍受 70%–87% 同步气泡困扰。
-2. **百卡以上长思维链（8K–32K）稳态生产起点**：选分离部署加 Partial Rollout 截断（OpenRLHF + Kimi k1.5 预算控制）[[11]](https://arxiv.org/abs/2501.12599)[[12]](https://arxiv.org/abs/2405.11143)。推训池物理隔离零显存冲突，RDMA 同步 3.15 s，2K–4K 截断把生成提速 2.22×–3.51× 且结转比例可控（10.1%–29.1%）；推训卡比按两阶段实测 GPU-秒比配置（长 CoT 常见 2:1 至 3:1）。
-3. **超长 CoT（32K–64K+）与多轮工具调用 Agent RL 极致吞吐**：演进至全异步流式解耦（AReaL 路线）[[13]](https://arxiv.org/abs/2505.24298)[[14]](https://arxiv.org/abs/2410.18252)。在途热更新配合陈旧度 $`\eta`$ 硬限流消除气泡并冲刺最高 2.77× 加速，前提是算法与平台已完成离策略目标与热更新对齐验证。
+1. **中小规模或轻尾强 On-Policy（回复 P95/P50 < 3）**：选共置休眠重分片，即 veRL / HybridFlow 3D-HybridEngine 配合 Sleep L2 分步唤醒[[15]](https://arxiv.org/abs/2409.19256)[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。全部 GPU 复用无需调配静态推训池比，70B NVLink 重分片仅 0.74 s；代价是面对重尾长 CoT 仍受 70%–87% 同步气泡困扰。
+2. **百卡以上长思维链（8K–32K）稳态生产起点**：选分离部署加 Partial Rollout 截断（OpenRLHF + Kimi k1.5 预算控制）[[13]](https://arxiv.org/abs/2501.12599)[[21]](https://arxiv.org/abs/2405.11143)。推训池物理隔离零显存冲突，RDMA 同步 3.15 s，2K–4K 截断把生成提速 2.22×–3.51× 且结转比例可控（10.1%–29.1%）；推训卡比按两阶段实测 GPU-秒比配置（长 CoT 常见 2:1 至 3:1）。
+3. **超长 CoT（32K–64K+）与多轮工具调用 Agent RL 极致吞吐**：演进至全异步流式解耦（AReaL 路线）[[14]](https://arxiv.org/abs/2505.24298)[[20]](https://arxiv.org/abs/2410.18252)。在途热更新配合陈旧度 $`\eta`$ 硬限流消除气泡并冲刺最高 2.77× 加速，前提是算法与平台已完成离策略目标与热更新对齐验证。
 
 ## 第 5 章 · 典型故障与公开事故：续读漂移、唤醒乱码、静默挂起与全词表显存爆炸
 
@@ -245,29 +245,29 @@ Level 1 把即将作废的 131.42 GiB 旧权重卸载进主机 RAM，极易与�
 ### 5.1 【公开事件·审计报告】HuggingFace Accelerate #4195 与 TorchData #1555 / #1561（2026 年 8–10 月）：有状态 DataLoader 断点续读的三类静默漂移
 
 2026 年 8–10 月，社区在 `accelerate 1.13.0` 与 `torchdata 0.11.0` / `main`（搭配 `torch 2.8.0`、2.13.0 与 2.14.1）上接连复现三起有状态续读缺陷，均表现为「零报错静默样本偏离」：
-- **漏存 epoch 计数（`huggingface/accelerate#4195`）**[[17]](https://github.com/huggingface/accelerate/issues/4195)：该缺陷于 2026 年 8 月 30 日报出，10 月 13 日因超时无活动由机器人自动关闭。2 进程分布式下启用 `use_stateful_dataloader=True` 与 `shuffle=True`，第 1 轮消费 3 批落盘重启后，游标虽停在第 3 批，样本顺序却全错。复现确认根因是 `DataLoaderShard.iteration`（经 `set_epoch` 传播的 epoch 计数器）未写入检查点，新进程以 `iteration=0` 重启并在第 0 轮排列上快进；社区提出的 PR #4238 建议持久化 `_iteration`（并指出精确恢复洗牌还需开启 `use_seedable_sampler=True`），但该 PR 已于 2026 年 9 月 25 日未合入关闭。
-- **加载后未迭代重存丢位（`meta-pytorch/data#1555`）**[[18]](https://github.com/meta-pytorch/data/issues/1555)：该最小复现于 2026 年 9 月 30 日提交，作者注明非生产事故报告，截至 2026 年 12 月仍处于 open。配合 `StatefulDistributedSampler` 时，`load_state_dict()` 恢复后尚未消费新批次便再次 `state_dict()` 落盘，会丢失已加载的采样器位置，导致二次检查点恢复时重复消费旧批次。
-- **共享 Generator 改写后续序列（`meta-pytorch/data#1561`）**[[19]](https://github.com/meta-pytorch/data/issues/1561)：该最小复现于 2026 年 10 月 20 日提交，截至 2026 年 12 月仍处于 open。当 `RandomSampler` 与 `StatefulDataLoader` 共享同一个 `torch.Generator` 时，DataLoader 初始化会消耗生成器推进状态，但采样器快照未保留该推进。恢复后后续批次偏离基线，复现输出中续跑后索引 `expected[4]`（剩余第 5 批）由预期 `[4, 9]` 漂移为 `[3, 5]`。
+- **漏存 epoch 计数（`huggingface/accelerate#4195`）**[[6]](https://github.com/huggingface/accelerate/issues/4195)：该缺陷于 2026 年 8 月 30 日报出，10 月 13 日因超时无活动由机器人自动关闭。2 进程分布式下启用 `use_stateful_dataloader=True` 与 `shuffle=True`，第 1 轮消费 3 批落盘重启后，游标虽停在第 3 批，样本顺序却全错。复现确认根因是 `DataLoaderShard.iteration`（经 `set_epoch` 传播的 epoch 计数器）未写入检查点，新进程以 `iteration=0` 重启并在第 0 轮排列上快进；社区提出的 PR #4238 建议持久化 `_iteration`（并指出精确恢复洗牌还需开启 `use_seedable_sampler=True`），但该 PR 已于 2026 年 9 月 25 日未合入关闭。
+- **加载后未迭代重存丢位（`meta-pytorch/data#1555`）**[[7]](https://github.com/meta-pytorch/data/issues/1555)：该最小复现于 2026 年 9 月 30 日提交，作者注明非生产事故报告，截至 2026 年 12 月仍处于 open。配合 `StatefulDistributedSampler` 时，`load_state_dict()` 恢复后尚未消费新批次便再次 `state_dict()` 落盘，会丢失已加载的采样器位置，导致二次检查点恢复时重复消费旧批次。
+- **共享 Generator 改写后续序列（`meta-pytorch/data#1561`）**[[8]](https://github.com/meta-pytorch/data/issues/1561)：该最小复现于 2026 年 10 月 20 日提交，截至 2026 年 12 月仍处于 open。当 `RandomSampler` 与 `StatefulDataLoader` 共享同一个 `torch.Generator` 时，DataLoader 初始化会消耗生成器推进状态，但采样器快照未保留该推进。恢复后后续批次偏离基线，复现输出中续跑后索引 `expected[4]`（剩余第 5 批）由预期 `[4, 9]` 漂移为 `[3, 5]`。
 
 三起案例共同指向同一校验机制：采样器与加载器使用独立 `Generator`，并将「中断—恢复—二次落盘—续跑」逐批样本 ID 哈希比对纳入 CI。
 
 ### 5.2 【公开事件·审计报告】vLLM #16564 与 veRL #12（2024 年 11 月–2025 年 4 月）：Sleep Level 2 唤醒乱码与 8 节点 Rollout 静默挂起
 
-第一起是 `vllm-project/vllm#16564`，于 2025 年 4 月 14 日报出、4 月 20 日关闭，复现环境为 8×A800-SXM4-80GB 与 PyTorch 2.6.0+cu124[[20]](https://github.com/vllm-project/vllm/issues/16564)。用户从 vLLM Level 2 休眠唤醒并调用 `model.load_weights()` 后，模型输出全部乱码。讨论确认该缺陷波及 veRL 与 OpenRLHF 下游用户，迫使大量作业退回高内存占用的 Level 1。维护者（`@youkaichao`）查明根因：Level 2 释放物理显存页时一并清空非参数 `named_buffers()`（如 RoPE `cos-sin` 缓存），而 `load_weights()` 仅恢复 `named_parameters()`；在休眠前克隆备份 `named_buffers()` 并在唤醒后 `copy_` 回填即恢复正常[[20]](https://github.com/vllm-project/vllm/issues/16564)。随后上游于 4 月 21 日合入 PR #16889，将该缓冲恢复内置到 Level 2 流程中。
+第一起是 `vllm-project/vllm#16564`，于 2025 年 4 月 14 日报出、4 月 20 日关闭，复现环境为 8×A800-SXM4-80GB 与 PyTorch 2.6.0+cu124[[18]](https://github.com/vllm-project/vllm/issues/16564)。用户从 vLLM Level 2 休眠唤醒并调用 `model.load_weights()` 后，模型输出全部乱码。讨论确认该缺陷波及 veRL 与 OpenRLHF 下游用户，迫使大量作业退回高内存占用的 Level 1。维护者（`@youkaichao`）查明根因：Level 2 释放物理显存页时一并清空非参数 `named_buffers()`（如 RoPE `cos-sin` 缓存），而 `load_weights()` 仅恢复 `named_parameters()`；在休眠前克隆备份 `named_buffers()` 并在唤醒后 `copy_` 回填即恢复正常[[18]](https://github.com/vllm-project/vllm/issues/16564)。随后上游于 4 月 21 日合入 PR #16889，将该缓冲恢复内置到 Level 2 流程中。
 
-第二起是 `verl-project/verl#12`（2024 年 11 月 12 日报出，2025 年 2 月 27 日关闭）[[21]](https://github.com/verl-project/verl/issues/12)。作业在 2 节点 Qwen2-7B 正常，扩至 8 节点（64 卡）跑 Qwen2.5-32B PPO 时于 vLLM Rollout 阶段静默挂死。此时日志停在 `Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 103.0 tokens/s, Running: 2 reqs, GPU KV cache usage: 11.0%`。逐行定位暴露两类扩节点后触发的并行陷阱：第一，单控制器参数 `config.rollout.log_prob_micro_batch_size` 传入 FSDP Worker 时按 `device_mesh.shape[0]`（`world_size`）整除，扩至 8 节点后小于 `world_size` 时商归 0，令 `TensorDict.split(0)` 陷入无限 `while` 死循环。第二，验证集样本数不能被 `world_size` 整除且开启 vLLM TP 时，各 Rank 张量形状不齐，导致 TP 组 `torch.distributed.all_gather()` 永久阻塞[[21]](https://github.com/verl-project/verl/issues/12)。
+第二起是 `verl-project/verl#12`（2024 年 11 月 12 日报出，2025 年 2 月 27 日关闭）[[22]](https://github.com/verl-project/verl/issues/12)。作业在 2 节点 Qwen2-7B 正常，扩至 8 节点（64 卡）跑 Qwen2.5-32B PPO 时于 vLLM Rollout 阶段静默挂死。此时日志停在 `Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 103.0 tokens/s, Running: 2 reqs, GPU KV cache usage: 11.0%`。逐行定位暴露两类扩节点后触发的并行陷阱：第一，单控制器参数 `config.rollout.log_prob_micro_batch_size` 传入 FSDP Worker 时按 `device_mesh.shape[0]`（`world_size`）整除，扩至 8 节点后小于 `world_size` 时商归 0，令 `TensorDict.split(0)` 陷入无限 `while` 死循环。第二，验证集样本数不能被 `world_size` 整除且开启 vLLM TP 时，各 Rank 张量形状不齐，导致 TP 组 `torch.distributed.all_gather()` 永久阻塞[[22]](https://github.com/verl-project/verl/issues/12)。
 
 ### 5.3 【公开事件·审计报告】OpenRLHF #1422（2026 年 11 月）：长周期 Agent 异步 RL 的全词表 FP32 Logits 显存爆炸
 
-2026 年 11 月 19 日，`OpenRLHF/OpenRLHF#1422` 记录了一起在 8×NVIDIA B200（每卡可用 178.34 GiB）上运行多轮终端 Agent 异步强化学习的训练端 OOM 调查[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。作业采用 OpenRLHF v0.11.2（4 卡 vLLM 加 4 卡 DeepSpeed ZeRO-3），开启 `--train.async_enable`、micro-batch 1 与梯度检查点，训练 9B 模型 `Qwen/Qwen3.5-9B`（词表 248,320），轨迹上限 65,536 Token。
+2026 年 11 月 19 日，`OpenRLHF/OpenRLHF#1422` 记录了一起在 8×NVIDIA B200（每卡可用 178.34 GiB）上运行多轮终端 Agent 异步强化学习的训练端 OOM 调查[[19]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。作业采用 OpenRLHF v0.11.2（4 卡 vLLM 加 4 卡 DeepSpeed ZeRO-3），开启 `--train.async_enable`、micro-batch 1 与梯度检查点，训练 9B 模型 `Qwen/Qwen3.5-9B`（词表 248,320），轨迹上限 65,536 Token。
 
-第 1 步 128 条 Rollout（均值 33.3K Token，半数 ≥ 32,768 Token）进入首次反向传播即 OOM：试图申请 30.31 GiB 时仅余 16.81 GiB（已用 161.53 GiB，PyTorch 预留未分配碎片仅 169.35 MiB）；追加 `--ds.adam_offload` 释放约 12.6 GiB 后，仍在同处申请 30.29 GiB 失败（余 30.21 GiB）。同模型家族 2B 版本在 18,432 Token 上也在 ~16.5 GB（16,607,346,688 B）请求上分别触发 22 次与 3 次分配器 OOM 重试[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
+第 1 步 128 条 Rollout（均值 33.3K Token，半数 ≥ 32,768 Token）进入首次反向传播即 OOM：试图申请 30.31 GiB 时仅余 16.81 GiB（已用 161.53 GiB，PyTorch 预留未分配碎片仅 169.35 MiB）；追加 `--ds.adam_offload` 释放约 12.6 GiB 后，仍在同处申请 30.29 GiB 失败（余 30.21 GiB）。同模型家族 2B 版本在 18,432 Token 上也在 ~16.5 GB（16,607,346,688 B）请求上分别触发 22 次与 3 次分配器 OOM 重试[[19]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
 
 根因算术直截了当：`Actor.forward` 将完整 `[seq_len, vocab]` Logits 强转 `float32` 算对数概率。对 248,320 词表：
 
 $$M_{\text{logits,fp32}}(L) = \frac{L \times 248{,}320 \times 4\text{ B}}{1024^3} \approx 0.925\text{ GiB / 1,000 tokens}$$
 
-每千 Token 仅 FP32 副本即占 0.93 GiB（BF16 占 0.46 GiB）：32,768 Token 单张量 30.3 GiB（吻合 30.31 GiB 报错），65,536 Token 达 60.6 GiB，叠 FP32 梯度合计 121 GiB（未计权重与激活）；而 `--ds.use_liger_kernel` 因模型带 `vision_config`（`is_vlm=True`）被拒绝，Ring Attention 又强制开启在 Qwen3.5 上存在状态泄漏的 `--ds.packing_samples`[[22]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。长轨迹大词表 RL 需在训练端全面启用分块 Log-Prob（2K–4K 块局部计算 `hidden @ lm_head.T`）或融合线性交叉熵，消除 $`O(L \cdot V)`$ 全词表物化峰值。
+每千 Token 仅 FP32 副本即占 0.93 GiB（BF16 占 0.46 GiB）：32,768 Token 单张量 30.3 GiB（吻合 30.31 GiB 报错），65,536 Token 达 60.6 GiB，叠 FP32 梯度合计 121 GiB（未计权重与激活）；而 `--ds.use_liger_kernel` 因模型带 `vision_config`（`is_vlm=True`）被拒绝，Ring Attention 又强制开启在 Qwen3.5 上存在状态泄漏的 `--ds.packing_samples`[[19]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。长轨迹大词表 RL 需在训练端全面启用分块 Log-Prob（2K–4K 块局部计算 `hidden @ lm_head.T`）或融合线性交叉熵，消除 $`O(L \cdot V)`$ 全词表物化峰值。
 
 ### 5.4 【示意】640 卡小文件限流与 64 卡长 CoT 后训练治理推演
 
@@ -316,39 +316,39 @@ $$M_{\text{logits,fp32}}(L) = \frac{L \times 248{,}320 \times 4\text{ B}}{1024^3
 
 [5] PyTorch TorchData Contributors. StatefulDataLoader — TorchData Documentation (2026) [https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html](https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html)
 
-[6] MosaicML. Elastic Determinism — MosaicML Streaming Documentation (2025) [https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)
+[6] HuggingFace Accelerate Contributors. Issue #4195: use_stateful_dataloader under multi-process training restores the cursor, not the shuffle order. GitHub (2026) [https://github.com/huggingface/accelerate/issues/4195](https://github.com/huggingface/accelerate/issues/4195)
 
-[7] MosaicML. Fast Resumption — MosaicML Streaming Documentation (2025) [https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)
+[7] PyTorch TorchData Contributors. Issue #1555: StatefulDistributedSampler loses loaded progress when re-saved before iteration. GitHub (2026) [https://github.com/meta-pytorch/data/issues/1555](https://github.com/meta-pytorch/data/issues/1555)
 
-[8] Ray Team. Ray Data Internals — Ray Documentation (2026) [https://docs.ray.io/en/latest/data/internals.html](https://docs.ray.io/en/latest/data/internals.html)
+[8] PyTorch TorchData Contributors. Issue #1561: StatefulDataLoader resume changes samples when sampler and loader share a generator. GitHub (2026) [https://github.com/meta-pytorch/data/issues/1561](https://github.com/meta-pytorch/data/issues/1561)
 
-[9] Guangming Sheng, Chi Zhang, Zilingfeng Ye, Xibin Wu, Wang Zhang, Ru Zhang et al. HybridFlow: A Flexible and Efficient RLHF Framework. ACM EuroSys '25, arXiv:2409.19256 (2024) [https://arxiv.org/abs/2409.19256](https://arxiv.org/abs/2409.19256)
+[9] MosaicML. Elastic Determinism — MosaicML Streaming Documentation (2025) [https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/elastic_determinism.html)
 
-[10] DeepSeek-AI, Daya Guo, Dejian Yang, Haowei Zhang, Junxiao Song, Peiyi Wang et al. DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning. arXiv:2501.12948 (2025) [https://arxiv.org/abs/2501.12948](https://arxiv.org/abs/2501.12948)
+[10] MosaicML. Fast Resumption — MosaicML Streaming Documentation (2025) [https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html](https://docs.mosaicml.com/projects/streaming/en/stable/distributed_training/fast_resumption.html)
 
-[11] Kimi Team, Angang Du, Bofei Gao, Bowei Xing, Changjiu Jiang, Cheng Chen et al. Kimi k1.5: Scaling Reinforcement Learning with LLMs. arXiv:2501.12599 (2025) [https://arxiv.org/abs/2501.12599](https://arxiv.org/abs/2501.12599)
+[11] Ray Team. Ray Data Internals — Ray Documentation (2026) [https://docs.ray.io/en/latest/data/internals.html](https://docs.ray.io/en/latest/data/internals.html)
 
-[12] Jian Hu, Xibin Wu, Wei Shen, Jason Klein Liu, Zilin Zhu, Weixun Wang et al. OpenRLHF: An Easy-to-use, Scalable and High-performance RLHF Framework. arXiv:2405.11143 (2024) [https://arxiv.org/abs/2405.11143](https://arxiv.org/abs/2405.11143)
+[12] DeepSeek-AI, Daya Guo, Dejian Yang, Haowei Zhang, Junxiao Song, Peiyi Wang et al. DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning. arXiv:2501.12948 (2025) [https://arxiv.org/abs/2501.12948](https://arxiv.org/abs/2501.12948)
 
-[13] Wei Fu, Jiaxuan Gao, Xujie Shen, Chen Zhu, Zhiyu Mei, Chuyi He et al. AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning. arXiv:2505.24298 (2025) [https://arxiv.org/abs/2505.24298](https://arxiv.org/abs/2505.24298)
+[13] Kimi Team, Angang Du, Bofei Gao, Bowei Xing, Changjiu Jiang, Cheng Chen et al. Kimi k1.5: Scaling Reinforcement Learning with LLMs. arXiv:2501.12599 (2025) [https://arxiv.org/abs/2501.12599](https://arxiv.org/abs/2501.12599)
 
-[14] Michael Noukhovitch, Shengyi Huang, Sophie Xhonneux, Arian Hosseini, Rishabh Agarwal, Aaron Courville. Asynchronous RLHF: Faster and More Efficient Off-Policy RL for Language Models. arXiv:2410.18252 (2024) [https://arxiv.org/abs/2410.18252](https://arxiv.org/abs/2410.18252)
+[14] Wei Fu, Jiaxuan Gao, Xujie Shen, Chen Zhu, Zhiyu Mei, Chuyi He et al. AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning. arXiv:2505.24298 (2025) [https://arxiv.org/abs/2505.24298](https://arxiv.org/abs/2505.24298)
 
-[15] vLLM Authors. Sleep Mode — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/sleep_mode/](https://docs.vllm.ai/en/stable/features/sleep_mode/)
+[15] Guangming Sheng, Chi Zhang, Zilingfeng Ye, Xibin Wu, Wang Zhang, Ru Zhang et al. HybridFlow: A Flexible and Efficient RLHF Framework. ACM EuroSys '25, arXiv:2409.19256 (2024) [https://arxiv.org/abs/2409.19256](https://arxiv.org/abs/2409.19256)
 
-[16] vLLM Team. Zero-Reload Model Switching with vLLM Sleep Mode. vLLM Blog (2025) [https://vllm.ai/blog/2025-10-26-sleep-mode](https://vllm.ai/blog/2025-10-26-sleep-mode)
+[16] vLLM Authors. Sleep Mode — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/sleep_mode/](https://docs.vllm.ai/en/stable/features/sleep_mode/)
 
-[17] HuggingFace Accelerate Contributors. Issue #4195: use_stateful_dataloader under multi-process training restores the cursor, not the shuffle order. GitHub (2026) [https://github.com/huggingface/accelerate/issues/4195](https://github.com/huggingface/accelerate/issues/4195)
+[17] vLLM Team. Zero-Reload Model Switching with vLLM Sleep Mode. vLLM Blog (2025) [https://vllm.ai/blog/2025-10-26-sleep-mode](https://vllm.ai/blog/2025-10-26-sleep-mode)
 
-[18] PyTorch TorchData Contributors. Issue #1555: StatefulDistributedSampler loses loaded progress when re-saved before iteration. GitHub (2026) [https://github.com/meta-pytorch/data/issues/1555](https://github.com/meta-pytorch/data/issues/1555)
+[18] vLLM Contributors. Issue #16564: After wake up from level 2 sleep, model cannot load weights properly. GitHub (2025) [https://github.com/vllm-project/vllm/issues/16564](https://github.com/vllm-project/vllm/issues/16564)
 
-[19] PyTorch TorchData Contributors. Issue #1561: StatefulDataLoader resume changes samples when sampler and loader share a generator. GitHub (2026) [https://github.com/meta-pytorch/data/issues/1561](https://github.com/meta-pytorch/data/issues/1561)
+[19] OpenRLHF Contributors. Issue #1422: Actor.forward materializes full-vocab fp32 logits for the whole sequence: 32-65k-token agent samples OOM on Qwen3.5. GitHub (2026) [https://github.com/OpenRLHF/OpenRLHF/issues/1422](https://github.com/OpenRLHF/OpenRLHF/issues/1422)
 
-[20] vLLM Contributors. Issue #16564: After wake up from level 2 sleep, model cannot load weights properly. GitHub (2025) [https://github.com/vllm-project/vllm/issues/16564](https://github.com/vllm-project/vllm/issues/16564)
+[20] Michael Noukhovitch, Shengyi Huang, Sophie Xhonneux, Arian Hosseini, Rishabh Agarwal, Aaron Courville. Asynchronous RLHF: Faster and More Efficient Off-Policy RL for Language Models. arXiv:2410.18252 (2024) [https://arxiv.org/abs/2410.18252](https://arxiv.org/abs/2410.18252)
 
-[21] veRL Contributors. Issue #12: Hangs during vllm rollout, no error message. GitHub (2024) [https://github.com/verl-project/verl/issues/12](https://github.com/verl-project/verl/issues/12)
+[21] Jian Hu, Xibin Wu, Wei Shen, Jason Klein Liu, Zilin Zhu, Weixun Wang et al. OpenRLHF: An Easy-to-use, Scalable and High-performance RLHF Framework. arXiv:2405.11143 (2024) [https://arxiv.org/abs/2405.11143](https://arxiv.org/abs/2405.11143)
 
-[22] OpenRLHF Contributors. Issue #1422: Actor.forward materializes full-vocab fp32 logits for the whole sequence: 32-65k-token agent samples OOM on Qwen3.5. GitHub (2026) [https://github.com/OpenRLHF/OpenRLHF/issues/1422](https://github.com/OpenRLHF/OpenRLHF/issues/1422)
+[22] veRL Contributors. Issue #12: Hangs during vllm rollout, no error message. GitHub (2024) [https://github.com/verl-project/verl/issues/12](https://github.com/verl-project/verl/issues/12)
 
 ---
 

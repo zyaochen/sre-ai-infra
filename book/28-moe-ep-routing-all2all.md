@@ -5,9 +5,9 @@
 ## 核心结论
 
 - **大 EP 下大数定律失效，静态重排无法消除单专家热点**：DeepSeek-V3/R1 单专家跨 58 层 MoE 的 FP8 权重为 2.379 GiB，256 个路由专家合计 609.00 GiB（`calc/28.py`），无法装入单机 8×H100 80GB，必须跨多机采用 DP-Attention + EP-FFN 部署。EP 从 8 扩至 256 后，每卡托管专家数从 32 降至 1，卡内平滑效应消失：Zipf 指数 $`\alpha = 1.0`$ 时，静态随机映射的最热卡负载比 $`\rho_{\max}`$ 从 EP=8 的 1.89× 飙至 EP=64 的 8.68× 与 EP=256 的 32.00×；即便执行无副本最优静态装箱（LPT），EP=64 仍卡在 8.13×、EP=256 仍为 32.00×，单个热点专家不可拆给多卡，这是大规模 EP 必须引入冗余副本的数学前提。
-- **M=4 节点限流路由与分层去重将跨机 IB 载荷恒定压低 55.0%**：单 Token 往返由 FP8 Dispatch（7,392 B）与 BF16 Combine（14,336 B）组成，共 21,728 B。面对机内 NVLink 4.0（双向 900 GB/s）与跨机 400G NDR IB（单向 50 GB/s）约 9 倍带宽落差，采用 DeepSeek-V3 的 $`M=4`$ 节点限流路由[[8]](https://arxiv.org/abs/2412.19437)叠加机内 NVLink 扇出后，EP=32 至 EP=256 的跨机 IB 载荷恒定较平坦 All-to-All 降 55.0%，在 EP=256 降至 74.0 KiB（较无上限分层去重 147.5 KiB 再省 49.9%，`calc/28.py`）。
-- **DeepEP IBGDA 与双微批重叠（TBO）压低稳态延迟，强倾斜会击穿重叠窗口**：EP=64 在 $`B_{\text{rank}} = 64, \rho = 1.0`$ 下，通用 NCCL All-to-All 的 61 层解码 ITL 为 31.95 ms；切至 GPU 直发 RDMA 的 DeepEP Low-Latency[[10]](https://github.com/deepseek-ai/DeepEP) 降至 25.61 ms，叠加 TBO / DualPipe 双微批重叠[[12]](https://github.com/deepseek-ai/DualPipe)压至 19.75 ms（较串行再快 1.30×，单卡 3,239.9 tok/s）。但在 $`B_{\text{rank}} = 128`$ 下倾斜升至 $`\rho = 4.0\times`$ 时，单层通信从 254.5 μs 涨至 898.1 μs 并反超计算（791.7 μs），TBO 后 ITL 仍恶化至 56.44 ms。
-- **EPLB 冗余复制以 2.38 GiB/卡显存换 284% 吞吐，过复制反噬 ITL**：EP=64、$`B_{\text{rank}} = 128, \alpha = 1.0`$ 下（H100 80GB 净可用 68.0 GiB），无副本重排（$`R=0`$）仅增吞吐 6.5%（1,088.6 → 1,159.6 tok/s）；EPLB[[11]](https://github.com/deepseek-ai/EPLB)增配 $`R=64`$ 冗余槽（每卡 5 槽，+2.38 GiB HBM、MLA KV 池仅缩 5.7%）后，$`\rho_{\max}`$ 从 8.68× 压至 1.02×，ITL 从 117.58 ms 降至 30.62 ms，单卡吞吐涨至 4,180.2 tok/s（+284.0%）。反观 EP=32，$`R=32`$ 已达 $`\rho_{\max}=1.00\times`$，继续增至 $`R=64`$ 反令 ITL 从 33.96 ms 退化至 35.16 ms。动态重排周期呈 U 型损耗谷，180–300 s 配迟滞阈值可将综合损耗压在 1.58%（30 s 高频震荡达 11.13%）。
+- **M=4 节点限流路由与分层去重将跨机 IB 载荷恒定压低 55.0%**：单 Token 往返由 FP8 Dispatch（7,392 B）与 BF16 Combine（14,336 B）组成，共 21,728 B。面对机内 NVLink 4.0（双向 900 GB/s）与跨机 400G NDR IB（单向 50 GB/s）约 9 倍带宽落差，采用 DeepSeek-V3 的 $`M=4`$ 节点限流路由[[1]](https://arxiv.org/abs/2412.19437)叠加机内 NVLink 扇出后，EP=32 至 EP=256 的跨机 IB 载荷恒定较平坦 All-to-All 降 55.0%，在 EP=256 降至 74.0 KiB（较无上限分层去重 147.5 KiB 再省 49.9%，`calc/28.py`）。
+- **DeepEP IBGDA 与双微批重叠（TBO）压低稳态延迟，强倾斜会击穿重叠窗口**：EP=64 在 $`B_{\text{rank}} = 64, \rho = 1.0`$ 下，通用 NCCL All-to-All 的 61 层解码 ITL 为 31.95 ms；切至 GPU 直发 RDMA 的 DeepEP Low-Latency[[2]](https://github.com/deepseek-ai/DeepEP) 降至 25.61 ms，叠加 TBO / DualPipe 双微批重叠[[3]](https://github.com/deepseek-ai/DualPipe)压至 19.75 ms（较串行再快 1.30×，单卡 3,239.9 tok/s）。但在 $`B_{\text{rank}} = 128`$ 下倾斜升至 $`\rho = 4.0\times`$ 时，单层通信从 254.5 μs 涨至 898.1 μs 并反超计算（791.7 μs），TBO 后 ITL 仍恶化至 56.44 ms。
+- **EPLB 冗余复制以 2.38 GiB/卡显存换 284% 吞吐，过复制反噬 ITL**：EP=64、$`B_{\text{rank}} = 128, \alpha = 1.0`$ 下（H100 80GB 净可用 68.0 GiB），无副本重排（$`R=0`$）仅增吞吐 6.5%（1,088.6 → 1,159.6 tok/s）；EPLB[[4]](https://github.com/deepseek-ai/EPLB)增配 $`R=64`$ 冗余槽（每卡 5 槽，+2.38 GiB HBM、MLA KV 池仅缩 5.7%）后，$`\rho_{\max}`$ 从 8.68× 压至 1.02×，ITL 从 117.58 ms 降至 30.62 ms，单卡吞吐涨至 4,180.2 tok/s（+284.0%）。反观 EP=32，$`R=32`$ 已达 $`\rho_{\max}=1.00\times`$，继续增至 $`R=64`$ 反令 ITL 从 33.96 ms 退化至 35.16 ms。动态重排周期呈 U 型损耗谷，180–300 s 配迟滞阈值可将综合损耗压在 1.58%（30 s 高频震荡达 11.13%）。
 - **同步 EP 组将单卡故障与慢网卡放大为整组停摆，规模必须受可用性约束**：每吐 1 词需穿过 58 层 × 2 次 = 116 道同步栅栏。单卡 MTBF 5,000 h、重建 MTTR 15 m 下（示意），组 MTBF 从 EP=32 的 156.2 h（可用性 99.840%）跌至 EP=64 的 78.1 h（99.681%）与 EP=256 的 19.5 h（98.736%）。EP=64 中仅 1 张网卡从 400G 降至 100G 即可令整组稳态 ITL 膨胀 1.71×（19.75 → 33.84 ms），波及 63 张好卡（98.4%）；64 卡复合推演叠加热点爆发后 P99 ITL 达 316.45 ms（利用率 8.2%），隔离坏节点并裂变为两组 EP=32（$`R=32`$）可拉回 30.37 ms。
 
 本篇承接 [AI-09](./09-inference-queueing-kv-memory.md) 的显存带宽与 Roofline 分析、[AI-10](./10-prefill-decode-disaggregation.md) 的 PD 分离架构与 [AI-03](./03-topology-aware-placement.md) 的网络拓扑约束，并向下衔接 [AI-23](./23-speculative-decoding-sre.md) 的稀疏 MoE 投机解码亲和性、[AI-06](./06-stragglers-silent-corruption.md) 的慢节点定界以及 [AI-27](./27-llm-infra-defaults-pitfalls.md) 的 NCCL / RDMA 默认参数校验。
@@ -33,19 +33,19 @@
 
 | 代表模型 | 总参 / 激活参 | MoE 层数 | 路由专家数 $`E`$ / top-$`k`$ | 共享专家 | 隐维 $`H`$ / 专家 $`d_{\text{ff}}`$ | 单专家全层 FP8 | 全专家 FP8 权重 | 典型在线 EP 规模 |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Mixtral-8x22B[[6]](https://arxiv.org/abs/2401.04088) | 141B / 39B | 56 | 8 / top-2 | 0 | 6,144 / 16,384 | 15.750 GiB | 126.0 GiB | EP=8（单机 NVLink） |
-| Qwen3-235B-A22B[[9]](https://arxiv.org/abs/2505.09388) | 235B / 22B | 94 | 128 / top-8 | 0 | 4,096 / 1,536 | 1.652 GiB | 211.5 GiB | EP=8–32（1–4 机） |
-| DeepSeek-V3 / R1[[8]](https://arxiv.org/abs/2412.19437) | 671B / 37B | 58 | 256 / top-8 | 1 | 7,168 / 2,048 | 2.379 GiB | 609.0 GiB | EP=32–320（4–40 机） |
+| Mixtral-8x22B[[5]](https://arxiv.org/abs/2401.04088) | 141B / 39B | 56 | 8 / top-2 | 0 | 6,144 / 16,384 | 15.750 GiB | 126.0 GiB | EP=8（单机 NVLink） |
+| Qwen3-235B-A22B[[6]](https://arxiv.org/abs/2505.09388) | 235B / 22B | 94 | 128 / top-8 | 0 | 4,096 / 1,536 | 1.652 GiB | 211.5 GiB | EP=8–32（1–4 机） |
+| DeepSeek-V3 / R1[[1]](https://arxiv.org/abs/2412.19437) | 671B / 37B | 58 | 256 / top-8 | 1 | 7,168 / 2,048 | 2.379 GiB | 609.0 GiB | EP=32–320（4–40 机） |
 
 这一演进直接改写了显存与并行预算的物理边界：
 
 1. **纯显存容量倒逼跨机分片**：DeepSeek-V3/R1 单个路由专家含 3 个 SwiGLU 投影矩阵（`gate_proj`、`up_proj`、`down_proj`），单层 $`3 \times 7{,}168 \times 2{,}048 = 44{,}040{,}192`$ 参数；跨 58 层共 2.554B 参数，FP8 占 2.379 GiB（BF16 为 4.758 GiB）。256 个路由专家在 FP8 下即达 609.00 GiB，叠加每卡复制的非路由权重（MLA、1 个共享专家、3 层稠密 FFN 及词嵌入/输出头，约 16.50 GiB），单机 8×H100 80GB（每卡净可用 68.0 GiB）根本装不下（EP=8 单卡权重 92.6 GiB，须单机 8×H200 141GB）。在 H100 80GB 集群上，EP=16 仅余 13.4 GiB KV，生产通常从 EP=32（4 机，每卡权重 35.5 GiB、余 32.5 GiB KV）或 EP=64（8 机，26.0 GiB、余 42.0 GiB KV）起步。
 2. **细粒度专家的 GEMM 维度不容 TP 再切**：DeepSeek-V3 单专家中间维仅 $`d_{\text{ff}} = 2{,}048`$（Qwen3-235B 为 1,536）。用 TP=8 横切后每卡宽度缩至 256，Decode 阶段小矩阵算术强度与缓存命中率同步塌方。
-3. **DP-Attention + EP-FFN 成为大规模 MoE 标准架构**：DeepSeek-V2/V3[[7]](https://arxiv.org/abs/2405.04434)[[8]](https://arxiv.org/abs/2412.19437)以多头潜在注意力（MLA）将单 Token 全 61 层 KV 压至 68.625 KiB（512 潜维 + 64 RoPE 维，BF16 为 1,152 B/层）。vLLM[[14]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/) 与 SGLang[[16]](https://docs.sglang.io/docs/advanced_features/expert_parallelism) 据此采用混合并行：注意力层走 DP（各卡独立服务各自请求，免重复存 KV 且消去注意力跨卡 AllReduce）；进入 MoE FFN 前经 All-to-All Dispatch 按路由发往专家卡，Grouped GEMM 后经 Combine 回传原卡。全局有效批放大 EP 倍，单卡仅读 $`E/\text{EP}`$ 个专家权重（均衡态 EP=64 相对 H200 EP=8 将 ITL 从 50.07 ms 压至 19.75 ms），代价是每层引入两次跨机稀疏 All-to-All 强同步。
+3. **DP-Attention + EP-FFN 成为大规模 MoE 标准架构**：DeepSeek-V2/V3[[7]](https://arxiv.org/abs/2405.04434)[[1]](https://arxiv.org/abs/2412.19437)以多头潜在注意力（MLA）将单 Token 全 61 层 KV 压至 68.625 KiB（512 潜维 + 64 RoPE 维，BF16 为 1,152 B/层）。vLLM[[8]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/) 与 SGLang[[9]](https://docs.sglang.io/docs/advanced_features/expert_parallelism) 据此采用混合并行：注意力层走 DP（各卡独立服务各自请求，免重复存 KV 且消去注意力跨卡 AllReduce）；进入 MoE FFN 前经 All-to-All Dispatch 按路由发往专家卡，Grouped GEMM 后经 Combine 回传原卡。全局有效批放大 EP 倍，单卡仅读 $`E/\text{EP}`$ 个专家权重（均衡态 EP=64 相对 H200 EP=8 将 ITL 从 50.07 ms 压至 19.75 ms），代价是每层引入两次跨机稀疏 All-to-All 强同步。
 
 ### 1.2 Zipf 路由倾斜与大 EP 下的大数定律失效
 
-训练阶段可通过辅助负载均衡损失[[1]](https://arxiv.org/abs/2006.16668)[[2]](https://arxiv.org/abs/2101.03961)或 DeepSeek-V3 无辅助损失动态偏置[[8]](https://arxiv.org/abs/2412.19437)把大规模混合语料上的全局路由压得均匀。但在线推理面对高度非平稳的实时流量：早高峰集中涌入代码补全、午间转为长链数学推理、单租户批量跑同模板 JSON 抽取，甚至同批请求共享数千 Token 的相同系统提示词。同域 Token 天然偏好少数专职专家，使在线命中分布呈现典型幂律 Zipf 倾斜。
+训练阶段可通过辅助负载均衡损失[[10]](https://arxiv.org/abs/2006.16668)[[11]](https://arxiv.org/abs/2101.03961)或 DeepSeek-V3 无辅助损失动态偏置[[1]](https://arxiv.org/abs/2412.19437)把大规模混合语料上的全局路由压得均匀。但在线推理面对高度非平稳的实时流量：早高峰集中涌入代码补全、午间转为长链数学推理、单租户批量跑同模板 JSON 抽取，甚至同批请求共享数千 Token 的相同系统提示词。同域 Token 天然偏好少数专职专家，使在线命中分布呈现典型幂律 Zipf 倾斜。
 
 设第 $`i`$ 热门专家（$`i = 1, \dots, E`$）的路由权重服从 $`w_i \propto i^{-\alpha}`$（$`\alpha = 0`$ 均匀，多域稳态约 0.4–0.6，单域集中可达 0.8–1.2）。因单 Token 在 top-$`k`$ 中对同一专家至多选 1 次，专家 $`i`$ 的边际命中概率满足水位归一化约束：
 
@@ -77,7 +77,7 @@ All-to-All Combine 前的同步栅栏使本层耗时由最慢卡封顶。`calc/2
 
 ### 1.3 容量因子（CF）丢弃与无丢弃（Dropless）同步栅栏的硬权衡
 
-早期大规模 MoE 训练框架（GShard[[1]](https://arxiv.org/abs/2006.16668) 与 Switch Transformer[[2]](https://arxiv.org/abs/2101.03961)）为避免静态编译图下的变长张量与最慢卡拖拽，为每个专家设定固定容量上限 $`C = \text{CF} \cdot \bar{L}_{\text{expert}}`$（通常容量因子 $`\text{CF} \in [1.0, 1.5]`$），超额路由的 Token 直接丢弃（Token Dropping），跳过该专家 FFN 仅走残差直连。
+早期大规模 MoE 训练框架（GShard[[10]](https://arxiv.org/abs/2006.16668) 与 Switch Transformer[[11]](https://arxiv.org/abs/2101.03961)）为避免静态编译图下的变长张量与最慢卡拖拽，为每个专家设定固定容量上限 $`C = \text{CF} \cdot \bar{L}_{\text{expert}}`$（通常容量因子 $`\text{CF} \in [1.0, 1.5]`$），超额路由的 Token 直接丢弃（Token Dropping），跳过该专家 FFN 仅走残差直连。
 
 在预训练海量语料上，少量丢词可以靠梯度噪声消化；但在在线推理中，固定容量因子丢词会直接破坏单条请求的语义正确性（例如代码生成突然丢失语法括号、推理链跳步出错）。`calc/28.py` 计算了在 $`E=256, k=8`$ 下不同 Zipf 倾斜强度对应的路由对丢弃率与无丢弃（Dropless）单专家最大膨胀倍数（算例）：
 
@@ -89,7 +89,7 @@ All-to-All Combine 前的同步栅栏使本层耗时由最慢卡封顶。`calc/2
 | 1.0 | 32.00× | 52.91% | 49.14% | 46.08% | 41.26% |
 | 1.2 | 32.00× | 62.42% | 59.17% | 56.43% | 51.95% |
 
-数字一目了然：只要线上出现中等倾斜（$`\alpha = 0.6`$），即便把容量因子放宽到训练期罕见的 CF=2.0，仍有 14.87% 的专家激活被静默截断，在 58 层 MoE 上几乎没有任何一条长输出能全身而退。因此 MegaBlocks[[5]](https://arxiv.org/abs/2211.15841) 提出的块稀疏无丢弃计算（Dropless MoE）与 DeepSeek-V3/vLLM/SGLang 线上采用的动态变长 Grouped GEMM 成为在线推理唯一合理选择：零丢弃保住数学等价性，把原本隐藏在质量掉点里的倾斜成本，显性化为 All-to-All 与计算栅栏的尾延迟——再交由第 2 章的低延迟通信与第 3 章的动态冗余副本来消化。
+数字一目了然：只要线上出现中等倾斜（$`\alpha = 0.6`$），即便把容量因子放宽到训练期罕见的 CF=2.0，仍有 14.87% 的专家激活被静默截断，在 58 层 MoE 上几乎没有任何一条长输出能全身而退。因此 MegaBlocks[[12]](https://arxiv.org/abs/2211.15841) 提出的块稀疏无丢弃计算（Dropless MoE）与 DeepSeek-V3/vLLM/SGLang 线上采用的动态变长 Grouped GEMM 成为在线推理唯一合理选择：零丢弃保住数学等价性，把原本隐藏在质量掉点里的倾斜成本，显性化为 All-to-All 与计算栅栏的尾延迟——再交由第 2 章的低延迟通信与第 3 章的动态冗余副本来消化。
 
 ## 第 2 章 · All-to-All Dispatch 与 Combine 通信算术：NVLink、IBGDA 与双微批重叠
 
@@ -97,7 +97,7 @@ All-to-All Combine 前的同步栅栏使本层耗时由最慢卡封顶。`calc/2
 
 ### 2.1 单 Token 载荷与物理链路落差：900 GB/s NVLink 对阵 400G NDR IB
 
-按 DeepSeek-V3 隐维 $`H = 7{,}168`$ 与工程精度约定（Dispatch 传 FP8 减半载荷，Combine 传 BF16 防多专家规约溢出）[[8]](https://arxiv.org/abs/2412.19437)[[10]](https://github.com/deepseek-ai/DeepEP)，单个 Token-专家路由对的净载荷为：
+按 DeepSeek-V3 隐维 $`H = 7{,}168`$ 与工程精度约定（Dispatch 传 FP8 减半载荷，Combine 传 BF16 防多专家规约溢出）[[1]](https://arxiv.org/abs/2412.19437)[[2]](https://github.com/deepseek-ai/DeepEP)，单个 Token-专家路由对的净载荷为：
 
 - **FP8 Dispatch**：$`7{,}168 \times 1\text{ B} + (7{,}168 / 128) \times 4\text{ B} = 7{,}392\text{ B}`$（约 7.22 KiB，含每 128 维 1 个 FP32 块缩放因子）。
 - **BF16 Combine**：$`7{,}168 \times 2\text{ B} = 14{,}336\text{ B}`$（14.00 KiB），往返合计 21,728 B（21.22 KiB）。
@@ -109,7 +109,7 @@ All-to-All Combine 前的同步栅栏使本层耗时由最慢卡封顶。`calc/2
 缓解跨机 IB 瓶颈靠两级叠加优化：
 
 1. **分层去重中继（Hierarchical Deduplicated Relay）**：同一 Token 选中的 8 个专家常有多个落在同一台远端节点的不同卡上。平坦 All-to-All 按专家各发一份，期望跨机拷贝为 $`k(1 - 1/N)`$（$`N = \text{EP}/8`$ 为节点数）。分层去重改为每台目标节点仅跨 IB 发 1 份，抵达后经机内 900 GB/s NVLink 扇出；Combine 先机内归约再跨 IB 回传 1 份。无上限时期望命中远端节点数为 $`(N - 1)\left[1 - (1 - 1/N)^k\right]`$。
-2. **M=4 节点限流路由（Node-Limited Routing）**：当 EP 扩至 16 机（EP=128）或 32 机（EP=256），8 个专家大概率散落 6–7 个远端节点，单纯去重红利迅速消退。DeepSeek-V3 在门控中硬约束每个 Token 最多只选 $`M = 4`$ 个节点上的专家[[8]](https://arxiv.org/abs/2412.19437)。当 $`N \ge M`$ 时，单 Token 跨机远端拷贝期望收敛为：
+2. **M=4 节点限流路由（Node-Limited Routing）**：当 EP 扩至 16 机（EP=128）或 32 机（EP=256），8 个专家大概率散落 6–7 个远端节点，单纯去重红利迅速消退。DeepSeek-V3 在门控中硬约束每个 Token 最多只选 $`M = 4`$ 个节点上的专家[[1]](https://arxiv.org/abs/2412.19437)。当 $`N \ge M`$ 时，单 Token 跨机远端拷贝期望收敛为：
    $$\mathbb{E}[C_{\text{IB}}^{(M)}] = M\left(1 - \frac{1}{N}\right)\left[1 - \left(1 - \frac{1}{M}\right)^k\right]$$
    除以平坦拷贝数 $`k(1 - 1/N)`$ 后 $`(1 - 1/N)`$ 精确消去，得出与规模无关的恒定削减率：对 $`M=4, k=8`$，跨机 IB 载荷较平坦模式恒定压低 $`1 - \frac{4}{8}(1 - 0.75^8) = 55.0\%`$。
 
@@ -131,12 +131,12 @@ All-to-All Combine 前的同步栅栏使本层耗时由最慢卡封顶。`calc/2
 
 字节数压下来后，Decode 阶段的另一只拦路虎是「小包同步开销」。在单卡批大小 $`B_{\text{rank}} = 8\text{–}64`$ 时，单次 Dispatch 发往单个远端节点的净载荷仅数十至数百 KB，通用 NCCL 的 `ncclSend/ncclRecv` 依赖宿主机 CPU 代理线程下发 RDMA 工作队列元素（WQE）与轮询完成队列，单次 All-to-All 固定启动与同步延迟高达 50–60 μs；乘以 58 层 × 2 次，光空等通信启动就吃掉近 7 ms。
 
-DeepSeek 开源的 DeepEP[[10]](https://github.com/deepseek-ai/DeepEP) 与 NVIDIA NVSHMEM 的 IBGDA（InfiniBand GPUDirect Async）[[18]](https://docs.nvidia.com/nvshmem/api/using.html) 针对 Prefill 与 Decode 截然不同的流量画像，拆出了两套专用内核：
+DeepSeek 开源的 DeepEP[[2]](https://github.com/deepseek-ai/DeepEP) 与 NVIDIA NVSHMEM 的 IBGDA（InfiniBand GPUDirect Async）[[13]](https://docs.nvidia.com/nvshmem/api/using.html) 针对 Prefill 与 Decode 截然不同的流量画像，拆出了两套专用内核：
 
 - **Normal Mode（高吞吐模式，面向 Prefill 与训练）**：单批 Token 数达数千，属带宽受限区。内核显式划分一定数量 SM 负责 NVLink 与 RDMA 的分层搬运与异步转发，优先压榨 400G IB 有效带宽（可达约 46 GB/s），单次启动开销约 36 μs，容忍稍高延迟以换取极高大包吞吐。
 - **Low-Latency Mode（低延迟模式，面向在线 Decode）**：绕过宿主机 CPU 代理，利用 IBGDA 让 GPU Warp 直接向 InfiniBand 网卡门铃（Doorbell）写 RDMA 请求，单次固定延迟压至约 18 μs，且支持「通信钩子（Hook）不占 SM」的异步后台收发——从而把全部或绝大多数计算 SM 留给并发执行的 Attention 与 GEMM。
 
-有了不占 SM 的异步 RDMA 钩子，就可以把训练侧 DualPipe[[12]](https://github.com/deepseek-ai/DualPipe) 的双向掩盖思想落地到推理侧，即 vLLM 与 SGLang 实现的双微批重叠（Two-Batch Overlap, TBO）[[14]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)[[16]](https://docs.sglang.io/docs/advanced_features/expert_parallelism)：将每张 DP 卡的活跃批次 $`B_{\text{rank}}`$ 均分为微批 A 与微批 B。当微批 A 执行跨机 Dispatch / Combine RDMA 传输时，微批 B 正好在本地 GPU 上跑 MLA Attention、共享专家与路由专家 Grouped GEMM；随后两微批交换角色，把原本串行的 $`T_{\text{comp}} + T_{\text{comm}}`$ 压缩为近似 $`\max(T_{\text{comp}}, T_{\text{comm}})`$（含微批拆分带来的少量重复读权重与同步开销）。
+有了不占 SM 的异步 RDMA 钩子，就可以把训练侧 DualPipe[[3]](https://github.com/deepseek-ai/DualPipe) 的双向掩盖思想落地到推理侧，即 vLLM 与 SGLang 实现的双微批重叠（Two-Batch Overlap, TBO）[[8]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)[[9]](https://docs.sglang.io/docs/advanced_features/expert_parallelism)：将每张 DP 卡的活跃批次 $`B_{\text{rank}}`$ 均分为微批 A 与微批 B。当微批 A 执行跨机 Dispatch / Combine RDMA 传输时，微批 B 正好在本地 GPU 上跑 MLA Attention、共享专家与路由专家 Grouped GEMM；随后两微批交换角色，把原本串行的 $`T_{\text{comp}} + T_{\text{comm}}`$ 压缩为近似 $`\max(T_{\text{comp}}, T_{\text{comm}})`$（含微批拆分带来的少量重复读权重与同步开销）。
 
 `calc/28.py` 在均衡态（$`\rho = 1.0`$、4K 上下文、DeepSeek-V3 FP8 61 层）下扫描了单卡批大小 $`B_{\text{rank}} \in \{8, 16, 32, 64, 128, 256\}`$ 的端到端解码 ITL（算例）：
 
@@ -172,7 +172,7 @@ DeepSeek 开源的 DeepEP[[10]](https://github.com/deepseek-ai/DeepEP) 与 NVIDI
 
 ### 3.1 EPLB 算法原理：贪心冗余分配与等槽位 LPT 装箱
 
-DeepSeek 开源的专家并行负载均衡器（EPLB）[[11]](https://github.com/deepseek-ai/EPLB) 以两阶段确定性算法完成无损均衡：
+DeepSeek 开源的专家并行负载均衡器（EPLB）[[4]](https://github.com/deepseek-ai/EPLB) 以两阶段确定性算法完成无损均衡：
 
 1. **热点冗余副本分配（D'Hondt 最大均载贪心）**：依据滑动窗口内各逻辑专家真实命中负载 $`w_i`$ 与冗余物理槽预算 $`R`$（总物理槽 $`S = E + R`$），初始化 $`c_i = 1`$，迭代 $`R`$ 轮每次将 1 个冗余槽分给单副本均载最高的专家：
    $$i^* = \arg\max_{i \in \{1, \dots, E\}} \frac{w_i}{c_i}, \qquad c_{i^*} \leftarrow c_{i^*} + 1$$
@@ -201,7 +201,7 @@ DeepSeek 开源的专家并行负载均衡器（EPLB）[[11]](https://github.com
 对照 EP=32 与 EP=64 两组结果，可以提炼出三条极有实操价值的容量规律：
 
 1. **只重排不复制形同虚设**：在 EP=64 下，开启无副本 EPLB（$`R=0`$）仅把吞吐拉高 6.5%（ITL 仍高达 110.39 ms）；只要每卡多拨 1 个物理槽（仅 2.38 GiB HBM，MLA 4K 并发上限从 156 微降至 147，仅损 5.7% KV），$`R=32/64`$ 就把 ITL 拦腰斩断至 30.62 ms，单卡吞吐飙升 +284.0%。同时由于单请求驻留时间缩短近 3.8×，按 [AI-09](./09-inference-queueing-kv-memory.md) 的 KV 显存时间面积公式，集群实际稳态请求到达率上限反而暴涨逾 3.5 倍。
-2. **冗余总数应取 EP 的整数倍**：EP=32 上 $`R=16`$ 与 $`R=32`$ 的等槽位上限同为 $`\lceil (256+R)/32 \rceil = 9`$ 槽/卡（显存开销完全相同），EP=64 上 $`R=16/32/64`$ 的上限同为 5 槽/卡。把 $`R`$ 设为 EP 的 1 倍整数（EP=32 配 $`R=32`$ 得 288 槽，EP=64 配 $`R=64`$ 得 320 槽）既不浪费对齐填充显存，又能给热点专家留足最多副本裕度，与 DeepSeek-V3 技术报告第 3.4 节在 Prefill EP=32 上配 32 个冗余专家（每卡 9 槽）的做法完全一致[[8]](https://arxiv.org/abs/2412.19437)。
+2. **冗余总数应取 EP 的整数倍**：EP=32 上 $`R=16`$ 与 $`R=32`$ 的等槽位上限同为 $`\lceil (256+R)/32 \rceil = 9`$ 槽/卡（显存开销完全相同），EP=64 上 $`R=16/32/64`$ 的上限同为 5 槽/卡。把 $`R`$ 设为 EP 的 1 倍整数（EP=32 配 $`R=32`$ 得 288 槽，EP=64 配 $`R=64`$ 得 320 槽）既不浪费对齐填充显存，又能给热点专家留足最多副本裕度，与 DeepSeek-V3 技术报告第 3.4 节在 Prefill EP=32 上配 32 个冗余专家（每卡 9 槽）的做法完全一致[[1]](https://arxiv.org/abs/2412.19437)。
 3. **警惕过复制反噬**：EP=32 配到 $`R=64`$（每卡 10 槽）时，$`\rho_{\max}`$ 早已在 $`R=32`$ 时触底 1.00×，多出来的第 10 个槽既没有再削减通信不均，又白白切掉 4.76 GiB KV（-14.7%）并迫使每张卡在 Decode 阶段多读 1 份专家权重，导致 ITL 从 33.96 ms 倒退至 35.16 ms、吞吐反降 3.4%。线上原则很明确：优先给每卡配 1 个冗余槽（$`R = \text{EP}`$），仅在极高稀疏、单卡仅 1–2 槽且观测到持久 $`\rho_{\max} > 1.3`$ 时才考虑第 2 槽。
 
 ### 3.3 后台迁移窗口成本与迟滞冷却（Hysteresis）防震荡
@@ -224,7 +224,7 @@ DeepSeek 开源的专家并行负载均衡器（EPLB）[[11]](https://github.com
 
 ![EPLB 重排周期呈 U 型谷，180 至 300 秒综合损耗最低](assets/28-moe-ep-routing-all2all/fig-07.svg)
 
-因此，生产级动态 EPLB（如 vLLM 的 `--eplb-config` 与 SGLang 的 `--ep-num-redundant-experts` / `--eplb-rebalance-num-iterations`[[14]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)[[16]](https://docs.sglang.io/docs/advanced_features/expert_parallelism)）必须配备四项防震荡参数：
+因此，生产级动态 EPLB（如 vLLM 的 `--eplb-config` 与 SGLang 的 `--ep-num-redundant-experts` / `--eplb-rebalance-num-iterations`[[8]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)[[9]](https://docs.sglang.io/docs/advanced_features/expert_parallelism)）必须配备四项防震荡参数：
 
 1. **周期锁在 180–300 s 谷底**：结合指数滑动平均（EMA）平滑逐层专家计数器，过滤单批长提示词脉冲。
 2. **迟滞触发阈值（Hysteresis）**：仅当预计新方案能把当前 $`\rho_{\max}`$ 降低至少 15%（例如当前 $`\rho_{\max} > 1.35`$ 且新规划可压回 $`< 1.15`$）时才下发迁移；若收益不足 15%，直接跳过本轮保持原状。
@@ -263,9 +263,9 @@ DeepSeek-V3/R1 每生成 1 词需穿过 58 层 MoE × 2 次 All-to-All = 116 道
    - **机内 NVLink 降级**：仅单台宿主机内 8 卡局部扇出/归约变慢，跨机 IB 无重传与 PFC；`nvidia-smi nvlink -e` 或 DCGM `DCGM_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_TOTAL` 增长，机内 `all_reduce_perf` 带宽跌离 360 GB/s。
    - **跨机 IB / RoCE 降速或 ECN 风暴**：锁定固定 1–2 张网卡（常致同 Rail 编号 Rank 同步阻塞）；`ibstat` / `ethtool` 显示速率跌离 400G（如 `100G`）或 `port_rcv_errors`、`port_xmit_discards`、`symbol_error`、PFC `pause` 突增；RoCEv2 集群中强倾斜 Incast 还会引发 PFC 反压扩散成交换机队头阻塞。
 2. **NCCL 与 DeepEP 超时陷阱**：
-   - **盲拉 `NCCL_TIMEOUT` 掩盖死锁**：把超时拉至 1,800 s 会让单卡 QP 异常或集合通信死锁把 64 卡拖成僵尸半小时。在线推理应把服务期看门狗收紧至 60–120 s，并强制开启 `TORCH_NCCL_ENABLE_MONITORING=1` 与 `TORCH_NCCL_ASYNC_ERROR_HANDLING=1`[[17]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。
+   - **盲拉 `NCCL_TIMEOUT` 掩盖死锁**：把超时拉至 1,800 s 会让单卡 QP 异常或集合通信死锁把 64 卡拖成僵尸半小时。在线推理应把服务期看门狗收紧至 60–120 s，并强制开启 `TORCH_NCCL_ENABLE_MONITORING=1` 与 `TORCH_NCCL_ASYNC_ERROR_HANDLING=1`[[14]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。
    - **过短超时撞上切表或图捕获**：将超时压到 10–15 s 易在冷启动加载 609 GiB 权重、CUDA Graph 捕获或 EPLB 迁移停顿时误杀进程。须分离初始化期与服务期超时，并保证 EPLB 逐层切表单步停顿 < 50 ms。
-   - **IBGDA 驱动与 ACS 遗漏**：DeepEP Low-Latency 依赖 `nvidia-peermem`、支持 GPUDirect Async 的网卡固件与 `NVSHMEM_IB_ENABLE_IBGDA=1`[[10]](https://github.com/deepseek-ai/DeepEP)[[18]](https://docs.nvidia.com/nvshmem/api/using.html)；内核升级漏编驱动或未关 PCIe ACS（见 [AI-27](./27-llm-infra-defaults-pitfalls.md)）会导致报错或静默退回 CPU 代理，小批延迟瞬间翻倍。
+   - **IBGDA 驱动与 ACS 遗漏**：DeepEP Low-Latency 依赖 `nvidia-peermem`、支持 GPUDirect Async 的网卡固件与 `NVSHMEM_IB_ENABLE_IBGDA=1`[[2]](https://github.com/deepseek-ai/DeepEP)[[13]](https://docs.nvidia.com/nvshmem/api/using.html)；内核升级漏编驱动或未关 PCIe ACS（见 [AI-27](./27-llm-infra-defaults-pitfalls.md)）会导致报错或静默退回 CPU 代理，小批延迟瞬间翻倍。
 
 在可观测侧，Prometheus 至少应以 15 s 粒度暴露四条核心 EP 信号（对齐 [AI-24](./24-llm-infra-observability.md)）：
 
@@ -303,21 +303,21 @@ histogram_quantile(0.99, sum by (le, ep_group) (rate(moe_all2all_wait_seconds_bu
 
 ### 5.1 【公开实践】DeepSeek-V3/R1 推理系统：Prefill EP=32 与 Decode 大规模 EP 的分池冗余策略
 
-DeepSeek-V3 技术报告第 3.4 节[[8]](https://arxiv.org/abs/2412.19437)与开源基础设施总览（`open-infra-index`）[[13]](https://github.com/deepseek-ai/open-infra-index)披露了 671B-A37B 在线推理的生产部署范式：
+DeepSeek-V3 技术报告第 3.4 节[[1]](https://arxiv.org/abs/2412.19437)与开源基础设施总览（`open-infra-index`）[[15]](https://github.com/deepseek-ai/open-infra-index)披露了 671B-A37B 在线推理的生产部署范式：
 
-1. **PD 分离与异构 EP 规模**：Prefill 属计算受限区，最小单元为 4 机 32 卡（DP32-Attention + EP32-FFN）加 32 个冗余专家，每卡 9 槽（288 槽）[[8]](https://arxiv.org/abs/2412.19437)；Decode 属带宽与通信双敏感区，技术报告给出 40 机 320 卡（EP320 + 64 冗余专家，每卡 1 槽）方案，开源生产概览亦分享了 18 机 144 卡（EP144，每卡 2 槽，含 32 冗余专家）的实战配置[[13]](https://github.com/deepseek-ai/open-infra-index)。
-2. **动态统计周期与双微批重叠**：在线每约 10 分钟汇总路由统计刷新冗余专家布局；Prefill 与 Decode 均执行两微批交替重叠，依托 DeepEP IBGDA 将跨机通信藏于计算背后[[10]](https://github.com/deepseek-ai/DeepEP)[[13]](https://github.com/deepseek-ai/open-infra-index)。这一架构成立的前提是 MLA 低 KV、M=4 节点限流、IBGDA 与 EPLB 四者齐备；缺任一环而盲目照搬超大 EP 拓扑，跨机通信与尾部倾斜会直接吞噬收益。
+1. **PD 分离与异构 EP 规模**：Prefill 属计算受限区，最小单元为 4 机 32 卡（DP32-Attention + EP32-FFN）加 32 个冗余专家，每卡 9 槽（288 槽）[[1]](https://arxiv.org/abs/2412.19437)；Decode 属带宽与通信双敏感区，技术报告给出 40 机 320 卡（EP320 + 64 冗余专家，每卡 1 槽）方案，开源生产概览亦分享了 18 机 144 卡（EP144，每卡 2 槽，含 32 冗余专家）的实战配置[[15]](https://github.com/deepseek-ai/open-infra-index)。
+2. **动态统计周期与双微批重叠**：在线每约 10 分钟汇总路由统计刷新冗余专家布局；Prefill 与 Decode 均执行两微批交替重叠，依托 DeepEP IBGDA 将跨机通信藏于计算背后[[2]](https://github.com/deepseek-ai/DeepEP)[[15]](https://github.com/deepseek-ai/open-infra-index)。这一架构成立的前提是 MLA 低 KV、M=4 节点限流、IBGDA 与 EPLB 四者齐备；缺任一环而盲目照搬超大 EP 拓扑，跨机通信与尾部倾斜会直接吞噬收益。
 
 ### 5.2 【公开实践】vLLM 与 SGLang 大规模 EP 部署架构：DP-Attention、DeepEP 与 EPLB 线上集成
 
-- **vLLM 官方 EP 部署栈**[[14]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)[[15]](https://docs.vllm.ai/en/stable/serving/parallelism_scaling/)：以 `--data-parallel-size` 与 `--enable-expert-parallel` 构建 DP-Attention + EP-FFN（总 EP = `TP × DP`）；`--all2all-backend` 可按池在 `deepep_low_latency`、`deepep_high_throughput` 与 `pplx` 间切换；`--enable-eplb` 与 `--eplb-config` 控制 `num_redundant_experts`、`window_size` 与 `step_interval`；`--enable-dbo` 开启双微批重叠。
-- **SGLang 大规模 DeepSeek EP 栈**[[16]](https://docs.sglang.io/docs/advanced_features/expert_parallelism)：以 `--dp-size`、`--enable-dp-attention`、`--ep-size` 与 `--enable-deepep-moe` 组合部署，按角色设 `--deepep-mode normal` 或 `low_latency`，以 `--enable-two-batch-overlap` 启用 TBO，并内置 `--ep-num-redundant-experts`、`--enable-eplb` 与 `--eplb-rebalance-num-iterations`。
+- **vLLM 官方 EP 部署栈**[[8]](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)[[16]](https://docs.vllm.ai/en/stable/serving/parallelism_scaling/)：以 `--data-parallel-size` 与 `--enable-expert-parallel` 构建 DP-Attention + EP-FFN（总 EP = `TP × DP`）；`--all2all-backend` 可按池在 `deepep_low_latency`、`deepep_high_throughput` 与 `pplx` 间切换；`--enable-eplb` 与 `--eplb-config` 控制 `num_redundant_experts`、`window_size` 与 `step_interval`；`--enable-dbo` 开启双微批重叠。
+- **SGLang 大规模 DeepSeek EP 栈**[[9]](https://docs.sglang.io/docs/advanced_features/expert_parallelism)：以 `--dp-size`、`--enable-dp-attention`、`--ep-size` 与 `--enable-deepep-moe` 组合部署，按角色设 `--deepep-mode normal` 或 `low_latency`，以 `--enable-two-batch-overlap` 启用 TBO，并内置 `--ep-num-redundant-experts`、`--enable-eplb` 与 `--eplb-rebalance-num-iterations`。
 - **共有踩坑点**：① 各 DP Rank 活跃请求数不均会导致 All-to-All 前空卡等满卡，须启用跨 DP 均衡分发与 Dummy Token 填充对齐；② TBO 叠加 CUDA Graph 须为两微批预留双份并发激活缓冲防峰值 OOM。
 
 ### 5.3 【公开实践】从 GShard / Switch 到 Tutel / MegaBlocks：MoE 系统演进的三次范式迁移
 
-1. **第一代静态容量时代（GShard 2020[[1]](https://arxiv.org/abs/2006.16668) / Switch 2021[[2]](https://arxiv.org/abs/2101.03961) / DeepSpeed-MoE 2022[[3]](https://arxiv.org/abs/2201.05596)）**：依赖固定容量因子 CF 丢词控延迟并提出分层 All-to-All；第 1.3 节算术证实在线推理绝不可借丢词换延迟。
-2. **第二代自适应与无丢弃时代（Tutel 2022[[4]](https://arxiv.org/abs/2206.03382) / MegaBlocks 2022[[5]](https://arxiv.org/abs/2211.15841)）**：Tutel 支持动态切换并行度，MegaBlocks 以块稀疏 GEMM 取代填充与丢词，奠定无丢弃 MoE 基础。
+1. **第一代静态容量时代（GShard 2020[[10]](https://arxiv.org/abs/2006.16668) / Switch 2021[[11]](https://arxiv.org/abs/2101.03961) / DeepSpeed-MoE 2022[[17]](https://arxiv.org/abs/2201.05596)）**：依赖固定容量因子 CF 丢词控延迟并提出分层 All-to-All；第 1.3 节算术证实在线推理绝不可借丢词换延迟。
+2. **第二代自适应与无丢弃时代（Tutel 2022[[18]](https://arxiv.org/abs/2206.03382) / MegaBlocks 2022[[12]](https://arxiv.org/abs/2211.15841)）**：Tutel 支持动态切换并行度，MegaBlocks 以块稀疏 GEMM 取代填充与丢词，奠定无丢弃 MoE 基础。
 3. **第三代硬件直发与动态冗余时代（DeepSeek-V3 / DeepEP / EPLB 2024–2026）**：面向 128/256 专家与 32–320 卡在线 EP，联合 M=4 节点限流、IBGDA 绕开 CPU 代理、EPLB 破除单专家热点下界及 TBO 掩盖剩余通信。
 
 ### 5.4 【示意推演】64 卡 DeepSeek-V3 FP8 复合故障：Zipf 热点爆发叠加单网卡 400G→100G 降速
@@ -367,41 +367,41 @@ DeepSeek-V3 技术报告第 3.4 节[[8]](https://arxiv.org/abs/2412.19437)与开
 
 ## 参考文献
 
-[1] Dmitry Lepikhin, HyoukJoong Lee, Yuanzhong Xu, Dehao Chen, Orhan Firat et al. GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding. ICLR 2021, arXiv:2006.16668 (2020) [https://arxiv.org/abs/2006.16668](https://arxiv.org/abs/2006.16668)
+[1] DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437 (2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
 
-[2] William Fedus, Barret Zoph, Noam Shazeer. Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity. JMLR 2022, arXiv:2101.03961 (2021) [https://arxiv.org/abs/2101.03961](https://arxiv.org/abs/2101.03961)
+[2] DeepSeek-AI. DeepEP: An Efficient Expert-Parallel Communication Library. GitHub (2025) [https://github.com/deepseek-ai/DeepEP](https://github.com/deepseek-ai/DeepEP)
 
-[3] Samyam Rajbhandari, Conglong Li, Zhewei Yao, Minjia Zhang, Reza Yazdani Aminabadi et al. DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training to Power Next-Generation AI Scale. ICML 2022, arXiv:2201.05596 (2022) [https://arxiv.org/abs/2201.05596](https://arxiv.org/abs/2201.05596)
+[3] DeepSeek-AI. DualPipe: Bidirectional Pipeline Parallelism Algorithm. GitHub (2025) [https://github.com/deepseek-ai/DualPipe](https://github.com/deepseek-ai/DualPipe)
 
-[4] Changho Hwang, Wei Cui, Yifan Xiong, Ziyue Yang, Ze Liu et al. Tutel: Adaptive Mixture-of-Experts at Scale. MLSys 2023, arXiv:2206.03382 (2022) [https://arxiv.org/abs/2206.03382](https://arxiv.org/abs/2206.03382)
+[4] DeepSeek-AI. EPLB: Expert Parallelism Load Balancer. GitHub (2025) [https://github.com/deepseek-ai/EPLB](https://github.com/deepseek-ai/EPLB)
 
-[5] Trevor Gale, Deepak Narayanan, Cliff Young, Matei Zaharia. MegaBlocks: Efficient Sparse Training with Mixture-of-Experts. MLSys 2023, arXiv:2211.15841 (2022) [https://arxiv.org/abs/2211.15841](https://arxiv.org/abs/2211.15841)
+[5] Albert Q. Jiang, Alexandre Sablayrolles, Antoine Roux, Arthur Mensch, Blanche Savary et al. Mixtral of Experts. arXiv:2401.04088 (2024) [https://arxiv.org/abs/2401.04088](https://arxiv.org/abs/2401.04088)
 
-[6] Albert Q. Jiang, Alexandre Sablayrolles, Antoine Roux, Arthur Mensch, Blanche Savary et al. Mixtral of Experts. arXiv:2401.04088 (2024) [https://arxiv.org/abs/2401.04088](https://arxiv.org/abs/2401.04088)
+[6] Qwen Team. Qwen3 Technical Report. arXiv:2505.09388 (2025) [https://arxiv.org/abs/2505.09388](https://arxiv.org/abs/2505.09388)
 
 [7] DeepSeek-AI. DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model. arXiv:2405.04434 (2024) [https://arxiv.org/abs/2405.04434](https://arxiv.org/abs/2405.04434)
 
-[8] DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437 (2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
+[8] vLLM Authors. Expert Parallel Deployment — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)
 
-[9] Qwen Team. Qwen3 Technical Report. arXiv:2505.09388 (2025) [https://arxiv.org/abs/2505.09388](https://arxiv.org/abs/2505.09388)
+[9] SGLang Authors. DeepSeek Usage & Large-Scale EP Deployment — SGLang Documentation (2026) [https://docs.sglang.io/docs/advanced_features/expert_parallelism](https://docs.sglang.io/docs/advanced_features/expert_parallelism)
 
-[10] DeepSeek-AI. DeepEP: An Efficient Expert-Parallel Communication Library. GitHub (2025) [https://github.com/deepseek-ai/DeepEP](https://github.com/deepseek-ai/DeepEP)
+[10] Dmitry Lepikhin, HyoukJoong Lee, Yuanzhong Xu, Dehao Chen, Orhan Firat et al. GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding. ICLR 2021, arXiv:2006.16668 (2020) [https://arxiv.org/abs/2006.16668](https://arxiv.org/abs/2006.16668)
 
-[11] DeepSeek-AI. EPLB: Expert Parallelism Load Balancer. GitHub (2025) [https://github.com/deepseek-ai/EPLB](https://github.com/deepseek-ai/EPLB)
+[11] William Fedus, Barret Zoph, Noam Shazeer. Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity. JMLR 2022, arXiv:2101.03961 (2021) [https://arxiv.org/abs/2101.03961](https://arxiv.org/abs/2101.03961)
 
-[12] DeepSeek-AI. DualPipe: Bidirectional Pipeline Parallelism Algorithm. GitHub (2025) [https://github.com/deepseek-ai/DualPipe](https://github.com/deepseek-ai/DualPipe)
+[12] Trevor Gale, Deepak Narayanan, Cliff Young, Matei Zaharia. MegaBlocks: Efficient Sparse Training with Mixture-of-Experts. MLSys 2023, arXiv:2211.15841 (2022) [https://arxiv.org/abs/2211.15841](https://arxiv.org/abs/2211.15841)
 
-[13] DeepSeek-AI. DeepSeek-V3/R1 Inference System Overview. GitHub Open Infra Index (2025) [https://github.com/deepseek-ai/open-infra-index](https://github.com/deepseek-ai/open-infra-index)
+[13] NVIDIA Corporation. NVSHMEM Documentation: GPU-Initiated Communication & IBGDA (2026) [https://docs.nvidia.com/nvshmem/api/using.html](https://docs.nvidia.com/nvshmem/api/using.html)
 
-[14] vLLM Authors. Expert Parallel Deployment — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/](https://docs.vllm.ai/en/stable/serving/expert_parallel_deployment/)
+[14] NVIDIA Corporation. NCCL Documentation: Collective Operations & Environment Variables (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)
 
-[15] vLLM Authors. Parallelism and Scaling — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/serving/parallelism_scaling/](https://docs.vllm.ai/en/stable/serving/parallelism_scaling/)
+[15] DeepSeek-AI. DeepSeek-V3/R1 Inference System Overview. GitHub Open Infra Index (2025) [https://github.com/deepseek-ai/open-infra-index](https://github.com/deepseek-ai/open-infra-index)
 
-[16] SGLang Authors. DeepSeek Usage & Large-Scale EP Deployment — SGLang Documentation (2026) [https://docs.sglang.io/docs/advanced_features/expert_parallelism](https://docs.sglang.io/docs/advanced_features/expert_parallelism)
+[16] vLLM Authors. Parallelism and Scaling — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/serving/parallelism_scaling/](https://docs.vllm.ai/en/stable/serving/parallelism_scaling/)
 
-[17] NVIDIA Corporation. NCCL Documentation: Collective Operations & Environment Variables (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)
+[17] Samyam Rajbhandari, Conglong Li, Zhewei Yao, Minjia Zhang, Reza Yazdani Aminabadi et al. DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training to Power Next-Generation AI Scale. ICML 2022, arXiv:2201.05596 (2022) [https://arxiv.org/abs/2201.05596](https://arxiv.org/abs/2201.05596)
 
-[18] NVIDIA Corporation. NVSHMEM Documentation: GPU-Initiated Communication & IBGDA (2026) [https://docs.nvidia.com/nvshmem/api/using.html](https://docs.nvidia.com/nvshmem/api/using.html)
+[18] Changho Hwang, Wei Cui, Yifan Xiong, Ziyue Yang, Ze Liu et al. Tutel: Adaptive Mixture-of-Experts at Scale. MLSys 2023, arXiv:2206.03382 (2022) [https://arxiv.org/abs/2206.03382](https://arxiv.org/abs/2206.03382)
 
 ---
 

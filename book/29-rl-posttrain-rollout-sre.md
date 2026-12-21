@@ -4,11 +4,11 @@
 
 ## 核心结论
 
-- **重尾思维链叠加同步屏障会吞掉七成以上 Rollout 算力，长度排序无法突破单条物理下界**：在 DeepSeek-R1 与 DAPO 式规则验证强化学习中[[4]](https://arxiv.org/abs/2501.12948)[[5]](https://arxiv.org/abs/2503.14476)，单步输出呈重尾分布。`calc/29.py` 标定截断对数正态分布（均值 3,107.2、P50 为 1,988、P99 为 17,689、上限 32,768 Token）并在 4×H100 70B BF16 连续批处理模型下仿真：1,024 条轨迹、16 个 Rollout 副本（64 卡）时，纯同步 FIFO 步屏障达 534.8 s，GPU 气泡 76.5%（利用率 23.5%）。长度分桶加 LPT 全局工作窃取仅压至 518.7 s（24.2%、1.03×），因单条 32,768 Token 以 65 tok/s 解码的物理下界已锁死在 504.1 s。唯有 Kimi k1.5 式 Partial Rollout（8K/4K 切片利用率升至 55.9%/60.4%、提速 2.38×/2.57×，重预填占 2.3%–7.0%）[[6]](https://arxiv.org/abs/2501.12599)，或 AReaL 式 1 步异步 Off-Policy 流式管线（扣 5% 陈旧丢弃税后净利用率 87.4%、3.73×）[[10]](https://arxiv.org/abs/2505.24298)，方能打破屏障地板。
-- **共置时分胜在零配比漂移，百卡以上长思维链需靠弹性训推分离拿下九成效能**：共置时分经 vLLM Sleep Mode Level 2 丢弃推理权重并由 NVLink 原地重填，将 256 卡 70B BF16 单步 PCIe Gen5 切换从 Level 1 的 2.79 s 压至 1.07 s（FP8 1.03 s、671B MoE 2.64 s），显存残留 1.4 GiB[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。256×H100 跑 70B BF16（均值 4K、1,024 轨迹）共置纯同步总效能仅 36.3%（171.6 s、42.72 美元/步），叠加 4K Partial Rollout 升至 72.6%（85.8 s、21.35 美元/步）。转入分离池加 1 步异步后，最优 Rollout 占比随思维链从 1K 的 43.6%（112R:144T）涨至 16K 的 75.9%（196R:60T）；静态 128R:128T 在 16K 损失 31.6 个百分点（步时 794.4 s），动态弹性重配比则将 4K 端到端效能推至 91.4%（68.1 s、16.96 美元/步）。
-- **权重热同步严禁对象存储中转，FP8 16 桶流式广播把 671B 跨机同步压至 2.93 s**：`calc/29.py` 核算 32B（61.02 GiB）、70B（131.42 GiB）与 671B MoE（1,249.84 GiB）在 16 副本下的五条路径：对象存储中转耗 14.01 s、27.87 s 与 248.03 s（120 s 步长同步税 10.5%–67.4%）。400G IB 独立 NCCL 组全量 BF16 广播压至 2.54 s、2.74 s 与 11.44 s；叠加上游 FSDP AllGather 与 FP8 分桶流水后缩至 0.87 s、0.93 s 与 2.93 s（120 s 税 0.7%–2.4%，300 s 税 0.3%–1.0%）；共置 NVLink 3D-HybridEngine 在 32B/70B 仅 0.75 s/0.78 s[[7]](https://arxiv.org/abs/2409.19256)，LoRA 增量低于 0.13 s。
-- **代码沙箱 1% 死循环即可放大步耗时近九倍，长思维链训推失配会摧毁整句重要性采样**：2,048 次代码验证由 128 个沙箱 Worker 执行（正常 80 ms），无超时仅 1.41 s；10 s 超时上限下 1% 死循环即飙至 11.28 s（8.81×），5% 达 12.60 s，10% 达 21.47 s。收紧至 3 s 硬超时并配 gVisor/cgroups v2 隔离[[20]](https://gvisor.dev/docs/architecture_guide/security/)，5% 超时立降 56.5% 至 5.48 s。数值侧，BF16 训 / FP8 推在高熵分叉词上的微差（有效标准差 0.0556）在 16K 序列累加至 7.11，令整句重要性采样 ESS 坍塌至 0.09%（MoE 失配 0.05%）；改用 Token 级截断 IS（TIS）可将 ESS 守在 98.36%–99.69%。
-- **Ray 对象存储背压、DAPO 空 DP 秩过滤与非对称 NCCL 入组是静默挂起三大元凶**：DAPO 零方差占比达 50% 时过采样翻倍至 2.00×，未全局补齐直接切 DP=8 时单步空秩概率达 40.33%（65% 时达 79.26%）。生产必须同步落实全局补齐、独立无状态 NCCL 同步组配 PyTorch Flight Recorder[[19]](https://pytorch.org/docs/stable/distributed.html)、Ray 禁传完整 Logits[[17]](https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html)与四维数值早停。
+- **重尾思维链叠加同步屏障会吞掉七成以上 Rollout 算力，长度排序无法突破单条物理下界**：在 DeepSeek-R1 与 DAPO 式规则验证强化学习中[[1]](https://arxiv.org/abs/2501.12948)[[2]](https://arxiv.org/abs/2503.14476)，单步输出呈重尾分布。`calc/29.py` 标定截断对数正态分布（均值 3,107.2、P50 为 1,988、P99 为 17,689、上限 32,768 Token）并在 4×H100 70B BF16 连续批处理模型下仿真：1,024 条轨迹、16 个 Rollout 副本（64 卡）时，纯同步 FIFO 步屏障达 534.8 s，GPU 气泡 76.5%（利用率 23.5%）。长度分桶加 LPT 全局工作窃取仅压至 518.7 s（24.2%、1.03×），因单条 32,768 Token 以 65 tok/s 解码的物理下界已锁死在 504.1 s。唯有 Kimi k1.5 式 Partial Rollout（8K/4K 切片利用率升至 55.9%/60.4%、提速 2.38×/2.57×，重预填占 2.3%–7.0%）[[3]](https://arxiv.org/abs/2501.12599)，或 AReaL 式 1 步异步 Off-Policy 流式管线（扣 5% 陈旧丢弃税后净利用率 87.4%、3.73×）[[4]](https://arxiv.org/abs/2505.24298)，方能打破屏障地板。
+- **共置时分胜在零配比漂移，百卡以上长思维链需靠弹性训推分离拿下九成效能**：共置时分经 vLLM Sleep Mode Level 2 丢弃推理权重并由 NVLink 原地重填，将 256 卡 70B BF16 单步 PCIe Gen5 切换从 Level 1 的 2.79 s 压至 1.07 s（FP8 1.03 s、671B MoE 2.64 s），显存残留 1.4 GiB[[5]](https://docs.vllm.ai/en/stable/features/sleep_mode/)。256×H100 跑 70B BF16（均值 4K、1,024 轨迹）共置纯同步总效能仅 36.3%（171.6 s、42.72 美元/步），叠加 4K Partial Rollout 升至 72.6%（85.8 s、21.35 美元/步）。转入分离池加 1 步异步后，最优 Rollout 占比随思维链从 1K 的 43.6%（112R:144T）涨至 16K 的 75.9%（196R:60T）；静态 128R:128T 在 16K 损失 31.6 个百分点（步时 794.4 s），动态弹性重配比则将 4K 端到端效能推至 91.4%（68.1 s、16.96 美元/步）。
+- **权重热同步严禁对象存储中转，FP8 16 桶流式广播把 671B 跨机同步压至 2.93 s**：`calc/29.py` 核算 32B（61.02 GiB）、70B（131.42 GiB）与 671B MoE（1,249.84 GiB）在 16 副本下的五条路径：对象存储中转耗 14.01 s、27.87 s 与 248.03 s（120 s 步长同步税 10.5%–67.4%）。400G IB 独立 NCCL 组全量 BF16 广播压至 2.54 s、2.74 s 与 11.44 s；叠加上游 FSDP AllGather 与 FP8 分桶流水后缩至 0.87 s、0.93 s 与 2.93 s（120 s 税 0.7%–2.4%，300 s 税 0.3%–1.0%）；共置 NVLink 3D-HybridEngine 在 32B/70B 仅 0.75 s/0.78 s[[6]](https://arxiv.org/abs/2409.19256)，LoRA 增量低于 0.13 s。
+- **代码沙箱 1% 死循环即可放大步耗时近九倍，长思维链训推失配会摧毁整句重要性采样**：2,048 次代码验证由 128 个沙箱 Worker 执行（正常 80 ms），无超时仅 1.41 s；10 s 超时上限下 1% 死循环即飙至 11.28 s（8.81×），5% 达 12.60 s，10% 达 21.47 s。收紧至 3 s 硬超时并配 gVisor/cgroups v2 隔离[[7]](https://gvisor.dev/docs/architecture_guide/security/)，5% 超时立降 56.5% 至 5.48 s。数值侧，BF16 训 / FP8 推在高熵分叉词上的微差（有效标准差 0.0556）在 16K 序列累加至 7.11，令整句重要性采样 ESS 坍塌至 0.09%（MoE 失配 0.05%）；改用 Token 级截断 IS（TIS）可将 ESS 守在 98.36%–99.69%。
+- **Ray 对象存储背压、DAPO 空 DP 秩过滤与非对称 NCCL 入组是静默挂起三大元凶**：DAPO 零方差占比达 50% 时过采样翻倍至 2.00×，未全局补齐直接切 DP=8 时单步空秩概率达 40.33%（65% 时达 79.26%）。生产必须同步落实全局补齐、独立无状态 NCCL 同步组配 PyTorch Flight Recorder[[8]](https://pytorch.org/docs/stable/distributed.html)、Ray 禁传完整 Logits[[9]](https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html)与四维数值早停。
 
 本篇聚焦「大规模训练运维」的 RL 后训练子域，与兄弟篇分工如下：[AI-08](./08-training-data-pipeline-posttrain.md) 统筹数据供给与后训练概览，本篇将 RL Rollout、训推切换与热同步拆深；潮汐与 PCIe 干扰见 [AI-04](./04-train-infer-colocation.md)，容错与慢节点见 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-06](./06-stragglers-silent-corruption.md)，检查点见 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理排队与 PD 配比沿用 [AI-09](./09-inference-queueing-kv-memory.md)、[AI-10](./10-prefill-decode-disaggregation.md)，量化漂移与单位成本对照 [AI-15](./15-quantization-drift-eval-gates.md)、[AI-19](./19-ai-finops-unit-economics.md)。
 
@@ -31,13 +31,13 @@
 
 大模型 RL 演进主线围绕「裁撤冗余大模型、放大组内采样并发与引入长思维链探索」展开：
 
-1. **四模型 PPO（InstructGPT 范式）**：PPO[[1]](https://arxiv.org/abs/1707.06347) 在 InstructGPT 中由 Actor、Critic、Reference 与 Reward 四模型组成[[2]](https://arxiv.org/abs/2203.02155)。Actor 与 Critic 均需保存完整参数、梯度与 FP32 优化器状态，70B 级作业仅两套训练态即成倍吃紧显存与编排带宽。
-2. **无 Critic 的 GRPO（DeepSeekMath / DeepSeek-R1 范式）**：DeepSeekMath 提出 GRPO[[3]](https://arxiv.org/abs/2402.03300)，DeepSeek-R1 以纯规则校验（RLVR）驱动长思维链涌现[[4]](https://arxiv.org/abs/2501.12948)。GRPO 移除 Critic，对每条提示词 $`q`$ 采样 $`G`$ 条输出（常用 $`G = 8\text{–}16`$），按组内奖励构造归一化优势：
+1. **四模型 PPO（InstructGPT 范式）**：PPO[[10]](https://arxiv.org/abs/1707.06347) 在 InstructGPT 中由 Actor、Critic、Reference 与 Reward 四模型组成[[11]](https://arxiv.org/abs/2203.02155)。Actor 与 Critic 均需保存完整参数、梯度与 FP32 优化器状态，70B 级作业仅两套训练态即成倍吃紧显存与编排带宽。
+2. **无 Critic 的 GRPO（DeepSeekMath / DeepSeek-R1 范式）**：DeepSeekMath 提出 GRPO[[12]](https://arxiv.org/abs/2402.03300)，DeepSeek-R1 以纯规则校验（RLVR）驱动长思维链涌现[[1]](https://arxiv.org/abs/2501.12948)。GRPO 移除 Critic，对每条提示词 $`q`$ 采样 $`G`$ 条输出（常用 $`G = 8\text{–}16`$），按组内奖励构造归一化优势：
    $$\hat{A}_i = \frac{r_i - \operatorname{mean}(\{r_1, \dots, r_G\})}{\operatorname{std}(\{r_1, \dots, r_G\}) + \epsilon}$$
    省去近半训练显存与反向计算后，生成并发放大 $`G`$ 倍且输出上限扩至 16K–32K Token，压力集中压向 Rollout 与 Verifier。
-3. **DAPO 动态采样与非对称裁剪**：DAPO[[5]](https://arxiv.org/abs/2503.14476) 以 Clip-Higher、Token 级损失、超长软惩罚及 Dynamic Sampling 解决熵坍缩与零方差梯度消失。Dynamic Sampling 丢弃全对/全错提示词并持续重采样，把单步 Rollout 量变成随机膨胀变量。
+3. **DAPO 动态采样与非对称裁剪**：DAPO[[2]](https://arxiv.org/abs/2503.14476) 以 Clip-Higher、Token 级损失、超长软惩罚及 Dynamic Sampling 解决熵坍缩与零方差梯度消失。Dynamic Sampling 丢弃全对/全错提示词并持续重采样，把单步 Rollout 量变成随机膨胀变量。
 
-开源框架据此分化为两类拓扑：HybridFlow（verl）[[7]](https://arxiv.org/abs/2409.19256) 与 ReaLHF[[9]](https://arxiv.org/abs/2406.14088) 以 Ray 统一控制全池在推训间时分切换；OpenRLHF[[8]](https://arxiv.org/abs/2405.11143) 与 AReaL[[10]](https://arxiv.org/abs/2505.24298) 将 vLLM[[12]](https://arxiv.org/abs/2309.06180) 或 SGLang[[13]](https://arxiv.org/abs/2312.07104) 推理池与 FSDP[[14]](https://arxiv.org/abs/2304.11277)/Megatron 训练池物理分离，以异步队列和 NCCL 热同步衔接。
+开源框架据此分化为两类拓扑：HybridFlow（verl）[[6]](https://arxiv.org/abs/2409.19256) 与 ReaLHF[[13]](https://arxiv.org/abs/2406.14088) 以 Ray 统一控制全池在推训间时分切换；OpenRLHF[[14]](https://arxiv.org/abs/2405.11143) 与 AReaL[[4]](https://arxiv.org/abs/2505.24298) 将 vLLM[[15]](https://arxiv.org/abs/2309.06180) 或 SGLang[[16]](https://arxiv.org/abs/2312.07104) 推理池与 FSDP[[17]](https://arxiv.org/abs/2304.11277)/Megatron 训练池物理分离，以异步队列和 NCCL 热同步衔接。
 
 ### 1.2 重尾思维链顺序统计与连续批处理多副本气泡
 
@@ -84,8 +84,8 @@ $$\text{Bubble}_{\text{CB}}(R) = 1 - \frac{\sum_{r=1}^{R} T_{r,\text{ideal}}}{R 
 
 真正能砸穿这层地板的只有两条路：
 
-1. **Partial Rollout（分片接力生成）**：由 Kimi k1.5 落地[[6]](https://arxiv.org/abs/2501.12599)。每步设单条输出上限 $`L_{\text{chunk}}`$（8K 或 4K Token），超限未完轨迹暂停并入跨步重放池待下一步续写。8K 切片将单条物理下界压至 126 s，利用率升至 55.9%（2.38×）；4K 切片达 60.4%（2.57×）。但共置休眠或权重切换释放 KV 后，续写需重新 Prefill（按 12,000 tok/s/副本计），4K 切片重预填已占 7.0%，继续切小会被重预填与跨步微陈旧反噬。
-2. **1 步异步 Off-Policy 流式管线**：AReaL 等系统直接撤除全局屏障[[10]](https://arxiv.org/abs/2505.24298)，Rollout 池作为常驻生产者空槽即补，训练池凑批更新并异步推权。扣除 8% 队列空隙与 5% 超龄（$`s > 1`$）丢弃税，净利用率达 87.4%（143.5 s、3.73×），代价是需引入独立分离卡池（第 2 章）与陈旧度上界控制（$`s \le 1\text{–}2`$）。
+1. **Partial Rollout（分片接力生成）**：由 Kimi k1.5 落地[[3]](https://arxiv.org/abs/2501.12599)。每步设单条输出上限 $`L_{\text{chunk}}`$（8K 或 4K Token），超限未完轨迹暂停并入跨步重放池待下一步续写。8K 切片将单条物理下界压至 126 s，利用率升至 55.9%（2.38×）；4K 切片达 60.4%（2.57×）。但共置休眠或权重切换释放 KV 后，续写需重新 Prefill（按 12,000 tok/s/副本计），4K 切片重预填已占 7.0%，继续切小会被重预填与跨步微陈旧反噬。
+2. **1 步异步 Off-Policy 流式管线**：AReaL 等系统直接撤除全局屏障[[4]](https://arxiv.org/abs/2505.24298)，Rollout 池作为常驻生产者空槽即补，训练池凑批更新并异步推权。扣除 8% 队列空隙与 5% 超龄（$`s > 1`$）丢弃税，净利用率达 87.4%（143.5 s、3.73×），代价是需引入独立分离卡池（第 2 章）与陈旧度上界控制（$`s \le 1\text{–}2`$）。
 
 开启 DAPO 动态采样后，零方差提示词占比 $`p_{\text{trivial}}`$ 会按 $`1/(1-p_{\text{trivial}})`$ 放大 Rollout 生成量；若在各 DP 秩内本地过滤而不做全局补齐，$`D=8`$ 秩、每秩 $`m=4`$ 提示词下单步至少一秩为空（令其余秩永久卡死在梯度 `AllReduce`）的概率达 $`1-(1-p_{\text{trivial}}^m)^D`$：
 
@@ -106,7 +106,7 @@ $$\text{Bubble}_{\text{CB}}(R) = 1 - \frac{\sum_{r=1}^{R} T_{r,\text{ideal}}}{R 
 
 ### 2.1 共置时分架构的显存双水位与 PCIe Gen5 Sleep/Wake 算术
 
-单卡 80 GiB HBM（90% 水位可用 72.0 GiB，扣 4.0 GiB 运行时净余 68.0 GiB）无法同时常驻推理与训练双引擎（[AI-08](./08-training-data-pipeline-posttrain.md)、[AI-04](./04-train-infer-colocation.md)）。共置框架依赖显存休眠（Sleep / Wake）错峰复用 HBM，vLLM Sleep Mode 提供两级深度[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)：
+单卡 80 GiB HBM（90% 水位可用 72.0 GiB，扣 4.0 GiB 运行时净余 68.0 GiB）无法同时常驻推理与训练双引擎（[AI-08](./08-training-data-pipeline-posttrain.md)、[AI-04](./04-train-infer-colocation.md)）。共置框架依赖显存休眠（Sleep / Wake）错峰复用 HBM，vLLM Sleep Mode 提供两级深度[[5]](https://docs.vllm.ai/en/stable/features/sleep_mode/)：
 
 - **Sleep Mode Level 1**：释放 KV Cache 并将推理权重卸载至主机 pinned RAM，唤醒时拷回 HBM。但 RL 每步后权重已更新，搬运旧权重属纯粹浪费。
 - **Sleep Mode Level 2**：直接丢弃推理权重与 KV 物理页（仅留约 1.4 GiB 虚拟地址映射与 CUDA Graph 元数据），免去推理权重 D2H 拷贝与 CPU 内存占用；唤醒时仅需卸载 FSDP 训练态，再由 NVLink/IB 直接灌入最新 Actor 权重。
@@ -137,7 +137,7 @@ $$T_{\text{step}}(N_R, N_T) = \max\!\left(\frac{W_R}{N_R},\; \frac{W_T}{N_T}\rig
 
 $$r^* = \frac{N_R^*}{N_{\text{total}}} = \frac{W_R}{W_R + W_T}$$
 
-与在线推理 PD 分离不同的是，RL 后训练中 $`r^*`$ 绝非静态常量。在推理模型 RL 进程中，随着策略学会多步反思与自我纠错，平均输出长度 $`L_{\text{mean}}`$ 会在数百步内从 1K–2K Token 自发攀升至 8K–16K Token[[4]](https://arxiv.org/abs/2501.12948)。此时推训两侧呈现截然不同的长度缩放曲线：
+与在线推理 PD 分离不同的是，RL 后训练中 $`r^*`$ 绝非静态常量。在推理模型 RL 进程中，随着策略学会多步反思与自我纠错，平均输出长度 $`L_{\text{mean}}`$ 会在数百步内从 1K–2K Token 自发攀升至 8K–16K Token[[1]](https://arxiv.org/abs/2501.12948)。此时推训两侧呈现截然不同的长度缩放曲线：
 
 - **训练侧（Compute-Bound）**：借助 FlashAttention-3 与序列打包（Sequence Packing），训练阶段几乎吃满 Tensor Core（H100 BF16 有效 445 TFLOPS/卡，约 45% MFU），总工作量 $`W_T`$ 随 $`L_{\text{mean}}`$ 近似线性增长（仅叠加温和的二次注意力项）。
 - **生成侧（HBM-Bandwidth & KV-Capacity Bound）**：4×H100 70B BF16 单卡净 KV 池仅 33.75 GiB（4 卡合计 135.0 GiB，安全水位 75% 约 101.25 GiB），每 Token 占 320 KiB KV。当 $`L_{\text{mean}}`$ 从 1K 涨到 16K 时，单序列 KV 吞吐与容量双重受压：最大允许活跃并发受 KV 上限压低，且每步自回归解码需搬运的历史 KV 字节数暴涨，使单卡有效饱和解码速率从 555.1 tok/s 骤降至 188.8 tok/s（跌去 66%），导致 $`W_R`$ 呈超线性膨胀。
@@ -184,7 +184,7 @@ $$r^* = \frac{N_R^*}{N_{\text{total}}} = \frac{W_R}{W_R + W_T}$$
 
 1. **训练侧（FSDP ZeRO-3 / Megatron 3D 并行）**：为塞下 16 字节/参数的优化器状态与长序列激活，70B 或 671B Actor 通常跨 64–512 卡做高阶数据并行分片（FSDP `FULL_SHARD`）、流水线并行（PP）与专家并行（EP），任何单张训练卡上只持有全量参数的 1/64 甚至 1/512 碎片，且矩阵排列可能是扁平一维分片（FlatParameter）或按 QKV 融合/未融合的训练格式。
 2. **推理侧（vLLM / SGLang 高吞吐低时延切分）**：为最大化单请求解码速度与 KV 吞吐，Rollout 副本通常采用低阶张量并行（32B 用 TP=2、70B 用 TP=4、671B 用双节点 EP=16），并大量使用量化权重（FP8 E4M3 块级缩放）与融合 QKV/Gate-Up 布局。
-3. **海量小张量元数据开销**：32B 与 70B 稠密模型分别包含约 580 与 725 个权重张量；到了 671B 稀疏 MoE（如 DeepSeek-V3 含 58 层 MoE × 256 个路由专家[[11]](https://arxiv.org/abs/2412.19437)），独立参数张量数激增至约 15,600 个。若按参数名逐个发起 Python RPC 与小包 NCCL Broadcast，仅 Python 调度、序列化与内核启动开销就会轻松吃掉 5–6 秒，远超实际网络传输时间。
+3. **海量小张量元数据开销**：32B 与 70B 稠密模型分别包含约 580 与 725 个权重张量；到了 671B 稀疏 MoE（如 DeepSeek-V3 含 58 层 MoE × 256 个路由专家[[18]](https://arxiv.org/abs/2412.19437)），独立参数张量数激增至约 15,600 个。若按参数名逐个发起 Python RPC 与小包 NCCL Broadcast，仅 Python 调度、序列化与内核启动开销就会轻松吃掉 5–6 秒，远超实际网络传输时间。
 
 因此，一次合规的热同步必须在三个步骤间实现流水重叠：训练侧 FSDP/PP 参数聚合（AllGather）→ 布局转换与可选 FP8 在线量化（Cast-on-Fly）→ 经 NVLink 或 400G IB/RoCE 广播至全部推理副本并原地覆盖权重指针。
 
@@ -203,7 +203,7 @@ $$r^* = \frac{N_R^*}{N_{\text{total}}} = \frac{W_R}{W_R + W_T}$$
 对照五条路径的量级差异，生产架构可以立下四条清晰规范：
 
 1. **严禁对象存储或共享文件系统作每步权重中转**：70B 每步烧 27.87 s（18.8% 税），671B 达 248.03 s（67.4% 税），还会打满持久化检查点带宽（[AI-07](./07-checkpoint-orchestration-ettr.md)）。
-2. **共置首选 NVLink 3D-HybridEngine 原地重分片**：HybridFlow[[7]](https://arxiv.org/abs/2409.19256) 将训练微 DP 组对齐推理 TP 域，32B/70B 仅 0.75 s/0.78 s（0.6% 税），跨双节点 671B EP=16 亦仅 1.78 s（1.5%）。
+2. **共置首选 NVLink 3D-HybridEngine 原地重分片**：HybridFlow[[6]](https://arxiv.org/abs/2409.19256) 将训练微 DP 组对齐推理 TP 域，32B/70B 仅 0.75 s/0.78 s（0.6% 税），跨双节点 671B EP=16 亦仅 1.78 s（1.5%）。
 3. **分离必开分桶打包与 FP8 流水重叠**：无分桶 BF16 广播在 671B 达 11.44 s（15,600 张量元数据占逾半）；改 16 大桶并行重叠 FSDP AllGather 与块级 FP8 量化，线缆载荷减半且元数据压至 1.5 s 内，70B 降至 0.93 s、671B 降至 2.93 s（300 s 步长税仅 1.0%）。
 4. **轻度对齐评估 LoRA 增量热同步**：Rank-64 全线性 LoRA 仅 0.48–1.85 GiB，经 IB 仅 78–130 ms。
 
@@ -213,7 +213,7 @@ $$r^* = \frac{N_R^*}{N_{\text{total}}} = \frac{W_R}{W_R + W_T}$$
 
 ![训推握手与权重热同步需四段隔离，防 NCCL 死锁挂起](assets/29-rl-posttrain-rollout-sre/fig-07.svg)
 
-1. **无状态独立同步通讯组（`stateless_init_process_group`）**：由控制面在训练源秩与当前健康 Rollout 副本间建专用 NCCL 组[[18]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/)，同步前探活剔除失联副本并按需重建，故障不传染训练组。
+1. **无状态独立同步通讯组（`stateless_init_process_group`）**：由控制面在训练源秩与当前健康 Rollout 副本间建专用 NCCL 组[[19]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/)，同步前探活剔除失联副本并按需重建，故障不传染训练组。
 2. **版本标签与在途排空**：异步流式下可采用短暂排空（等待在途完成当前解码步后原地覆写并递增 `policy_version = v + 1`）或双缓冲切换；跨版本未完轨迹须逐片段记录 `policy_version` 与 `infer_logprob`，并按策略清空跨版本 Prefix Cache。
 3. **短超时与自动摘除**：独立同步组设 60–120 s 短超时并配 Flight Recorder，超时即摘除异常副本以剩余池继续采样并异步补机。
 
@@ -241,7 +241,7 @@ $$r^* = \frac{N_R^*}{N_{\text{total}}} = \frac{W_R}{W_R + W_T}$$
 
 生产代码校验沙箱必须落地四层隔离，严禁与 GPU 节点混部：
 
-1. **虚拟化隔离**：用 gVisor（`runsc`）[[20]](https://gvisor.dev/docs/architecture_guide/security/) 或 Firecracker MicroVM 承载不可信代码，封死提权与文件系统逃逸。
+1. **虚拟化隔离**：用 gVisor（`runsc`）[[7]](https://gvisor.dev/docs/architecture_guide/security/) 或 Firecracker MicroVM 承载不可信代码，封死提权与文件系统逃逸。
 2. **cgroups v2 四维限额**：每容器强制 `pids.max = 64`（防 `fork` 炸弹）、`memory.max = 1 GiB` 且 `memory.swap.max = 0`（容器内 OOM 判 0 分，不波及 Raylet）、`cpu.max = 100000 100000`、`--network=none`（断网防探测集群私网）与只读根文件系统加 128 MiB `tmpfs`。
 3. **两级硬超时与进程组强杀**：单用例硬超时 2–3 s（总提交 ≤ 5 s），超时向 `-pgid` 发 `SIGKILL` 立即归还槽位；异步 RL 中将沙箱挂在 Rollout 出口逐条流式评分，把 4–5 s 墙钟隐藏进生成周期。
 4. **独立 CPU 沙箱池与熔断**：经 HTTP/gRPC 解耦，单步超时率 > 15% 或 5xx > 2% 时自动挂起更新告警，避免将沙箱宕机误当成模型全错喂给策略梯度。
@@ -302,16 +302,16 @@ $$\frac{\text{ESS}}{N} = \frac{\left(\sum_{i=1}^{N} W_i\right)^2}{N \sum_{i=1}^{
 
 ### 5.1 Ray Actor 与对象存储（Plasma / `/dev/shm`）背压死锁
 
-绝大多数开源与自研 RL 后训练框架（HybridFlow/verl、OpenRLHF、AReaL）以 Ray 作为分布式控制面与 Actor 进程容器[[15]](https://arxiv.org/abs/1712.05889)。上线百卡规模后，Ray 侧最高频的三类故障集中在内存与调度死锁：
+绝大多数开源与自研 RL 后训练框架（HybridFlow/verl、OpenRLHF、AReaL）以 Ray 作为分布式控制面与 Actor 进程容器[[20]](https://arxiv.org/abs/1712.05889)。上线百卡规模后，Ray 侧最高频的三类故障集中在内存与调度死锁：
 
-1. **Plasma Object Store（`/dev/shm`）打满与 Spilling 死锁**：Ray 默认取 `/dev/shm` 的 30% 作对象存储并向磁盘溢出[[17]](https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html)。若误把全词表 Logits（1,024 × 16K × 128K 达数 TB）经 `ray.put` 传回 Driver，数步即写爆内存与溢出盘并触发读写循环死锁。跨 Actor 仅允许传词元 ID（`int32`）与标量对数概率（`float32`，仅 64 MiB），取完即释放 `ObjectRef` 并挂载独立 NVMe 作溢出目录。
+1. **Plasma Object Store（`/dev/shm`）打满与 Spilling 死锁**：Ray 默认取 `/dev/shm` 的 30% 作对象存储并向磁盘溢出[[9]](https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html)。若误把全词表 Logits（1,024 × 16K × 128K 达数 TB）经 `ray.put` 传回 Driver，数步即写爆内存与溢出盘并触发读写循环死锁。跨 Actor 仅允许传词元 ID（`int32`）与标量对数概率（`float32`，仅 64 MiB），取完即释放 `ObjectRef` 并挂载独立 NVMe 作溢出目录。
 2. **Placement Group 碎片与僵尸占卡**：弹性扩缩或单机重启须配严格超时与 `max_restarts = 0`（由外层编排统一重建），防止挂起 Actor 占住 GPU 句柄令替换实例永久停在 `PENDING_CREATION`。
 3. **Python GIL 阻塞事件循环**：禁止在异步 Rollout `asyncio` 主线程里执行长正则奖励解析、SymPy 化简或同步 `ray.get`，避免心跳超时诱发连锁重建。
 
 ### 5.2 训推握手期间的 NCCL 通讯组挂起与显存碎片泄漏
 
-1. **非对称入组永久忙等**：NCCL 集合通信要求全部参与秩按一致顺序与张量字节数入组[[18]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/)。若 16 个 Rollout 副本中任意 1 个因未排空或内部重启缺席 `update_weights`，其余副本与训练秩会满 SM 忙等挂死。
-2. **PyTorch Flight Recorder 30 秒定界**：PyTorch 2.4+ 内置环形追踪缓冲可在超时前转储每条集合通信起止时间[[19]](https://pytorch.org/docs/stable/distributed.html)，生产须默认注入（对齐 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-06](./06-stragglers-silent-corruption.md)）：
+1. **非对称入组永久忙等**：NCCL 集合通信要求全部参与秩按一致顺序与张量字节数入组[[19]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/)。若 16 个 Rollout 副本中任意 1 个因未排空或内部重启缺席 `update_weights`，其余副本与训练秩会满 SM 忙等挂死。
+2. **PyTorch Flight Recorder 30 秒定界**：PyTorch 2.4+ 内置环形追踪缓冲可在超时前转储每条集合通信起止时间[[8]](https://pytorch.org/docs/stable/distributed.html)，生产须默认注入（对齐 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-06](./06-stragglers-silent-corruption.md)）：
    ```bash
    export TORCH_NCCL_TRACE_BUFFER_SIZE=2000
    export TORCH_NCCL_DUMP_ON_TIMEOUT=1
@@ -373,45 +373,45 @@ $$\frac{\text{ESS}}{N} = \frac{\left(\sum_{i=1}^{N} W_i\right)^2}{N \sum_{i=1}^{
 
 ## 参考文献
 
-[1] John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, Oleg Klimov. Proximal Policy Optimization Algorithms. arXiv:1707.06347 (2017) [https://arxiv.org/abs/1707.06347](https://arxiv.org/abs/1707.06347)
+[1] DeepSeek-AI. DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning. arXiv:2501.12948 (2025) [https://arxiv.org/abs/2501.12948](https://arxiv.org/abs/2501.12948)
 
-[2] Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright et al. Training language models to follow instructions with human feedback. NeurIPS 2022, arXiv:2203.02155 (2022) [https://arxiv.org/abs/2203.02155](https://arxiv.org/abs/2203.02155)
+[2] Qiying Yu, Zheng Zhang, Ruofei Zhu, Yufeng Yuan, Xiaochen Zuo et al. DAPO: An Open-Source LLM Reinforcement Learning System at Scale. arXiv:2503.14476 (2025) [https://arxiv.org/abs/2503.14476](https://arxiv.org/abs/2503.14476)
 
-[3] Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. arXiv:2402.03300 (2024) [https://arxiv.org/abs/2402.03300](https://arxiv.org/abs/2402.03300)
+[3] Kimi Team. Kimi k1.5: Scaling Reinforcement Learning with LLMs. arXiv:2501.12599 (2025) [https://arxiv.org/abs/2501.12599](https://arxiv.org/abs/2501.12599)
 
-[4] DeepSeek-AI. DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning. arXiv:2501.12948 (2025) [https://arxiv.org/abs/2501.12948](https://arxiv.org/abs/2501.12948)
+[4] Wei Fu, Jiaxuan Gao, Xujie Shen, Chen Zhu, Zhiyu Mei et al. AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning. arXiv:2505.24298 (2025) [https://arxiv.org/abs/2505.24298](https://arxiv.org/abs/2505.24298)
 
-[5] Qiying Yu, Zheng Zhang, Ruofei Zhu, Yufeng Yuan, Xiaochen Zuo et al. DAPO: An Open-Source LLM Reinforcement Learning System at Scale. arXiv:2503.14476 (2025) [https://arxiv.org/abs/2503.14476](https://arxiv.org/abs/2503.14476)
+[5] vLLM Authors. Sleep Mode — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/sleep_mode/](https://docs.vllm.ai/en/stable/features/sleep_mode/)
 
-[6] Kimi Team. Kimi k1.5: Scaling Reinforcement Learning with LLMs. arXiv:2501.12599 (2025) [https://arxiv.org/abs/2501.12599](https://arxiv.org/abs/2501.12599)
+[6] Guangming Sheng, Chi Zhang, Zilingfeng Ye, Xibin Wu, Wang Zhang et al. HybridFlow: A Flexible and Efficient RLHF Framework. EuroSys 2025, arXiv:2409.19256 (2024) [https://arxiv.org/abs/2409.19256](https://arxiv.org/abs/2409.19256)
 
-[7] Guangming Sheng, Chi Zhang, Zilingfeng Ye, Xibin Wu, Wang Zhang et al. HybridFlow: A Flexible and Efficient RLHF Framework. EuroSys 2025, arXiv:2409.19256 (2024) [https://arxiv.org/abs/2409.19256](https://arxiv.org/abs/2409.19256)
+[7] gVisor Authors. Security Model — gVisor Architecture Guide (2026) [https://gvisor.dev/docs/architecture_guide/security/](https://gvisor.dev/docs/architecture_guide/security/)
 
-[8] Jian Hu, Xibin Wu, Zilin Zhu, Xianyu, Weixun Wang et al. OpenRLHF: An Easy-to-use, Scalable and High-performance RLHF Framework. arXiv:2405.11143 (2024) [https://arxiv.org/abs/2405.11143](https://arxiv.org/abs/2405.11143)
+[8] PyTorch Authors. Distributed Communication Package (`torch.distributed`) & Flight Recorder Documentation (2026) [https://pytorch.org/docs/stable/distributed.html](https://pytorch.org/docs/stable/distributed.html)
 
-[9] Zhiyu Mei, Wei Fu, Kaiwei Li, Guangju Wang, Huanchen Zhang, Yi Wu. ReaLHF: Optimized RLHF Training for Large Language Models through Parameter Reallocation. arXiv:2406.14088 (2024) [https://arxiv.org/abs/2406.14088](https://arxiv.org/abs/2406.14088)
+[9] Ray Authors. Object Spilling & Memory Management — Ray Core Documentation (2026) [https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html](https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html)
 
-[10] Wei Fu, Jiaxuan Gao, Xujie Shen, Chen Zhu, Zhiyu Mei et al. AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning. arXiv:2505.24298 (2025) [https://arxiv.org/abs/2505.24298](https://arxiv.org/abs/2505.24298)
+[10] John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, Oleg Klimov. Proximal Policy Optimization Algorithms. arXiv:1707.06347 (2017) [https://arxiv.org/abs/1707.06347](https://arxiv.org/abs/1707.06347)
 
-[11] DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437 (2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
+[11] Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright et al. Training language models to follow instructions with human feedback. NeurIPS 2022, arXiv:2203.02155 (2022) [https://arxiv.org/abs/2203.02155](https://arxiv.org/abs/2203.02155)
 
-[12] Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP 2023, arXiv:2309.06180 (2023) [https://arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180)
+[12] Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. arXiv:2402.03300 (2024) [https://arxiv.org/abs/2402.03300](https://arxiv.org/abs/2402.03300)
 
-[13] Lianmin Zheng, Liangsheng Yin, Zhiqiang Xie, Chuyue Sun, Jeff Huang et al. SGLang: Efficient Execution of Structured Language Model Programs. NeurIPS 2024, arXiv:2312.07104 (2024) [https://arxiv.org/abs/2312.07104](https://arxiv.org/abs/2312.07104)
+[13] Zhiyu Mei, Wei Fu, Kaiwei Li, Guangju Wang, Huanchen Zhang, Yi Wu. ReaLHF: Optimized RLHF Training for Large Language Models through Parameter Reallocation. arXiv:2406.14088 (2024) [https://arxiv.org/abs/2406.14088](https://arxiv.org/abs/2406.14088)
 
-[14] Yanli Zhao, Andrew Gu, Rohan Varma, Liang Luo, Chien-Chin Huang et al. PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel. VLDB 2023, arXiv:2304.11277 (2023) [https://arxiv.org/abs/2304.11277](https://arxiv.org/abs/2304.11277)
+[14] Jian Hu, Xibin Wu, Zilin Zhu, Xianyu, Weixun Wang et al. OpenRLHF: An Easy-to-use, Scalable and High-performance RLHF Framework. arXiv:2405.11143 (2024) [https://arxiv.org/abs/2405.11143](https://arxiv.org/abs/2405.11143)
 
-[15] Philipp Moritz, Robert Nishihara, Stephanie Wang, Alexey Tumanov, Richard Liaw et al. Ray: A Distributed Framework for Emerging AI Applications. USENIX OSDI 2018, arXiv:1712.05889 (2018) [https://arxiv.org/abs/1712.05889](https://arxiv.org/abs/1712.05889)
+[15] Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP 2023, arXiv:2309.06180 (2023) [https://arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180)
 
-[16] vLLM Authors. Sleep Mode — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/sleep_mode/](https://docs.vllm.ai/en/stable/features/sleep_mode/)
+[16] Lianmin Zheng, Liangsheng Yin, Zhiqiang Xie, Chuyue Sun, Jeff Huang et al. SGLang: Efficient Execution of Structured Language Model Programs. NeurIPS 2024, arXiv:2312.07104 (2024) [https://arxiv.org/abs/2312.07104](https://arxiv.org/abs/2312.07104)
 
-[17] Ray Authors. Object Spilling & Memory Management — Ray Core Documentation (2026) [https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html](https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html)
+[17] Yanli Zhao, Andrew Gu, Rohan Varma, Liang Luo, Chien-Chin Huang et al. PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel. VLDB 2023, arXiv:2304.11277 (2023) [https://arxiv.org/abs/2304.11277](https://arxiv.org/abs/2304.11277)
 
-[18] NVIDIA. NCCL User Guide — Communicators, Fault Tolerance and Environment Variables (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/)
+[18] DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437 (2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
 
-[19] PyTorch Authors. Distributed Communication Package (`torch.distributed`) & Flight Recorder Documentation (2026) [https://pytorch.org/docs/stable/distributed.html](https://pytorch.org/docs/stable/distributed.html)
+[19] NVIDIA. NCCL User Guide — Communicators, Fault Tolerance and Environment Variables (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/)
 
-[20] gVisor Authors. Security Model — gVisor Architecture Guide (2026) [https://gvisor.dev/docs/architecture_guide/security/](https://gvisor.dev/docs/architecture_guide/security/)
+[20] Philipp Moritz, Robert Nishihara, Stephanie Wang, Alexey Tumanov, Richard Liaw et al. Ray: A Distributed Framework for Emerging AI Applications. USENIX OSDI 2018, arXiv:1712.05889 (2018) [https://arxiv.org/abs/1712.05889](https://arxiv.org/abs/1712.05889)
 
 ---
 

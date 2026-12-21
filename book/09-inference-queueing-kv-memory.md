@@ -4,10 +4,10 @@
 
 ## 核心结论
 
-- **重尾输出把单请求 KV 显存成本推成二次方**：Azure LLM 数据集[[7]](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)与 213 天、1,031 万条记录的 BurstGPT[[8]](https://arxiv.org/abs/2401.17644)均表明线上响应呈强重尾。32 并发静态批里，1 条 2,000 字长尾会使 64,000 个槽位仅产出 6,300 个有效 Token（浪费 90.16%）；Orca 迭代级调度（Continuous Batching）将槽位效率提升 10.16 倍[[1]](https://www.usenix.org/conference/osdi22/presentation/yu)，Anyscale 基准测得最高 23 倍吞吐提升[[16]](https://www.anyscale.com/blog/continuous-batching-llm-inference)。即便改用连续批，Llama 3.1 70B BF16（320 KiB/tok、ITL 30 ms）下输出拉长 40 倍（100 → 4,000 Token），单请求 KV 显存时间面积仍从 0.98 放大 112.6 倍至 110.76 GiB·s。
-- **Prefill 卡算力、Decode 卡带宽，不切分就会制造代际停顿**：DistServe 与 Splitwise 指出自回归推理分裂为算力密集的 Prefill（决定 TTFT）与带宽密集的 Decode（决定 TPOT/ITL）[[5]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[6]](https://arxiv.org/abs/2311.18677)。4×H100 SXM（聚合 3,956 TFLOPS、13.4 TB/s，拐点 295.2 FLOP/B）跑 Llama 3.1 70B（4K 上下文）时，Decode 满池（112 并发）算术强度仍仅 58.4 FLOP/B；此时插入 1 条 8K 整段 Prefill 会将单步耗时从 26.2 ms 推高到 635.8 ms（24.3 倍）。按 Sarathi-Serve 的 Chunked Prefill[[4]](https://www.usenix.org/conference/osdi24/presentation/agrawal)将单步预算压到 1,024，8K 提示拆成 8 步，单步降至 85.5 ms。
-- **PagedAttention 消除碎片后，并发上限仍被物理 KV 池锁死**：vLLM 实测连续预留会浪费 60%–80% 显存，PagedAttention 将浪费压至 4% 以下[[2]](https://arxiv.org/abs/2309.06180)[[3]](https://blog.vllm.ai/2023/06/20/vllm.html)。对 70.55B 参数（BF16 权重 131.42 GiB）的 Llama 3.1 70B[[10]](https://arxiv.org/abs/2407.21783)[[11]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)，4×H100（TP=4、利用率 0.90、每卡预留 4.00 GiB 运行时）净余总 KV 池 140.58 GiB，可存 460,663 个 BF16 Token（FP8 翻倍至 921,326）。对应的 4K / 16K / 128K 硬并发上限仅为 112 / 28 / 3 条；若退至 TP=2，总池仅余 4.58 GiB（15,019 Token）。
-- **vLLM V1 固定 RECOMPUTE，越过 KV 拐点后重算与重试会锁死亚稳态**：vLLM V1 较 V0 吞吐提升最高 1.7 倍[[15]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)，并固定采用 RECOMPUTE 抢占[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[21]](https://github.com/vllm-project/vllm/issues/18115)。重尾仿真越过 4.0 req/s 拐点到 5.0 req/s，无准入保护的实例触发 613 次抢占、重算 +145.0%、最大 ITL P99 升至 3,401.9 ms（约 3.4 s），Goodput 从 2.87 跌至 1.57 req/s；叠加 4 s 超时 1 次重试，30 秒 7.5 req/s 突发退回 3.6 req/s 后仍把实例锁在 0.57–0.87 req/s 谷底长达 180 秒，符合 OSDI 2022 亚稳态触发-维持循环[[17]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)。
+- **重尾输出把单请求 KV 显存成本推成二次方**：Azure LLM 数据集[[1]](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)与 213 天、1,031 万条记录的 BurstGPT[[2]](https://arxiv.org/abs/2401.17644)均表明线上响应呈强重尾。32 并发静态批里，1 条 2,000 字长尾会使 64,000 个槽位仅产出 6,300 个有效 Token（浪费 90.16%）；Orca 迭代级调度（Continuous Batching）将槽位效率提升 10.16 倍[[3]](https://www.usenix.org/conference/osdi22/presentation/yu)，Anyscale 基准测得最高 23 倍吞吐提升[[4]](https://www.anyscale.com/blog/continuous-batching-llm-inference)。即便改用连续批，Llama 3.1 70B BF16（320 KiB/tok、ITL 30 ms）下输出拉长 40 倍（100 → 4,000 Token），单请求 KV 显存时间面积仍从 0.98 放大 112.6 倍至 110.76 GiB·s。
+- **Prefill 卡算力、Decode 卡带宽，不切分就会制造代际停顿**：DistServe 与 Splitwise 指出自回归推理分裂为算力密集的 Prefill（决定 TTFT）与带宽密集的 Decode（决定 TPOT/ITL）[[5]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[6]](https://arxiv.org/abs/2311.18677)。4×H100 SXM（聚合 3,956 TFLOPS、13.4 TB/s，拐点 295.2 FLOP/B）跑 Llama 3.1 70B（4K 上下文）时，Decode 满池（112 并发）算术强度仍仅 58.4 FLOP/B；此时插入 1 条 8K 整段 Prefill 会将单步耗时从 26.2 ms 推高到 635.8 ms（24.3 倍）。按 Sarathi-Serve 的 Chunked Prefill[[7]](https://www.usenix.org/conference/osdi24/presentation/agrawal)将单步预算压到 1,024，8K 提示拆成 8 步，单步降至 85.5 ms。
+- **PagedAttention 消除碎片后，并发上限仍被物理 KV 池锁死**：vLLM 实测连续预留会浪费 60%–80% 显存，PagedAttention 将浪费压至 4% 以下[[8]](https://arxiv.org/abs/2309.06180)[[9]](https://blog.vllm.ai/2023/06/20/vllm.html)。对 70.55B 参数（BF16 权重 131.42 GiB）的 Llama 3.1 70B[[10]](https://arxiv.org/abs/2407.21783)[[11]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)，4×H100（TP=4、利用率 0.90、每卡预留 4.00 GiB 运行时）净余总 KV 池 140.58 GiB，可存 460,663 个 BF16 Token（FP8 翻倍至 921,326）。对应的 4K / 16K / 128K 硬并发上限仅为 112 / 28 / 3 条；若退至 TP=2，总池仅余 4.58 GiB（15,019 Token）。
+- **vLLM V1 固定 RECOMPUTE，越过 KV 拐点后重算与重试会锁死亚稳态**：vLLM V1 较 V0 吞吐提升最高 1.7 倍[[12]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)，并固定采用 RECOMPUTE 抢占[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[14]](https://github.com/vllm-project/vllm/issues/18115)。重尾仿真越过 4.0 req/s 拐点到 5.0 req/s，无准入保护的实例触发 613 次抢占、重算 +145.0%、最大 ITL P99 升至 3,401.9 ms（约 3.4 s），Goodput 从 2.87 跌至 1.57 req/s；叠加 4 s 超时 1 次重试，30 秒 7.5 req/s 突发退回 3.6 req/s 后仍把实例锁在 0.57–0.87 req/s 谷底长达 180 秒，符合 OSDI 2022 亚稳态触发-维持循环[[15]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)。
 - **KV 水位准入加有界排队提前弃载，是守住 Goodput 的最小代价**：加上 82% KV 水位封顶、`max_num_seqs=140` 与长度 3 的有界队列后，5.0 req/s 下零抢占、最大 ITL P99 稳守 75.7 ms、Goodput 保持 2.63 req/s（达标率 96.9%）；同一 30 秒突发中，189 次快速拒绝换回 0 抢占、2 次超时与 2.81 req/s 全周期 Goodput。
 
 本篇首次系统展开全书「时延与显存」维度，同时衔接另外三个维度：时延与显存建立从单 Token KV 字节数、Roofline 算术强度到 TTFT/ITL 尾延迟的定量链条；算力与拓扑用 TP=2/4/8 净余算术说明卡数切分对并发上限的非线性影响（节点拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；正确性与韧性拆解抢占活锁、亚稳态崩塌与 KV 池失配的多租户隔离边界；效能与经济性以 Goodput 取代原始吞吐。后续 [AI-10](./10-prefill-decode-disaggregation.md) 承接 PD 分离，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用与卸载，[AI-12](./12-model-weight-distribution-scaling.md) 讲队列扩缩，[AI-13](./13-llm-slo-token-rate-limiting.md) 讲 Token 限流；通用排队与亚稳态理论见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/) 与 [CTL-03](https://zyaochen.github.io/sre-control/03-metastable-failures/)。
@@ -31,13 +31,13 @@
 
 经典多服务台排队模型（详见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)）默认每条请求占 1 个独立服务台、服务时长 $`S`$ 与在途并发无关、单请求内存占用恒定。自回归推理同时瓦解这三条假设：
 
-1. **服务时长事前未知**：单条请求的总耗时取决于输入长度 $`S_{\text{in}}`$ 和输出长度 $`L_{\text{out}}`$，而 $`L_{\text{out}}`$ 只有在吐出 EOS 终止符或触及 `max_tokens` 时才揭晓。相同长度的两条提示，一条可能 60 字结束，另一条可能展开 3,500 字推理链。调度器在准入时无法执行精确短作业优先（SJF），FastServe 才需要按已生成 Token 数构建跳级多级反馈队列（Skip-Join MLFQ）做逐 Token 抢占[[9]](https://arxiv.org/abs/2305.05920)。
+1. **服务时长事前未知**：单条请求的总耗时取决于输入长度 $`S_{\text{in}}`$ 和输出长度 $`L_{\text{out}}`$，而 $`L_{\text{out}}`$ 只有在吐出 EOS 终止符或触及 `max_tokens` 时才揭晓。相同长度的两条提示，一条可能 60 字结束，另一条可能展开 3,500 字推理链。调度器在准入时无法执行精确短作业优先（SJF），FastServe 才需要按已生成 Token 数构建跳级多级反馈队列（Skip-Join MLFQ）做逐 Token 抢占[[16]](https://arxiv.org/abs/2305.05920)。
 2. **批内耦合使服务速率依赖并发**：GPU 将 $`B`$ 条在途请求拼成同一轮前向传播（Iteration），单步耗时 $`\Delta t(B, \sum S_{\text{ctx}})`$ 随批大小和总上下文长度递增。新准入请求会直接拉长批内其余 $`B-1`$ 条在途请求的每一个后续 Token 间隔（ITL）。
 3. **显存占用在服务期内单调线性增长**：每多生成一个 Token，请求就刚性追加一份 Key/Value 张量。调度器在 $`t_0`$ 看到 KV 池尚余 25% 而放行新请求，几秒后新老请求同步生长，显存池会在零新增到达的情况下自行撞顶。
 
 ### 1.2 公开生产轨迹中的重尾特征
 
-微软公开的 Azure LLM 推理数据集采自 2023 年 11 月 11 日，也是 ISCA 2024 论文 Splitwise 的实验语料。数据显示，对话（Conversation）与代码（Coding）两类线上负载的输入和输出分布跨度很宽且突发频繁[[6]](https://arxiv.org/abs/2311.18677)[[7]](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)。BurstGPT 进一步汇总了区域性 Azure OpenAI GPT 服务 213 天内 1,031 万条真实请求，证实线上流量兼具到达突发性与响应长度重尾，明显偏离传统泊松与轻尾指数假设[[8]](https://arxiv.org/abs/2401.17644)。在推理模型与代码 Agent 场景下，输出长度方差进一步放大。按 Kingman 重交通近似，排队等待时间正比于 $`(c_a^2 + c_s^2)/2 \cdot \rho/(1-\rho)`$，当到达变异系数 $`c_a`$ 与服务时长变异系数 $`c_s`$ 同时走高时，60%–70% 的平均利用率就足以催生严重排队。
+微软公开的 Azure LLM 推理数据集采自 2023 年 11 月 11 日，也是 ISCA 2024 论文 Splitwise 的实验语料。数据显示，对话（Conversation）与代码（Coding）两类线上负载的输入和输出分布跨度很宽且突发频繁[[6]](https://arxiv.org/abs/2311.18677)[[1]](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)。BurstGPT 进一步汇总了区域性 Azure OpenAI GPT 服务 213 天内 1,031 万条真实请求，证实线上流量兼具到达突发性与响应长度重尾，明显偏离传统泊松与轻尾指数假设[[2]](https://arxiv.org/abs/2401.17644)。在推理模型与代码 Agent 场景下，输出长度方差进一步放大。按 Kingman 重交通近似，排队等待时间正比于 $`(c_a^2 + c_s^2)/2 \cdot \rho/(1-\rho)`$，当到达变异系数 $`c_a`$ 与服务时长变异系数 $`c_s`$ 同时走高时，60%–70% 的平均利用率就足以催生严重排队。
 
 ### 1.3 Static Batching 与 Continuous Batching 的槽位算术
 
@@ -47,7 +47,7 @@ $$T_{\text{useful}} = 28 \times 100 + 3 \times 500 + 1 \times 2{,}000 = 6{,}300\
 
 批平均输出仅 196.9 Token，静态批却要推进到最长的 2,000 步，耗费 $`32 \times 2{,}000 = 64{,}000`$ 个槽位-步数：28 条短槽各空转 1,900 步，3 条中槽各空转 1,500 步，有效槽位利用率低至 9.84%，空转浪费高达 90.16%（约 90.2%）。
 
-Orca（OSDI 2022）提出的迭代级调度（Continuous Batching）把调度粒度从请求下沉到单次迭代[[1]](https://www.usenix.org/conference/osdi22/presentation/yu)：每步结束即回收吐出 EOS 的请求并补入等待队列的新请求，线性层按 Token 维度扁平拼接，注意力层按各自序列长度选择性批处理。在同组算例中，连续批即时补位可把全部 64,000 槽位转化为有效生成，槽位效率达到静态批的 10.16 倍；Anyscale 在生产级基准中也实测到最高 23 倍吞吐提升与更低的 P50 延迟[[16]](https://www.anyscale.com/blog/continuous-batching-llm-inference)。
+Orca（OSDI 2022）提出的迭代级调度（Continuous Batching）把调度粒度从请求下沉到单次迭代[[3]](https://www.usenix.org/conference/osdi22/presentation/yu)：每步结束即回收吐出 EOS 的请求并补入等待队列的新请求，线性层按 Token 维度扁平拼接，注意力层按各自序列长度选择性批处理。在同组算例中，连续批即时补位可把全部 64,000 槽位转化为有效生成，槽位效率达到静态批的 10.16 倍；Anyscale 在生产级基准中也实测到最高 23 倍吞吐提升与更低的 P50 延迟[[4]](https://www.anyscale.com/blog/continuous-batching-llm-inference)。
 
 ![静态批为 1 条长尾浪费 90.2% 槽位，连续批填满空窗](assets/09-inference-queueing-kv-memory/fig-02.svg)
 
@@ -78,7 +78,7 @@ $$A_{\text{KV}} = m_{\text{kv}} \cdot \text{ITL} \cdot \sum_{k=1}^{L_{\text{out}
 
 ### 2.1 4×H100 SXM 的硬件拐点与有效屋顶
 
-根据 NVIDIA 官方 H100 SXM 80GB 规格[[12]](https://www.nvidia.com/en-us/data-center/h100/)，单卡 BF16 Tensor Core 2:4 稀疏标称 1,979 TFLOPS、稠密算力 989 TFLOPS（FP8 稀疏 3,958 TFLOPS），HBM3 带宽 3.35 TB/s，第四代 NVLink 双向带宽 900 GB/s。4 张 H100 组成 TP=4 实例的聚合硬件上限为：
+根据 NVIDIA 官方 H100 SXM 80GB 规格[[17]](https://www.nvidia.com/en-us/data-center/h100/)，单卡 BF16 Tensor Core 2:4 稀疏标称 1,979 TFLOPS、稠密算力 989 TFLOPS（FP8 稀疏 3,958 TFLOPS），HBM3 带宽 3.35 TB/s，第四代 NVLink 双向带宽 900 GB/s。4 张 H100 组成 TP=4 实例的聚合硬件上限为：
 
 $$C_{\text{agg}} = 4 \times 989 = 3{,}956\text{ TFLOPS}, \qquad \text{BW}_{\text{agg}} = 4 \times 3.35 = 13.40\text{ TB/s}, \qquad I_{\text{ridge}} = \frac{C_{\text{agg}}}{\text{BW}_{\text{agg}}} \approx 295.2\text{ FLOP/B}$$
 
@@ -111,9 +111,9 @@ $$\text{FLOPs}_{\text{dec}}(B) = 2 N B + 4 B L H S_{\text{ctx}}, \qquad \text{By
 
 $$\text{FLOPs}_{\text{pf}}(S_{\text{in}}) = 2 N S_{\text{in}} + 2 L H S_{\text{in}}^2, \qquad \text{Bytes}_{\text{pf}}(S_{\text{in}}) = 2 N + S_{\text{in}} \cdot m_{\text{kv}}$$
 
-8K 纯 Prefill 的算术强度达 8,650.8 FLOP/B，直顶有效算力屋顶（1,971.7 TFLOPS），单次耗时 630.9 ms。若在混批引擎中将其整段塞入正在以 26.2 ms 步进的 64 条 4K Decode 批中，单步耗时立刻跃升至 635.8 ms（纯 Decode 基线的 24.3 倍），64 条老请求的流式输出全部冻结超过 0.6 秒。这就是 Sarathi-Serve（OSDI 2024）定义的代际停顿（Generation Stall）[[4]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。
+8K 纯 Prefill 的算术强度达 8,650.8 FLOP/B，直顶有效算力屋顶（1,971.7 TFLOPS），单次耗时 630.9 ms。若在混批引擎中将其整段塞入正在以 26.2 ms 步进的 64 条 4K Decode 批中，单步耗时立刻跃升至 635.8 ms（纯 Decode 基线的 24.3 倍），64 条老请求的流式输出全部冻结超过 0.6 秒。这就是 Sarathi-Serve（OSDI 2024）定义的代际停顿（Generation Stall）[[7]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。
 
-Sarathi-Serve 引入了 Chunked Prefill，该机制在 vLLM V1 已成为统一调度的默认能力[[4]](https://www.usenix.org/conference/osdi24/presentation/agrawal)[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[15]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)。每步设定全局 Token 预算（`--max-num-batched-tokens`），优先给活跃 Decode 每条划 1 个 Token，剩余预算切分给新提示，让 Prefill 搭着 Decode 的权重读取顺风车填满 Tensor Core。64 条 4K Decode 并存 1 条 8K 提示的各分块预算对比如下：
+Sarathi-Serve 引入了 Chunked Prefill，该机制在 vLLM V1 已成为统一调度的默认能力[[7]](https://www.usenix.org/conference/osdi24/presentation/agrawal)[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[12]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)。每步设定全局 Token 预算（`--max-num-batched-tokens`），优先给活跃 Decode 每条划 1 个 Token，剩余预算切分给新提示，让 Prefill 搭着 Decode 的权重读取顺风车填满 Tensor Core。64 条 4K Decode 并存 1 条 8K 提示的各分块预算对比如下：
 
 | 分块大小 chunk (tok) | 8K 拆步数 | 混批 AI (FLOP/B) | 混批实得算力 (TFLOPS) | 混批单步耗时 (ms) | 相对纯 Decode | 纯 Prefill 同块 (ms) |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -139,11 +139,11 @@ $$m_{\text{kv}} = 2 \times 80 \times 8 \times 128 \times 2\text{ B} = 327{,}680\
 
 8 组 GQA 把单 Token KV 相对经典 64 头 MHA（2,560 KiB/tok）压缩了 8 倍；开启 FP8 KV Cache（`--kv-cache-dtype fp8`）可再减半至 160 KiB/tok（精度校验机制见 [AI-15](./15-quantization-drift-eval-gates.md)）。
 
-旧式连续内存预留因未知输出长度与碎片会浪费 60%–80% 显存。vLLM 提出的 PagedAttention 借用操作系统虚拟内存分页思想，以固定块按需分配并经块表映射，将显存浪费压到 4% 以下[[2]](https://arxiv.org/abs/2309.06180)[[3]](https://blog.vllm.ai/2023/06/20/vllm.html)。默认每块 16 Token，Llama 3.1 70B BF16 全卡聚合单块占 5.0 MiB。
+旧式连续内存预留因未知输出长度与碎片会浪费 60%–80% 显存。vLLM 提出的 PagedAttention 借用操作系统虚拟内存分页思想，以固定块按需分配并经块表映射，将显存浪费压到 4% 以下[[8]](https://arxiv.org/abs/2309.06180)[[9]](https://blog.vllm.ai/2023/06/20/vllm.html)。默认每块 16 Token，Llama 3.1 70B BF16 全卡聚合单块占 5.0 MiB。
 
 ### 3.2 TP=2 / 4 / 8 的净余 KV 池与并发天花板
 
-口径说明：H100 SXM 厂商标称 80 GB HBM3[[12]](https://www.nvidia.com/en-us/data-center/h100/)，实机 `nvidia-smi` 约 81,559 MiB（≈ 79.65 GiB）；`calc/09.py` 以 80.0 GiB 作为预算基数，按 `--gpu-memory-utilization 0.90` 划出单卡 72.0 GiB 上限，再扣每卡 4.00 GiB 示意运行时与 CUDA Graph 预留（实机随分块与 Graph 档位浮动，上线前以引擎日志实测为准）。各 TP 档位净余如下：
+口径说明：H100 SXM 厂商标称 80 GB HBM3[[17]](https://www.nvidia.com/en-us/data-center/h100/)，实机 `nvidia-smi` 约 81,559 MiB（≈ 79.65 GiB）；`calc/09.py` 以 80.0 GiB 作为预算基数，按 `--gpu-memory-utilization 0.90` 划出单卡 72.0 GiB 上限，再扣每卡 4.00 GiB 示意运行时与 CUDA Graph 预留（实机随分块与 Graph 档位浮动，上线前以引擎日志实测为准）。各 TP 档位净余如下：
 
 | 指标（BF16 权重 131.42 GiB） | TP = 2 | TP = 4（推荐起点） | TP = 8 |
 |---|---:|---:|---:|
@@ -166,7 +166,7 @@ $$m_{\text{kv}} = 2 \times 80 \times 8 \times 128 \times 2\text{ B} = 327{,}680\
 - **SWAP（换出到主机内存）**：经 PCIe 将被驱逐请求的 KV 块异步拷入锁页主机内存（`--swap-space`），恢复时拷回。单条 4K 请求在 TP=4 下每卡搬运 320 MiB，PCIe Gen5 x16 按 40 GB/s 有效带宽算往返约 16 ms，但高并发同时换出会挤爆 PCIe 并抬升异步状态管理复杂度。
 - **RECOMPUTE（清空 KV，恢复时重新 Prefill）**：直接释放物理块零拷贝退回等待队首，恢复时把「原始提示 + 已生成 Token」拼在一起重新执行 Prefill。
 
-vLLM V1 官方文档与维护者在 Issue #18115 中确认，V1 固定采用 RECOMPUTE 且不再支持运行期 `--preemption-mode` 切换，因为重算在 V1 架构下综合开销更低[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[21]](https://github.com/vllm-project/vllm/issues/18115)。但 RECOMPUTE 在持续过载时会把显存瓶颈迅速转化为算力自噬：重尾并发拉满 KV 池 → 触发 RECOMPUTE 驱逐活跃请求 → 提示与已生成字数全部重新 Prefill → 重算 Token 吞噬每步迭代预算并拖慢在途批、拉长所有请求驻留 → 外部客户端因 TTFT/ITL 超时发起重试，把二次流量灌回满池。在本文第 4 章的 5.0 req/s 仿真里，这套循环把 Prefill 重算放大到 +145.0%、ITL 推至 3.4 s（3,401.9 ms）；打破循环的关键是在入口施加 82% KV 水位封顶加有界排队。
+vLLM V1 官方文档与维护者在 Issue #18115 中确认，V1 固定采用 RECOMPUTE 且不再支持运行期 `--preemption-mode` 切换，因为重算在 V1 架构下综合开销更低[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[14]](https://github.com/vllm-project/vllm/issues/18115)。但 RECOMPUTE 在持续过载时会把显存瓶颈迅速转化为算力自噬：重尾并发拉满 KV 池 → 触发 RECOMPUTE 驱逐活跃请求 → 提示与已生成字数全部重新 Prefill → 重算 Token 吞噬每步迭代预算并拖慢在途批、拉长所有请求驻留 → 外部客户端因 TTFT/ITL 超时发起重试，把二次流量灌回满池。在本文第 4 章的 5.0 req/s 仿真里，这套循环把 Prefill 重算放大到 +145.0%、ITL 推至 3.4 s（3,401.9 ms）；打破循环的关键是在入口施加 82% KV 水位封顶加有界排队。
 
 ![KV 耗尽触发重算抢占，把算力耗尽并锁死在亚稳态循环](assets/09-inference-queueing-kv-memory/fig-07.svg)
 
@@ -205,7 +205,7 @@ vLLM V1 官方文档与维护者在 Issue #18115 中确认，V1 固定采用 REC
 
 ### 4.3 突发脉冲实验：30 秒尖峰锁死实例 180 秒
 
-Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指出其核心在于短暂触发事件撤除后，维持效应仍把系统扣留在坏状态[[17]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)（控制论分析见 [CTL-03](https://zyaochen.github.io/sre-control/03-metastable-failures/)）。用 `calc/09.py` 构造 300 s 脉冲：90 s @ 3.6 req/s → 30 s @ 7.5 req/s → 180 s @ 3.6 req/s，客户端设 4.0 s TTFT 超时并重试 1 次。每 30 s 窗口采样如下：
+Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指出其核心在于短暂触发事件撤除后，维持效应仍把系统扣留在坏状态[[15]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)（控制论分析见 [CTL-03](https://zyaochen.github.io/sre-control/03-metastable-failures/)）。用 `calc/09.py` 构造 300 s 脉冲：90 s @ 3.6 req/s → 30 s @ 7.5 req/s → 180 s @ 3.6 req/s，客户端设 4.0 s TTFT 超时并重试 1 次。每 30 s 窗口采样如下：
 
 | 窗口终点 $`t`$ (s) | 阶段 | 无保护 KV | 无保护活跃/等待 | 无保护抢占 | 无保护 Goodput | 保护组 KV | 保护组抢占 | 保护组 Goodput |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -253,10 +253,10 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 第一起是分块预填充下的步级恢复活锁（vLLM Issue #25538）。2025 年 9 月 24 日，社区提交 Issue #25538 指出 `vllm/v1/core/sched/scheduler.py` 第 473 行存在准入缺陷：恢复一条长 Prefill 被抢占请求（`max_num_batched_tokens < prefill_len`）时，调度器仅按当前步的 `token_budget` 申请 KV 槽位，未确认剩余池容能否装下整条长提示[[20]](https://github.com/vllm-project/vllm/issues/25538)。请求本步刚算完首块，下一步申请次块 KV 即因显存不足再次被抢占清空，下一轮又因只看 `token_budget` 再次恢复，陷入「恢复 → 算一块 → 池满 → 再抢占」的死循环。10 月 27 日另一名用户（Angazenn）确认复现并报告该循环拖慢了整机推理[[20]](https://github.com/vllm-project/vllm/issues/25538)。这也直接解释了本文第 4.1 节保护组为何要求按完整剩余 `remaining_prefill` 而非首块大小做准入检查。
 
-第二起是近 100% KV 水位下的 RECOMPUTE 吞吐断崖（vLLM Issue #18115）。2025 年 7 月 28 日，社区用户（jmkuebler）在 Issue #18115 贴出按 10 秒采样的真实 V1 引擎日志[[21]](https://github.com/vllm-project/vllm/issues/18115)：
+第二起是近 100% KV 水位下的 RECOMPUTE 吞吐断崖（vLLM Issue #18115）。2025 年 7 月 28 日，社区用户（jmkuebler）在 Issue #18115 贴出按 10 秒采样的真实 V1 引擎日志[[14]](https://github.com/vllm-project/vllm/issues/18115)：
 - `06:40:59` 至 `06:44:39`：`Running: 8 reqs, Waiting: 0 reqs`，`GPU KV cache usage` 从 91.2% 线性爬到 99.7%，期间 `Avg generation throughput` 稳稳停在 236.8–241.6 tokens/s；
 - `06:44:49`：KV 触顶回落到 90.1%，生成吞吐降至 207.7 tokens/s；
-- `06:44:59` 至 `06:45:59`：并发仍显示 8 条运行、0 条等待，KV 占用在 88.9%–98.1% 间锯齿震荡，`Avg generation throughput` 却从 237.6 tokens/s 垂直坠落至 9.1–11.2 tokens/s，有效生成速率损失超过 95%[[21]](https://github.com/vllm-project/vllm/issues/18115)。
+- `06:44:59` 至 `06:45:59`：并发仍显示 8 条运行、0 条等待，KV 占用在 88.9%–98.1% 间锯齿震荡，`Avg generation throughput` 却从 237.6 tokens/s 垂直坠落至 9.1–11.2 tokens/s，有效生成速率损失超过 95%[[14]](https://github.com/vllm-project/vllm/issues/18115)。
 
 这两份一手记录共同凸显了 KV 池过载的无预警骤降特征：91% 到 99.7% 之间吞吐曲线几乎平坦，一旦越过 100% 物理块边界即由 RECOMPUTE 接管算力。此外维护者在 #18115 中确认 V1 固定使用 RECOMPUTE，旧脚本遗留非默认 `--preemption-mode` 会触发回退 V0 或在 `VLLM_USE_V1=1` 下报 `NotImplementedError`。
 
@@ -270,7 +270,7 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 ## 第 6 章 · Runbook：推理集群排队与 KV 显存排障清单
 
-以下 12 条检查项以 4×H100 跑 Llama 3.1 70B BF16（TP=4）为参考基线，其它模型与卡型先运行 `python3 calc/09.py`（全书收口后亦可通过 `python3 tools/arith.py` 调用）重算净余 KV 池。指标名对齐 vLLM 官方 Prometheus 口径[[14]](https://docs.vllm.ai/en/stable/usage/metrics/)；Prometheus 客户端在 `/metrics` 导出 Counter 时通常自动追加 `_total` 后缀（如 `vllm:num_preemptions_total`）。
+以下 12 条检查项以 4×H100 跑 Llama 3.1 70B BF16（TP=4）为参考基线，其它模型与卡型先运行 `python3 calc/09.py`（全书收口后亦可通过 `python3 tools/arith.py` 调用）重算净余 KV 池。指标名对齐 vLLM 官方 Prometheus 口径[[21]](https://docs.vllm.ai/en/stable/usage/metrics/)；Prometheus 客户端在 `/metrics` 导出 Counter 时通常自动追加 `_total` 后缀（如 `vllm:num_preemptions_total`）。
 
 - [ ] **1. 上线前核对 KV 池容量与 `max_model_len` 对账**：从启动日志提取 `GPU KV cache size: <N> tokens` 并比对 `--max-model-len`。实际 KV 池低于 `2 * max_model_len`（尤其低于 `1 * max_model_len`，见第 5.1 节事故）则拦截发布，通过提高 TP、启用 `--kv-cache-dtype fp8`、调低 `--max-model-len` 或缩减 CUDA Graph 档位扩池后再上线。
 - [ ] **2. 校验单卡净余显存与 TP 档位**：运行 `python3 calc/09.py` 核对 `72.0 - weights/TP - runtime_overhead`（按 H100 80GB、`gpu_memory_utilization=0.90`）。单卡净余 KV 低于 15 GiB（如 70B 跑 TP=2 仅余 2.29 GiB）时不适合在线重尾服务，升档 TP 或改用量化权重。
@@ -298,39 +298,39 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 ## 参考文献
 
-[1] Gyeong-In Yu, Joo Seong Jeong, Geon-Woo Kim, Soojeong Kim, Byung-Gon Chun. Orca: A Distributed Serving System for Transformer-Based Generative Models. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/yu](https://www.usenix.org/conference/osdi22/presentation/yu)
+[1] Microsoft Azure. Azure LLM Inference Dataset 2023. AzurePublicDataset GitHub Repository (2024) [https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)
 
-[2] Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody Hao Yu, Joseph E. Gonzalez, Hao Zhang, Ion Stoica. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP '23, arXiv:2309.06180 (2023) [https://arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180)
+[2] Yuxin Wang, Yuhan Chen, Zeyu Li, Xueze Kang, Yuchu Fang, Yeju Zhou, Yang Zheng, Zhenheng Tang, Xin He, Rui Guo, Xin Wang, Qiang Wang, Amelie Chi Zhou, Xiaowen Chu. BurstGPT: A Real-world Workload Dataset to Optimize LLM Serving Systems. arXiv:2401.17644 (2024, rev. 2025) [https://arxiv.org/abs/2401.17644](https://arxiv.org/abs/2401.17644)
 
-[3] vLLM Team. vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention. vLLM Blog (2023) [https://blog.vllm.ai/2023/06/20/vllm.html](https://blog.vllm.ai/2023/06/20/vllm.html)
+[3] Gyeong-In Yu, Joo Seong Jeong, Geon-Woo Kim, Soojeong Kim, Byung-Gon Chun. Orca: A Distributed Serving System for Transformer-Based Generative Models. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/yu](https://www.usenix.org/conference/osdi22/presentation/yu)
 
-[4] Amey Agrawal, Nitin Kedia, Ashish Panwar, Jayashree Mohan, Nipun Kwatra, Bhargav Gulavani, Alexey Tumanov, Ramachandran Ramjee. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
+[4] Cade Daniel, Chen Shen, Eric Liang, Richard Liaw. How continuous batching enables 23x throughput in LLM inference while reducing p50 latency. Anyscale Blog (2023) [https://www.anyscale.com/blog/continuous-batching-llm-inference](https://www.anyscale.com/blog/continuous-batching-llm-inference)
 
 [5] Yinmin Zhong, Shengyu Liu, Junda Chen, Jianbo Hu, Yibo Zhu, Xuanzhe Liu, Xin Jin, Hao Zhang. DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
 
 [6] Pratyush Patel, Esha Choukse, Chaojie Zhang, Aashaka Shah, Íñigo Goiri, Saeed Maleki, Ricardo Bianchini. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. IEEE/ACM ISCA '24, arXiv:2311.18677 (2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
 
-[7] Microsoft Azure. Azure LLM Inference Dataset 2023. AzurePublicDataset GitHub Repository (2024) [https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md](https://github.com/Azure/AzurePublicDataset/blob/master/AzureLLMInferenceDataset2023.md)
+[7] Amey Agrawal, Nitin Kedia, Ashish Panwar, Jayashree Mohan, Nipun Kwatra, Bhargav Gulavani, Alexey Tumanov, Ramachandran Ramjee. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
 
-[8] Yuxin Wang, Yuhan Chen, Zeyu Li, Xueze Kang, Yuchu Fang, Yeju Zhou, Yang Zheng, Zhenheng Tang, Xin He, Rui Guo, Xin Wang, Qiang Wang, Amelie Chi Zhou, Xiaowen Chu. BurstGPT: A Real-world Workload Dataset to Optimize LLM Serving Systems. arXiv:2401.17644 (2024, rev. 2025) [https://arxiv.org/abs/2401.17644](https://arxiv.org/abs/2401.17644)
+[8] Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody Hao Yu, Joseph E. Gonzalez, Hao Zhang, Ion Stoica. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP '23, arXiv:2309.06180 (2023) [https://arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180)
 
-[9] Bingyang Wu, Yinmin Zhong, Zili Zhang, Shengyu Liu, Fangyue Liu, Yuanhang Sun, Gang Huang, Xuanzhe Liu, Xin Jin. Fast Distributed Inference Serving for Large Language Models. arXiv:2305.05920 (2023, rev. 2024) [https://arxiv.org/abs/2305.05920](https://arxiv.org/abs/2305.05920)
+[9] vLLM Team. vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention. vLLM Blog (2023) [https://blog.vllm.ai/2023/06/20/vllm.html](https://blog.vllm.ai/2023/06/20/vllm.html)
 
 [10] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
 [11] Meta / NousResearch Mirror. Meta-Llama-3.1-70B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)
 
-[12] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
+[12] vLLM Team. vLLM V1: A Major Upgrade to vLLM's Core Architecture. vLLM Blog (2025) [https://blog.vllm.ai/2025/01/27/v1-alpha-release.html](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)
 
 [13] vLLM Authors. Optimization and Tuning — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/configuration/optimization/](https://docs.vllm.ai/en/stable/configuration/optimization/)
 
-[14] vLLM Authors. Production Metrics — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
+[14] vLLM Contributors. Issue #18115: [Usage]: --preemption-mode is not supported by the V1 Engine. Falling back to V0. GitHub (2025) [https://github.com/vllm-project/vllm/issues/18115](https://github.com/vllm-project/vllm/issues/18115)
 
-[15] vLLM Team. vLLM V1: A Major Upgrade to vLLM's Core Architecture. vLLM Blog (2025) [https://blog.vllm.ai/2025/01/27/v1-alpha-release.html](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)
+[15] Lexiang Huang, Matthew Magnusson, Abishek Bangalore Muralikrishna, Salman Estyak, Rebecca Isaacs, Abutalib Aghayev, Timothy Zhu, Aleksey Charapko. Metastable Failures in the Wild. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/huang-lexiang](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)
 
-[16] Cade Daniel, Chen Shen, Eric Liang, Richard Liaw. How continuous batching enables 23x throughput in LLM inference while reducing p50 latency. Anyscale Blog (2023) [https://www.anyscale.com/blog/continuous-batching-llm-inference](https://www.anyscale.com/blog/continuous-batching-llm-inference)
+[16] Bingyang Wu, Yinmin Zhong, Zili Zhang, Shengyu Liu, Fangyue Liu, Yuanhang Sun, Gang Huang, Xuanzhe Liu, Xin Jin. Fast Distributed Inference Serving for Large Language Models. arXiv:2305.05920 (2023, rev. 2024) [https://arxiv.org/abs/2305.05920](https://arxiv.org/abs/2305.05920)
 
-[17] Lexiang Huang, Matthew Magnusson, Abishek Bangalore Muralikrishna, Salman Estyak, Rebecca Isaacs, Abutalib Aghayev, Timothy Zhu, Aleksey Charapko. Metastable Failures in the Wild. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/huang-lexiang](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)
+[17] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
 [18] Kevin Flansburg, Michelle Chen. Cross-request KV cache exposure in the GLM-5.3 Workers AI model, and our remediation with SGLang. Cloudflare Blog (2026) [https://blog.cloudflare.com/kv-cache-exposure-remediation/](https://blog.cloudflare.com/kv-cache-exposure-remediation/)
 
@@ -338,7 +338,7 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 
 [20] vLLM Contributors. Issue #25538: [Bug]: performance regression caused by frequently preempting and resuming a request. GitHub (2025) [https://github.com/vllm-project/vllm/issues/25538](https://github.com/vllm-project/vllm/issues/25538)
 
-[21] vLLM Contributors. Issue #18115: [Usage]: --preemption-mode is not supported by the V1 Engine. Falling back to V0. GitHub (2025) [https://github.com/vllm-project/vllm/issues/18115](https://github.com/vllm-project/vllm/issues/18115)
+[21] vLLM Authors. Production Metrics — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
 
 ---
 

@@ -6,9 +6,9 @@
 
 - **节点级潮汐填谷能把推理池利用率从 54.2% 拉到 89.5%，过度保守缓冲会吞掉逾两成收益**：256 台 8×H100（2,048 卡）、峰值 204 节点、峰谷比 3.6:1、15% 缓冲的双峰算例（`calc/04.py`）下，纯专用池利用率仅 54.2%，每日 22,535.0 GPU-小时闲置（按 3.00 美元/卡·小时计日沉没 67,605 美元）。借出连续闲置 ≥ 2 小时整节点后，扣除 225 次翻转损耗（120.0 GPU-小时）与 5% 训练开销，日净释放 17,381.2 GPU-小时（35.4%，等效 724.2 卡）。总利用率随之升至 89.5%，日省 52,144 美元（年省 1,903 万美元）；而缓冲从 10% 抬到 25% 会让净释放从 776.0 卡降至 616.5 卡（少 159.5 卡）。
 - **Spot 折扣能否省钱由节点数、中断频率与通知落盘比决定，128 卡同步作业盲跑反亏 50.6%**：AWS EC2 提供 2 分钟中断通知与 Rebalance 建议[[1]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)[[2]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/rebalance-recommendations.html)，GCP 默认 30 秒关机期（可配 120 秒元数据预通知）[[3]](https://cloud.google.com/compute/docs/instances/spot)，Azure 提供 30 秒通知[[4]](https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms)。单台 8 卡写 160 GiB 优化器状态经 25 Gbps 需 55.0 s，超出 30 s 窗口；16 机 128 卡同步训练在单机 MTBF 4 h（作业 0.25 h）下，30 min 定期存盘盲跑 ETTR 跌至 19.0%，3 折 Spot 反比按需贵 50.6%。改用 120 s 优雅落盘后 ETTR 回升至 62.9%，转为净省 54.5%。
-- **早高峰节点抢回是潮汐架构的 SLO 生死线，热路径把耗时从 178.2 s 压到 30.5 s**：8×H100 节点切回 Llama 3.1 70B BF16（131.42 GiB）推理时，冷路径要等训练同步写远端检查点（90.0 s），再经 25 Gbps 拉权重（45.2 s）并做完整 CUDA Graph 捕获（25.0 s），合计 178.2 s，在 1.8%/min 爬坡下多吃 5.34% 热备缓冲。热路径改用 10.0 s 异步驱逐，配本地 RAM/NVMe 经 PCIe Gen5（40 GB/s）3.5 s 直载（参考 ServerlessLLM[[18]](https://www.usenix.org/conference/osdi24/presentation/fu)），将总耗时压至 30.5 s，额外缓冲仅 0.92%。
-- **同卡训推混部受显存缝隙、共享带宽与 MPS 故障连带受波及三重硬约束，不作大规模主力解**：单张 H100（80.0 GiB 基数，0.90 上限 72.0 GiB）装下 70B TP=4 权重（32.85 GiB）、运行时（4.00 GiB）与最小安全 KV（24.00 GiB）后仅余 11.15 GiB，装不下 7B 全量训练（104.31 GiB）或 7B LoRA（18.5 GiB）。共享 50.0 GB/s PCIe Gen5 时，训练占 30.0 GB/s 会令 1.25 GiB KV 卸载从 26.8 ms 放慢 2.50 倍至 67.1 ms。同卡 60 ms 后台不可抢占大算子叠加 35% HBM 争抢，会把 26.2 ms Decode ITL 推至 99.2 ms（3.79 倍）；且 NVIDIA MPS 下单客户端 `Xid 31` 会广播给同卡全部进程连带受波及退出[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
-- **控制面细节决定回收成败**：Karpenter Issue #3562 与 #3383 显示，长 `terminationGracePeriodSeconds`、阻断型 PDB 或 `do-not-evict` 会在 2 分钟 Spot 窗口内卡死排空并滞留僵尸节点超 16 分钟[[25]](https://github.com/aws/karpenter-provider-aws/issues/3562)[[26]](https://github.com/aws/karpenter-provider-aws/issues/3383)。FlashInfer Issue #9484 证实，CUDA MPS 缩减 SM 数与物理 `%smid` 失配会直接诱发 `Xid 31` 越界写[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)[[24]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。
+- **早高峰节点抢回是潮汐架构的 SLO 生死线，热路径把耗时从 178.2 s 压到 30.5 s**：8×H100 节点切回 Llama 3.1 70B BF16（131.42 GiB）推理时，冷路径要等训练同步写远端检查点（90.0 s），再经 25 Gbps 拉权重（45.2 s）并做完整 CUDA Graph 捕获（25.0 s），合计 178.2 s，在 1.8%/min 爬坡下多吃 5.34% 热备缓冲。热路径改用 10.0 s 异步驱逐，配本地 RAM/NVMe 经 PCIe Gen5（40 GB/s）3.5 s 直载（参考 ServerlessLLM[[5]](https://www.usenix.org/conference/osdi24/presentation/fu)），将总耗时压至 30.5 s，额外缓冲仅 0.92%。
+- **同卡训推混部受显存缝隙、共享带宽与 MPS 故障连带受波及三重硬约束，不作大规模主力解**：单张 H100（80.0 GiB 基数，0.90 上限 72.0 GiB）装下 70B TP=4 权重（32.85 GiB）、运行时（4.00 GiB）与最小安全 KV（24.00 GiB）后仅余 11.15 GiB，装不下 7B 全量训练（104.31 GiB）或 7B LoRA（18.5 GiB）。共享 50.0 GB/s PCIe Gen5 时，训练占 30.0 GB/s 会令 1.25 GiB KV 卸载从 26.8 ms 放慢 2.50 倍至 67.1 ms。同卡 60 ms 后台不可抢占大算子叠加 35% HBM 争抢，会把 26.2 ms Decode ITL 推至 99.2 ms（3.79 倍）；且 NVIDIA MPS 下单客户端 `Xid 31` 会广播给同卡全部进程连带受波及退出[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
+- **控制面细节决定回收成败**：Karpenter Issue #3562 与 #3383 显示，长 `terminationGracePeriodSeconds`、阻断型 PDB 或 `do-not-evict` 会在 2 分钟 Spot 窗口内卡死排空并滞留僵尸节点超 16 分钟[[8]](https://github.com/aws/karpenter-provider-aws/issues/3562)[[9]](https://github.com/aws/karpenter-provider-aws/issues/3383)。FlashInfer Issue #9484 证实，CUDA MPS 缩减 SM 数与物理 `%smid` 失配会直接诱发 `Xid 31` 越界写[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)[[10]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。
 
 本篇落点全书四个维度。算力与拓扑对比整节点池、MIG、MPS/Green Contexts 与算子级调度，承接 [AI-01](./01-gpu-pooling-fragmentation.md)、[AI-02](./02-gang-scheduling-quotas.md) 与 [AI-03](./03-topology-aware-placement.md)，节点硬件见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，CPU 与内存混部见 [SYS-16](https://zyaochen.github.io/sre-system/16-colocation-isolation/)。时延与显存核算权重直载、PCIe 卸载与非抢占 Kernel 对 ITL 的冲击（衔接 [AI-09](./09-inference-queueing-kv-memory.md)、[AI-12](./12-model-weight-distribution-scaling.md)）；正确性与韧性拆解 Spot 排空、优雅检查点与 MPS 故障域（衔接 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)、[CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)）；效能与经济性以净 GPU-小时与 Goodput 单位成本取代纸面折扣（衔接 [AI-19](./19-ai-finops-unit-economics.md)）。
 
@@ -35,7 +35,7 @@
 
 ### 1.2 节点级潮汐借出的最小驻留窗口与翻转损耗
 
-AntMan（OSDI '20）在阿里巴巴数千张 GPU 生产集群上验证了按优先级共享空闲算力的路径[[11]](https://www.usenix.org/conference/osdi20/presentation/xiao)，微软 Singularity 进一步提出默认让作业可抢占、可迁移与可弹性伸缩的全局池化模型[[20]](https://arxiv.org/abs/2202.07848)。节点级潮汐借出落地时需守住两条规则，防止高频抖动吃光收益：
+AntMan（OSDI '20）在阿里巴巴数千张 GPU 生产集群上验证了按优先级共享空闲算力的路径[[11]](https://www.usenix.org/conference/osdi20/presentation/xiao)，微软 Singularity 进一步提出默认让作业可抢占、可迁移与可弹性伸缩的全局池化模型[[12]](https://arxiv.org/abs/2202.07848)。节点级潮汐借出落地时需守住两条规则，防止高频抖动吃光收益：
 
 1. **最小驻留窗口约束**：仅当空闲节点在预测窗口内具备至少连续 2 小时（`min_loan_hours = 2`）的闲置期才触发角色翻转；不足 2 小时的零碎谷值留作额外在线缓冲。
 2. **双程翻转与训练开销显式扣减**：每次借出加抢回双程计入 4.0 分钟不可用窗口，同时对借出时段扣减 5% 的训练检查点与启动开销。
@@ -93,7 +93,7 @@ AntMan（OSDI '20）在阿里巴巴数千张 GPU 生产集群上验证了按优�
 - **Google Cloud Spot VMs**：提供最高 91% 折扣且默认不设最短或最长运行时间上限，发 ACPI G2 Soft Off 后提供尽力而为的 30 秒关机窗口（超时即 ACPI G3 硬断电）[[3]](https://cloud.google.com/compute/docs/instances/spot)。建机时可显式指定 120 秒预通知时长（preemption notice duration）：Compute Engine 先将元数据 `preempted` 置为 `TRUE`，等待 120 秒后再发 ACPI G2 启动 30 秒关机期[[3]](https://cloud.google.com/compute/docs/instances/spot)。
 - **Microsoft Azure Spot VMs**：经 Azure Scheduled Events 提供尽力而为的 30 秒驱逐通知，驱逐动作可选 Deallocate（默认）或 Delete；微软另在公测 Azure Spot Plus 以增强预警与运行连续性[[4]](https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms)。
 
-Kubernetes 节点侧还有一道容易漏配的默认值：kubelet 的 `GracefulNodeShutdown` 虽自 1.21 默认开启特性门控，但 `shutdownGracePeriod` 与 `shutdownGracePeriodCriticalPods` 两个配置默认均为 0。若不显式设为非零值，宿主机关机就不会给 Pod 留出受控终止宽限期[[10]](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)。EKS 上 Karpenter 通过监听 SQS 中断事件并行 Cordon 排空旧节点并拉起替补节点[[9]](https://karpenter.sh/docs/concepts/disruption/)。
+Kubernetes 节点侧还有一道容易漏配的默认值：kubelet 的 `GracefulNodeShutdown` 虽自 1.21 默认开启特性门控，但 `shutdownGracePeriod` 与 `shutdownGracePeriodCriticalPods` 两个配置默认均为 0。若不显式设为非零值，宿主机关机就不会给 Pod 留出受控终止宽限期[[13]](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)。EKS 上 Karpenter 通过监听 SQS 中断事件并行 Cordon 排空旧节点并拉起替补节点[[14]](https://karpenter.sh/docs/concepts/disruption/)。
 
 ### 2.2 落盘带宽物理校验：为什么 30 秒窗口保不住大模型训练状态
 
@@ -150,10 +150,10 @@ $$\text{ETTR}_{\text{blind}} = \frac{\tau}{(M_{\text{job}} + R)\left(e^{(\tau + 
 
 面对频繁回收，学术界与开源体系提供了四条互补演进路径：
 
-- **跨区域/跨云经纪层（SkyPilot，NSDI '23）**：把多云多区抽象为统一算力经纪层，在 Spot 产能枯竭或被回收时自动跨区、跨云寻找低价池并恢复作业，论文评测较单云或单区最高节省 80% 成本、缩短 2.7× 耗时与 2× 完工时间（跨云 Spot 训练较按需降本 70%）[[14]](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)。
-- **通用网络弹性并行（Varuna，EuroSys '22）**：微软研究院的 Varuna 通过细粒度微批切分与弹性重配置随 Spot 节点增减动态调整并行度，展示了在便宜 5 倍的 Spot VM 上训练 200B 参数模型的能力[[19]](https://arxiv.org/abs/2111.04007)。
-- **流水线气泡冗余计算（Bamboo，NSDI '23）**：针对频繁抢占令传统检查点吞吐明显下滑的问题，Bamboo 把邻居流水线阶段的冗余计算塞进天然流水线气泡，单节点被回收时邻居直接接管而免停机重读检查点，吞吐较传统检查点提升 3.7 倍，较按需实例降本 2.4 倍[[15]](https://www.usenix.org/conference/nsdi23/presentation/thorpe)。
-- **Spot 推理动态重并行（SpotServe，ASPLOS '24）**：面向 LLM 在线推理，随 Spot 节点变化用二分图匹配最小化迁移重并行通信开销，并借云端优雅通知窗口提交细粒度有状态推理进度[[16]](https://arxiv.org/abs/2311.15566)。
+- **跨区域/跨云经纪层（SkyPilot，NSDI '23）**：把多云多区抽象为统一算力经纪层，在 Spot 产能枯竭或被回收时自动跨区、跨云寻找低价池并恢复作业，论文评测较单云或单区最高节省 80% 成本、缩短 2.7× 耗时与 2× 完工时间（跨云 Spot 训练较按需降本 70%）[[15]](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)。
+- **通用网络弹性并行（Varuna，EuroSys '22）**：微软研究院的 Varuna 通过细粒度微批切分与弹性重配置随 Spot 节点增减动态调整并行度，展示了在便宜 5 倍的 Spot VM 上训练 200B 参数模型的能力[[16]](https://arxiv.org/abs/2111.04007)。
+- **流水线气泡冗余计算（Bamboo，NSDI '23）**：针对频繁抢占令传统检查点吞吐明显下滑的问题，Bamboo 把邻居流水线阶段的冗余计算塞进天然流水线气泡，单节点被回收时邻居直接接管而免停机重读检查点，吞吐较传统检查点提升 3.7 倍，较按需实例降本 2.4 倍[[17]](https://www.usenix.org/conference/nsdi23/presentation/thorpe)。
+- **Spot 推理动态重并行（SpotServe，ASPLOS '24）**：面向 LLM 在线推理，随 Spot 节点变化用二分图匹配最小化迁移重并行通信开销，并借云端优雅通知窗口提交细粒度有状态推理进度[[18]](https://arxiv.org/abs/2311.15566)。
 
 检查点最优周期与异步持久化工程细节见 [AI-07](./07-checkpoint-orchestration-ettr.md) 与 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)；核心规律在于，**Spot 的成本红利不在折扣表上，而在通知窗口驱动的优雅撤离与免重启恢复能力上**。
 
@@ -183,7 +183,7 @@ $$\text{ETTR}_{\text{blind}} = \frac{\tau}{(M_{\text{job}} + R)\left(e^{(\tau + 
 | ③ 训练镜像与 200 GiB 检查点 | 93.7 | 15.7 | 预置训练镜像（5.0 s）+ 本地 20 GB/s 载入（10.7 s） |
 | ④ NCCL 建环与首步预热 | 15.0 | 12.0 | 复用弹性通信组模板并预检 RDMA |
 
-冷路径 178.2 s 里有 135.2 s（75.9%）耗在两处可消除瓶颈上。其一是同步等待训练写远端检查点（90.0 s）：早高峰紧急抢回时在线 SLO 优先级远高于保留最后几分钟训练进度，改为 10.0 s 异步内存快照或直接驱逐即可切断阻塞。其二是经 25 Gbps 远端拉取 131.42 GiB 权重（45.2 s）：PipeSwitch（OSDI '20）展示了 PCIe 流水线快速上下文切换的潜力[[12]](https://www.usenix.org/conference/osdi20/presentation/bai)，ServerlessLLM（OSDI '24）则通过加载优化格式与主机内存/本地 NVMe 多级近 GPU 缓存跑满 PCIe 带宽[[18]](https://www.usenix.org/conference/osdi24/presentation/fu)（镜像与权重分发见 [AI-12](./12-model-weight-distribution-scaling.md)），让 131.42 GiB 权重经 PCIe Gen5 有效 40 GB/s 通道 3.5 s 完成加载。
+冷路径 178.2 s 里有 135.2 s（75.9%）耗在两处可消除瓶颈上。其一是同步等待训练写远端检查点（90.0 s）：早高峰紧急抢回时在线 SLO 优先级远高于保留最后几分钟训练进度，改为 10.0 s 异步内存快照或直接驱逐即可切断阻塞。其二是经 25 Gbps 远端拉取 131.42 GiB 权重（45.2 s）：PipeSwitch（OSDI '20）展示了 PCIe 流水线快速上下文切换的潜力[[19]](https://www.usenix.org/conference/osdi20/presentation/bai)，ServerlessLLM（OSDI '24）则通过加载优化格式与主机内存/本地 NVMe 多级近 GPU 缓存跑满 PCIe 带宽[[5]](https://www.usenix.org/conference/osdi24/presentation/fu)（镜像与权重分发见 [AI-12](./12-model-weight-distribution-scaling.md)），让 131.42 GiB 权重经 PCIe Gen5 有效 40 GB/s 通道 3.5 s 完成加载。
 
 ![热路径把早高峰节点抢回耗时从 178.2 秒压到 30.5 秒](assets/04-train-infer-colocation/fig-06.svg)
 
@@ -204,7 +204,7 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 ### 4.1 显存硬上限：70B 在线推理单卡仅余 11.15 GiB 缝隙
 
-沿用 [AI-09](./09-inference-queueing-kv-memory.md) 口径：NVIDIA H100 SXM 标称 80 GB HBM3[[8]](https://www.nvidia.com/en-us/data-center/h100/)（实机 `nvidia-smi` 约 79.65 GiB），算例以 80.0 GiB 为预算基数，按 0.90 上限划出单卡可用空间 72.0 GiB。承载 Llama 3.1 70B BF16（TP=4）在线推理时，单卡刚性显存占用包括 32.85 GiB 权重分片、4.00 GiB 运行时与 CUDA Graph、以及 24.00 GiB 最小安全 KV 池，合计 60.85 GiB，留给离线任务的物理缝隙仅 11.15 GiB（`calc/04.py`）。
+沿用 [AI-09](./09-inference-queueing-kv-memory.md) 口径：NVIDIA H100 SXM 标称 80 GB HBM3[[20]](https://www.nvidia.com/en-us/data-center/h100/)（实机 `nvidia-smi` 约 79.65 GiB），算例以 80.0 GiB 为预算基数，按 0.90 上限划出单卡可用空间 72.0 GiB。承载 Llama 3.1 70B BF16（TP=4）在线推理时，单卡刚性显存占用包括 32.85 GiB 权重分片、4.00 GiB 运行时与 CUDA Graph、以及 24.00 GiB 最小安全 KV 池，合计 60.85 GiB，留给离线任务的物理缝隙仅 11.15 GiB（`calc/04.py`）。
 
 对照常见离线负载单卡显存需求：7B BF16 AdamW 全量训练单静态参数与优化器状态即需每参数 16 字节，合 $`7 \times 10^9 \times 16 / 2^{30} = 104.31\text{ GiB}`$，物理上根本装不下。7B LoRA 微调需约 18.5 GiB，同样溢出 11.15 GiB 缝隙；只有约 6.0 GiB 的轻量评测或小模型嵌入才能塞入。即使通过 CUDA MPS 的 `CUDA_MPS_PINNED_DEVICE_MEM_LIMIT` 设显存上限[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)，两方之和仍需留足驱动碎片边际，防止在线扩容 KV 时触发 OOM。
 
@@ -223,7 +223,7 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 ### 4.3 SM 算力抢占、HBM 带宽干扰与非抢占大 Kernel 的尾延迟冲击
 
-将两类任务压入同一张 GPU 后，共享面下沉到 SM、L2 Cache 与 3.35 TB/s HBM3 内存控制器[[8]](https://www.nvidia.com/en-us/data-center/h100/)。GPU 硬件原生缺乏微秒级核函数抢占：后台一旦发射耗时 15–60 ms 的大 GEMM 或通信等待算子，正在以 26.2 ms 步进的在线 Decode 将被阻塞整个残余时长（4×H100 64 并发 4K 基线含 2.0 ms 固定开销与 24.2 ms HBM3 带宽耗时，见 [AI-09](./09-inference-queueing-kv-memory.md)）。即便用 CUDA MPS 的 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 或 CUDA Driver API Green Contexts 将 SM 空间按 70/30 隔离[[5]](https://docs.nvidia.com/deploy/mps/index.html)[[7]](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html)，双方仍共享 L2 与 HBM3 带宽，对重度带宽受限的 Decode 造成 $`1/(1-\beta)`$ 的直接减速。`calc/04.py` 量化了六档场景下的在线 Decode ITL P99：
+将两类任务压入同一张 GPU 后，共享面下沉到 SM、L2 Cache 与 3.35 TB/s HBM3 内存控制器[[20]](https://www.nvidia.com/en-us/data-center/h100/)。GPU 硬件原生缺乏微秒级核函数抢占：后台一旦发射耗时 15–60 ms 的大 GEMM 或通信等待算子，正在以 26.2 ms 步进的在线 Decode 将被阻塞整个残余时长（4×H100 64 并发 4K 基线含 2.0 ms 固定开销与 24.2 ms HBM3 带宽耗时，见 [AI-09](./09-inference-queueing-kv-memory.md)）。即便用 CUDA MPS 的 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 或 CUDA Driver API Green Contexts 将 SM 空间按 70/30 隔离[[21]](https://docs.nvidia.com/deploy/mps/index.html)[[22]](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html)，双方仍共享 L2 与 HBM3 带宽，对重度带宽受限的 Decode 造成 $`1/(1-\beta)`$ 的直接减速。`calc/04.py` 量化了六档场景下的在线 Decode ITL P99：
 
 | 同卡运行场景（基线 26.2 ms） | HBM 带宽损失 | 后台 Kernel 阻塞 | 实算在线 ITL P99 | 相对基线放大 | 50 ms 红线判定 |
 |---|---:|---:|---:|---:|---|
@@ -234,7 +234,7 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 | 无切分混部 + 30 ms 后台 GEMM | 35% | 30.0 ms | 69.2 ms | 2.64× | 违约 |
 | 无切分混部 + 60 ms 后台大算子 | 35% | 60.0 ms | 99.2 ms | 3.79× | 严重违约 |
 
-前沿软件方案在压低这一干扰上各具针对性。REEF（OSDI '22）改造调度器实现微秒级核函数抢占[[13]](https://www.usenix.org/conference/osdi22/presentation/han)；Orion（EuroSys '24）动态拦截 PyTorch CUDA 发射做算子级互补配对，可将平均 P99 增幅压在 15% 以内[[22]](https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf)。Tally（ASPLOS '25 / arXiv:2410.07381）通过无侵入线程块切分将高优先级 P99 延迟开销压至平均 7.2%[[21]](https://arxiv.org/abs/2410.07381)；MuxServe（ICML '24）面向多 LLM 端点通过统一显存池与 Prefill/Decode 分离调度提升 SLO 吞吐[[17]](https://arxiv.org/abs/2404.02015)。
+前沿软件方案在压低这一干扰上各具针对性。REEF（OSDI '22）改造调度器实现微秒级核函数抢占[[23]](https://www.usenix.org/conference/osdi22/presentation/han)；Orion（EuroSys '24）动态拦截 PyTorch CUDA 发射做算子级互补配对，可将平均 P99 增幅压在 15% 以内[[24]](https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf)。Tally（ASPLOS '25 / arXiv:2410.07381）通过无侵入线程块切分将高优先级 P99 延迟开销压至平均 7.2%[[25]](https://arxiv.org/abs/2410.07381)；MuxServe（ICML '24）面向多 LLM 端点通过统一显存池与 Prefill/Decode 分离调度提升 SLO 吞吐[[26]](https://arxiv.org/abs/2404.02015)。
 
 然而软件隔离无法绕过驱动级故障域红线：NVIDIA MPS 官方文档明确规定其仅提供有限错误隔离，任一客户端触发不可恢复 GPU 故障（如 `Xid 31`）都会被广播给共享该 GPU 子集的全部客户端，且不指明肇事者，所有受影响进程均需退出[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
 
@@ -247,9 +247,9 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 | 隔离方案 | 显存与带宽隔离 | 故障域隔离 | 核心工程代价 | 适用场景 |
 |---|---|---|---|---|
 | 整节点潮汐翻转（推荐） | 物理独占，零运行时争抢 | 节点级独立，无连带受波及 | 30.5 s 热切与 10%–15% 缓冲 | 70B+ 在线推理与大规模离线训练 |
-| 硬件 MIG 切分 | 独立显存通道与 L2，最多 7 实例[[8]](https://www.nvidia.com/en-us/data-center/h100/) | 硬件级故障隔离 | 粒度固定，无跨片 NVLink TP | 7B 以下小模型与轻量评测（[AI-01](./01-gpu-pooling-fragmentation.md)） |
-| CUDA MPS / Green Contexts | 仅 SM 与显存限额，L2/HBM 共享[[5]](https://docs.nvidia.com/deploy/mps/index.html)[[7]](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html) | Xid 31 牵连同卡全部进程[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html) | ITL 涨 16%–50%，驱动兼容敏感 | 同信任域小模型或短批填缝 |
-| 细粒度算子调度（Orion / Tally / AntMan） | 算子级限流，尾延迟 7.2%–15%[[21]](https://arxiv.org/abs/2410.07381)[[22]](https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf) | 软件层无硬件隔离 | 需拦截 CUDA API 或改框架 | 自研全栈统一运行时集群 |
+| 硬件 MIG 切分 | 独立显存通道与 L2，最多 7 实例[[20]](https://www.nvidia.com/en-us/data-center/h100/) | 硬件级故障隔离 | 粒度固定，无跨片 NVLink TP | 7B 以下小模型与轻量评测（[AI-01](./01-gpu-pooling-fragmentation.md)） |
+| CUDA MPS / Green Contexts | 仅 SM 与显存限额，L2/HBM 共享[[21]](https://docs.nvidia.com/deploy/mps/index.html)[[22]](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html) | Xid 31 牵连同卡全部进程[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html) | ITL 涨 16%–50%，驱动兼容敏感 | 同信任域小模型或短批填缝 |
+| 细粒度算子调度（Orion / Tally / AntMan） | 算子级限流，尾延迟 7.2%–15%[[25]](https://arxiv.org/abs/2410.07381)[[24]](https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf) | 软件层无硬件隔离 | 需拦截 CUDA API 或改框架 | 自研全栈统一运行时集群 |
 
 面向 70B 及以上大模型的生产集群，先落地整节点潮汐翻转与 30.5 s 热切就能收割最稳妥的 35.4% 闲置算力；同卡切分只适合小模型 MIG 硬切分，或在受控同信任域内做轻量缝隙填补。
 
@@ -263,25 +263,25 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 2023 年 2 至 5 月，AWS Karpenter 社区连续披露并修复了两起 Spot 节点排空缺陷，暴露了 Kubernetes 控制面保护规则撞上云厂商 2 分钟硬回收窗口时的失控路径。
 
-在 2023 年 3 月 8 日提交的 Issue #3562（Karpenter v0.26.1 / EKS v1.24.10）中[[25]](https://github.com/aws/karpenter-provider-aws/issues/3562)，报告者在 `gpu-spot` Provisioner 上运行了配置最长 10 分钟优雅终止期及 `PodDisruptionBudget`（PDB）的 GPU 作业。节点真实事件序列如下：
+在 2023 年 3 月 8 日提交的 Issue #3562（Karpenter v0.26.1 / EKS v1.24.10）中[[8]](https://github.com/aws/karpenter-provider-aws/issues/3562)，报告者在 `gpu-spot` Provisioner 上运行了配置最长 10 分钟优雅终止期及 `PodDisruptionBudget`（PDB）的 GPU 作业。节点真实事件序列如下：
 - **T−22m**：收到 `InstanceSpotRebalanceRecommendation`；
 - **T−19m**：AWS 发出 `InstanceSpotInterrupted`（2 分钟中断通知），kubelet 标记 `NodeNotSchedulable`；
 - **T−17m**：满 2 分钟窗口后 EC2 强制终止实例，节点报 `NodeTerminatingOnInterruption`、`InstanceTerminating` 并转为 `NodeNotReady`；
-- **T−16m 至快照时刻（约 16 分钟）**：底层 EC2 实例已在云控制台消失，Karpenter 仍因 PDB 阻断在 T−16m 记录 `FailedInflightCheck`（日志报 `Can't drain node, PDB foo/bar is blocking evictions`），并自 T−19m 起的 19 分钟内累计 10 次 `FailedDraining`。同期 `cloud-node-lifecycle-controller` 在 16 分钟内连续触发 145 次 `DeletingNode`，全被 Karpenter 的节点 Finalizer 拦截，节点滞留僵尸态，完整日志显示约 18 分钟后才被删掉[[25]](https://github.com/aws/karpenter-provider-aws/issues/3562)。
+- **T−16m 至快照时刻（约 16 分钟）**：底层 EC2 实例已在云控制台消失，Karpenter 仍因 PDB 阻断在 T−16m 记录 `FailedInflightCheck`（日志报 `Can't drain node, PDB foo/bar is blocking evictions`），并自 T−19m 起的 19 分钟内累计 10 次 `FailedDraining`。同期 `cloud-node-lifecycle-controller` 在 16 分钟内连续触发 145 次 `DeletingNode`，全被 Karpenter 的节点 Finalizer 拦截，节点滞留僵尸态，完整日志显示约 18 分钟后才被删掉[[8]](https://github.com/aws/karpenter-provider-aws/issues/3562)。
 
-社区用户 `liorfranko` 证实大规模 Spot 中断超过 PDB 容忍比例时会出现同样僵局，只能手动 `kubectl patch node <nodes> -p '{"metadata":{"finalizers":null}}' --type=merge` 强删 Finalizer 恢复[[25]](https://github.com/aws/karpenter-provider-aws/issues/3562)。更早的 Issue #3383（2023 年 2 月 10 日，Karpenter v0.23.0）则显示 `karpenter.sh/do-not-evict` 注解虽按文档仅阻止自愿缩容，在旧版里却同样拦住了非自愿 Spot 中断排空[[26]](https://github.com/aws/karpenter-provider-aws/issues/3383)。两起问题分别于 2023 年 2 月和 5 月在上游修复，现行文档亦明文规定 `do-not-disrupt` 与阻塞型 PDB 无法阻拦非自愿中断与修复，且排空不得越过节点 `terminationGracePeriod`[[9]](https://karpenter.sh/docs/concepts/disruption/)。部署 Spot GPU 负载时，Pod 优雅终止期需短于云中断窗口，且 PDB 不能卡死批量抢占。
+社区用户 `liorfranko` 证实大规模 Spot 中断超过 PDB 容忍比例时会出现同样僵局，只能手动 `kubectl patch node <nodes> -p '{"metadata":{"finalizers":null}}' --type=merge` 强删 Finalizer 恢复[[8]](https://github.com/aws/karpenter-provider-aws/issues/3562)。更早的 Issue #3383（2023 年 2 月 10 日，Karpenter v0.23.0）则显示 `karpenter.sh/do-not-evict` 注解虽按文档仅阻止自愿缩容，在旧版里却同样拦住了非自愿 Spot 中断排空[[9]](https://github.com/aws/karpenter-provider-aws/issues/3383)。两起问题分别于 2023 年 2 月和 5 月在上游修复，现行文档亦明文规定 `do-not-disrupt` 与阻塞型 PDB 无法阻拦非自愿中断与修复，且排空不得越过节点 `terminationGracePeriod`[[14]](https://karpenter.sh/docs/concepts/disruption/)。部署 Spot GPU 负载时，Pod 优雅终止期需短于云中断窗口，且 PDB 不能卡死批量抢占。
 
 ![2 分钟 Spot 窗口遇 PDB 阻塞，已销毁节点卡死 16 分钟](assets/04-train-infer-colocation/fig-09.svg)
 
 ### 5.2 【公开事件·审计报告】FlashInfer 在 CUDA MPS 限额下按缩减 SM 数分配却按物理 `%smid` 写入触发 Xid 31（Issue #9484 与 PR #9499，2026 年 11–12 月）
 
-2026 年 11 月 14 日，社区提交 FlashInfer Issue #9484，完整复现了 CUDA MPS 同卡限额下的底层越界崩塌[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。测试环境为 AWS `g7e.2xlarge` 单卡 NVIDIA RTX PRO 6000 Blackwell Server Edition（SM120，188 个物理 SM），宿主机开启 `nvidia-cuda-mps-control`、驱动 615.71.09（旧驱动 595.112.07 未触发）。客户端以 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=50` 运行 `vllm serve Qwen/Qwen3.6-27B-FP8`（vLLM 0.33.0、FlashInfer 0.7.2.post1）。
+2026 年 11 月 14 日，社区提交 FlashInfer Issue #9484，完整复现了 CUDA MPS 同卡限额下的底层越界崩塌[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。测试环境为 AWS `g7e.2xlarge` 单卡 NVIDIA RTX PRO 6000 Blackwell Server Edition（SM120，188 个物理 SM），宿主机开启 `nvidia-cuda-mps-control`、驱动 615.71.09（旧驱动 595.112.07 未触发）。客户端以 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=50` 运行 `vllm serve Qwen/Qwen3.6-27B-FP8`（vLLM 0.33.0、FlashInfer 0.7.2.post1）。
 
-引擎调用 FlashInfer GDN Prefill 内核时触发 `RuntimeError: CUDA driver error: an illegal memory access was encountered`。`#9484` 贴出的堆栈来自开启 `CUDA_LAUNCH_BLOCKING=1` 且关闭 vLLM CUDA Graph 的复现日志，其关联上游 vLLM 报告在默认启动的 CUDA Graph 捕获阶段即崩溃。宿主机 `dmesg` 记录 `NVRM: Xid (PCI:0000:2b:00): 31 ... MMU Fault: ENGINE GRAPHICS GPC6 GPCCLIENT_T1_12 faulted @ 0x7a02_1ae00000. Fault is of type FAULT_PDE ACCESS_TYPE_VIRT_WRITE`[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
+引擎调用 FlashInfer GDN Prefill 内核时触发 `RuntimeError: CUDA driver error: an illegal memory access was encountered`。`#9484` 贴出的堆栈来自开启 `CUDA_LAUNCH_BLOCKING=1` 且关闭 vLLM CUDA Graph 的复现日志，其关联上游 vLLM 报告在默认启动的 CUDA Graph 捕获阶段即崩溃。宿主机 `dmesg` 记录 `NVRM: Xid (PCI:0000:2b:00): 31 ... MMU Fault: ENGINE GRAPHICS GPC6 GPCCLIENT_T1_12 faulted @ 0x7a02_1ae00000. Fault is of type FAULT_PDE ACCESS_TYPE_VIRT_WRITE`[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
 
-根因是软硬件约定错位：FlashInfer GDN Prefill 包装层（`delta_rule_sm120.py` 及 `sm90` 变体）按进程可见 SM 数分配工作区 `workspace_size = get_device_sm_count(device) * 128`。在 50% MPS 限额下驱动汇报 `multi_processor_count = 94`，仅申请 $`94 \times 128 = 12{,}032`$ 字节（实分 12,288 字节，末址紧贴 `0x7a021ae00000`），但内核按物理 `%smid` 寄存器寻址 `g_tensormaps.iterator + smid() * 128`。独立 CuPy 探针证实，驱动 615.71.09 在 50% / 25% / 10% MPS 限额下虽汇报 94 / 46 / 18 个 SM，实际调度线程块落在了物理 `%smid` 0–107 / 0–59 / 0–27（旧驱动 595.112.07 落在 0–93 / 0–45 / 0–17）[[23]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。落在 96–107 号物理 SM 的写入直接越界，遇未映射页即报 `Xid 31`，若下一页已映射则演变为静默张量损坏。
+根因是软硬件约定错位：FlashInfer GDN Prefill 包装层（`delta_rule_sm120.py` 及 `sm90` 变体）按进程可见 SM 数分配工作区 `workspace_size = get_device_sm_count(device) * 128`。在 50% MPS 限额下驱动汇报 `multi_processor_count = 94`，仅申请 $`94 \times 128 = 12{,}032`$ 字节（实分 12,288 字节，末址紧贴 `0x7a021ae00000`），但内核按物理 `%smid` 寄存器寻址 `g_tensormaps.iterator + smid() * 128`。独立 CuPy 探针证实，驱动 615.71.09 在 50% / 25% / 10% MPS 限额下虽汇报 94 / 46 / 18 个 SM，实际调度线程块落在了物理 `%smid` 0–107 / 0–59 / 0–27（旧驱动 595.112.07 落在 0–93 / 0–45 / 0–17）[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。落在 96–107 号物理 SM 的写入直接越界，遇未映射页即报 `Xid 31`，若下一页已映射则演变为静默张量损坏。
 
-2026 年 12 月 4 日合入的 PR #9499 通过设备侧单线程 NVRTC 探针读取硬件上界寄存器 `%nsmid` 替代 `multi_processor_count` 修复了该缺陷[[24]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。该事件同时放大了第 4 章的架构警示：驱动升级会改变 MPS 下的物理 `%smid` 映射，而 NVIDIA MPS 会把不可恢复的 `Xid 31` 广播给同卡全部客户端[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)，让一次离线或单租户核函数越界直接连带受波及同卡在线推理进程。
+2026 年 12 月 4 日合入的 PR #9499 通过设备侧单线程 NVRTC 探针读取硬件上界寄存器 `%nsmid` 替代 `multi_processor_count` 修复了该缺陷[[10]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。该事件同时放大了第 4 章的架构警示：驱动升级会改变 MPS 下的物理 `%smid` 映射，而 NVIDIA MPS 会把不可恢复的 `Xid 31` 广播给同卡全部客户端[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)，让一次离线或单租户核函数越界直接连带受波及同卡在线推理进程。
 
 ### 5.3 【示意】早高峰冷路径抢回超时叠加未隔离混部诱发的级联 SLO 违约
 
@@ -334,49 +334,49 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 [4] Microsoft Azure. About Azure Spot Virtual Machines — Microsoft Learn (2026) [https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms](https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms)
 
-[5] NVIDIA. Multi-Process Service (MPS) Overview — NVIDIA GPU Management and Deployment Documentation (2026) [https://docs.nvidia.com/deploy/mps/index.html](https://docs.nvidia.com/deploy/mps/index.html)
+[5] Yao Fu, Leyang Xue, Yeqi Huang, Andrei-Octavian Brabete, Dmitrii Ustiugov, Yuvraj Patel, Luo Mai. ServerlessLLM: Low-Latency Serverless Inference for Large Language Models. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/fu](https://www.usenix.org/conference/osdi24/presentation/fu)
 
 [6] NVIDIA. When to Use MPS (Resource Provisioning & Error Containment) — NVIDIA MPS Documentation (2026) [https://docs.nvidia.com/deploy/mps/when-to-use-mps.html](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)
 
-[7] NVIDIA. Green Contexts — CUDA Driver API Reference Manual (2026) [https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html)
+[7] FlashInfer Contributors. Issue #9484: [Bug] GDN prefill writes past its tensor-map workspace under CUDA MPS with a thread share below 100% (driver 615.71.09). GitHub (2026) [https://github.com/flashinfer-ai/flashinfer/issues/9484](https://github.com/flashinfer-ai/flashinfer/issues/9484)
 
-[8] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
+[8] AWS Karpenter Provider Contributors. Issue #3562: Karpenter takes a long time to delete nodes that have been removed by AWS via spot interruption. GitHub (2023) [https://github.com/aws/karpenter-provider-aws/issues/3562](https://github.com/aws/karpenter-provider-aws/issues/3562)
 
-[9] Karpenter Authors. Disruption — Karpenter Documentation (2026) [https://karpenter.sh/docs/concepts/disruption/](https://karpenter.sh/docs/concepts/disruption/)
+[9] AWS Karpenter Provider Contributors. Issue #3383: Karpenter doesn't completely drain nodes that receive a spot interruption warning when running pods with do-not-evict annotation. GitHub (2023) [https://github.com/aws/karpenter-provider-aws/issues/3383](https://github.com/aws/karpenter-provider-aws/issues/3383)
 
-[10] Kubernetes Authors. Node Shutdowns — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)
+[10] FlashInfer Contributors. Pull Request #9499: fix(gdn): size prefill tensor-map workspace by %nsmid under MPS (#9484). GitHub (2026) [https://github.com/flashinfer-ai/flashinfer/pull/9499](https://github.com/flashinfer-ai/flashinfer/pull/9499)
 
 [11] Wencong Xiao, Shiru Ren, Yong Li, Yang Zhang, Pengyang Hou, Zhi Li, Yihui Feng, Wei Lin, Yangqing Jia. AntMan: Dynamic Scaling on GPU Clusters for Deep Learning. USENIX OSDI '20 (2020) [https://www.usenix.org/conference/osdi20/presentation/xiao](https://www.usenix.org/conference/osdi20/presentation/xiao)
 
-[12] Zhihao Bai, Zhen Zhang, Yibo Zhu, Xin Jin. PipeSwitch: Fast Pipelined Context Switching for Deep Learning Applications. USENIX OSDI '20 (2020) [https://www.usenix.org/conference/osdi20/presentation/bai](https://www.usenix.org/conference/osdi20/presentation/bai)
+[12] Dharma Shukla, Muthian Sivathanu, Srinidhi Viswanatha, Bhargav Gulavani, Rimma Nehme, Amey Agrawal, Chen Chen, Nipun Kwatra, Ramachandran Ramjee, Pankaj Sharma, Atul Katiyar, Vipul Modi, Vaibhav Sharma, Abhishek Singh, Shreshth Singhal, Kaustubh Welankar, Lu Xun, Ravi Anupindi, Karthik Elangovan, Hasibur Rahman, Zhou Lin, Rahul Seetharaman, Cheng Xu, Eddie Ailijiang, Suresh Krishnappa, Mark Russinovich. Singularity: Planet-Scale, Preemptive and Elastic Scheduling of AI Workloads. arXiv:2202.07848 (2022) [https://arxiv.org/abs/2202.07848](https://arxiv.org/abs/2202.07848)
 
-[13] Mingcong Han, Hanze Zhang, Rong Chen, Haibo Chen. Microsecond-scale Preemption for Concurrent GPU-accelerated DNN Inferences (REEF). USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/han](https://www.usenix.org/conference/osdi22/presentation/han)
+[13] Kubernetes Authors. Node Shutdowns — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)
 
-[14] Zongheng Yang, Zhanghao Wu, Michael Luo, Wei-Lin Chiang, Romil Bhardwaj, Woosuk Kwon, Siyuan Zhuang, Frank Sifei Luan, Gautam Mittal, Scott Shenker, Ion Stoica. SkyPilot: An Intercloud Broker for Sky Computing. USENIX NSDI '23 (2023) [https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)
+[14] Karpenter Authors. Disruption — Karpenter Documentation (2026) [https://karpenter.sh/docs/concepts/disruption/](https://karpenter.sh/docs/concepts/disruption/)
 
-[15] John Thorpe, Pengzhan Zhao, Jonathan Eyolfson, Yifan Qiao, Zhihao Jia, Minjia Zhang, Ravi Netravali, Guoqing Harry Xu. Bamboo: Making Preemptible Instances Resilient for Affordable Training of Large DNNs. USENIX NSDI '23 (2023) [https://www.usenix.org/conference/nsdi23/presentation/thorpe](https://www.usenix.org/conference/nsdi23/presentation/thorpe)
+[15] Zongheng Yang, Zhanghao Wu, Michael Luo, Wei-Lin Chiang, Romil Bhardwaj, Woosuk Kwon, Siyuan Zhuang, Frank Sifei Luan, Gautam Mittal, Scott Shenker, Ion Stoica. SkyPilot: An Intercloud Broker for Sky Computing. USENIX NSDI '23 (2023) [https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng](https://www.usenix.org/conference/nsdi23/presentation/yang-zongheng)
 
-[16] Xupeng Miao, Chunan Shi, Jiangfei Duan, Xiaoli Xi, Dahua Lin, Bin Cui, Zhihao Jia. SpotServe: Serving Generative Large Language Models on Preemptible Instances. ACM ASPLOS '24, arXiv:2311.15566 (2024) [https://arxiv.org/abs/2311.15566](https://arxiv.org/abs/2311.15566)
+[16] Sanjith Athlur, Nitika Saran, Muthian Sivathanu, Ramachandran Ramjee, Nipun Kwatra. Varuna: Scalable, Low-cost Training of Massive Deep Learning Models. ACM EuroSys '22, arXiv:2111.04007 (2022) [https://arxiv.org/abs/2111.04007](https://arxiv.org/abs/2111.04007)
 
-[17] Jiangfei Duan, Runyu Lu, Haojie Duanmu, Xiuhong Li, Xingcheng Zhang, Dahua Lin, Ion Stoica, Hao Zhang. MuxServe: Flexible Spatial-Temporal Multiplexing for Multiple LLM Serving. ICML '24, arXiv:2404.02015 (2024) [https://arxiv.org/abs/2404.02015](https://arxiv.org/abs/2404.02015)
+[17] John Thorpe, Pengzhan Zhao, Jonathan Eyolfson, Yifan Qiao, Zhihao Jia, Minjia Zhang, Ravi Netravali, Guoqing Harry Xu. Bamboo: Making Preemptible Instances Resilient for Affordable Training of Large DNNs. USENIX NSDI '23 (2023) [https://www.usenix.org/conference/nsdi23/presentation/thorpe](https://www.usenix.org/conference/nsdi23/presentation/thorpe)
 
-[18] Yao Fu, Leyang Xue, Yeqi Huang, Andrei-Octavian Brabete, Dmitrii Ustiugov, Yuvraj Patel, Luo Mai. ServerlessLLM: Low-Latency Serverless Inference for Large Language Models. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/fu](https://www.usenix.org/conference/osdi24/presentation/fu)
+[18] Xupeng Miao, Chunan Shi, Jiangfei Duan, Xiaoli Xi, Dahua Lin, Bin Cui, Zhihao Jia. SpotServe: Serving Generative Large Language Models on Preemptible Instances. ACM ASPLOS '24, arXiv:2311.15566 (2024) [https://arxiv.org/abs/2311.15566](https://arxiv.org/abs/2311.15566)
 
-[19] Sanjith Athlur, Nitika Saran, Muthian Sivathanu, Ramachandran Ramjee, Nipun Kwatra. Varuna: Scalable, Low-cost Training of Massive Deep Learning Models. ACM EuroSys '22, arXiv:2111.04007 (2022) [https://arxiv.org/abs/2111.04007](https://arxiv.org/abs/2111.04007)
+[19] Zhihao Bai, Zhen Zhang, Yibo Zhu, Xin Jin. PipeSwitch: Fast Pipelined Context Switching for Deep Learning Applications. USENIX OSDI '20 (2020) [https://www.usenix.org/conference/osdi20/presentation/bai](https://www.usenix.org/conference/osdi20/presentation/bai)
 
-[20] Dharma Shukla, Muthian Sivathanu, Srinidhi Viswanatha, Bhargav Gulavani, Rimma Nehme, Amey Agrawal, Chen Chen, Nipun Kwatra, Ramachandran Ramjee, Pankaj Sharma, Atul Katiyar, Vipul Modi, Vaibhav Sharma, Abhishek Singh, Shreshth Singhal, Kaustubh Welankar, Lu Xun, Ravi Anupindi, Karthik Elangovan, Hasibur Rahman, Zhou Lin, Rahul Seetharaman, Cheng Xu, Eddie Ailijiang, Suresh Krishnappa, Mark Russinovich. Singularity: Planet-Scale, Preemptive and Elastic Scheduling of AI Workloads. arXiv:2202.07848 (2022) [https://arxiv.org/abs/2202.07848](https://arxiv.org/abs/2202.07848)
+[20] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
-[21] Wei Zhao, Anand Jayarajan, Gennady Pekhimenko. Tally: Non-Intrusive Performance Isolation for Concurrent Deep Learning Workloads. ACM ASPLOS '25, arXiv:2410.07381 (2025) [https://arxiv.org/abs/2410.07381](https://arxiv.org/abs/2410.07381)
+[21] NVIDIA. Multi-Process Service (MPS) Overview — NVIDIA GPU Management and Deployment Documentation (2026) [https://docs.nvidia.com/deploy/mps/index.html](https://docs.nvidia.com/deploy/mps/index.html)
 
-[22] Foteini Strati, Xianzhe Ma, Ana Klimovic. Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications. ACM EuroSys '24 (2024) [https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf](https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf)
+[22] NVIDIA. Green Contexts — CUDA Driver API Reference Manual (2026) [https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GREEN__CONTEXTS.html)
 
-[23] FlashInfer Contributors. Issue #9484: [Bug] GDN prefill writes past its tensor-map workspace under CUDA MPS with a thread share below 100% (driver 615.71.09). GitHub (2026) [https://github.com/flashinfer-ai/flashinfer/issues/9484](https://github.com/flashinfer-ai/flashinfer/issues/9484)
+[23] Mingcong Han, Hanze Zhang, Rong Chen, Haibo Chen. Microsecond-scale Preemption for Concurrent GPU-accelerated DNN Inferences (REEF). USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/han](https://www.usenix.org/conference/osdi22/presentation/han)
 
-[24] FlashInfer Contributors. Pull Request #9499: fix(gdn): size prefill tensor-map workspace by %nsmid under MPS (#9484). GitHub (2026) [https://github.com/flashinfer-ai/flashinfer/pull/9499](https://github.com/flashinfer-ai/flashinfer/pull/9499)
+[24] Foteini Strati, Xianzhe Ma, Ana Klimovic. Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications. ACM EuroSys '24 (2024) [https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf](https://anakli.inf.ethz.ch/papers/orion_eurosys24.pdf)
 
-[25] AWS Karpenter Provider Contributors. Issue #3562: Karpenter takes a long time to delete nodes that have been removed by AWS via spot interruption. GitHub (2023) [https://github.com/aws/karpenter-provider-aws/issues/3562](https://github.com/aws/karpenter-provider-aws/issues/3562)
+[25] Wei Zhao, Anand Jayarajan, Gennady Pekhimenko. Tally: Non-Intrusive Performance Isolation for Concurrent Deep Learning Workloads. ACM ASPLOS '25, arXiv:2410.07381 (2025) [https://arxiv.org/abs/2410.07381](https://arxiv.org/abs/2410.07381)
 
-[26] AWS Karpenter Provider Contributors. Issue #3383: Karpenter doesn't completely drain nodes that receive a spot interruption warning when running pods with do-not-evict annotation. GitHub (2023) [https://github.com/aws/karpenter-provider-aws/issues/3383](https://github.com/aws/karpenter-provider-aws/issues/3383)
+[26] Jiangfei Duan, Runyu Lu, Haojie Duanmu, Xiuhong Li, Xingcheng Zhang, Dahua Lin, Ion Stoica, Hao Zhang. MuxServe: Flexible Spatial-Temporal Multiplexing for Multiple LLM Serving. ICML '24, arXiv:2404.02015 (2024) [https://arxiv.org/abs/2404.02015](https://arxiv.org/abs/2404.02015)
 
 ---
 

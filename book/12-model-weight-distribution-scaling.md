@@ -4,9 +4,9 @@
 
 ## 核心结论
 
-- **70B 冷启动五段串行，裸拉一次耗 543.2 s（9.05 min）**：对齐 [AI-09](./09-inference-queueing-kv-memory.md) 的 Llama 3.1 70B BF16 口径（70.55B 参数、141.11 GB 十进制 / 131.42 GiB 二进制权重[[21]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)）与 18.0 GB 压缩 / 42.0 GB 解压镜像，`calc/12.py` 算例拆解为冷节点（120.0 s）+ 10 Gbps 镜像解压（88.0 s）+ 10 Gbps 权重下载（141.1 s）+ 默认 `safetensors` 加载（64.1 s）+ 冷编译与图捕获（130.0 s）= 543.2 s。经预拉镜像、100 Gbps P2P 与编译缓存（T4）可压至 71.2 s（快 7.63×），本地 NVMe（T5）降至 55.1 s（快 9.86×），主机 DRAM 休眠唤醒（T6）压至 17.0 s（快 31.90×）。这一路径与 ServerlessLLM 通过多级近 GPU 存储降延迟 10–200 倍的方向一致[[1]](https://www.usenix.org/conference/osdi24/presentation/fu)。
-- **并发扩容下源站直拉触发惊群坍塌，P2P 网格削掉九成以上出口**：共享 40 Gbps（5.0 GB/s 有效）源站下，同时扩容 16 个 70B 副本会把单副本带宽挤塌到 0.31 GB/s，权重下载拖到 451.5 s、出口 2.26 TB；32 副本退化至 0.16 GB/s、903.1 s 与 4.52 TB。引入 Dragonfly 或 Uber Kraken 一类 P2P 网格后[[12]](https://github.com/dragonflyoss/dragonfly)[[13]](https://github.com/uber/kraken)，冷源首拉仅拉 1 份（0.14 TB），16 / 32 副本分别省 93.75% 与 96.88% 出口，集群热种 100 Gbps 互传 21.3–22.6 s 完成。
-- **LLM 容器改用 SOCI 并行拉取与机内流式直灌**：AWS SOCI v0.11.0 补齐非懒加载 `parallel_pull_unpack` 模式[[9]](https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md)[[10]](https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0)，多流分块下载加多核解压将 88.0 s 压至 22.2 s 且无 FUSE 读放大。权重侧用 Run:ai Model Streamer、Tensorizer 或 FastSafetensors 直接并行灌入 HBM[[2]](https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/)[[3]](https://docs.vllm.ai/en/stable/models/extensions/tensorizer/)[[7]](https://github.com/foundation-model-stack/fastsafetensors)，其中 FastSafetensors 在 CLOUD '25 实测快 4.8–7.5 倍、4 卡 NVMe+GDS 达 26.4 GB/s，并按 KServe PR #4970 关闭冗余 `storageInitializer` 落盘[[25]](https://github.com/kserve/kserve/pull/4970)。
+- **70B 冷启动五段串行，裸拉一次耗 543.2 s（9.05 min）**：对齐 [AI-09](./09-inference-queueing-kv-memory.md) 的 Llama 3.1 70B BF16 口径（70.55B 参数、141.11 GB 十进制 / 131.42 GiB 二进制权重[[1]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)）与 18.0 GB 压缩 / 42.0 GB 解压镜像，`calc/12.py` 算例拆解为冷节点（120.0 s）+ 10 Gbps 镜像解压（88.0 s）+ 10 Gbps 权重下载（141.1 s）+ 默认 `safetensors` 加载（64.1 s）+ 冷编译与图捕获（130.0 s）= 543.2 s。经预拉镜像、100 Gbps P2P 与编译缓存（T4）可压至 71.2 s（快 7.63×），本地 NVMe（T5）降至 55.1 s（快 9.86×），主机 DRAM 休眠唤醒（T6）压至 17.0 s（快 31.90×）。这一路径与 ServerlessLLM 通过多级近 GPU 存储降延迟 10–200 倍的方向一致[[2]](https://www.usenix.org/conference/osdi24/presentation/fu)。
+- **并发扩容下源站直拉触发惊群坍塌，P2P 网格削掉九成以上出口**：共享 40 Gbps（5.0 GB/s 有效）源站下，同时扩容 16 个 70B 副本会把单副本带宽挤塌到 0.31 GB/s，权重下载拖到 451.5 s、出口 2.26 TB；32 副本退化至 0.16 GB/s、903.1 s 与 4.52 TB。引入 Dragonfly 或 Uber Kraken 一类 P2P 网格后[[3]](https://github.com/dragonflyoss/dragonfly)[[4]](https://github.com/uber/kraken)，冷源首拉仅拉 1 份（0.14 TB），16 / 32 副本分别省 93.75% 与 96.88% 出口，集群热种 100 Gbps 互传 21.3–22.6 s 完成。
+- **LLM 容器改用 SOCI 并行拉取与机内流式直灌**：AWS SOCI v0.11.0 补齐非懒加载 `parallel_pull_unpack` 模式[[5]](https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md)[[6]](https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0)，多流分块下载加多核解压将 88.0 s 压至 22.2 s 且无 FUSE 读放大。权重侧用 Run:ai Model Streamer、Tensorizer 或 FastSafetensors 直接并行灌入 HBM[[7]](https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/)[[8]](https://docs.vllm.ai/en/stable/models/extensions/tensorizer/)[[9]](https://github.com/foundation-model-stack/fastsafetensors)，其中 FastSafetensors 在 CLOUD '25 实测快 4.8–7.5 倍、4 卡 NVMe+GDS 达 26.4 GB/s，并按 KServe PR #4970 关闭冗余 `storageInitializer` 落盘[[10]](https://github.com/kserve/kserve/pull/4970)。
 - **冷启动每慢 1 分钟，Warm Pool 冗余成本刚性膨胀**：检测滞后 $`T_{\text{detect}} = 30\text{ s}`$、安全水位 80%、流量增速 10%/min 时，最小热池满足 $`h_{\min} = \alpha T_{\text{eff}}`$。T1（543.2 s，$`T_{\text{eff}} = 9.55\text{ min}`$）需 95.5% 热池（触发水位 40.9%），20 活跃副本机群（80×H100）要多养 80 张空卡（按 3 USD/卡时示意月耗 172,800 USD）。压到 T5（55.1 s，1.42 min）后热池缩至 14.2%（触发 70.1%），仅需 12 张卡（25,920 USD/月），净省 68 卡。
 - **CPU/算力 HPA 全程哑火，KV 水位叠加等待队列双信号守住 TTFT SLO**：在 32→74 req/s 五分钟爬坡仿真（$`T_{\text{boot}} = 71.2\text{ s}`$）中，CPU 封顶 33.3%、Tensor Core 封顶 46.0%，70% HPA 全程 0 次触发，TTFT 冲至 383.70 s、破线 423 s。仅靠 `vllm:num_requests_waiting >= 2` 要等到 $`t = 180\text{ s}`$ 才触发，峰值 TTFT 38.11 s。改用 `vllm:kv_cache_usage_perc >= 65%` 提前 75 s 于 $`t = 105\text{ s}`$ 触发并叠加队列幅值，峰值 TTFT 压至 10.57 s；再配 16.7% 热池（14 副本），全程最高 TTFT 0.63 s、破线 0 s。
 
@@ -29,9 +29,9 @@
 
 ### 1.1 常规微服务与 70B 推理实例的量级断层
 
-依据 Meta Llama 3.1 70B Instruct 的 `config.json`[[21]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)（口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)），模型含 80 层、`hidden_size=8192`、64 查询头、8 组 GQA 键值头、中间层 28,672 与 128,256 词表，精确参数量 70,553,706,496（70.55B），BF16 权重总计 141.11 GB（十进制）即 131.42 GiB（二进制）。4×H100 SXM（TP=4）实例除 141.11 GB 权重外，还需拉取含 CUDA、NCCL、PyTorch、FlashAttention 与 vLLM 的容器镜像；压缩通常 12–25 GB、解压 30–55 GB，`calc/12.py` 取 18.0 GB / 42.0 GB 基准。
+依据 Meta Llama 3.1 70B Instruct 的 `config.json`[[1]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)（口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)），模型含 80 层、`hidden_size=8192`、64 查询头、8 组 GQA 键值头、中间层 28,672 与 128,256 词表，精确参数量 70,553,706,496（70.55B），BF16 权重总计 141.11 GB（十进制）即 131.42 GiB（二进制）。4×H100 SXM（TP=4）实例除 141.11 GB 权重外，还需拉取含 CUDA、NCCL、PyTorch、FlashAttention 与 vLLM 的容器镜像；压缩通常 12–25 GB、解压 30–55 GB，`calc/12.py` 取 18.0 GB / 42.0 GB 基准。
 
-体量跃升之外，推理副本还包含两类常规微服务不存在的重型初始化：一是按 TP=4 跨卡切片并经主机内存与 PCIe 写入每卡 32.85 GiB HBM（节点拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；二是 vLLM V1 默认启用 `torch.compile` 算子融合、显存探针（Profile Run）与数十档批大小的 CUDA Graph 预捕获[[4]](https://docs.vllm.ai/en/stable/design/torch_compile/)[[22]](https://github.com/vllm-project/vllm/issues/19824)。未优化集群里这五段严格串行，前一段未结束则后一段无法开始，直接累加为漫长的纯滞后 $`T_{\text{boot}}`$。
+体量跃升之外，推理副本还包含两类常规微服务不存在的重型初始化：一是按 TP=4 跨卡切片并经主机内存与 PCIe 写入每卡 32.85 GiB HBM（节点拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；二是 vLLM V1 默认启用 `torch.compile` 算子融合、显存探针（Profile Run）与数十档批大小的 CUDA Graph 预捕获[[11]](https://docs.vllm.ai/en/stable/design/torch_compile/)[[12]](https://github.com/vllm-project/vllm/issues/19824)。未优化集群里这五段严格串行，前一段未结束则后一段无法开始，直接累加为漫长的纯滞后 $`T_{\text{boot}}`$。
 
 ### 1.2 从触发扩容到 Ready 的五阶段端到端预算
 
@@ -63,7 +63,7 @@ kubectl logs "$POD" -n "$NS" | grep -E "Loading weights|torch_compile_cache|Dyna
 
 ### 1.3 传统 CPU 与 GPU 算力 HPA 为何在推理池上失灵
 
-Kubernetes HPA 的标准扩缩公式为[[18]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)：
+Kubernetes HPA 的标准扩缩公式为[[13]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)：
 
 $$\text{desiredReplicas} = \left\lceil \text{currentReplicas} \times \frac{\text{currentMetricValue}}{\text{desiredMetricValue}} \right\rceil$$
 
@@ -72,7 +72,7 @@ $$\text{desiredReplicas} = \left\lceil \text{currentReplicas} \times \frac{\text
 - **GPU Duty Cycle（`DCGM_FI_DEV_GPU_UTIL`）二值化饱和**：该指标只统计采样期内是否有任意 Kernel 在跑（遥测口径见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)），1 条流式请求就足以将其顶到 90%–100%，完全分辨不出 1 并发与 100 并发。
 - **Tensor Core 活跃度（`DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`）被带宽墙压低**：[AI-09](./09-inference-queueing-kv-memory.md) Roofline 算例已证，4×H100 跑 70B Decode 满池时算术强度仅 58.4 FLOP/B，实得算力仅占有效屋顶 26.0%。在 `calc/12.py` 仿真中，Tensor Core 峰值止步 46.0%，70% 目标全程哑火；若按低利用率缩容，反会在高并发 Decode 期误杀健康副本。
 
-推理集群的真实饱和度由引擎内部指标 `vllm:kv_cache_usage_perc` 与 `vllm:num_requests_waiting` 直接刻画[[5]](https://docs.vllm.ai/en/stable/usage/metrics/)。
+推理集群的真实饱和度由引擎内部指标 `vllm:kv_cache_usage_perc` 与 `vllm:num_requests_waiting` 直接刻画[[14]](https://docs.vllm.ai/en/stable/usage/metrics/)。
 
 ## 第 2 章 · 镜像与权重分发加速：懒加载陷阱、SOCI 并行、P2P/RDMA 与本地 NVMe
 
@@ -80,11 +80,11 @@ $$\text{desiredReplicas} = \left\lceil \text{currentReplicas} \times \frac{\text
 
 ### 2.1 镜像惰性加载的适用边界：eStargz、SOCI 与并行拉取
 
-默认 containerd `overlayfs` 串行拉取加单核 gzip 解压（底层见 [SYS-12](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)），18.0 GB 压缩 / 42.0 GB 解压在 1.0 GB/s 网络与 0.6 GB/s 解压下耗 88.0 s。社区两条懒加载路线分别是改写层格式的 containerd `stargz-snapshotter`（eStargz）[[11]](https://github.com/containerd/stargz-snapshotter) 与不改动原镜像、外挂 zTOC 索引的 AWS `soci-snapshotter`（SOCI）[[8]](https://github.com/awslabs/soci-snapshotter)。
+默认 containerd `overlayfs` 串行拉取加单核 gzip 解压（底层见 [SYS-12](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)），18.0 GB 压缩 / 42.0 GB 解压在 1.0 GB/s 网络与 0.6 GB/s 解压下耗 88.0 s。社区两条懒加载路线分别是改写层格式的 containerd `stargz-snapshotter`（eStargz）[[15]](https://github.com/containerd/stargz-snapshotter) 与不改动原镜像、外挂 zTOC 索引的 AWS `soci-snapshotter`（SOCI）[[16]](https://github.com/awslabs/soci-snapshotter)。
 
-但在 LLM 推理镜像上，纯 FUSE 懒加载常适得其反：常规服务启动仅读 5%–15% 镜像字节，而 vLLM/SGLang 启动 `import torch` 并加载 CUDA/cuBLAS/FlashAttention/NCCL 动态库时，几秒内会密集扫过绝大部分文件。FUSE 把顺序本地读拆成数千次同步 HTTP Range 请求，反倒拖慢冷启动。AWS `soci-snapshotter` 因此在 2025 年 6 月 v0.11.0 引入非懒加载 `parallel_pull_unpack` 模式[[9]](https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md)[[10]](https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0)。该模式先以多连接分块并发下载落本地缓冲文件，再多核并行解压多层，将 88.0 s 压至 22.2 s（快 3.96×）且运行期零 FUSE 开销，前提是临时盘写带宽不设低上限。
+但在 LLM 推理镜像上，纯 FUSE 懒加载常适得其反：常规服务启动仅读 5%–15% 镜像字节，而 vLLM/SGLang 启动 `import torch` 并加载 CUDA/cuBLAS/FlashAttention/NCCL 动态库时，几秒内会密集扫过绝大部分文件。FUSE 把顺序本地读拆成数千次同步 HTTP Range 请求，反倒拖慢冷启动。AWS `soci-snapshotter` 因此在 2025 年 6 月 v0.11.0 引入非懒加载 `parallel_pull_unpack` 模式[[5]](https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md)[[6]](https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0)。该模式先以多连接分块并发下载落本地缓冲文件，再多核并行解压多层，将 88.0 s 压至 22.2 s（快 3.96×）且运行期零 FUSE 开销，前提是临时盘写带宽不设低上限。
 
-架构上将百 GB 权重与运行时镜像解耦：18 GB 代码镜像走 DaemonSet 预拉（T4/T5 仅 2.0 s 挂载）或 SOCI 并行拉取；权重通过 Kubernetes 只读 Image Volume 挂载[[19]](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/)，复用 OCI 鉴权与节点内容缓存，引擎小版本升级不触发百 GB 权重重拉：
+架构上将百 GB 权重与运行时镜像解耦：18 GB 代码镜像走 DaemonSet 预拉（T4/T5 仅 2.0 s 挂载）或 SOCI 并行拉取；权重通过 Kubernetes 只读 Image Volume 挂载[[17]](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/)，复用 OCI 鉴权与节点内容缓存，引擎小版本升级不触发百 GB 权重重拉：
 
 ```yaml
 volumes:
@@ -108,13 +108,13 @@ volumes:
 
 ![四条镜像与权重分发路线在扩容并发与运维成本上分化](assets/12-model-weight-distribution-scaling/fig-04.svg)
 
-直拉越过 $`K=4`$ 后带宽按 $`1/K`$ 坍塌：$`K=16`$ 拖到 451.5 s、流出 2.26 TB；$`K=32`$ 退化至 0.16 GB/s、903.1 s（15.05 min）与 4.52 TB。CNCF 毕业项目 Dragonfly 通过 Seed Peer 从源站仅拉 1 份并经 `dfdaemon` 分片流式扩散[[12]](https://github.com/dragonflyoss/dragonfly)；Uber Kraken 在繁忙生产集群中日分发超 100 万个 Blob（含 10 万个 1 GB+ 对象），峰值 30 s 内分发 20,000 个 100 MB–1 GB 对象[[13]](https://github.com/uber/kraken)。算例中 P2P 冷源首拉仅出 0.14 TB（16 / 32 副本省 93.75% / 96.88%），32 副本稳在 142.9 s；发布前预热热种节点后，100 Gbps 东西向或 RDMA 网络（拥塞隔离见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）互传仅需 21.3–22.6 s。部署时需给 P2P 设独立带宽限速，避免冲刷在途 PD 分离 KV 传输网（[AI-10](./10-prefill-decode-disaggregation.md)）。
+直拉越过 $`K=4`$ 后带宽按 $`1/K`$ 坍塌：$`K=16`$ 拖到 451.5 s、流出 2.26 TB；$`K=32`$ 退化至 0.16 GB/s、903.1 s（15.05 min）与 4.52 TB。CNCF 毕业项目 Dragonfly 通过 Seed Peer 从源站仅拉 1 份并经 `dfdaemon` 分片流式扩散[[3]](https://github.com/dragonflyoss/dragonfly)；Uber Kraken 在繁忙生产集群中日分发超 100 万个 Blob（含 10 万个 1 GB+ 对象），峰值 30 s 内分发 20,000 个 100 MB–1 GB 对象[[4]](https://github.com/uber/kraken)。算例中 P2P 冷源首拉仅出 0.14 TB（16 / 32 副本省 93.75% / 96.88%），32 副本稳在 142.9 s；发布前预热热种节点后，100 Gbps 东西向或 RDMA 网络（拥塞隔离见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）互传仅需 21.3–22.6 s。部署时需给 P2P 设独立带宽限速，避免冲刷在途 PD 分离 KV 传输网（[AI-10](./10-prefill-decode-disaggregation.md)）。
 
 ![并发扩容到 32 副本，源站直拉拖至 903.1 s 而 P2P 稳在 22.6 s](assets/12-model-weight-distribution-scaling/fig-05.svg)
 
 ### 2.3 近 GPU 本地存储分层与局部性调度
 
-对高频热点模型，最快的传输是零网络传输。Fu 等人在 ServerlessLLM（OSDI '24）中利用 GPU 节点闲置的本地 NVMe 与大内存，结合顺序分块检查点格式、多级加载流水线与局部性感知调度，将冷启动与推理延迟降低 10–200 倍[[1]](https://www.usenix.org/conference/osdi24/presentation/fu)。在 Kubernetes 生态中，KServe 通过 `LocalModelCache`、`LocalModelNamespaceCache` 与 `LocalModelNodeGroup` CRD 将热点权重预拉到本地持久卷并由同节点多副本只读共享[[15]](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)，将网络段清零（T4 71.2 s → T5 55.1 s）。为避免本地盘容不足与硬亲和引发调度碎片（[AI-03](./03-topology-aware-placement.md)），生产中采用分层策略：主力热模型走 `LocalModelCache` 配软亲和，长尾模型走 Dragonfly P2P 网格。
+对高频热点模型，最快的传输是零网络传输。Fu 等人在 ServerlessLLM（OSDI '24）中利用 GPU 节点闲置的本地 NVMe 与大内存，结合顺序分块检查点格式、多级加载流水线与局部性感知调度，将冷启动与推理延迟降低 10–200 倍[[2]](https://www.usenix.org/conference/osdi24/presentation/fu)。在 Kubernetes 生态中，KServe 通过 `LocalModelCache`、`LocalModelNamespaceCache` 与 `LocalModelNodeGroup` CRD 将热点权重预拉到本地持久卷并由同节点多副本只读共享[[18]](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)，将网络段清零（T4 71.2 s → T5 55.1 s）。为避免本地盘容不足与硬亲和引发调度碎片（[AI-03](./03-topology-aware-placement.md)），生产中采用分层策略：主力热模型走 `LocalModelCache` 配软亲和，长尾模型走 Dragonfly P2P 网格。
 
 ## 第 3 章 · 机内加载与运行时预热：流式反序列化、`torch.compile` 缓存与 CUDA Graph
 
@@ -122,24 +122,24 @@ volumes:
 
 ### 3.1 从 `safetensors` 单流 `mmap` 到并行流式直灌 GPU
 
-Hugging Face `safetensors` 避免了 `pickle` 的安全隐患并支持零拷贝映射[[6]](https://huggingface.co/docs/safetensors/en/index)，但在 NFS/Lustre 上默认懒 `mmap` 会退化为浅队列随机小读（底层 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)），而串联落盘再单流切分拷 HBM（64.1 s）还容易抬高容器 RSS 触发 OOM。三条机内加速路径如下：
-- **Run:ai Model Streamer（`--load-format runai_streamer`）**：原生直读 `safetensors`，多线程并发经受控 CPU 环形缓冲流式灌入 GPU，支持本地盘与 S3/GCS/Azure Blob 及分布式流式[[2]](https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/)。配合 KServe PR #4970 关闭冗余 `storageInitializer` InitContainer[[25]](https://github.com/kserve/kserve/pull/4970)，网络与 HBM 流水线重叠（T3 56.4 s + 4.0 s 收尾，合计 60.4 s）：
+Hugging Face `safetensors` 避免了 `pickle` 的安全隐患并支持零拷贝映射[[19]](https://huggingface.co/docs/safetensors/en/index)，但在 NFS/Lustre 上默认懒 `mmap` 会退化为浅队列随机小读（底层 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)），而串联落盘再单流切分拷 HBM（64.1 s）还容易抬高容器 RSS 触发 OOM。三条机内加速路径如下：
+- **Run:ai Model Streamer（`--load-format runai_streamer`）**：原生直读 `safetensors`，多线程并发经受控 CPU 环形缓冲流式灌入 GPU，支持本地盘与 S3/GCS/Azure Blob 及分布式流式[[7]](https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/)。配合 KServe PR #4970 关闭冗余 `storageInitializer` InitContainer[[10]](https://github.com/kserve/kserve/pull/4970)，网络与 HBM 流水线重叠（T3 56.4 s + 4.0 s 收尾，合计 60.4 s）：
 
 ```bash
 vllm serve s3://prod-models/meta-llama/Llama-3.1-70B-Instruct --tensor-parallel-size 4 \
   --load-format runai_streamer --model-loader-extra-config '{"concurrency":16,"memory_limit":5368709120,"distributed":true}'
 ```
 
-- **FastSafetensors（`--load-format fastsafetensors`）**：面向本地 NVMe 与 3FS 等并行存储的多线程加载器，支持 GPUDirect Storage（GDS）。其引用的 CLOUD 2025 实测较默认反序列化快 4.8–7.5 倍，4 卡加载 Llama-70B 达 26.4 GB/s NVMe+GDS 吞吐[[7]](https://github.com/foundation-model-stack/fastsafetensors)。按保守 14.0 GB/s 有效吞吐算，141.11 GB 入 HBM 仅 10.1 s（T4/T5）。
-- **CoreWeave Tensorizer（`--load-format tensorizer`）**：预先将张量序列化为连续可流式格式（可选加密），运行期从盘、HTTP 或 S3 直接反序列化入 GPU，缩短启动时间并压低 CPU 内存峰值[[3]](https://docs.vllm.ai/en/stable/models/extensions/tensorizer/)，代价是维护离线转制制品。
+- **FastSafetensors（`--load-format fastsafetensors`）**：面向本地 NVMe 与 3FS 等并行存储的多线程加载器，支持 GPUDirect Storage（GDS）。其引用的 CLOUD 2025 实测较默认反序列化快 4.8–7.5 倍，4 卡加载 Llama-70B 达 26.4 GB/s NVMe+GDS 吞吐[[9]](https://github.com/foundation-model-stack/fastsafetensors)。按保守 14.0 GB/s 有效吞吐算，141.11 GB 入 HBM 仅 10.1 s（T4/T5）。
+- **CoreWeave Tensorizer（`--load-format tensorizer`）**：预先将张量序列化为连续可流式格式（可选加密），运行期从盘、HTTP 或 S3 直接反序列化入 GPU，缩短启动时间并压低 CPU 内存峰值[[8]](https://docs.vllm.ai/en/stable/models/extensions/tensorizer/)，代价是维护离线转制制品。
 
 ### 3.2 `torch.compile` 持久化缓存与缓存失效陷阱
 
-vLLM V1 默认启用 `torch.compile`[[4]](https://docs.vllm.ai/en/stable/design/torch_compile/)。Llama-70B-FP8（TP=8）冷编译中，Dynamo 字节码转换耗约 15 s、Inductor 编译耗约 70 s[[22]](https://github.com/vllm-project/vllm/issues/19824)。vLLM 会对配置因子做哈希后写入 `~/.cache/vllm/torch_compile_cache/<hash>/rank_0_0`（受 `VLLM_CACHE_ROOT` 控制）[[4]](https://docs.vllm.ai/en/stable/design/torch_compile/)。生产复用需防三类陷阱：其一，不在可写共享 PVC 上让多 Pod 并发冷写，改由发布期单副本 Job 在同型号 GPU 上离线预热后以只读卷挂载；其二，防止编排层把动态 Pod 或连接 ID 注入引擎配置污染目录哈希（见第 5.2 节 Dynamo #10695[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)）；其三，异构集群按 GPU SKU 隔离缓存路径，避免架构错配重编译。另需留意，vLLM 预编译的 FlashAttention 二进制仅覆盖 SM80/SM90，在非 SM80/SM90 卡型上还会在首条请求触发 30–60 s 动态 PTX 编译[[22]](https://github.com/vllm-project/vllm/issues/19824)。
+vLLM V1 默认启用 `torch.compile`[[11]](https://docs.vllm.ai/en/stable/design/torch_compile/)。Llama-70B-FP8（TP=8）冷编译中，Dynamo 字节码转换耗约 15 s、Inductor 编译耗约 70 s[[12]](https://github.com/vllm-project/vllm/issues/19824)。vLLM 会对配置因子做哈希后写入 `~/.cache/vllm/torch_compile_cache/<hash>/rank_0_0`（受 `VLLM_CACHE_ROOT` 控制）[[11]](https://docs.vllm.ai/en/stable/design/torch_compile/)。生产复用需防三类陷阱：其一，不在可写共享 PVC 上让多 Pod 并发冷写，改由发布期单副本 Job 在同型号 GPU 上离线预热后以只读卷挂载；其二，防止编排层把动态 Pod 或连接 ID 注入引擎配置污染目录哈希（见第 5.2 节 Dynamo #10695[[20]](https://github.com/ai-dynamo/dynamo/issues/10695)）；其三，异构集群按 GPU SKU 隔离缓存路径，避免架构错配重编译。另需留意，vLLM 预编译的 FlashAttention 二进制仅覆盖 SM80/SM90，在非 SM80/SM90 卡型上还会在首条请求触发 30–60 s 动态 PTX 编译[[12]](https://github.com/vllm-project/vllm/issues/19824)。
 
 ### 3.3 CUDA Graph 捕获裁剪、引擎基线与休眠唤醒
 
-权重 10.1 s 入 HBM 且编译缓存命中（8.0 s）后，仍剩三块硬耗时。首先，TP=8 手动 P2P 自检可耗约 60 s，固定验证机型配 `VLLM_SKIP_P2P_CHECK=1` 即可跳过[[22]](https://github.com/vllm-project/vllm/issues/19824)。其次，CUDA Graph 默认按 `[1, 2, 4] + range(8, 256, 8) + range(256, 513, 16)` 生成至多 51 档（Blackwell 1024 上限下更多），70B 捕获可耗约 60 s[[22]](https://github.com/vllm-project/vllm/issues/19824)（`calc/12.py` 冷基线取 45.0 s）；按线上真实并发将 `cudagraph_capture_sizes` 裁剪至 12–16 档可压到 15.0 s，避免用 `--enforce-eager` 牺牲稳态 ITL。最后，Python 导入、插件探测与子进程派生底噪约 15.0 s。端到端机内耗时由此从 194.1 s 压至 48.1 s。
+权重 10.1 s 入 HBM 且编译缓存命中（8.0 s）后，仍剩三块硬耗时。首先，TP=8 手动 P2P 自检可耗约 60 s，固定验证机型配 `VLLM_SKIP_P2P_CHECK=1` 即可跳过[[12]](https://github.com/vllm-project/vllm/issues/19824)。其次，CUDA Graph 默认按 `[1, 2, 4] + range(8, 256, 8) + range(256, 513, 16)` 生成至多 51 档（Blackwell 1024 上限下更多），70B 捕获可耗约 60 s[[12]](https://github.com/vllm-project/vllm/issues/19824)（`calc/12.py` 冷基线取 45.0 s）；按线上真实并发将 `cudagraph_capture_sizes` 裁剪至 12–16 档可压到 15.0 s，避免用 `--enforce-eager` 牺牲稳态 ITL。最后，Python 导入、插件探测与子进程派生底噪约 15.0 s。端到端机内耗时由此从 194.1 s 压至 48.1 s。
 
 ![机内加速用流式加载与缓存复用，把 194.1 s 压到 48.1 s](assets/12-model-weight-distribution-scaling/fig-06.svg)
 
@@ -203,7 +203,7 @@ $$T_{\text{eff}} = T_{\text{detect}} + T_{\text{boot}}, \qquad h_{\min} = \alpha
 
 ### 4.3 生产控制栈：KEDA、Ray Serve、Gateway API Inference Extension 与防抖窗口
 
-- **KServe + KEDA 双信号配置**：KServe Standard 模式支持用 KEDA `ScaledObject` 消费 `vllm:kv_cache_usage_perc` 与 `vllm:num_requests_waiting`，既可走 Prometheus Scaler（`threshold` / `activationThreshold`）[[14]](https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling)[[20]](https://keda.sh/docs/2.16/scalers/prometheus/)，也可经 OpenTelemetry 推送至 `keda-otel-add-on` 降采集延迟[[14]](https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling)。同一 `ScaledObject` 并列两条触发器即自动取目标副本数最大值：
+- **KServe + KEDA 双信号配置**：KServe Standard 模式支持用 KEDA `ScaledObject` 消费 `vllm:kv_cache_usage_perc` 与 `vllm:num_requests_waiting`，既可走 Prometheus Scaler（`threshold` / `activationThreshold`）[[21]](https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling)[[22]](https://keda.sh/docs/2.16/scalers/prometheus/)，也可经 OpenTelemetry 推送至 `keda-otel-add-on` 降采集延迟[[21]](https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling)。同一 `ScaledObject` 并列两条触发器即自动取目标副本数最大值：
 
 ```yaml
 apiVersion: keda.sh/v1alpha1
@@ -234,9 +234,9 @@ spec:
         threshold: "2"
 ```
 
-- **Ray Serve 队列扩缩**：Ray Serve 以 `target_ongoing_requests` 和 `max_ongoing_requests` 控制应用层副本[[16]](https://docs.ray.io/en/latest/serve/autoscaling-guide.html)，其中 `num_replicas="auto"` 时默认 `target=2`、`min_replicas=1`、`max_replicas=100`。重尾长上下文场景下，建议叠加自定义策略引入 KV 水位防止仅看请求数低估显存压力。
-- **Gateway API Inference Extension 路由联动**：Kubernetes 官方 Gateway API Inference Extension 通过 Envoy `ext-proc` 挂载 Endpoint Picker（EPP），按各副本实时 KV 占用、等待队列与 Prefix 能力选址[[17]](https://gateway-api-inference-extension.sigs.k8s.io/)（前缀路由见 [AI-11](./11-kv-cache-prefix-routing.md)），让新就绪空副本在十几秒内快速承接增量、拉低老副本水位。
-- **缩容防抖与长连接排空**：HPA 默认缩容稳定窗口仅 300 s 且单次可缩 100% 副本[[18]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。缩容即丢弃 131.42 GiB 已加载权重与 CUDA Graph，波浪流量下极易振荡（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)）；生产常将稳定窗口拉至 600–900 s、单次步长限 10%–15% / 5 min，并将 `terminationGracePeriodSeconds` 设在 180–300 s 覆写长生成排空。
+- **Ray Serve 队列扩缩**：Ray Serve 以 `target_ongoing_requests` 和 `max_ongoing_requests` 控制应用层副本[[23]](https://docs.ray.io/en/latest/serve/autoscaling-guide.html)，其中 `num_replicas="auto"` 时默认 `target=2`、`min_replicas=1`、`max_replicas=100`。重尾长上下文场景下，建议叠加自定义策略引入 KV 水位防止仅看请求数低估显存压力。
+- **Gateway API Inference Extension 路由联动**：Kubernetes 官方 Gateway API Inference Extension 通过 Envoy `ext-proc` 挂载 Endpoint Picker（EPP），按各副本实时 KV 占用、等待队列与 Prefix 能力选址[[24]](https://gateway-api-inference-extension.sigs.k8s.io/)（前缀路由见 [AI-11](./11-kv-cache-prefix-routing.md)），让新就绪空副本在十几秒内快速承接增量、拉低老副本水位。
+- **缩容防抖与长连接排空**：HPA 默认缩容稳定窗口仅 300 s 且单次可缩 100% 副本[[13]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。缩容即丢弃 131.42 GiB 已加载权重与 CUDA Graph，波浪流量下极易振荡（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)）；生产常将稳定窗口拉至 600–900 s、单次步长限 10%–15% / 5 min，并将 `terminationGracePeriodSeconds` 设在 180–300 s 覆写长生成排空。
 
 ## 第 5 章 · 典型故障与公开事故：冷启动黑盒、编译缓存漂移与初始化阻塞
 
@@ -244,19 +244,19 @@ spec:
 
 ### 5.1 【公开事件·审计报告】vLLM 启动耗时剖析与持久化缓存下的残余冷启动（Issue #19824 与 #20264，2025 年 6 月）
 
-2025 年 6 月 19 日，vLLM 维护者建立主跟踪 Issue #19824（`[Feature]: Improve startup time UX`），指出启动缓慢已成为自动扩缩与模型切换的主要痛点，迫使用户开启 `--enforce-eager` 牺牲性能[[22]](https://github.com/vllm-project/vllm/issues/19824)。Issue 披露的 Llama-70B-FP8（TP=8）实测分项为：手动 P2P 自检约 60 s（可设 `VLLM_SKIP_P2P_CHECK=1` 跳过）、热页缓存加载权重约 10 s、Dynamo 字节码转换约 15 s、`torch.compile` 约 70 s、CUDA Graph 捕获约 60 s。即便权重全热仍超 215 s；非 SM80/SM90 节点还会在首请求触发 30–60 s 动态 PTX 编译[[22]](https://github.com/vllm-project/vllm/issues/19824)。
+2025 年 6 月 19 日，vLLM 维护者建立主跟踪 Issue #19824（`[Feature]: Improve startup time UX`），指出启动缓慢已成为自动扩缩与模型切换的主要痛点，迫使用户开启 `--enforce-eager` 牺牲性能[[12]](https://github.com/vllm-project/vllm/issues/19824)。Issue 披露的 Llama-70B-FP8（TP=8）实测分项为：手动 P2P 自检约 60 s（可设 `VLLM_SKIP_P2P_CHECK=1` 跳过）、热页缓存加载权重约 10 s、Dynamo 字节码转换约 15 s、`torch.compile` 约 70 s、CUDA Graph 捕获约 60 s。即便权重全热仍超 215 s；非 SM80/SM90 节点还会在首请求触发 30–60 s 动态 PTX 编译[[12]](https://github.com/vllm-project/vllm/issues/19824)。
 
-6 月 30 日，社区在 Issue #20264 贴出持久化 `/root/.cache/vllm/torch_compile_cache/8715b0a56a/rank_0_0` 后的 A100 Kubernetes 扩容日志（1 扩 2 副本）[[23]](https://github.com/vllm-project/vllm/issues/20264)。日志显示权重加载仅 0.69 s（总模型加载 3.4213 GiB、0.90 s），命中缓存后 Dynamo 转换仍耗 7.51 s，CUDA Graph 捕获耗 17 s（0.48 GiB），`init engine` 共计 34.11 s。但 Pod 从 0/1 到 1/1 Ready 仍耗 59 s，有约 25–30 s 未计入 `init engine` 日志的启动前开销[[23]](https://github.com/vllm-project/vllm/issues/20264)。`#19824` 后续社区火焰图剖析显示，这类开销主要来自 Python 依赖导入、模型检查与引擎子进程派生[[22]](https://github.com/vllm-project/vllm/issues/19824)。这要求预算以 K8s 端到端壁钟时间为准，并同步治理 P2P 自检与图捕获档位。
+6 月 30 日，社区在 Issue #20264 贴出持久化 `/root/.cache/vllm/torch_compile_cache/8715b0a56a/rank_0_0` 后的 A100 Kubernetes 扩容日志（1 扩 2 副本）[[25]](https://github.com/vllm-project/vllm/issues/20264)。日志显示权重加载仅 0.69 s（总模型加载 3.4213 GiB、0.90 s），命中缓存后 Dynamo 转换仍耗 7.51 s，CUDA Graph 捕获耗 17 s（0.48 GiB），`init engine` 共计 34.11 s。但 Pod 从 0/1 到 1/1 Ready 仍耗 59 s，有约 25–30 s 未计入 `init engine` 日志的启动前开销[[25]](https://github.com/vllm-project/vllm/issues/20264)。`#19824` 后续社区火焰图剖析显示，这类开销主要来自 Python 依赖导入、模型检查与引擎子进程派生[[12]](https://github.com/vllm-project/vllm/issues/19824)。这要求预算以 K8s 端到端壁钟时间为准，并同步治理 P2P 自检与图捕获档位。
 
 ### 5.2 【公开事件·审计报告】NVIDIA Dynamo v1.2.0 动态 Worker ID 污染 vLLM 编译缓存哈希（Issue #10695，2026 年 6 月）
 
-2026 年 6 月 13 日，用户在 NVIDIA Dynamo 提交 Issue #10695：部署 `nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.2.0` 并将 PVC 挂载至容器用户主目录 `.cache` 后，每次删除或扩容 Decode Worker 仍打印 `torch.compile took 22.56 s in total`，缩容归零后拉起耗 1–2 分钟[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。日志显示同配置前后两个 Pod（`pnt7z` 与 `xz2pl`）算出的 `torch_compile_cache` 目录哈希由 `d404ab212a` 变为 `ab867ead74`（AOT 目录亦全变），旧缓存完全未命中[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。
+2026 年 6 月 13 日，用户在 NVIDIA Dynamo 提交 Issue #10695：部署 `nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.2.0` 并将 PVC 挂载至容器用户主目录 `.cache` 后，每次删除或扩容 Decode Worker 仍打印 `torch.compile took 22.56 s in total`，缩容归零后拉起耗 1–2 分钟[[20]](https://github.com/ai-dynamo/dynamo/issues/10695)。日志显示同配置前后两个 Pod（`pnt7z` 与 `xz2pl`）算出的 `torch_compile_cache` 目录哈希由 `d404ab212a` 变为 `ab867ead74`（AOT 目录亦全变），旧缓存完全未命中[[20]](https://github.com/ai-dynamo/dynamo/issues/10695)。
 
-社区贡献者同日指出首层根因：v1.2.0 通过 `generate_endpoint.connection_id()` 每轮动态生成 `fpm_worker_id` 并注入 vLLM 的 `additional_config`，而 vLLM 将其纳入编译缓存哈希，导致每个新 Pod 哈希恒不相同（上游 PR #10165 于 `v1.3.0-dev.1` 起将其迁至环境变量）[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。报告者在 v1.2.0 合入该补丁后复测发现哈希仍会漂移，最终通过 `VLLM_LOGGING_LEVEL=DEBUG` 定位到第二层因素：NIXL 分离部署下按 Pod 变化的环境变量 `VLLM_NIXL_SIDE_CHANNEL_HOST` 同样被 vLLM 纳入编译环境因子。直到叠加 vLLM 侧修复（v0.22.0 起将其移出 `compile_factors()`）后才真正复用缓存[[24]](https://github.com/ai-dynamo/dynamo/issues/10695)。上线前通过「连续重启两次 Pod 比对缓存目录哈希一致」即可拦截此类静默退化。
+社区贡献者同日指出首层根因：v1.2.0 通过 `generate_endpoint.connection_id()` 每轮动态生成 `fpm_worker_id` 并注入 vLLM 的 `additional_config`，而 vLLM 将其纳入编译缓存哈希，导致每个新 Pod 哈希恒不相同（上游 PR #10165 于 `v1.3.0-dev.1` 起将其迁至环境变量）[[20]](https://github.com/ai-dynamo/dynamo/issues/10695)。报告者在 v1.2.0 合入该补丁后复测发现哈希仍会漂移，最终通过 `VLLM_LOGGING_LEVEL=DEBUG` 定位到第二层因素：NIXL 分离部署下按 Pod 变化的环境变量 `VLLM_NIXL_SIDE_CHANNEL_HOST` 同样被 vLLM 纳入编译环境因子。直到叠加 vLLM 侧修复（v0.22.0 起将其移出 `compile_factors()`）后才真正复用缓存[[20]](https://github.com/ai-dynamo/dynamo/issues/10695)。上线前通过「连续重启两次 Pod 比对缓存目录哈希一致」即可拦截此类静默退化。
 
 ### 5.3 【厂商公告】KServe `LLMInferenceService` 移除冗余 `storageInitializer` 落盘阻塞（PR #4970，2026 年 2 月）
 
-KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重下到本地盘再由主容器读入。2026 年 1 月 17 日提交、2 月 6 日合入的 PR #4970（修复 Issue #4899）将 `LLMInferenceService` 的 `storageInitializer` 设为可选（`enabled=false` 时不注入）[[25]](https://github.com/kserve/kserve/pull/4970)。PR 说明指出，配合 Run:ai Model Streamer 直接将权重流式灌入显存时无需先落盘，强制执行该 InitContainer 只会白白多出一轮百 GB 写盘与读盘并耗尽临时盘空间[[25]](https://github.com/kserve/kserve/pull/4970)。结合 `LocalModelCache`[[15]](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)，热点走本地卷零 InitContainer、长尾走流式直灌或 P2P 成为清晰分流方案。
+KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重下到本地盘再由主容器读入。2026 年 1 月 17 日提交、2 月 6 日合入的 PR #4970（修复 Issue #4899）将 `LLMInferenceService` 的 `storageInitializer` 设为可选（`enabled=false` 时不注入）[[10]](https://github.com/kserve/kserve/pull/4970)。PR 说明指出，配合 Run:ai Model Streamer 直接将权重流式灌入显存时无需先落盘，强制执行该 InitContainer 只会白白多出一轮百 GB 写盘与读盘并耗尽临时盘空间[[10]](https://github.com/kserve/kserve/pull/4970)。结合 `LocalModelCache`[[18]](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)，热点走本地卷零 InitContainer、长尾走流式直灌或 P2P 成为清晰分流方案。
 
 ### 5.4 【示意】突发爬坡下纯等待队列扩容叠加源站惊群引发连续破线推演
 
@@ -302,55 +302,55 @@ KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重
 
 ## 参考文献
 
-[1] Yao Fu, Leyang Xue, Yeqi Huang, Andrei-Octavian Brabete, Dmitrii Ustiugov, Yuvraj Patel, Luo Mai. ServerlessLLM: Low-Latency Serverless Inference for Large Language Models. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/fu](https://www.usenix.org/conference/osdi24/presentation/fu)
+[1] Meta / NousResearch Mirror. Meta-Llama-3.1-70B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)
 
-[2] vLLM Authors. Loading models with Run:ai Model Streamer — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/](https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/)
+[2] Yao Fu, Leyang Xue, Yeqi Huang, Andrei-Octavian Brabete, Dmitrii Ustiugov, Yuvraj Patel, Luo Mai. ServerlessLLM: Low-Latency Serverless Inference for Large Language Models. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/fu](https://www.usenix.org/conference/osdi24/presentation/fu)
 
-[3] vLLM Authors. Loading models with CoreWeave's Tensorizer — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/models/extensions/tensorizer/](https://docs.vllm.ai/en/stable/models/extensions/tensorizer/)
+[3] Dragonfly Authors. Dragonfly: P2P-based file distribution and image acceleration system (CNCF Graduated). GitHub (2026) [https://github.com/dragonflyoss/dragonfly](https://github.com/dragonflyoss/dragonfly)
 
-[4] vLLM Authors. torch.compile integration — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/design/torch_compile/](https://docs.vllm.ai/en/stable/design/torch_compile/)
+[4] Uber Engineering. Kraken: P2P-powered Docker registry. GitHub (2024) [https://github.com/uber/kraken](https://github.com/uber/kraken)
 
-[5] vLLM Authors. Production Metrics — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
+[5] AWS Labs. SOCI Snapshotter: Parallel Pull and Unpack Mode Documentation. GitHub (2025) [https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md](https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md)
 
-[6] Hugging Face. Safetensors Documentation (2025) [https://huggingface.co/docs/safetensors/en/index](https://huggingface.co/docs/safetensors/en/index)
+[6] AWS Labs. soci-snapshotter Release v0.11.0 (parallel_pull_unpack mode). GitHub (2025) [https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0](https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0)
 
-[7] Foundation Model Stack Contributors. fastsafetensors: High-performance safetensors model loader (CLOUD 2025 benchmark). GitHub (2026) [https://github.com/foundation-model-stack/fastsafetensors](https://github.com/foundation-model-stack/fastsafetensors)
+[7] vLLM Authors. Loading models with Run:ai Model Streamer — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/](https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/)
 
-[8] AWS Labs. SOCI Snapshotter: Seekable OCI containerd snapshotter plugin. GitHub (2026) [https://github.com/awslabs/soci-snapshotter](https://github.com/awslabs/soci-snapshotter)
+[8] vLLM Authors. Loading models with CoreWeave's Tensorizer — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/models/extensions/tensorizer/](https://docs.vllm.ai/en/stable/models/extensions/tensorizer/)
 
-[9] AWS Labs. SOCI Snapshotter: Parallel Pull and Unpack Mode Documentation. GitHub (2025) [https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md](https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md)
+[9] Foundation Model Stack Contributors. fastsafetensors: High-performance safetensors model loader (CLOUD 2025 benchmark). GitHub (2026) [https://github.com/foundation-model-stack/fastsafetensors](https://github.com/foundation-model-stack/fastsafetensors)
 
-[10] AWS Labs. soci-snapshotter Release v0.11.0 (parallel_pull_unpack mode). GitHub (2025) [https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0](https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0)
+[10] KServe Contributors. Pull Request #4970: feat: make LLMInferenceService storageInitializer optional. GitHub (2026) [https://github.com/kserve/kserve/pull/4970](https://github.com/kserve/kserve/pull/4970)
 
-[11] containerd Contributors. Stargz Snapshotter (eStargz): Fast container image distribution plugin with lazy pulling. GitHub (2026) [https://github.com/containerd/stargz-snapshotter](https://github.com/containerd/stargz-snapshotter)
+[11] vLLM Authors. torch.compile integration — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/design/torch_compile/](https://docs.vllm.ai/en/stable/design/torch_compile/)
 
-[12] Dragonfly Authors. Dragonfly: P2P-based file distribution and image acceleration system (CNCF Graduated). GitHub (2026) [https://github.com/dragonflyoss/dragonfly](https://github.com/dragonflyoss/dragonfly)
+[12] vLLM Contributors. Issue #19824: [Feature]: Improve startup time UX. GitHub (2025) [https://github.com/vllm-project/vllm/issues/19824](https://github.com/vllm-project/vllm/issues/19824)
 
-[13] Uber Engineering. Kraken: P2P-powered Docker registry. GitHub (2024) [https://github.com/uber/kraken](https://github.com/uber/kraken)
+[13] Kubernetes Authors. Horizontal Pod Autoscaling — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 
-[14] KServe Authors. Autoscale InferenceService with LLM metrics (KEDA). KServe Documentation (2026) [https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling](https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling)
+[14] vLLM Authors. Production Metrics — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
 
-[15] KServe Authors. KServe Local Model Cache (LocalModelCache). KServe Documentation (2026) [https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)
+[15] containerd Contributors. Stargz Snapshotter (eStargz): Fast container image distribution plugin with lazy pulling. GitHub (2026) [https://github.com/containerd/stargz-snapshotter](https://github.com/containerd/stargz-snapshotter)
 
-[16] Ray Authors. Ray Serve Autoscaling Guide. Ray Documentation (2026) [https://docs.ray.io/en/latest/serve/autoscaling-guide.html](https://docs.ray.io/en/latest/serve/autoscaling-guide.html)
+[16] AWS Labs. SOCI Snapshotter: Seekable OCI containerd snapshotter plugin. GitHub (2026) [https://github.com/awslabs/soci-snapshotter](https://github.com/awslabs/soci-snapshotter)
 
-[17] Kubernetes SIG Network. Gateway API Inference Extension Documentation (2026) [https://gateway-api-inference-extension.sigs.k8s.io/](https://gateway-api-inference-extension.sigs.k8s.io/)
+[17] Kubernetes Authors. Use an Image Volume With a Pod — Kubernetes Documentation (2026) [https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/)
 
-[18] Kubernetes Authors. Horizontal Pod Autoscaling — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
+[18] KServe Authors. KServe Local Model Cache (LocalModelCache). KServe Documentation (2026) [https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)
 
-[19] Kubernetes Authors. Use an Image Volume With a Pod — Kubernetes Documentation (2026) [https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/)
+[19] Hugging Face. Safetensors Documentation (2025) [https://huggingface.co/docs/safetensors/en/index](https://huggingface.co/docs/safetensors/en/index)
 
-[20] KEDA Authors. Prometheus Scaler — KEDA v2.16 Documentation (2025) [https://keda.sh/docs/2.16/scalers/prometheus/](https://keda.sh/docs/2.16/scalers/prometheus/)
+[20] NVIDIA Dynamo Contributors. Issue #10695: [BUG]: Persistent vLLM cache not reused for torch.compile, causing slow startup. GitHub (2026) [https://github.com/ai-dynamo/dynamo/issues/10695](https://github.com/ai-dynamo/dynamo/issues/10695)
 
-[21] Meta / NousResearch Mirror. Meta-Llama-3.1-70B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)
+[21] KServe Authors. Autoscale InferenceService with LLM metrics (KEDA). KServe Documentation (2026) [https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling](https://kserve.github.io/website/docs/model-serving/generative-inference/autoscaling)
 
-[22] vLLM Contributors. Issue #19824: [Feature]: Improve startup time UX. GitHub (2025) [https://github.com/vllm-project/vllm/issues/19824](https://github.com/vllm-project/vllm/issues/19824)
+[22] KEDA Authors. Prometheus Scaler — KEDA v2.16 Documentation (2025) [https://keda.sh/docs/2.16/scalers/prometheus/](https://keda.sh/docs/2.16/scalers/prometheus/)
 
-[23] vLLM Contributors. Issue #20264: [Performance]: vllm taking high startup time even with persisting the torch compile between pod scaling. GitHub (2025) [https://github.com/vllm-project/vllm/issues/20264](https://github.com/vllm-project/vllm/issues/20264)
+[23] Ray Authors. Ray Serve Autoscaling Guide. Ray Documentation (2026) [https://docs.ray.io/en/latest/serve/autoscaling-guide.html](https://docs.ray.io/en/latest/serve/autoscaling-guide.html)
 
-[24] NVIDIA Dynamo Contributors. Issue #10695: [BUG]: Persistent vLLM cache not reused for torch.compile, causing slow startup. GitHub (2026) [https://github.com/ai-dynamo/dynamo/issues/10695](https://github.com/ai-dynamo/dynamo/issues/10695)
+[24] Kubernetes SIG Network. Gateway API Inference Extension Documentation (2026) [https://gateway-api-inference-extension.sigs.k8s.io/](https://gateway-api-inference-extension.sigs.k8s.io/)
 
-[25] KServe Contributors. Pull Request #4970: feat: make LLMInferenceService storageInitializer optional. GitHub (2026) [https://github.com/kserve/kserve/pull/4970](https://github.com/kserve/kserve/pull/4970)
+[25] vLLM Contributors. Issue #20264: [Performance]: vllm taking high startup time even with persisting the torch compile between pod scaling. GitHub (2025) [https://github.com/vllm-project/vllm/issues/20264](https://github.com/vllm-project/vllm/issues/20264)
 
 ---
 
