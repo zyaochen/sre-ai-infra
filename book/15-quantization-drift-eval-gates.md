@@ -4,9 +4,9 @@
 
 ## 核心结论
 
-- **量化把 70B 显存门槛压至双卡乃至单卡，但精度退化集中出现在长尾与超长上下文**：Llama 3.1 70B 共 70.55B 参数，BF16 权重占 131.42 GiB[[9]](https://arxiv.org/abs/2407.21783)。在单卡净可用 68.0 GiB 的 H100 80 GB 上保留 `embed_tokens` 与 `lm_head` 为 BF16 时，FP8 权重占 67.68 GiB；TP=2 下净余 KV 68.32 GiB，可承载 109 条 4K 并发，用一半卡数持平 BF16 TP=4 的 112 条。INT4 AWQ（`group_size=128`）把权重压至 37.04 GiB，单卡即可部署并留出 30.96 GiB KV，支持 24 条 BF16 或 49 条 FP8 4K 并发。Kurtic 等人逾 50 万次评测（ACL 2025）证实 W8A8-FP8 跨规模近无损、调优 W4A16 退化可控[[6]](https://arxiv.org/abs/2411.02355)；但在 128K 大海捞针场景下，Hopper FP8 KV 曾因硬件累加失准从 91% 跌至 13%，引入两级累加后恢复至 89%[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。
-- **`temperature=0` 不保逐位复现，核心诱因是批不变性缺失**：Thinking Machines Lab（2025）指出常规前向核并无原子加竞态，非确定性源于并发波动改变批大小，进而切换 Split-K 与 Split-KV 切分策略并经浮点非结合律改写舍入顺序[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。Qwen3-235B-A22B 零温度采样 1,000 次在第 103 字首次分叉并衍生 80 种回答；启用批不变核后 1,000/1,000 逐位一致，但单卡 Qwen3-8B 耗时从 26 s 升至 42 s[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。PyTorch 与 cuBLAS 也明确声明跨版本、跨架构与多流共享句柄不保证逐位一致[[15]](https://docs.pytorch.org/docs/2.15/notes/randomness.html)[[16]](https://docs.nvidia.com/cuda/cublas/index.html)。
-- **稀疏格式退化所需样本远超直觉，反复偷看会把误报推高六倍**：基线 JSON 错率 $`p_0 = 0.5\%`$，以 80% 功效、单侧 $`\alpha = 0.05`$ 检出 $`p_1 = 1.5\%`$ 时，正态近似低估为 477 条，精确二项检验需 604 条（$`c \ge 7`$，功效 80.1%）。5% 金丝雀双样本需金丝雀侧 520 条（全站 10,400 条），在 10 req/s 下耗时 17.3 分钟，1% 分流耗时 81.0 分钟。16 次朴素偷看会让健康版本误报从 5% 胀至 30.5%；改用 Wald SPRT 可把期望检出样本压至 292 条（误报 3.36%），Beta-mSPRT[[19]](https://arxiv.org/abs/1512.04922)在任意停机时刻均严守误报上限（实测 2.27%，中位 451 条）。
+- **量化把 70B 显存门槛压至双卡乃至单卡，但精度退化集中出现在长尾与超长上下文**：Llama 3.1 70B 共 70.55B 参数，BF16 权重占 131.42 GiB[[1]](https://arxiv.org/abs/2407.21783)。在单卡净可用 68.0 GiB 的 H100 80 GB 上保留 `embed_tokens` 与 `lm_head` 为 BF16 时，FP8 权重占 67.68 GiB；TP=2 下净余 KV 68.32 GiB，可承载 109 条 4K 并发，用一半卡数持平 BF16 TP=4 的 112 条。INT4 AWQ（`group_size=128`）把权重压至 37.04 GiB，单卡即可部署并留出 30.96 GiB KV，支持 24 条 BF16 或 49 条 FP8 4K 并发。Kurtic 等人逾 50 万次评测（ACL 2025）证实 W8A8-FP8 跨规模近无损、调优 W4A16 退化可控[[2]](https://arxiv.org/abs/2411.02355)；但在 128K 大海捞针场景下，Hopper FP8 KV 曾因硬件累加失准从 91% 跌至 13%，引入两级累加后恢复至 89%[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。
+- **`temperature=0` 不保逐位复现，核心诱因是批不变性缺失**：Thinking Machines Lab（2025）指出常规前向核并无原子加竞态，非确定性源于并发波动改变批大小，进而切换 Split-K 与 Split-KV 切分策略并经浮点非结合律改写舍入顺序[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。Qwen3-235B-A22B 零温度采样 1,000 次在第 103 字首次分叉并衍生 80 种回答；启用批不变核后 1,000/1,000 逐位一致，但单卡 Qwen3-8B 耗时从 26 s 升至 42 s[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。PyTorch 与 cuBLAS 也明确声明跨版本、跨架构与多流共享句柄不保证逐位一致[[5]](https://docs.pytorch.org/docs/2.15/notes/randomness.html)[[6]](https://docs.nvidia.com/cuda/cublas/index.html)。
+- **稀疏格式退化所需样本远超直觉，反复偷看会把误报推高六倍**：基线 JSON 错率 $`p_0 = 0.5\%`$，以 80% 功效、单侧 $`\alpha = 0.05`$ 检出 $`p_1 = 1.5\%`$ 时，正态近似低估为 477 条，精确二项检验需 604 条（$`c \ge 7`$，功效 80.1%）。5% 金丝雀双样本需金丝雀侧 520 条（全站 10,400 条），在 10 req/s 下耗时 17.3 分钟，1% 分流耗时 81.0 分钟。16 次朴素偷看会让健康版本误报从 5% 胀至 30.5%；改用 Wald SPRT 可把期望检出样本压至 292 条（误报 3.36%），Beta-mSPRT[[7]](https://arxiv.org/abs/1512.04922)在任意停机时刻均严守误报上限（实测 2.27%，中位 451 条）。
 - **前置 100% 异步影子流量，让低 QPS 检出提速数十倍且用户零暴露**：10 req/s 服务开启 100% 影子加 SPRT 仅需 0.49 分钟（292 条）；2 req/s 端点可把 1% 金丝雀的 405.0 分钟压至 2.43 分钟，且不向真实用户返回候选结果。
 - **四类零模型成本在线哨兵联动 120 s 回滚，将 HTTP 200 爆炸半径压低三个数量级**：200 req/s 服务遇到 +1.0% 静默坏响应时，人工发现（6 h + 30 m）放出 46,800 条损坏响应，1 h 批检放出 7,800 条。接入 JSON SPRT、8-gram 死循环、非预期字符与长度 CUSUM（`ARL0 = 40,390`、`ARL1 = 93`）并配合 5% 金丝雀回滚，可把损坏响应压至 15 条；前置 Golden Eval 与影子校验机制可将其清零。
 
@@ -29,7 +29,7 @@
 
 ### 1.1 70B 模型跨精度显存、单卡可行性与吞吐对账
 
-沿用 [AI-09](./09-inference-queueing-kv-memory.md) 核自 Llama 3.1 70B Instruct 的精确参数[[9]](https://arxiv.org/abs/2407.21783)：80 层、$`H = 8{,}192`$、64 查询头（$`d_h = 128`$）、8 组 GQA 键值头、SwiGLU 中间维 $`28{,}672`$、词表 $`128{,}256`$，总参数 70,553,706,496（70.55B）。`embed_tokens`、`lm_head` 与 RMSNorm 共 2.10B 参数保留 BF16（3.92 GiB），仅压缩其余 68.45B 线性权重。vLLM FP8 默认跳过 `lm_head`[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)，TensorRT-LLM #652 也证实误量化 `lm_head` 会导致掉点[[25]](https://github.com/NVIDIA/TensorRT-LLM/issues/652)。计入元数据后，`python3 calc/15.py` 算得四档权重体积：
+沿用 [AI-09](./09-inference-queueing-kv-memory.md) 核自 Llama 3.1 70B Instruct 的精确参数[[1]](https://arxiv.org/abs/2407.21783)：80 层、$`H = 8{,}192`$、64 查询头（$`d_h = 128`$）、8 组 GQA 键值头、SwiGLU 中间维 $`28{,}672`$、词表 $`128{,}256`$，总参数 70,553,706,496（70.55B）。`embed_tokens`、`lm_head` 与 RMSNorm 共 2.10B 参数保留 BF16（3.92 GiB），仅压缩其余 68.45B 线性权重。vLLM FP8 默认跳过 `lm_head`[[8]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)，TensorRT-LLM #652 也证实误量化 `lm_head` 会导致掉点[[9]](https://github.com/NVIDIA/TensorRT-LLM/issues/652)。计入元数据后，`python3 calc/15.py` 算得四档权重体积：
 
 - **BF16（W16A16）**：全量 2 B/param，131.42 GiB；单 Token BF16 KV 320 KiB。
 - **FP8（W8A8-FP，128×128 块缩放）**：3.92 + 63.75 + 0.016 = 67.68 GiB（BF16 的 51.5%）；FP8 KV 160 KiB/tok。
@@ -53,13 +53,13 @@
 | INT4 AWQ + FP8 KV | 37.04 | TP=1 | 30.96 | 202,921 | 49 条 | 17.7 ms (56.4 tok/s) | $`B=32`$: 1,048 (1,048 tok/s/GPU) |
 | INT4 AWQ + FP8 KV | 37.04 | TP=2 | 98.96 | 648,566 | 158 条 | 10.6 ms (94.1 tok/s) | $`B=32`$: 1,880 (940 tok/s/GPU) |
 
-这组对账给出三条部署选型判断：第一，FP8 单卡（67.68 GiB）虽能勉强拉起进程，但净 KV 仅剩 0.32 GiB（2,083 Token），连 1 条 4K 请求都装不下。升至 TP=2 后净 KV 达 68.32 GiB，可支持 109 条 4K 并发和 725 tok/s/GPU，以一半卡数持平 BF16 TP=4，与 vLLM 官方给出的约 2× 显存节省与最高 1.6× 吞吐收益一致[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)。第二，上表四档中，4-bit 权重量化（INT4 AWQ / GPTQ）是唯一能在单张 80 GB H100 上承载 70B 在线并发的方案，留出 30.96 GiB KV（24 条 BF16 或 49 条 FP8 4K 并发）且省去跨卡 AllReduce。第三，W4A16 依赖 Marlin 等混合精度内核在寄存器反量化回 16-bit 乘加[[7]](https://arxiv.org/abs/2408.11743)，在低并发内存受限区占优。到了 H100 高并发连续批与长 Prefill 算力区，W8A8-FP8 可直接调用 1,979 TFLOPS 原生 FP8 Tensor Core，综合表现更好；这与 Kurtic 等人（ACL 2025）横跨 A6000/A100/H100 的实测结论一致[[6]](https://arxiv.org/abs/2411.02355)。
+这组对账给出三条部署选型判断：第一，FP8 单卡（67.68 GiB）虽能勉强拉起进程，但净 KV 仅剩 0.32 GiB（2,083 Token），连 1 条 4K 请求都装不下。升至 TP=2 后净 KV 达 68.32 GiB，可支持 109 条 4K 并发和 725 tok/s/GPU，以一半卡数持平 BF16 TP=4，与 vLLM 官方给出的约 2× 显存节省与最高 1.6× 吞吐收益一致[[8]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)。第二，上表四档中，4-bit 权重量化（INT4 AWQ / GPTQ）是唯一能在单张 80 GB H100 上承载 70B 在线并发的方案，留出 30.96 GiB KV（24 条 BF16 或 49 条 FP8 4K 并发）且省去跨卡 AllReduce。第三，W4A16 依赖 Marlin 等混合精度内核在寄存器反量化回 16-bit 乘加[[11]](https://arxiv.org/abs/2408.11743)，在低并发内存受限区占优。到了 H100 高并发连续批与长 Prefill 算力区，W8A8-FP8 可直接调用 1,979 TFLOPS 原生 FP8 Tensor Core，综合表现更好；这与 Kurtic 等人（ACL 2025）横跨 A6000/A100/H100 的实测结论一致[[2]](https://arxiv.org/abs/2411.02355)。
 
 ![FP8 双卡持平 BF16 四卡并发，INT4 单卡可用但须控长尾](assets/15-quantization-drift-eval-gates/fig-03.svg)
 
 ### 1.2 数值编码边界与五类长尾退化机制
 
-下表对照推理引擎主流格式的编码特性（E4M3 / E5M2 规范出自 Micikevicius 等人[[5]](https://arxiv.org/abs/2209.05433)与 vLLM 文档[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)）：
+下表对照推理引擎主流格式的编码特性（E4M3 / E5M2 规范出自 Micikevicius 等人[[12]](https://arxiv.org/abs/2209.05433)与 vLLM 文档[[8]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)）：
 
 | 数值格式 | 符号 / 指数 / 尾数 | 最大正规值 | 特殊值与关键边界 | 核心退化风险 |
 |---|---|---|---|---|
@@ -72,10 +72,10 @@
 
 五类长尾退化机制由此展开：
 
-1. **涌现激活离群值**：Dettmers 等人在 `LLM.int8()`（NeurIPS 2022）发现，参数过 6.7B 后约 0.1% 特征维会出现幅值大数十倍的离群值[[1]](https://arxiv.org/abs/2208.07339)。均匀 INT8 缩放 $`s = \max(|X|)/127`$ 会把其余 99.9% 特征压进 $`[-2, 2]`$ 甚至归零。`LLM.int8()` 将离群列拆回 FP16 混合计算[[1]](https://arxiv.org/abs/2208.07339)；SmoothQuant（ICML 2023）以对角变换 $`Y = (X S^{-1})(S W)`$ 把尖刺平滑移向权重端，在 175B–530B 模型上兼顾 W8A8-INT8 精度与最高 1.56× 加速[[3]](https://arxiv.org/abs/2211.10438)。
-2. **4-bit 校准偏倚**：GPTQ（ICLR 2023）以近似 Hessian 逆逐列补偿误差，将 OPT-175B 压至 4-bit 仅增 0.03 困惑度[[2]](https://arxiv.org/abs/2210.17323)；AWQ（MLSys 2024）依激活幅值保护约 1% 关键高幅值通道，避免过拟合校准集[[4]](https://arxiv.org/abs/2306.00978)。Kurtic 等人（ACL 2025）指出指令数据（OpenPlatypus）配 MSE 裁剪的 128 分组 GPTQ 在代码任务上优于默认 AWQ[[6]](https://arxiv.org/abs/2411.02355)；若校准集仅含英文闲聊，生产 SQL、代码与多语言 JSON 通道会集中失真。
-3. **FP8 缩放粒度与未校准 `scale = 1.0`**：TensorRT-LLM 与 vLLM 支持 Per-Tensor、Rowwise、128×128 Block Scaling 与动态/静态激活配方[[11]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)[[13]](https://nvidia.github.io/TensorRT-LLM/features/quantization.html)。动态逐 Token 缩放跨规模近无损[[6]](https://arxiv.org/abs/2411.02355)，静态缩放遇超极值输入则会被截在 ±448。对 KV Cache 而言，未加载 `llm-compressor` 校准尺度时 vLLM 默认令 `k_scale`/`v_scale` 为 1.0[[12]](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)，高幅值模型在长窗下容易静默饱和。
-4. **Hopper FP8 长规约维累加失准**：2026 年 4 月 vLLM 联合 AWS 与 Red Hat AI 证实，Hopper FP8 Tensor Core 中间累加在规约维超过约 100K Token 时会丢失精度，DeepSeek-V3 技术报告图 7(b) 也记录了这一现象[[8]](https://arxiv.org/abs/2412.19437)。该缺陷导致 128K 大海捞针准确率从 91% 跌至 13%；经 FlashAttention-3 两级累加冲刷至真 FP32 寄存器后恢复至 89%，短窗滑窗层可用 `--kv-cache-dtype-skip-layers` 保持原精度[[12]](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。
+1. **涌现激活离群值**：Dettmers 等人在 `LLM.int8()`（NeurIPS 2022）发现，参数过 6.7B 后约 0.1% 特征维会出现幅值大数十倍的离群值[[13]](https://arxiv.org/abs/2208.07339)。均匀 INT8 缩放 $`s = \max(|X|)/127`$ 会把其余 99.9% 特征压进 $`[-2, 2]`$ 甚至归零。`LLM.int8()` 将离群列拆回 FP16 混合计算[[13]](https://arxiv.org/abs/2208.07339)；SmoothQuant（ICML 2023）以对角变换 $`Y = (X S^{-1})(S W)`$ 把尖刺平滑移向权重端，在 175B–530B 模型上兼顾 W8A8-INT8 精度与最高 1.56× 加速[[14]](https://arxiv.org/abs/2211.10438)。
+2. **4-bit 校准偏倚**：GPTQ（ICLR 2023）以近似 Hessian 逆逐列补偿误差，将 OPT-175B 压至 4-bit 仅增 0.03 困惑度[[15]](https://arxiv.org/abs/2210.17323)；AWQ（MLSys 2024）依激活幅值保护约 1% 关键高幅值通道，避免过拟合校准集[[16]](https://arxiv.org/abs/2306.00978)。Kurtic 等人（ACL 2025）指出指令数据（OpenPlatypus）配 MSE 裁剪的 128 分组 GPTQ 在代码任务上优于默认 AWQ[[2]](https://arxiv.org/abs/2411.02355)；若校准集仅含英文闲聊，生产 SQL、代码与多语言 JSON 通道会集中失真。
+3. **FP8 缩放粒度与未校准 `scale = 1.0`**：TensorRT-LLM 与 vLLM 支持 Per-Tensor、Rowwise、128×128 Block Scaling 与动态/静态激活配方[[8]](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)[[17]](https://nvidia.github.io/TensorRT-LLM/features/quantization.html)。动态逐 Token 缩放跨规模近无损[[2]](https://arxiv.org/abs/2411.02355)，静态缩放遇超极值输入则会被截在 ±448。对 KV Cache 而言，未加载 `llm-compressor` 校准尺度时 vLLM 默认令 `k_scale`/`v_scale` 为 1.0[[18]](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)，高幅值模型在长窗下容易静默饱和。
+4. **Hopper FP8 长规约维累加失准**：2026 年 4 月 vLLM 联合 AWS 与 Red Hat AI 证实，Hopper FP8 Tensor Core 中间累加在规约维超过约 100K Token 时会丢失精度，DeepSeek-V3 技术报告图 7(b) 也记录了这一现象[[19]](https://arxiv.org/abs/2412.19437)。该缺陷导致 128K 大海捞针准确率从 91% 跌至 13%；经 FlashAttention-3 两级累加冲刷至真 FP32 寄存器后恢复至 89%，短窗滑窗层可用 `--kv-cache-dtype-skip-layers` 保持原精度[[18]](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。
 5. **困惑度钝化与串联零容错**：困惑度把误差摊在数千普通虚词上，而代码、数学与嵌套 JSON 呈严格串联可靠性，250 字里错 1 个闭合引号即整条废止。
 
 ### 1.3 量化制品与启动日志核查命令
@@ -102,13 +102,13 @@ grep -E "GPU KV cache size|scaling factor|quantization" /var/log/vllm/serve.log
 
 IEEE 754 有限尾数浮点加法不满足结合律：$`(a + b) + c \neq a + (b + c)`$。运行 `python3 calc/15.py` 对理论和恒为 0 的 8 个 FP64 数值 `[1e-10, 1e-5, 1e-2, 1.0, -1e-10, -1e-5, -1e-2, -1.0]` 执行 10,000 次随机打乱求和。即使在 52 位显式尾数（53 位有效精度）的 FP64 下，结果仍出现 258 种不同值，其中 257 种非零，范围落在 $`[-2.220 \times 10^{-16}, +2.220 \times 10^{-16}]`$。在 7 位尾数的 BF16 与 3 位尾数的 FP8 E4M3 下，求和顺序变化足以改写末位有效数字。
 
-同一张 GPU 上发两次相同请求，求和顺序为何会变？Thinking Machines Lab（Horace He 等，2025）推翻了常见的「`atomicAdd` 线程并发竞态假说」[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)：常规前向核函数并无异步原子加，单次固定形状执行高度确定，真正根因是批不变性缺失（Lack of Batch Invariance）。在线连续批（[AI-09](./09-inference-queueing-kv-memory.md)）把同时到达的请求动态拼批，批大小 $`B`$ 随外部流量起伏，导致三大含规约操作的核函数切换切分策略[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)：
+同一张 GPU 上发两次相同请求，求和顺序为何会变？Thinking Machines Lab（Horace He 等，2025）推翻了常见的「`atomicAdd` 线程并发竞态假说」[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)：常规前向核函数并无异步原子加，单次固定形状执行高度确定，真正根因是批不变性缺失（Lack of Batch Invariance）。在线连续批（[AI-09](./09-inference-queueing-kv-memory.md)）把同时到达的请求动态拼批，批大小 $`B`$ 随外部流量起伏，导致三大含规约操作的核函数切换切分策略[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)：
 
 1. **RMSNorm**：低并发时为填满 SM，优化核会把单行拆给多个核心分段求平方和再合并，改变行内规约树。
 2. **GEMM（矩阵乘）**：小批下 cuBLAS / CUTLASS 自动切入 Split-K 或 Stream-K 沿内积规约维 $`K`$ 切块并行，不同 $`B`$ 落入不同段数，点积末位随 $`B`$ 漂移；Stream-K 甚至破坏同批内不同槽位的一致性。
 3. **Attention**：Decode 与长上下文中按负载动态调整 Split-KV 分块数，若将当前步新 KV 与历史前缀/前序 Chunk 分开两段规约，命中 Prefix Cache 或改变 Chunk 尺寸都会改写注意力求和顺序。
 
-当某步 Top-1 与 Top-2 的 Logit 差值小于规约顺序扰动时，`temperature=0` 仍会翻盘，并在自回归循环中持续放大。Thinking Machines Lab 在 `Qwen/Qwen3-235B-A22B-Instruct-2507` 上以同一提示「Tell me about Richard Feynman」在 `temperature=0` 下生成 1,000 条 1,000 Token 回复，得到 80 种不同结果，最高频一种仅出现 78 次。前 102 字全部一致，第 103 字首次分叉（992 条生成「Queens, New York」，8 条生成「New York City」），随后完全发散[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。
+当某步 Top-1 与 Top-2 的 Logit 差值小于规约顺序扰动时，`temperature=0` 仍会翻盘，并在自回归循环中持续放大。Thinking Machines Lab 在 `Qwen/Qwen3-235B-A22B-Instruct-2507` 上以同一提示「Tell me about Richard Feynman」在 `temperature=0` 下生成 1,000 条 1,000 Token 回复，得到 80 种不同结果，最高频一种仅出现 78 次。前 102 字全部一致，第 103 字首次分叉（992 条生成「Queens, New York」，8 条生成「New York City」），随后完全发散[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。
 
 ![负载改变批大小与规约顺序，零温度仍会在 103 字处分叉](assets/15-quantization-drift-eval-gates/fig-04.svg)
 
@@ -121,7 +121,7 @@ IEEE 754 有限尾数浮点加法不满足结合律：$`(a + b) + c \neq a + (b 
 | 0.010 | 39.5% | 63.4% | 86.6% | 99.3% | 100.0% |
 | 0.020 | 63.6% | 86.7% | 98.2% | 100.0% | 100.0% |
 
-单步 0.5% 翻转率在 500 字输出下就会导致 91.8% 样本偏离复现，1,000 字时达到 99.3%。因此线上不可用逐字精确比对做灰度校验；离线只发 $`B=1`$ 单请求，也复现不出仅在特定线上批大小下触发的编译器或核函数缺陷，例如第 5.1 节的 Anthropic XLA 近似 Top-K 误编译[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
+单步 0.5% 翻转率在 500 字输出下就会导致 91.8% 样本偏离复现，1,000 字时达到 99.3%。因此线上不可用逐字精确比对做灰度校验；离线只发 $`B=1`$ 单请求，也复现不出仅在特定线上批大小下触发的编译器或核函数缺陷，例如第 5.1 节的 Anthropic XLA 近似 Top-K 误编译[[20]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
 
 ![单步 0.5% 翻转率在 500 字输出后致 91.8% 偏离复现](assets/15-quantization-drift-eval-gates/fig-05.svg)
 
@@ -131,16 +131,16 @@ IEEE 754 有限尾数浮点加法不满足结合律：$`(a + b) + c \neq a + (b 
 
 | 变更层 | 典型变动 | 官方确定性边界 | 线上常见漂移 |
 |---|---|---|---|
-| 数学库 | CUDA Toolkit / cuBLAS / cuDNN 升级 | cuBLAS 2.1.4 声明跨 Toolkit 版本不保逐位一致，多流共享 Handle 动态选 Workspace 亦破确定性[[16]](https://docs.nvidia.com/cuda/cublas/index.html) | 数学/代码长链边界翻转 |
-| 框架与编译器 | PyTorch / `torch.compile` / XLA 升级 | PyTorch 文档声明跨版本、跨 commit、跨平台与 CPU/GPU 间不保复现[[15]](https://docs.pytorch.org/docs/2.15/notes/randomness.html) | 融合重排、精度自动升格失配（第 5.1 节） |
-| 推理算子 | FA2→FA3、FlashInfer、Marlin、DeepGemm | vLLM 声明仅同硬件同版本加批不变模式可复现[[18]](https://docs.vllm.ai/en/stable/usage/reproducibility/) | 长窗累加漂移、尺度下溢、图捕获损坏（第 5.2–5.3 节） |
+| 数学库 | CUDA Toolkit / cuBLAS / cuDNN 升级 | cuBLAS 2.1.4 声明跨 Toolkit 版本不保逐位一致，多流共享 Handle 动态选 Workspace 亦破确定性[[6]](https://docs.nvidia.com/cuda/cublas/index.html) | 数学/代码长链边界翻转 |
+| 框架与编译器 | PyTorch / `torch.compile` / XLA 升级 | PyTorch 文档声明跨版本、跨 commit、跨平台与 CPU/GPU 间不保复现[[5]](https://docs.pytorch.org/docs/2.15/notes/randomness.html) | 融合重排、精度自动升格失配（第 5.1 节） |
+| 推理算子 | FA2→FA3、FlashInfer、Marlin、DeepGemm | vLLM 声明仅同硬件同版本加批不变模式可复现[[21]](https://docs.vllm.ai/en/stable/usage/reproducibility/) | 长窗累加漂移、尺度下溢、图捕获损坏（第 5.2–5.3 节） |
 | GPU 微架构 | SM80 (A100/A800) ↔ SM90 (H100) ↔ SM100 (B200) | 原生精度支持（E5M2 vs E4M3 vs FP4）与累加器不同 | 同模型名在不同卡型池表现分化 |
 
 ### 2.3 批不变确定性模式的启用边界与性能代价
 
-vLLM 提供 `VLLM_BATCH_INVARIANT=1` 开启批不变模式[[17]](https://docs.vllm.ai/en/stable/features/batch_invariance/)。启用后，RMSNorm 固定单核整行规约，GEMM 关闭动态 Split-K/Stream-K，Attention 在调用核前统一写入 KV 并固定 Split-KV 块，TP 改用固定序自定义 AllReduce，禁用 FlashInfer、AITER 与 QuickReduce 的变序归约[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)[[17]](https://docs.vllm.ai/en/stable/features/batch_invariance/)。Thinking Machines Lab 在 Qwen3-235B 上借此实现 1,000/1,000 逐位一致。性能基准方面，单卡 Qwen3-8B 处理 1,000 条 90–110 Token 请求时，默认 vLLM 耗 26 s，初版确定性模式耗 55 s（2.12×），优化批不变注意力核后压至 42 s，仍慢 61.5%[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。
+vLLM 提供 `VLLM_BATCH_INVARIANT=1` 开启批不变模式[[22]](https://docs.vllm.ai/en/stable/features/batch_invariance/)。启用后，RMSNorm 固定单核整行规约，GEMM 关闭动态 Split-K/Stream-K，Attention 在调用核前统一写入 KV 并固定 Split-KV 块，TP 改用固定序自定义 AllReduce，禁用 FlashInfer、AITER 与 QuickReduce 的变序归约[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)[[22]](https://docs.vllm.ai/en/stable/features/batch_invariance/)。Thinking Machines Lab 在 Qwen3-235B 上借此实现 1,000/1,000 逐位一致。性能基准方面，单卡 Qwen3-8B 处理 1,000 条 90–110 Token 请求时，默认 vLLM 耗 26 s，初版确定性模式耗 55 s（2.12×），优化批不变注意力核后压至 42 s，仍慢 61.5%[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。
 
-该模式带来约 38% 的吞吐代价，且存在硬件约束：仅支持 NVIDIA 算力 8.0+、AMD `gfx90a`/`gfx942`/`gfx950` 或 Intel XPU 配 `TRITON_ATTN`，TP AllReduce 需 16 字节对齐，且仅在同一硬件与同一版本内有效[[17]](https://docs.vllm.ai/en/stable/features/batch_invariance/)[[18]](https://docs.vllm.ai/en/stable/usage/reproducibility/)。因此生产环境采用分层策略：在线池保留默认高性能内核；离线 Golden Eval、故障复现沙箱以及 On-Policy RL 采样（消除采样与训练间 KL 散度以防奖励崩塌[[14]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)）则固化全栈确定性环境：
+该模式带来约 38% 的吞吐代价，且存在硬件约束：仅支持 NVIDIA 算力 8.0+、AMD `gfx90a`/`gfx942`/`gfx950` 或 Intel XPU 配 `TRITON_ATTN`，TP AllReduce 需 16 字节对齐，且仅在同一硬件与同一版本内有效[[22]](https://docs.vllm.ai/en/stable/features/batch_invariance/)[[21]](https://docs.vllm.ai/en/stable/usage/reproducibility/)。因此生产环境采用分层策略：在线池保留默认高性能内核；离线 Golden Eval、故障复现沙箱以及 On-Policy RL 采样（消除采样与训练间 KL 散度以防奖励崩塌[[4]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)）则固化全栈确定性环境：
 
 ```bash
 export CUBLAS_WORKSPACE_CONFIG=:4096:8   # cuBLAS 多流确定性（CUDA >= 10.2，约增 24 MiB 显存）
@@ -179,7 +179,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 两类序贯检出器同时解决早停与误报控制：
 
 - **Wald SPRT**：逐请求累加对数似然比 $`\Lambda_n = \Lambda_{n-1} + \Delta_i`$，出错记 $`\Delta_{\text{err}} = \ln(p_1/p_0) = +1.0986`$，正常记 $`\Delta_{\text{ok}} = \ln((1-p_1)/(1-p_0)) = -0.01010`$。越过上界 $`\ln A = \ln((1-\beta)/\alpha) = 2.773`$ 立刻回滚，跌破下界 $`\ln B = \ln(\beta/(1-\alpha)) = -1.558`$ 提前放行。由 Bernoulli KL 散度 $`D_{\text{KL}}(p_1 \| p_0) = 0.006530\text{ nats}`$ 算得理论期望检出样本 $`\mathbb{E}[N \mid H_1] = 292`$ 条，健康放行 $`\mathbb{E}[N \mid H_0] = 295`$ 条，比精确固定样本 604 条缩短 51.7%。5,000 次含离散越界的仿真显示，实测误报 3.36%、功效 79.6%、均值 333 条。
-- **Beta-mSPRT（始终有效推断）**：真实退化幅度 $`p_1`$ 事先未知时，Johari 等人的始终有效推断[[19]](https://arxiv.org/abs/1512.04922)以混合先验构造边缘似然比。`calc/15.py` 取 $`\text{Beta}(a=2, b=100)`$ 先验，第 $`n`$ 步累计 $`s`$ 次错误时计算：
+- **Beta-mSPRT（始终有效推断）**：真实退化幅度 $`p_1`$ 事先未知时，Johari 等人的始终有效推断[[7]](https://arxiv.org/abs/1512.04922)以混合先验构造边缘似然比。`calc/15.py` 取 $`\text{Beta}(a=2, b=100)`$ 先验，第 $`n`$ 步累计 $`s`$ 次错误时计算：
   $$\ln \Lambda_n^{\text{mix}} = \ln B(a + s, b + n - s) - \ln B(a, b) - \left[s \ln p_0 + (n - s)\ln(1 - p_0)\right]$$
   只要 $`\ln \Lambda_n^{\text{mix}} \ge \ln(1/\alpha) = 2.996`$ 即报警，Ville 不等式保证任意停机时刻误报均不超过 5%。4,000 次仿真给出实测误报 2.27%、4,000 条内功效 100.0%、中位检出 451 条（均值 590 条，P90 1,295 条）。
 
@@ -220,10 +220,10 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ### 4.1 离线黄金集校验机制（Golden Eval）
 
-每次量化配方变更、引擎或 CUDA/cuBLAS 镜像升级，在进入生产流量前先于 `VLLM_BATCH_INVARIANT=1` 环境下过两级离线校验机制，可用 EleutherAI `lm-evaluation-harness`[[20]](https://github.com/EleutherAI/lm-evaluation-harness) 与业务脚本编排：
+每次量化配方变更、引擎或 CUDA/cuBLAS 镜像升级，在进入生产流量前先于 `VLLM_BATCH_INVARIANT=1` 环境下过两级离线校验机制，可用 EleutherAI `lm-evaluation-harness`[[23]](https://github.com/EleutherAI/lm-evaluation-harness) 与业务脚本编排：
 
-1. **Eager 与 CUDA Graph 双模式对账（5–10 分钟）**：64 条探针提示在 `--enforce-eager` 与生产默认 CUDA Graph 下比对首字 Top-1 一致率（≥ 99%）与 Logit KL 散度（< 0.01）。该步骤离线拦截 vLLM #50881 这类图捕获污染[[24]](https://github.com/vllm-project/vllm/issues/50881)及 PR #34577 这类反量化尺度下溢[[23]](https://github.com/vllm-project/vllm/pull/34577)。
-2. **四维长尾任务与满窗口回归（20–45 分钟）**：对照「同模型 BF16 基线 + 当前生产镜像」，覆盖多步数学（GSM8K/MATH）、代码单测（HumanEval+/MBPP）、至少 604 条严格 JSON Schema 工具调用，以及覆盖 32K/64K 至线上 `max_model_len`（如 128K）的大海捞针，专门排查 Hopper FP8 FA3 在 100K 规约维暴露的累加漂移[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。FP8 配方相对 BF16 数学/代码跌幅超 1.0pp、JSON 失败率升超 0.3pp 或满窗口捞针跌超 3.0pp 即阻断晋级。
+1. **Eager 与 CUDA Graph 双模式对账（5–10 分钟）**：64 条探针提示在 `--enforce-eager` 与生产默认 CUDA Graph 下比对首字 Top-1 一致率（≥ 99%）与 Logit KL 散度（< 0.01）。该步骤离线拦截 vLLM #50881 这类图捕获污染[[24]](https://github.com/vllm-project/vllm/issues/50881)及 PR #34577 这类反量化尺度下溢[[25]](https://github.com/vllm-project/vllm/pull/34577)。
+2. **四维长尾任务与满窗口回归（20–45 分钟）**：对照「同模型 BF16 基线 + 当前生产镜像」，覆盖多步数学（GSM8K/MATH）、代码单测（HumanEval+/MBPP）、至少 604 条严格 JSON Schema 工具调用，以及覆盖 32K/64K 至线上 `max_model_len`（如 128K）的大海捞针，专门排查 Hopper FP8 FA3 在 100K 规约维暴露的累加漂移[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。FP8 配方相对 BF16 数学/代码跌幅超 1.0pp、JSON 失败率升超 0.3pp 或满窗口捞针跌超 3.0pp 即阻断晋级。
 
 ### 4.2 异步影子流量（Shadowing）与配对差分
 
@@ -235,7 +235,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 1. **JSON / 工具协议解析哨兵**：对声明结构化输出或 `tools` 的请求执行语法解析与字段类型校验，喂入 SPRT / Beta-mSPRT。
 2. **N-gram 重复死循环哨兵**：检测输出尾部连续 4 次以上相同 8-gram 或末尾 512 字节 `zlib` 压缩比跌破 0.25，快速捕获量化下溢与采样复读。
-3. **非预期字符集与语种哨兵**：比对输入与输出的 Unicode Script 分布及 `U+FFFD` 替换符比例，防止纯英文/中文任务混入泰文或乱码；Anthropic 2025 年 9 月复盘后也增设了同类检测[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
+3. **非预期字符集与语种哨兵**：比对输入与输出的 Unicode Script 分布及 `U+FFFD` 替换符比例，防止纯英文/中文任务混入泰文或乱码；Anthropic 2025 年 9 月复盘后也增设了同类检测[[20]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
 4. **输出长度高斯 CUSUM 哨兵**：监测响应长度、空回复率、异常截断（`finish_reason="length"`）与模板拒答率。单侧 CUSUM 递推 $`S_t = \max(0, S_{t-1} + (L_t - \mu_0)/\sigma_0 - k)`$，并对称维护负向统计量捕获提前吐 EOS。在 `calc/15.py` 中，设稳态 $`\mu_0 = 320, \sigma_0 = 180`$ Token、$`k = 0.25, h = 16.0`$：无故障平均误报间隔 `ARL0 = 40,390` 请求（10 req/s 下超 1.1 小时无误报），均值右移 +0.4σ（+72 Token 至 392）时平均仅需 `ARL1 = 93` 请求报警。
 
 200 req/s 线上服务（5% 金丝雀 = 10 req/s，100% 影子 = 200 req/s）下四类哨兵的检测延迟对账如下：
@@ -272,22 +272,22 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ### 5.1 【公开事故】Anthropic 2025 年 8–9 月 TPU 采样与编译精度退化：XLA 近似 Top-K 误编译与字符损坏
 
-2025 年 9 月 17 日，Anthropic 发表复盘《A postmortem of three recent issues》[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。除 [AI-14 · 5.2](./14-model-gateway-routing-fallback.md) 的 1M 池误路由外，同期两起缺陷暴露了编译器与采样精度失配风险：
+2025 年 9 月 17 日，Anthropic 发表复盘《A postmortem of three recent issues》[[20]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。除 [AI-14 · 5.2](./14-model-gateway-routing-fallback.md) 的 1M 池误路由外，同期两起缺陷暴露了编译器与采样精度失配风险：
 
-1. **TPU 性能优化致字符损坏**：2025 年 8 月 25 日，Claude API TPU 配置变更偶发给无关 Token 赋高概率，导致英文回复混入泰文「สวัสดี」、中文或代码语法错。故障在 8 月 25–28 日影响 Opus 4.1/4，8 月 25 日至 9 月 2 日影响 Sonnet 4，第三方平台未受影响。9 月 2 日回滚并补建非预期字符检测[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
-2. **XLA:TPU 精度失配与近似 Top-K 误编译**：2024 年 12 月团队曾针对 TPU 在 `temperature=0` 偶发丢最高概率词上线临时补丁；后查明模型用 BF16 算概率而 TPU 向量核原生 FP32，默认 `xla_allow_excess_precision=true` 静默升格部分算子至 FP32，令相邻算子在最高概率词上分歧并将最高概率词滤出[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。2025 年 8 月 26 日采样重写移除该旧补丁，反而暴露了此前被掩盖的 XLA:TPU 近似 Top-K（approximate top-k）潜伏缺陷，仅在特定批大小与配置下返回错排[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。缺陷确认波及 Haiku 3.5（9 月 4 日回滚），并可能影响 Opus 3（9 月 12 日回滚）与 Sonnet 4（审慎回滚）；最终团队改为增强精度的精确 Top-K 并联手 XLA 修复编译器[[21]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
+1. **TPU 性能优化致字符损坏**：2025 年 8 月 25 日，Claude API TPU 配置变更偶发给无关 Token 赋高概率，导致英文回复混入泰文「สวัสดี」、中文或代码语法错。故障在 8 月 25–28 日影响 Opus 4.1/4，8 月 25 日至 9 月 2 日影响 Sonnet 4，第三方平台未受影响。9 月 2 日回滚并补建非预期字符检测[[20]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
+2. **XLA:TPU 精度失配与近似 Top-K 误编译**：2024 年 12 月团队曾针对 TPU 在 `temperature=0` 偶发丢最高概率词上线临时补丁；后查明模型用 BF16 算概率而 TPU 向量核原生 FP32，默认 `xla_allow_excess_precision=true` 静默升格部分算子至 FP32，令相邻算子在最高概率词上分歧并将最高概率词滤出[[20]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。2025 年 8 月 26 日采样重写移除该旧补丁，反而暴露了此前被掩盖的 XLA:TPU 近似 Top-K（approximate top-k）潜伏缺陷，仅在特定批大小与配置下返回错排[[20]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。缺陷确认波及 Haiku 3.5（9 月 4 日回滚），并可能影响 Opus 3（9 月 12 日回滚）与 Sonnet 4（审慎回滚）；最终团队改为增强精度的精确 Top-K 并联手 XLA 修复编译器[[20]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
 
 ### 5.2 【厂商公告】vLLM Hopper FlashAttention-3 128K FP8 KV 精度跌落（2026 年 4 月）：长规约维硬件累加漂移
 
-2026 年 4 月 22 日，AWS 与 Red Hat AI 的 vLLM 贡献者发布《The State of FP8 KV-Cache and Attention Quantization in vLLM》[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。在 Hopper（H100）压测 `--kv-cache-dtype fp8`（E4M3，QK 与 ScoreV 全程 FP8）时，128K 大海捞针准确率从 BF16 的 91% 坠至 13% 且零报错[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。根因是 Hopper FP8 Tensor Core 中间累加器有效精度不足（DeepSeek-V3 技术报告图 7(b) 也有记载[[8]](https://arxiv.org/abs/2412.19437)），上下文规约维过约 100K 后误差累积导致检索失效。
+2026 年 4 月 22 日，AWS 与 Red Hat AI 的 vLLM 贡献者发布《The State of FP8 KV-Cache and Attention Quantization in vLLM》[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。在 Hopper（H100）压测 `--kv-cache-dtype fp8`（E4M3，QK 与 ScoreV 全程 FP8）时，128K 大海捞针准确率从 BF16 的 91% 坠至 13% 且零报错[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。根因是 Hopper FP8 Tensor Core 中间累加器有效精度不足（DeepSeek-V3 技术报告图 7(b) 也有记载[[19]](https://arxiv.org/abs/2412.19437)），上下文规约维过约 100K 后误差累积导致检索失效。
 
-团队在 FlashAttention-3 实现两级累加，定期冲刷至真 FP32 寄存器（`flash-attention#104`），将 128K 捞针恢复至 89%。其中 `head_dim=256` 预填充因寄存器压力略慢于 BF16，B200 则无需该补丁[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。修复后 H100 跑 Llama 3.1 8B 的 Decode KV 开销降至 BF16 的 54%，高负载输出吞吐升 14.9%（450.3 → 517.5 tok/s）、中位 ITL 降 14.8%（15.18 → 12.93 ms）。对含滑窗的 `gpt-oss-20b`，全层 FP8 斜率仍占 BF16 的 96%、盈亏点超 700K，经 `--kv-cache-dtype-skip-layers` 跳过滑窗层后吞吐较 BF16 升 4.8%[[22]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。离线校验机制测试长度必须直抵线上 `max_model_len`。
+团队在 FlashAttention-3 实现两级累加，定期冲刷至真 FP32 寄存器（`flash-attention#104`），将 128K 捞针恢复至 89%。其中 `head_dim=256` 预填充因寄存器压力略慢于 BF16，B200 则无需该补丁[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。修复后 H100 跑 Llama 3.1 8B 的 Decode KV 开销降至 BF16 的 54%，高负载输出吞吐升 14.9%（450.3 → 517.5 tok/s）、中位 ITL 降 14.8%（15.18 → 12.93 ms）。对含滑窗的 `gpt-oss-20b`，全层 FP8 斜率仍占 BF16 的 96%、盈亏点超 700K，经 `--kv-cache-dtype-skip-layers` 跳过滑窗层后吞吐较 BF16 升 4.8%[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。离线校验机制测试长度必须直抵线上 `max_model_len`。
 
 ### 5.3 【公开事件·审计报告】开源推理引擎量化核函数三联静默损坏（vLLM PR #34577、Issue #50881 与 TensorRT-LLM Issue #652）
 
-1. **Marlin BF16 反量化尺度下溢归零（vLLM PR #34577，2026-02 提交、2026-03 合并）**：Marlin NVFP4 核将 FP8 尺度乘 $`2^7`$ 转为 S0E5M3 并假定非零尺度 MSB 为 1。`global_scale=1` 等小尺度打破该假定，在 `--dtype bfloat16` 下 `dequant_fp8_scales` 指数扩展误译为约 $`2^{-112}`$，致权重下溢归零吐出乱码，FP16 路径无影响[[23]](https://github.com/vllm-project/vllm/pull/34577)。修复在 Python 加载端以 2 的幂预缩放，并在 `global_scale` 做倒数补偿[[23]](https://github.com/vllm-project/vllm/pull/34577)。
+1. **Marlin BF16 反量化尺度下溢归零（vLLM PR #34577，2026-02 提交、2026-03 合并）**：Marlin NVFP4 核将 FP8 尺度乘 $`2^7`$ 转为 S0E5M3 并假定非零尺度 MSB 为 1。`global_scale=1` 等小尺度打破该假定，在 `--dtype bfloat16` 下 `dequant_fp8_scales` 指数扩展误译为约 $`2^{-112}`$，致权重下溢归零吐出乱码，FP16 路径无影响[[25]](https://github.com/vllm-project/vllm/pull/34577)。修复在 Python 加载端以 2 的幂预缩放，并在 `global_scale` 做倒数补偿[[25]](https://github.com/vllm-project/vllm/pull/34577)。
 2. **SM80 上 FP8 KV 在 Eager 正常而 CUDA Graph 乱码（vLLM Issue #50881，2026-08）**：8×A800（SM80）跑 `MiniMax-M3-AWQ-INT4` 配 `--kv-cache-dtype fp8_e5m2` 与 1M 窗口时输出乱码[[24]](https://github.com/vllm-project/vllm/issues/50881)。实测 E5M2 读写误差仅 4.5%；加 `--enforce-eager` 立刻连贯（5.2 tok/s），启用任意 CUDA Graph 即变乱码[[24]](https://github.com/vllm-project/vllm/issues/50881)。根因是 FP8 路径落入纯 Python `MiniMaxM3SparseAttention._insert_kv` 动态分配与索引散射，图捕获损坏索引 K 缓存。社区分支补上 `@eager_break_during_capture`，配合 `reshape_and_cache_flash` 并放开 SM80 守卫后，可容纳 1,048,576 Token 窗口、840K 提示干净预填充，并在约 100K 深度恢复正常捞针；该 Issue 后于 2026-12 因不活跃自动关闭[[24]](https://github.com/vllm-project/vllm/issues/50881)。
-3. **量化工具链默认参数差异致精度倒挂（NVIDIA TensorRT-LLM Issue #652）**：用户反馈早期 AMMO 量化 AWQ 掉点大于原版 `llm-awq`；维护者证实存在三处默认差异：早期误量化 `lm_head`（后禁用）、改用对称量化替代非对称、跳过裁剪[[25]](https://github.com/NVIDIA/TensorRT-LLM/issues/652)。上线校验须认具体制品哈希与实测分数，不凭算法名免检。
+3. **量化工具链默认参数差异致精度倒挂（NVIDIA TensorRT-LLM Issue #652）**：用户反馈早期 AMMO 量化 AWQ 掉点大于原版 `llm-awq`；维护者证实存在三处默认差异：早期误量化 `lm_head`（后禁用）、改用对称量化替代非对称、跳过裁剪[[9]](https://github.com/NVIDIA/TensorRT-LLM/issues/652)。上线校验须认具体制品哈希与实测分数，不凭算法名免检。
 
 ### 5.4 【示意】70B 模型升级 FP8 KV 引发长尾 JSON 退化：四套校验机制爆炸半径推演
 
@@ -328,55 +328,55 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ## 参考文献
 
-[1] Tim Dettmers, Mike Lewis, Younes Belkada, Luke Zettlemoyer. LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale. NeurIPS 2022, arXiv:2208.07339 (2022) [https://arxiv.org/abs/2208.07339](https://arxiv.org/abs/2208.07339)
+[1] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
-[2] Elias Frantar, Saleh Ashkboos, Torsten Hoefler, Dan Alistarh. GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers. ICLR 2023, arXiv:2210.17323 (2023) [https://arxiv.org/abs/2210.17323](https://arxiv.org/abs/2210.17323)
+[2] Eldar Kurtic, Alexandre Marques, Shubhra Pandit, Mark Kurtz, Dan Alistarh. "Give Me BF16 or Give Me Death"? Accuracy-Performance Trade-Offs in LLM Quantization. ACL 2025, arXiv:2411.02355 (2025) [https://arxiv.org/abs/2411.02355](https://arxiv.org/abs/2411.02355)
 
-[3] Guangxuan Xiao, Ji Lin, Mickael Seznec, Hao Wu, Julien Demouth, Song Han. SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models. ICML 2023, arXiv:2211.10438 (2023) [https://arxiv.org/abs/2211.10438](https://arxiv.org/abs/2211.10438)
+[3] Jonas Kübler, Eldar Kurtić, Lucas Wilkinson, Matthew Bonanni, Michael Goin, Alexandre Marques, Kailash Budhathoki. The State of FP8 KV-Cache and Attention Quantization in vLLM. vLLM Blog (2026) [https://vllm.ai/blog/2026-04-22-fp8-kvcache](https://vllm.ai/blog/2026-04-22-fp8-kvcache)
 
-[4] Ji Lin, Jiaming Tang, Haotian Tang, Shang Yang, Wei-Ming Chen, Wei-Chen Wang, Guangxuan Xiao, Xingyu Dang, Chuang Gan, Song Han. AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration. MLSys 2024, arXiv:2306.00978 (2024) [https://arxiv.org/abs/2306.00978](https://arxiv.org/abs/2306.00978)
+[4] Horace He, Thinking Machines Lab. Defeating Nondeterminism in LLM Inference. Thinking Machines Lab: Connectionism (2025) [https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)
 
-[5] Paulius Micikevicius, Dusan Stosic, Neil Burgess, Marius Cornea, Pradeep Dubey, Richard Grisenthwaite, Sangwon Ha, Alexander Heinecke, Patrick Judd, John Kamalu, Naveen Mellempudi, Stuart Oberman, Mohammad Shoeybi, Michael Siu, Hao Wu. FP8 Formats for Deep Learning. arXiv:2209.05433 (2022) [https://arxiv.org/abs/2209.05433](https://arxiv.org/abs/2209.05433)
+[5] PyTorch Authors. Reproducibility — PyTorch 2.15 Documentation (2026) [https://docs.pytorch.org/docs/2.15/notes/randomness.html](https://docs.pytorch.org/docs/2.15/notes/randomness.html)
 
-[6] Eldar Kurtic, Alexandre Marques, Shubhra Pandit, Mark Kurtz, Dan Alistarh. "Give Me BF16 or Give Me Death"? Accuracy-Performance Trade-Offs in LLM Quantization. ACL 2025, arXiv:2411.02355 (2025) [https://arxiv.org/abs/2411.02355](https://arxiv.org/abs/2411.02355)
+[6] NVIDIA. cuBLAS Documentation: Section 2.1.4 Results Reproducibility (2026) [https://docs.nvidia.com/cuda/cublas/index.html](https://docs.nvidia.com/cuda/cublas/index.html)
 
-[7] Elias Frantar, Roberto L. Castro, Jiale Chen, Torsten Hoefler, Dan Alistarh. MARLIN: Mixed-Precision Auto-Regressive Parallel Inference on Large Language Models. arXiv:2408.11743 (2024) [https://arxiv.org/abs/2408.11743](https://arxiv.org/abs/2408.11743)
+[7] Ramesh Johari, Pete Koomen, Leonid Pekelis, David Walsh. Always Valid Inference: Continuous Monitoring of A/B Tests. Operations Research 70(3) (2022); 预印本（R. Johari, L. Pekelis, D. J. Walsh, Always Valid Inference: Bringing Sequential Analysis to A/B Testing）见 arXiv:1512.04922 [https://arxiv.org/abs/1512.04922](https://arxiv.org/abs/1512.04922)
 
-[8] DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437 (2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
+[8] vLLM Authors. FP8 W8A8 — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)
 
-[9] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+[9] NVIDIA TensorRT-LLM Contributors. Issue #652: AWQ performs worse than llm-awq. GitHub (2023) [https://github.com/NVIDIA/TensorRT-LLM/issues/652](https://github.com/NVIDIA/TensorRT-LLM/issues/652)
 
 [10] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
-[11] vLLM Authors. FP8 W8A8 — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/](https://docs.vllm.ai/en/stable/features/quantization/llm_compressor/fp8/)
+[11] Elias Frantar, Roberto L. Castro, Jiale Chen, Torsten Hoefler, Dan Alistarh. MARLIN: Mixed-Precision Auto-Regressive Parallel Inference on Large Language Models. arXiv:2408.11743 (2024) [https://arxiv.org/abs/2408.11743](https://arxiv.org/abs/2408.11743)
 
-[12] vLLM Authors. Quantized KV Cache — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)
+[12] Paulius Micikevicius, Dusan Stosic, Neil Burgess, Marius Cornea, Pradeep Dubey, Richard Grisenthwaite, Sangwon Ha, Alexander Heinecke, Patrick Judd, John Kamalu, Naveen Mellempudi, Stuart Oberman, Mohammad Shoeybi, Michael Siu, Hao Wu. FP8 Formats for Deep Learning. arXiv:2209.05433 (2022) [https://arxiv.org/abs/2209.05433](https://arxiv.org/abs/2209.05433)
 
-[13] NVIDIA. Quantization — TensorRT LLM Documentation (2026) [https://nvidia.github.io/TensorRT-LLM/features/quantization.html](https://nvidia.github.io/TensorRT-LLM/features/quantization.html)
+[13] Tim Dettmers, Mike Lewis, Younes Belkada, Luke Zettlemoyer. LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale. NeurIPS 2022, arXiv:2208.07339 (2022) [https://arxiv.org/abs/2208.07339](https://arxiv.org/abs/2208.07339)
 
-[14] Horace He, Thinking Machines Lab. Defeating Nondeterminism in LLM Inference. Thinking Machines Lab: Connectionism (2025) [https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)
+[14] Guangxuan Xiao, Ji Lin, Mickael Seznec, Hao Wu, Julien Demouth, Song Han. SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models. ICML 2023, arXiv:2211.10438 (2023) [https://arxiv.org/abs/2211.10438](https://arxiv.org/abs/2211.10438)
 
-[15] PyTorch Authors. Reproducibility — PyTorch 2.15 Documentation (2026) [https://docs.pytorch.org/docs/2.15/notes/randomness.html](https://docs.pytorch.org/docs/2.15/notes/randomness.html)
+[15] Elias Frantar, Saleh Ashkboos, Torsten Hoefler, Dan Alistarh. GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers. ICLR 2023, arXiv:2210.17323 (2023) [https://arxiv.org/abs/2210.17323](https://arxiv.org/abs/2210.17323)
 
-[16] NVIDIA. cuBLAS Documentation: Section 2.1.4 Results Reproducibility (2026) [https://docs.nvidia.com/cuda/cublas/index.html](https://docs.nvidia.com/cuda/cublas/index.html)
+[16] Ji Lin, Jiaming Tang, Haotian Tang, Shang Yang, Wei-Ming Chen, Wei-Chen Wang, Guangxuan Xiao, Xingyu Dang, Chuang Gan, Song Han. AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration. MLSys 2024, arXiv:2306.00978 (2024) [https://arxiv.org/abs/2306.00978](https://arxiv.org/abs/2306.00978)
 
-[17] vLLM Authors. Batch Invariance — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/batch_invariance/](https://docs.vllm.ai/en/stable/features/batch_invariance/)
+[17] NVIDIA. Quantization — TensorRT LLM Documentation (2026) [https://nvidia.github.io/TensorRT-LLM/features/quantization.html](https://nvidia.github.io/TensorRT-LLM/features/quantization.html)
 
-[18] vLLM Authors. Reproducibility — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/reproducibility/](https://docs.vllm.ai/en/stable/usage/reproducibility/)
+[18] vLLM Authors. Quantized KV Cache — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/](https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/)
 
-[19] Ramesh Johari, Pete Koomen, Leonid Pekelis, David Walsh. Always Valid Inference: Continuous Monitoring of A/B Tests. Operations Research 70(3) (2022); 预印本（R. Johari, L. Pekelis, D. J. Walsh, Always Valid Inference: Bringing Sequential Analysis to A/B Testing）见 arXiv:1512.04922 [https://arxiv.org/abs/1512.04922](https://arxiv.org/abs/1512.04922)
+[19] DeepSeek-AI. DeepSeek-V3 Technical Report. arXiv:2412.19437 (2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
 
-[20] EleutherAI. lm-evaluation-harness: A Framework for Few-Shot Evaluation of Language Models. GitHub (2026) [https://github.com/EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)
+[20] Anthropic. A postmortem of three recent issues. Anthropic Research (2025) [https://www.anthropic.com/research/a-postmortem-of-three-recent-issues](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)
 
-[21] Anthropic. A postmortem of three recent issues. Anthropic Research (2025) [https://www.anthropic.com/research/a-postmortem-of-three-recent-issues](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)
+[21] vLLM Authors. Reproducibility — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/reproducibility/](https://docs.vllm.ai/en/stable/usage/reproducibility/)
 
-[22] Jonas Kübler, Eldar Kurtić, Lucas Wilkinson, Matthew Bonanni, Michael Goin, Alexandre Marques, Kailash Budhathoki. The State of FP8 KV-Cache and Attention Quantization in vLLM. vLLM Blog (2026) [https://vllm.ai/blog/2026-04-22-fp8-kvcache](https://vllm.ai/blog/2026-04-22-fp8-kvcache)
+[22] vLLM Authors. Batch Invariance — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/batch_invariance/](https://docs.vllm.ai/en/stable/features/batch_invariance/)
 
-[23] vLLM Contributors. PR #34577: [Bugfix] Rescale NVFP4 weight scales to fix BF16 dequant underflow. GitHub (2026) [https://github.com/vllm-project/vllm/pull/34577](https://github.com/vllm-project/vllm/pull/34577)
+[23] EleutherAI. lm-evaluation-harness: A Framework for Few-Shot Evaluation of Language Models. GitHub (2026) [https://github.com/EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)
 
 [24] vLLM Contributors. Issue #50881: [Bug]: MiniMax-M3 fp8 KV cache on SM80 (A100/A800): coherent with --enforce-eager, garbage under CUDA graphs. GitHub (2026) [https://github.com/vllm-project/vllm/issues/50881](https://github.com/vllm-project/vllm/issues/50881)
 
-[25] NVIDIA TensorRT-LLM Contributors. Issue #652: AWQ performs worse than llm-awq. GitHub (2023) [https://github.com/NVIDIA/TensorRT-LLM/issues/652](https://github.com/NVIDIA/TensorRT-LLM/issues/652)
+[25] vLLM Contributors. PR #34577: [Bugfix] Rescale NVFP4 weight scales to fix BF16 dequant underflow. GitHub (2026) [https://github.com/vllm-project/vllm/pull/34577](https://github.com/vllm-project/vllm/pull/34577)
 
 ---
 

@@ -6,9 +6,9 @@
 
 - **PD 分离只在极严双 SLO、大 EP 或异构卡型象限赢过合设**：DistServe（OSDI '24）与 Splitwise（ISCA '24）证实分离可服务多达 7.4 倍请求或收紧 12.6 倍 SLO[[1]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)，或在同等成本功耗下提升吞吐至 2.35 倍（或低 20% 成本换 1.4 倍吞吐）[[2]](https://arxiv.org/abs/2311.18677)。但按 `calc/10.py` 对 64×H100 跑 Llama 3.1 70B（16K/1K）同口径实算，仅极严双 SLO（TTFT ≤ 1.0 s、ITL ≤ 18 ms）下 PD（6P8:2D8）以 32.7 tok/s/GPU 跑赢 Chunked Prefill 合设的 14.7 tok/s/GPU（2.22 倍）。严苛档（1.1 s / 20 ms）收敛至 1.04 倍拐点（39.8 vs 38.3）；进入中等（1.6 s / 28 ms）与宽松（4.0 s / 80 ms）档，合设反以 75.6 与 114.3 tok/s/GPU 超越 PD（65.9 与 90.0，比值 0.87× 与 0.79×）。
 - **静态 P:D 配比对负载比漂移高度敏感，20% Flex 弹性池可将 2 倍漂移损耗压低近四分之三**：在 64×H100（16×TP4、TPOT ≤ 35 ms、82% KV 水位）上，最优 Prefill 占比随负载变化跨度很大：16:1 摘要为 54.7%（9P:7D），4:1 RAG 为 50.1%（8P:8D），1:1 对话降至 27.2%（4P:12D），1:2 推理思考跌至 12.3%（2P:14D）。锁定 8P:8D 后负载比偏移 2 倍会损失 24.9%–25.1% 有效产能；保留 3 个 Flex 实例（7P 固 + 6D 固 + 3 Flex）可将 2× 偏移损耗压回 6.4%。
-- **KV 传输瓶颈不在均值出向带宽，而在 400G RDMA 准入与多对一 Incast 突发**：Llama 3.1 70B BF16 单 Token KV 为 320 KiB（FP8 160 KiB）[[7]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)，单条 16K 体积 5.00 GiB（十进制 5.37 GB）。4×H100 稳态出向仅 25.5 Gbps，但 100G 与 25G 以太网单次传输即耗 538.9 ms（TTFT 占 28.5%）与 2,149.5 ms（61.4%）；即便采用单卡 400G RDMA（有效 42.50 GB/s、无争抢 126.8 ms），8 路 Prefill 并发灌入同一 Decode 网卡叠加 RoCEv2/PFC 衰减，仍会把传输拉长到 1,162.7 ms、端到端 TTFT 推至 2,511.4 ms。轨道对齐 4×400G（32.1 ms）配逐层重叠可把暴露尾耗时压到 0.9 ms。
-- **异构分工取决于「带宽 × 净余 KV」，低价卡配错 TP 反而更贵**：H200 SXM 与 H100 SXM 算力同为 989 TFLOPS 稠密，但 HBM3e 增至 141 GB（+76%）、带宽升至 4.80 TB/s（+43%）[[8]](https://www.nvidia.com/en-us/data-center/h100/)[[9]](https://www.nvidia.com/en-us/data-center/h200/)。1:2 思考（2K/4K、TPOT ≤ 40 ms）下，H100(TP4) + H200(TP4) 将 Decode 净余 KV 扩至 360.18 GiB、单卡输出提至 1,635.8 tok/s，单百万输出成本从 1.040 降到 0.671 USD（-35.4%）、能耗从 291.2 降至 154.7 Wh；反之 H100(TP4) 配 A100(TP4) 受 2,039 GB/s 带宽制约[[10]](https://www.nvidia.com/en-us/data-center/a100/)成本反涨 18.8% 至 1.236 USD，扩至 A100(TP8)（412.58 GiB、213 并发）才转省 31.7%（0.711 USD）。
-- **异步 RDMA 搬运带来三类独有故障面：早释放覆写、无限等待泄漏与租约过期乱码**：已投递 NIC 的单边 RDMA WRITE/READ 无法撤回，LMSYS 于 2026 年 10 月披露 SGLang 中止竞态并在 v0.5.21 默认开启 Deferred KVCache Release[[18]](https://www.lmsys.org/blog/2026-10-26-cf-security)。vLLM 0.16.0 Issue #35943 暴露 Mooncake D 端缺少超时赋值致 `WAITING_FOR_REMOTE_KVS` 永久滞留[[19]](https://github.com/vllm-project/vllm/issues/35943)，1% 失败率 18.7 分钟即可打满 80% HBM。Dynamo Issue #19329 与 #17757 则记录了 Decode 预处理超过 30 s 租约引发旧 KV 乱码与失败预填充悬空交接[[20]](https://github.com/ai-dynamo/dynamo/issues/19329)[[21]](https://github.com/ai-dynamo/dynamo/issues/17757)。
+- **KV 传输瓶颈不在均值出向带宽，而在 400G RDMA 准入与多对一 Incast 突发**：Llama 3.1 70B BF16 单 Token KV 为 320 KiB（FP8 160 KiB）[[3]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)，单条 16K 体积 5.00 GiB（十进制 5.37 GB）。4×H100 稳态出向仅 25.5 Gbps，但 100G 与 25G 以太网单次传输即耗 538.9 ms（TTFT 占 28.5%）与 2,149.5 ms（61.4%）；即便采用单卡 400G RDMA（有效 42.50 GB/s、无争抢 126.8 ms），8 路 Prefill 并发灌入同一 Decode 网卡叠加 RoCEv2/PFC 衰减，仍会把传输拉长到 1,162.7 ms、端到端 TTFT 推至 2,511.4 ms。轨道对齐 4×400G（32.1 ms）配逐层重叠可把暴露尾耗时压到 0.9 ms。
+- **异构分工取决于「带宽 × 净余 KV」，低价卡配错 TP 反而更贵**：H200 SXM 与 H100 SXM 算力同为 989 TFLOPS 稠密，但 HBM3e 增至 141 GB（+76%）、带宽升至 4.80 TB/s（+43%）[[4]](https://www.nvidia.com/en-us/data-center/h100/)[[5]](https://www.nvidia.com/en-us/data-center/h200/)。1:2 思考（2K/4K、TPOT ≤ 40 ms）下，H100(TP4) + H200(TP4) 将 Decode 净余 KV 扩至 360.18 GiB、单卡输出提至 1,635.8 tok/s，单百万输出成本从 1.040 降到 0.671 USD（-35.4%）、能耗从 291.2 降至 154.7 Wh；反之 H100(TP4) 配 A100(TP4) 受 2,039 GB/s 带宽制约[[6]](https://www.nvidia.com/en-us/data-center/a100/)成本反涨 18.8% 至 1.236 USD，扩至 A100(TP8)（412.58 GiB、213 并发）才转省 31.7%（0.711 USD）。
+- **异步 RDMA 搬运带来三类独有故障面：早释放覆写、无限等待泄漏与租约过期乱码**：已投递 NIC 的单边 RDMA WRITE/READ 无法撤回，LMSYS 于 2026 年 10 月披露 SGLang 中止竞态并在 v0.5.21 默认开启 Deferred KVCache Release[[7]](https://www.lmsys.org/blog/2026-10-26-cf-security)。vLLM 0.16.0 Issue #35943 暴露 Mooncake D 端缺少超时赋值致 `WAITING_FOR_REMOTE_KVS` 永久滞留[[8]](https://github.com/vllm-project/vllm/issues/35943)，1% 失败率 18.7 分钟即可打满 80% HBM。Dynamo Issue #19329 与 #17757 则记录了 Decode 预处理超过 30 s 租约引发旧 KV 乱码与失败预填充悬空交接[[9]](https://github.com/ai-dynamo/dynamo/issues/19329)[[10]](https://github.com/ai-dynamo/dynamo/issues/17757)。
 
 本篇承接 [AI-09](./09-inference-queueing-kv-memory.md)，把「时延与显存」推进到跨池数据面，并贯通其余三轴：算力与拓扑展开不对称 TP/EP 与轨道对齐 400G 互联（协议见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)、[NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）；正确性与韧性剖析单边 RDMA 生命周期、租约续期与降级回合设；效能与经济性给出多代卡单位输出成本与能耗算术（全局成本见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用，[AI-12](./12-model-weight-distribution-scaling.md) 讲双池扩缩，[AI-17](./17-multimodal-serving-pipelines.md) 扩展至多模态 EPD 流水线。
 
@@ -29,7 +29,7 @@
 
 ### 1.1 Chunked Prefill 为何在极严双 SLO 下触及帕累托边界
 
-[AI-09](./09-inference-queueing-kv-memory.md) 第 2 章已算出：无分块合设把整条 8K 提示塞进 64 条 4K Decode 批中，单步耗时从 26.2 ms 跃至 635.8 ms；采用 Sarathi-Serve 的 Chunked Prefill[[5]](https://www.usenix.org/conference/osdi24/presentation/agrawal) 并设分块 `c=1024`，单步停顿可压到 82.7 ms，且 Prefill 矩阵乘能够搭上 Decode 读取模型权重的顺风车。
+[AI-09](./09-inference-queueing-kv-memory.md) 第 2 章已算出：无分块合设把整条 8K 提示塞进 64 条 4K Decode 批中，单步耗时从 26.2 ms 跃至 635.8 ms；采用 Sarathi-Serve 的 Chunked Prefill[[11]](https://www.usenix.org/conference/osdi24/presentation/agrawal) 并设分块 `c=1024`，单步停顿可压到 82.7 ms，且 Prefill 矩阵乘能够搭上 Decode 读取模型权重的顺风车。
 
 然而，当 16K 长提示同时要求 $`\text{TTFT P99} \le 1.0\text{ s}`$ 与 $`\text{ITL P99} \le 18\text{ ms}`$ 时，合设会在物理上触及帕累托边界。同一 GPU 流上的混批单步耗时可拆解为三段（对应 `calc/10.py` 的 `hybrid_step_ms`）：
 
@@ -39,13 +39,13 @@ $$t_{\text{hyb}}(c, B_{\text{dec}}) = \max\!\left(\frac{2N(c + B_{\text{dec}})}{
 
 ### 1.2 PD 分离的三条控制环与业界架构坐标
 
-PD 分离将单体引擎内的一条迭代环拆成图 1 所示的三条控制环。控制面由 PD 路由器负责请求 ID 配对、前缀路由（[AI-11](./11-kv-cache-prefix-routing.md)）与双端中止，配合 SLA 驱动规划器（如 NVIDIA Dynamo[[15]](https://github.com/ai-dynamo/dynamo)）动态调节 P:D 配比。计算面将算力导向的 Prefill 池、带宽与显存导向的 Decode 池隔离，并夹设 Splitwise 风格 Flex 弹性池吸收波动。数据面经 NVIDIA NIXL（支持 UCX/RDMA、LIBFABRIC、Mooncake、GDS 插件的点对点库）[[16]](https://github.com/ai-dynamo/nixl) 或 Mooncake Transfer Engine（零拷贝 RDMA KV 传输与分布式缓存）[[17]](https://github.com/kvcache-ai/Mooncake) 执行异步 Pull/Push 搬运、异构 TP 布局转置与延迟释放。
+PD 分离将单体引擎内的一条迭代环拆成图 1 所示的三条控制环。控制面由 PD 路由器负责请求 ID 配对、前缀路由（[AI-11](./11-kv-cache-prefix-routing.md)）与双端中止，配合 SLA 驱动规划器（如 NVIDIA Dynamo[[12]](https://github.com/ai-dynamo/dynamo)）动态调节 P:D 配比。计算面将算力导向的 Prefill 池、带宽与显存导向的 Decode 池隔离，并夹设 Splitwise 风格 Flex 弹性池吸收波动。数据面经 NVIDIA NIXL（支持 UCX/RDMA、LIBFABRIC、Mooncake、GDS 插件的点对点库）[[13]](https://github.com/ai-dynamo/nixl) 或 Mooncake Transfer Engine（零拷贝 RDMA KV 传输与分布式缓存）[[14]](https://github.com/kvcache-ai/Mooncake) 执行异步 Pull/Push 搬运、异构 TP 布局转置与延迟释放。
 
-四组公开实践标定了分离收益边界：DistServe 严苛双 SLO 下可承载 7.4 倍请求或收紧 12.6 倍 SLO[[1]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)；Splitwise 以低 20% 成本获 1.4 倍吞吐，或同预算获 2.35 倍吞吐[[2]](https://arxiv.org/abs/2311.18677)；Mooncake 叠加预测式早拒[[4]](https://arxiv.org/abs/2407.00079)将长上下文有效容量提升 59%–498%，在 Kimi 生产 A800/H800 集群分别多承载 115% 与 107% 请求[[3]](https://www.usenix.org/conference/fast25/presentation/qin)。DeepSeek-V3/R1（2025 年 2 月开源周 Day 6）则将分离与跨节点大专家并行（EP）绑定：Prefill 用 EP32/DP32（4 节点、每节点 8×H800、32 冗余专家），Decode 用 EP144/DP144（18 节点、32 冗余专家）。单 H800 节点平均实现约 73.7k tok/s 输入（含 56.3% 缓存命中）或约 14.8k tok/s 输出[[6]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)。对 256 选 8 稀疏 MoE 而言，PD 分离已成为实现大 EP 的架构前提。
+四组公开实践标定了分离收益边界：DistServe 严苛双 SLO 下可承载 7.4 倍请求或收紧 12.6 倍 SLO[[1]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)；Splitwise 以低 20% 成本获 1.4 倍吞吐，或同预算获 2.35 倍吞吐[[2]](https://arxiv.org/abs/2311.18677)；Mooncake 叠加预测式早拒[[15]](https://arxiv.org/abs/2407.00079)将长上下文有效容量提升 59%–498%，在 Kimi 生产 A800/H800 集群分别多承载 115% 与 107% 请求[[16]](https://www.usenix.org/conference/fast25/presentation/qin)。DeepSeek-V3/R1（2025 年 2 月开源周 Day 6）则将分离与跨节点大专家并行（EP）绑定：Prefill 用 EP32/DP32（4 节点、每节点 8×H800、32 冗余专家），Decode 用 EP144/DP144（18 节点、32 冗余专家）。单 H800 节点平均实现约 73.7k tok/s 输入（含 56.3% 缓存命中）或约 14.8k tok/s 输出[[17]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)。对 256 选 8 稀疏 MoE 而言，PD 分离已成为实现大 EP 的架构前提。
 
 ### 1.3 64×H100 四档双 SLO 实算：PD 分离赢在哪里、输在哪里
 
-为避免把 PD 分离与过时的无分块合设做不公平对照，`calc/10.py` 在 64×H100 SXM 上运行 Llama 3.1 70B BF16（权重 131.42 GiB，单 Token KV 320 KiB[[7]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)），测试 16:1 长上下文 RAG（16K 输入 / 1K 输出、平均上下文 16,896）。PD 分离采用轨道对齐 400G RDMA：TP=8 下 8×400G 传输 16.3 ms、纯 Prefill 675.8 ms；TP=4 下 4×400G 传输 32.1 ms。Chunked Prefill 合设与 PD 分离在相同有效屋顶（50% MFU、70% HBM 带宽、82% KV 水位）与相同 M/D/1 近似排队倍数 $`1 + 1.5\rho/(1-\rho)`$ 下分别搜索最优 TP（4 或 8）、分块与并发度：
+为避免把 PD 分离与过时的无分块合设做不公平对照，`calc/10.py` 在 64×H100 SXM 上运行 Llama 3.1 70B BF16（权重 131.42 GiB，单 Token KV 320 KiB[[3]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)），测试 16:1 长上下文 RAG（16K 输入 / 1K 输出、平均上下文 16,896）。PD 分离采用轨道对齐 400G RDMA：TP=8 下 8×400G 传输 16.3 ms、纯 Prefill 675.8 ms；TP=4 下 4×400G 传输 32.1 ms。Chunked Prefill 合设与 PD 分离在相同有效屋顶（50% MFU、70% HBM 带宽、82% KV 水位）与相同 M/D/1 近似排队倍数 $`1 + 1.5\rho/(1-\rho)`$ 下分别搜索最优 TP（4 或 8）、分块与并发度：
 
 | 双 SLO 档位（TTFT P99 / ITL P99） | 合设分块最优配置 | 合设单卡输出 (tok/s/GPU) | PD 分离最优配比 | PD 并发 / ITL | PD 单卡输出 (tok/s/GPU) | PD / 合设 |
 |---|---|---:|---|---:|---:|---:|
@@ -74,7 +74,7 @@ PD 分离将单体引擎内的一条迭代环拆成图 1 所示的三条控制�
 
 $$\frac{N_P^*}{N_D^*} = \frac{S_{\text{in}} / R_P}{L_{\text{out}} / R_D} = \alpha \cdot \frac{R_D}{R_P}, \qquad f_P^* = \frac{\alpha R_D}{\alpha R_D + R_P}$$
 
-口径说明：与 [AI-09](./09-inference-queueing-kv-memory.md) 及 `calc/10.py` 一致，H100 SXM 标称 80 GB HBM3[[8]](https://www.nvidia.com/en-us/data-center/h100/)（实机 `nvidia-smi` 约 79.65 GiB）。本算例以 80.0 GiB 预算基数、`gpu_memory_utilization=0.90`，扣除单卡权重 32.85 GiB（TP=4）与 4.00 GiB 运行时预留，得单实例净余 KV 池 140.58 GiB（460,663 BF16 Token）。64×H100（16×TP4、TPOT ≤ 35 ms、KV ≤ 82%）下四类业务最优配比如下：
+口径说明：与 [AI-09](./09-inference-queueing-kv-memory.md) 及 `calc/10.py` 一致，H100 SXM 标称 80 GB HBM3[[4]](https://www.nvidia.com/en-us/data-center/h100/)（实机 `nvidia-smi` 约 79.65 GiB）。本算例以 80.0 GiB 预算基数、`gpu_memory_utilization=0.90`，扣除单卡权重 32.85 GiB（TP=4）与 4.00 GiB 运行时预留，得单实例净余 KV 池 140.58 GiB（460,663 BF16 Token）。64×H100（16×TP4、TPOT ≤ 35 ms、KV ≤ 82%）下四类业务最优配比如下：
 
 | 业务类型（$`S_{\text{in}} / L_{\text{out}}`$，$`\alpha`$） | $`R_P`$ (tok/s/GPU) | Decode 并发 $`B`$ (步时) | $`R_D`$ (tok/s/GPU) | 最优 $`N_P/N_D`$ | Prefill 占比 $`f_P^*`$ | 16 实例配比 | 集群吞吐 (req/s) |
 |---|---:|---:|---:|---:|---:|---|---:|
@@ -116,7 +116,7 @@ $$\text{Loss}(k) = \begin{cases} f_D^* \left(1 - \dfrac{1}{k}\right), & k \ge 1\
 ![负载比偏移 2 倍让静态池损 25.1%，弹性池压回 6.4%](assets/10-prefill-decode-disaggregation/fig-05.svg)
 
 1. **分钟级缓冲（类 Splitwise 弹性池，算例取约 20%）**：借鉴 Splitwise 在纯 P 与纯 D 之间动态伸缩 Mixed 节点池的思路，本算例在 16 实例中划出 3 个 Flex（7P 固 + 6D 固 + 3 Flex）。这能在 $`k=0.75\text{–}2.00`$ 区间把损耗压进 1.4%–6.4%（2× 偏移从 25.1% 降到 6.4%）。P 转 D 仅需排空秒级 Prefill，D 转 P 需等数十秒长输出收尾，缩 D 扩 P 宜配更长滞回窗口（[AI-12](./12-model-weight-distribution-scaling.md)）。
-2. **秒级背压（延迟槽位预留与预测早拒）**：默认 Push 下 Decode 提前预留槽位，Prefill 排队会反向占满 D 显存；SGLang 的 `--disaggregation-decode-allocation-policy prefill_complete`（支持 Mooncake 或 NIXL 后端）将 D 端预留推迟到 Prefill 完成之时[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。池逼近饱和时，Mooncake 预测式早拒在入队前丢弃注定超时的请求，防止无效计算消耗算力。
+2. **秒级背压（延迟槽位预留与预测早拒）**：默认 Push 下 Decode 提前预留槽位，Prefill 排队会反向占满 D 显存；SGLang 的 `--disaggregation-decode-allocation-policy prefill_complete`（支持 Mooncake 或 NIXL 后端）将 D 端预留推迟到 Prefill 完成之时[[18]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。池逼近饱和时，Mooncake 预测式早拒在入队前丢弃注定超时的请求，防止无效计算消耗算力。
 3. **小时级潮汐（训推重排与自动规划器）**：DeepSeek 在 2025 年 2 月 27–28 日 24 小时统计中，白天峰值投入 278 台 H800 节点，夜间缩减推理节点转投研究与训练，日均占用 226.75 台节点；开源编排层中 NVIDIA Dynamo 通过 SLA 驱动规划器持续调节 P/D 副本配比。
 
 ## 第 3 章 · KV 传输数据面：带宽预算、逐层流水重叠与多对一 Incast 拥塞
@@ -125,7 +125,7 @@ $$\text{Loss}(k) = \begin{cases} f_D^* \left(1 - \dfrac{1}{k}\right), & k \ge 1\
 
 ### 3.1 跨互联传输耗时与 TTFT 占比：从 NVLink 4.0 到 25G 以太网
 
-对 Llama 3.1 70B（$`L=80`$、$`n_{\text{kv}}=8`$、$`d_h=128`$[[7]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)），单 Token BF16 KV 占 320 KiB（FP8 160 KiB），单条 16K（16,384 Token）KV 体积为 5.00 GiB（十进制 5.37 GB，FP8 为 2.50 GiB）。4×H100（TP=4）纯 Prefill 耗时 1,348.7 ms。取单向有效带宽为标称 85%（NVLink/RDMA）或 80%（TCP），握手开销 0.1 / 0.5 / 2.0 ms，`calc/10.py` 给出五档互联的串行与逐层流水重叠对比：
+对 Llama 3.1 70B（$`L=80`$、$`n_{\text{kv}}=8`$、$`d_h=128`$[[3]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)），单 Token BF16 KV 占 320 KiB（FP8 160 KiB），单条 16K（16,384 Token）KV 体积为 5.00 GiB（十进制 5.37 GB，FP8 为 2.50 GiB）。4×H100（TP=4）纯 Prefill 耗时 1,348.7 ms。取单向有效带宽为标称 85%（NVLink/RDMA）或 80%（TCP），握手开销 0.1 / 0.5 / 2.0 ms，`calc/10.py` 给出五档互联的串行与逐层流水重叠对比：
 
 | 互联规格 | 有效带宽 (GB/s) | 16K BF16 (ms) | 16K FP8 (ms) | 串行 TTFT (ms) | 传输占 TTFT | 逐层流水暴露尾耗时 (ms) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -155,8 +155,8 @@ $$\text{TTFT}_{\text{pipe}} = \max\!\left(T_{\text{pf}} + \frac{T_{\text{xfer}}^
 | 131,072 | 40.00 | 20,736.7 | 253.1 | 1,011.1 (4.6%) | 4,297.0 (17.2%) |
 
 工程实现分化为两条数据面路径：
-- **Pull 模式（vLLM `NixlConnector`）**：Prefill 按租约托管块，Decode 就绪后经 NIXL（默认 UCX）单边 RDMA READ 拉取[[11]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)[[13]](https://docs.vllm.ai/en/stable/features/disagg_prefill/)，天然具备 D 端背压。默认 `kv_lease_duration=30` s（排队自动心跳续期）且 `kv_load_failure_policy="fail"`（避免 `recompute` 引发 ITL 抖动）。核心监控指标包括 `vllm:nixl_xfer_time_seconds`、`vllm:nixl_num_failed_transfers`、`vllm:nixl_num_kv_expired_reqs`、`vllm:nixl_num_declined_expired_reads` 与 `vllm:nixl_num_notifications_after_expiry`。
-- **Push 模式（SGLang Mooncake 与 vLLM `MooncakeConnector`）**：Prefill 边算边经 Mooncake Transfer Engine 单边 RDMA WRITE 写入 D 端预留槽位，易做逐层重叠[[12]](https://docs.vllm.ai/en/stable/features/mooncake_connector_usage/)[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。vLLM `MooncakeConnector` 默认配置 `VLLM_MOONCAKE_BOOTSTRAP_PORT=8998`、`VLLM_MOONCAKE_CONNECTOR_TIMEOUT=30.0` s 与 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480` s，支持 P/D 不对称 TP（如 TP2 与 TP4）。其导出的核心指标为 `vllm:mooncake_xfer_time_seconds`、`vllm:mooncake_num_failed_transfers`、`vllm:mooncake_num_failed_recvs` 与 `vllm:mooncake_num_kv_expired_reqs`。SGLang 侧则用 `--disaggregation-mode prefill/decode`、`--disaggregation-transfer-backend mooncake|nixl` 及 `SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT` / `SGLANG_DISAGGREGATION_WAITING_TIMEOUT` 控超时，并支持 AWS EFA（`MOONCAKE_PROTOCOL=efa` 或 `SGLANG_DISAGGREGATION_NIXL_BACKEND=LIBFABRIC`）。
+- **Pull 模式（vLLM `NixlConnector`）**：Prefill 按租约托管块，Decode 就绪后经 NIXL（默认 UCX）单边 RDMA READ 拉取[[19]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)[[20]](https://docs.vllm.ai/en/stable/features/disagg_prefill/)，天然具备 D 端背压。默认 `kv_lease_duration=30` s（排队自动心跳续期）且 `kv_load_failure_policy="fail"`（避免 `recompute` 引发 ITL 抖动）。核心监控指标包括 `vllm:nixl_xfer_time_seconds`、`vllm:nixl_num_failed_transfers`、`vllm:nixl_num_kv_expired_reqs`、`vllm:nixl_num_declined_expired_reads` 与 `vllm:nixl_num_notifications_after_expiry`。
+- **Push 模式（SGLang Mooncake 与 vLLM `MooncakeConnector`）**：Prefill 边算边经 Mooncake Transfer Engine 单边 RDMA WRITE 写入 D 端预留槽位，易做逐层重叠[[21]](https://docs.vllm.ai/en/stable/features/mooncake_connector_usage/)[[18]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。vLLM `MooncakeConnector` 默认配置 `VLLM_MOONCAKE_BOOTSTRAP_PORT=8998`、`VLLM_MOONCAKE_CONNECTOR_TIMEOUT=30.0` s 与 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=480` s，支持 P/D 不对称 TP（如 TP2 与 TP4）。其导出的核心指标为 `vllm:mooncake_xfer_time_seconds`、`vllm:mooncake_num_failed_transfers`、`vllm:mooncake_num_failed_recvs` 与 `vllm:mooncake_num_kv_expired_reqs`。SGLang 侧则用 `--disaggregation-mode prefill/decode`、`--disaggregation-transfer-backend mooncake|nixl` 及 `SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT` / `SGLANG_DISAGGREGATION_WAITING_TIMEOUT` 控超时，并支持 AWS EFA（`MOONCAKE_PROTOCOL=efa` 或 `SGLANG_DISAGGREGATION_NIXL_BACKEND=LIBFABRIC`）。
 
 ### 3.3 多对一 Incast 拥塞、PFC 暂停帧与传输扇入控制
 
@@ -172,7 +172,7 @@ $$\text{TTFT}_{\text{pipe}} = \max\!\left(T_{\text{pf}} + \frac{T_{\text{xfer}}^
 
 ![8 个 Prefill 并发灌入单张 400G 网卡，16K 传输拉长到 1,162.7 ms](assets/10-prefill-decode-disaggregation/fig-06.svg)
 
-$`M=8`$ 时单流带宽跌至 4.62 GB/s，16K 传输拉长 9.2 倍至 1,162.7 ms、端到端 TTFT 推高到 2,511.4 ms；$`M=12`$ 时更达 1,849.9 ms（TTFT 3,198.5 ms），且 PFC 反压还会波及同交换机上正在执行 TP AllReduce 的 Decode 节点。工程压制手段有四：一是硬件轨道对齐 4×400G（rank $`i`$ 直连同轨道 NIC $`i`$，16K 降至 32.1 ms）。二是在路由器侧限制单 Decode 并发入向流 $`M \le 2`$，SGLang 侧收敛并行传输队列数 `SGLANG_DISAGGREGATION_QUEUE_SIZE`（默认 4）与工作线程数 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`；超长上下文可另设正值 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES` 拆批（默认 0 关闭）[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。三是 HGX / NVL72 机内优先走 NVLink 内存池（14.1 ms）[[14]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。四是通过 [AI-15](./15-quantization-drift-eval-gates.md) 校验机制后开启 FP8 KV，所有链路传输字节量直接减半，除固定握手开销外的数据搬运耗时随之减半。
+$`M=8`$ 时单流带宽跌至 4.62 GB/s，16K 传输拉长 9.2 倍至 1,162.7 ms、端到端 TTFT 推高到 2,511.4 ms；$`M=12`$ 时更达 1,849.9 ms（TTFT 3,198.5 ms），且 PFC 反压还会波及同交换机上正在执行 TP AllReduce 的 Decode 节点。工程压制手段有四：一是硬件轨道对齐 4×400G（rank $`i`$ 直连同轨道 NIC $`i`$，16K 降至 32.1 ms）。二是在路由器侧限制单 Decode 并发入向流 $`M \le 2`$，SGLang 侧收敛并行传输队列数 `SGLANG_DISAGGREGATION_QUEUE_SIZE`（默认 4）与工作线程数 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`；超长上下文可另设正值 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES` 拆批（默认 0 关闭）[[18]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。三是 HGX / NVL72 机内优先走 NVLink 内存池（14.1 ms）[[18]](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。四是通过 [AI-15](./15-quantization-drift-eval-gates.md) 校验机制后开启 FP8 KV，所有链路传输字节量直接减半，除固定握手开销外的数据搬运耗时随之减半。
 
 ## 第 4 章 · 异构卡型分工与并行度解耦：H100 / H200 / A100 经济学与 TP 转置
 
@@ -208,7 +208,7 @@ H200 相对 H100 算力分毫未增，放 Prefill 池等于多付 28% 卡价买�
 
 ### 4.3 异构并行度解耦（不对称 TP 与 MoE 大 EP）的工程约束
 
-不对称 TP（如 H100 TP4 配 A100 TP8）或 MoE 大 EP 落地前需核验四条边界。以 DeepSeek-V3/R1 为例，生产采用 4 节点 EP32 Prefill 配 18 节点 EP144 Decode；24 小时统计显示 608B 输入中有 342B（56.3%）命中磁盘缓存、168B 输出，平均每输出 Token 携带 4,989 上下文长度[[6]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)。四条约束如下：
+不对称 TP（如 H100 TP4 配 A100 TP8）或 MoE 大 EP 落地前需核验四条边界。以 DeepSeek-V3/R1 为例，生产采用 4 节点 EP32 Prefill 配 18 节点 EP144 Decode；24 小时统计显示 608B 输入中有 342B（56.3%）命中磁盘缓存、168B 输出，平均每输出 Token 携带 4,989 上下文长度[[17]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)。四条约束如下：
 - **KV 头整除与 Staging Buffer 转置**：Llama 3.1 70B 共有 8 个 GQA KV 头，跨 TP 传输需重排张量切片。SGLang 的 Heterogeneous TP with GPU Staging Buffer（Mooncake 后端）先在 GPU 暂存区聚合成连续大块再发 RDMA，高并发下相对逐 Token 切片可提速 2–5 倍且与同构 TP 基线差距在约 5% 内。该特性仅适用于 GQA/MHA 等非 MLA 模型，DeepSeek-V2/V3 等 MLA 模型不应开启；MLA 模型在 `prefill_complete` 延迟分配路径下还要求 D 端注意力 TP 不小于 P 端。vLLM `MooncakeConnector` 同样支持 P/D 不同 TP 大小。
 - **精度与算子对齐**：Hopper 支持原生 FP8 Tensor Core 而 Ampere 缺失，跨代传 FP8 KV 需在 A100 端软解量化或统一用 BF16，上线前过 [AI-15](./15-quantization-drift-eval-gates.md) 漂移校验机制。
 - **容灾互替性下降**：A100 无法顶替 H100 Prefill，异构集群的 Flex 弹性预算宜集中配置在 H100 侧。
@@ -220,7 +220,7 @@ H200 相对 H100 算力分毫未增，放 Prefill 池等于多付 28% 卡价买�
 
 ### 5.1 【厂商公告】SGLang / LMSYS 异步 RDMA 中止竞态与 Deferred KVCache Release（2026 年 10 月）
 
-2026 年 10 月 26 日，Cloudflare 与 SGLang 团队（LMSYS）联合发布安全公告[[18]](https://www.lmsys.org/blog/2026-10-26-cf-security)[[22]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)。其中 Cloudflare Workers AI GLM-5.3 因 KV 池容量（681,280 Token）小于配置上下文（1,048,576 Token）触发分离拒绝缺陷、致 155 条响应暴露数据的事件已在 [AI-09 · 5.1](./09-inference-queueing-kv-memory.md) 完整复盘；本节聚焦 LMSYS 同日披露的另一独立机制，即异步单边 RDMA 写无法撤回引发的中止竞态。
+2026 年 10 月 26 日，Cloudflare 与 SGLang 团队（LMSYS）联合发布安全公告[[7]](https://www.lmsys.org/blog/2026-10-26-cf-security)[[22]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)。其中 Cloudflare Workers AI GLM-5.3 因 KV 池容量（681,280 Token）小于配置上下文（1,048,576 Token）触发分离拒绝缺陷、致 155 条响应暴露数据的事件已在 [AI-09 · 5.1](./09-inference-queueing-kv-memory.md) 完整复盘；本节聚焦 LMSYS 同日披露的另一独立机制，即异步单边 RDMA 写无法撤回引发的中止竞态。
 
 在 Push 模式下，Prefill 将单边 RDMA WRITE 投递给 C++ 引擎与 NIC 后，写入绕过接收端 CPU 且无法在不破坏连接的前提下撤回。Pull 模式已投递的 RDMA READ 同样不可撤回，Prefill 提前释放源页会引发反向污染。SGLang 从 v0.4.x（2025 年初上线 RDMA PD 分离）直至 v0.5.21（MORI 为 v0.5.22）默认配置下，当客户端断连、准入拒绝或传输异常中止请求 A 时，Decode 会立刻释放 A 的 KV 槽位并复用给请求 B。而 Prefill 队列或网卡中尚未落盘的 A 的写入随后抵达，静默覆写 B 的 KV 页，造成 A 的上下文单向泄漏进 B 的输出。LMSYS 在 2×H200（Mooncake over RDMA）上关闭延迟释放端到端复现了该现象。
 
@@ -236,7 +236,7 @@ SGLang 经多项 PR 完成端到端回收：PR #27372 由 Decode 向全部 Prefi
 
 ### 5.2 【公开事件·审计报告】vLLM Issue #35943（2026 年 3 月）：Mooncake 传输失败致 Decode 永久滞留与 HBM 渐进泄漏
 
-2026 年 3 月 4 日，社区在 vLLM 0.16.0 上报告 Issue #35943：使用 `MooncakeConnector` 时，一旦 P→D 传输因 Prefill 超时、进程崩溃或断网失败，Decode 请求会永久滞留在 `WAITING_FOR_REMOTE_KVS` 状态。此时已分配 KV 块既无法释放也无法抢占，最终耗尽整卡 HBM 停服[[19]](https://github.com/vllm-project/vllm/issues/35943)。
+2026 年 3 月 4 日，社区在 vLLM 0.16.0 上报告 Issue #35943：使用 `MooncakeConnector` 时，一旦 P→D 传输因 Prefill 超时、进程崩溃或断网失败，Decode 请求会永久滞留在 `WAITING_FOR_REMOTE_KVS` 状态。此时已分配 KV 块既无法释放也无法抢占，最终耗尽整卡 HBM 停服[[8]](https://github.com/vllm-project/vllm/issues/35943)。
 
 源码暴露了两处成对缺陷。其一，Prefill 侧 `SendBlockMeta.expire_time` 按 `VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT`（默认 480 s）强制回收，但 Decode 侧 `PullReqMeta.expire_time: float = float("inf")` 从未在代码中赋值。其二，`receive_kv_from_single_worker` 收到 `MooncakeXferResponseStatus.ERROR`、`process_pulling_result()` 收到 `err_reqs` 时仅打印错误日志而未将其加入 `finished_recving_reqs`，调度器永远收不到终态通知。按 `calc/10.py`（140.58 GiB 总池、4.0 req/s、8K 体积 2.50 GiB）测算泄漏速度：
 
@@ -253,9 +253,9 @@ SGLang 经多项 PR 完成端到端回收：PR #27372 由 Decode 向全部 Prefi
 
 两起 2026 年底的 NVIDIA Dynamo Issue 暴露了路由器、多模态预处理与连接器跨层脱节的隐蔽后果。
 
-其一为 Dynamo Issue #19329（2026 年 11 月 21 日）[[20]](https://github.com/ai-dynamo/dynamo/issues/19329)：在分离部署的 vLLM Nemotron-3.5-Super-VL 上运行 Video-MME v2 在默认配置下无法完成，约 8 小时后以 `execution_timeout` 终止。对照显示合设基线正常得分 32.91，纯文本/图像基准 GPQA 与 OCRBench 也无异常；将 `kv_lease_duration` 调至 2,400 s 后即可完成并得分 33.07。根因是 Decode 的 `prepare_input()` 为规避图像前缀缓存冲突（#15371 / #15343）在拉取 KV 前重跑 `decode_video_nvdec` 与 HF 处理器；15–30 并发下 `py-spy` 显示 35 线程中 26–27 个卡在视频解码，Decode 预处理 P50 达 96–371 s、峰值约 1,177 s（Prefill 仅约 9 s），且积压位于引擎入口之前令 KV 路由器完全失明。几分钟后 Decode 发起 NIXL 拉取时，Prefill 默认 30 s 的 `kv_lease_duration` 早已过期并释放块，但迟到读取未被拦截，Decode 用陈旧 KV 生成失控长输出（MTP 接收率约 1.0）直至超时。
+其一为 Dynamo Issue #19329（2026 年 11 月 21 日）[[9]](https://github.com/ai-dynamo/dynamo/issues/19329)：在分离部署的 vLLM Nemotron-3.5-Super-VL 上运行 Video-MME v2 在默认配置下无法完成，约 8 小时后以 `execution_timeout` 终止。对照显示合设基线正常得分 32.91，纯文本/图像基准 GPQA 与 OCRBench 也无异常；将 `kv_lease_duration` 调至 2,400 s 后即可完成并得分 33.07。根因是 Decode 的 `prepare_input()` 为规避图像前缀缓存冲突（#15371 / #15343）在拉取 KV 前重跑 `decode_video_nvdec` 与 HF 处理器；15–30 并发下 `py-spy` 显示 35 线程中 26–27 个卡在视频解码，Decode 预处理 P50 达 96–371 s、峰值约 1,177 s（Prefill 仅约 9 s），且积压位于引擎入口之前令 KV 路由器完全失明。几分钟后 Decode 发起 NIXL 拉取时，Prefill 默认 30 s 的 `kv_lease_duration` 早已过期并释放块，但迟到读取未被拦截，Decode 用陈旧 KV 生成失控长输出（MTP 接收率约 1.0）直至超时。
 
-其二为 Dynamo Issue #17757（2026 年 10 月 31 日）[[21]](https://github.com/ai-dynamo/dynamo/issues/17757)：启用 `kv_load_failure_policy=fail` 时，若外部 KV 读取失败致 Prefill 以 `finish_reason="error"` 结束，vLLM 底层仅对 `FINISHED_LENGTH_CAPPED` 保留 Mooncake 发送块。但 Dynamo 主干 `MooncakeConnectorProtocol.decode_request_kv_transfer_params` 未检查结束原因，仍拼出 `do_remote_prefill=true` 经 `PrefillWorkerHandler` 交给 Decode，使其干等不存在的 KV 直至超时。
+其二为 Dynamo Issue #17757（2026 年 10 月 31 日）[[10]](https://github.com/ai-dynamo/dynamo/issues/17757)：启用 `kv_load_failure_policy=fail` 时，若外部 KV 读取失败致 Prefill 以 `finish_reason="error"` 结束，vLLM 底层仅对 `FINISHED_LENGTH_CAPPED` 保留 Mooncake 发送块。但 Dynamo 主干 `MooncakeConnectorProtocol.decode_request_kv_transfer_params` 未检查结束原因，仍拼出 `do_remote_prefill=true` 经 `PrefillWorkerHandler` 交给 Decode，使其干等不存在的 KV 直至超时。
 
 ### 5.4 【示意】大促配比漂移叠加多对一 Incast 触发 PD 集群级联抖动推演
 
@@ -305,43 +305,43 @@ SGLang 经多项 PR 完成端到端回收：PR #27372 由 Decode 向全部 Prefi
 
 [2] Pratyush Patel, Esha Choukse, Chaojie Zhang, Aashaka Shah, Íñigo Goiri, Saeed Maleki, Ricardo Bianchini. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. IEEE/ACM ISCA '24, arXiv:2311.18677 (2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
 
-[3] Ruoyu Qin, Zheming Li, Weiran He, Jialei Cui, Feng Ren, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot. USENIX FAST '25 (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
+[3] Meta / NousResearch Mirror. Meta-Llama-3.1-70B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)
 
-[4] Ruoyu Qin, Zheming Li, Weiran He, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving. arXiv:2407.00079 (2024) [https://arxiv.org/abs/2407.00079](https://arxiv.org/abs/2407.00079)
+[4] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
-[5] Amey Agrawal, Nitin Kedia, Ashish Panwar, Jayashree Mohan, Nipun Kwatra, Bhargav Gulavani, Alexey Tumanov, Ramachandran Ramjee. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
+[5] NVIDIA. NVIDIA H200 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h200/](https://www.nvidia.com/en-us/data-center/h200/)
 
-[6] DeepSeek-AI. Day 6: One More Thing, DeepSeek-V3/R1 Inference System Overview. Open Source Week, GitHub (2025) [https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)
+[6] NVIDIA. NVIDIA A100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/a100/](https://www.nvidia.com/en-us/data-center/a100/)
 
-[7] Meta / NousResearch Mirror. Meta-Llama-3.1-70B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)
+[7] SGLang Team. SGLang security update: improving request isolation. LMSYS Org Blog (2026) [https://www.lmsys.org/blog/2026-10-26-cf-security](https://www.lmsys.org/blog/2026-10-26-cf-security)
 
-[8] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
+[8] vLLM Contributors. Issue #35943: [Bug]: [MooncakeConnector] Decode side requests stuck in WAITING_FOR_REMOTE_KVS indefinitely on transfer failure, causing HBM leak. GitHub (2026) [https://github.com/vllm-project/vllm/issues/35943](https://github.com/vllm-project/vllm/issues/35943)
 
-[9] NVIDIA. NVIDIA H200 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h200/](https://www.nvidia.com/en-us/data-center/h200/)
+[9] NVIDIA Dynamo Contributors. Issue #19329: [BUG]: vLLM disagg multimodal: decode re-decodes video before KV pull, outlives NIXL KV lease and generates from stale KV. GitHub (2026) [https://github.com/ai-dynamo/dynamo/issues/19329](https://github.com/ai-dynamo/dynamo/issues/19329)
 
-[10] NVIDIA. NVIDIA A100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/a100/](https://www.nvidia.com/en-us/data-center/a100/)
+[10] NVIDIA Dynamo Contributors. Issue #17757: [BUG]: Failed Mooncake prefill advertises an unavailable KV transfer. GitHub (2026) [https://github.com/ai-dynamo/dynamo/issues/17757](https://github.com/ai-dynamo/dynamo/issues/17757)
 
-[11] vLLM Authors. NixlConnector Usage Guide — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/nixl_connector_usage/](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)
+[11] Amey Agrawal, Nitin Kedia, Ashish Panwar, Jayashree Mohan, Nipun Kwatra, Bhargav Gulavani, Alexey Tumanov, Ramachandran Ramjee. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
 
-[12] vLLM Authors. MooncakeConnector Usage Guide — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/mooncake_connector_usage/](https://docs.vllm.ai/en/stable/features/mooncake_connector_usage/)
+[12] NVIDIA. NVIDIA Dynamo: A Datacenter Scale Distributed Inference Serving Framework. GitHub (2026) [https://github.com/ai-dynamo/dynamo](https://github.com/ai-dynamo/dynamo)
 
-[13] vLLM Authors. Disaggregated Prefilling — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/disagg_prefill/](https://docs.vllm.ai/en/stable/features/disagg_prefill/)
+[13] NVIDIA. NIXL: NVIDIA Inference Xfer Library. GitHub (2026) [https://github.com/ai-dynamo/nixl](https://github.com/ai-dynamo/nixl)
 
-[14] SGLang Team. PD Disaggregation — SGLang Documentation (2026) [https://docs.sglang.io/docs/advanced_features/pd_disaggregation](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)
+[14] Moonshot AI / KVCache-AI. Mooncake: KVCache-centric Serving Platform and Transfer Engine. GitHub (2026) [https://github.com/kvcache-ai/Mooncake](https://github.com/kvcache-ai/Mooncake)
 
-[15] NVIDIA. NVIDIA Dynamo: A Datacenter Scale Distributed Inference Serving Framework. GitHub (2026) [https://github.com/ai-dynamo/dynamo](https://github.com/ai-dynamo/dynamo)
+[15] Ruoyu Qin, Zheming Li, Weiran He, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving. arXiv:2407.00079 (2024) [https://arxiv.org/abs/2407.00079](https://arxiv.org/abs/2407.00079)
 
-[16] NVIDIA. NIXL: NVIDIA Inference Xfer Library. GitHub (2026) [https://github.com/ai-dynamo/nixl](https://github.com/ai-dynamo/nixl)
+[16] Ruoyu Qin, Zheming Li, Weiran He, Jialei Cui, Feng Ren, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot. USENIX FAST '25 (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
 
-[17] Moonshot AI / KVCache-AI. Mooncake: KVCache-centric Serving Platform and Transfer Engine. GitHub (2026) [https://github.com/kvcache-ai/Mooncake](https://github.com/kvcache-ai/Mooncake)
+[17] DeepSeek-AI. Day 6: One More Thing, DeepSeek-V3/R1 Inference System Overview. Open Source Week, GitHub (2025) [https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)
 
-[18] SGLang Team. SGLang security update: improving request isolation. LMSYS Org Blog (2026) [https://www.lmsys.org/blog/2026-10-26-cf-security](https://www.lmsys.org/blog/2026-10-26-cf-security)
+[18] SGLang Team. PD Disaggregation — SGLang Documentation (2026) [https://docs.sglang.io/docs/advanced_features/pd_disaggregation](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)
 
-[19] vLLM Contributors. Issue #35943: [Bug]: [MooncakeConnector] Decode side requests stuck in WAITING_FOR_REMOTE_KVS indefinitely on transfer failure, causing HBM leak. GitHub (2026) [https://github.com/vllm-project/vllm/issues/35943](https://github.com/vllm-project/vllm/issues/35943)
+[19] vLLM Authors. NixlConnector Usage Guide — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/nixl_connector_usage/](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)
 
-[20] NVIDIA Dynamo Contributors. Issue #19329: [BUG]: vLLM disagg multimodal: decode re-decodes video before KV pull, outlives NIXL KV lease and generates from stale KV. GitHub (2026) [https://github.com/ai-dynamo/dynamo/issues/19329](https://github.com/ai-dynamo/dynamo/issues/19329)
+[20] vLLM Authors. Disaggregated Prefilling — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/disagg_prefill/](https://docs.vllm.ai/en/stable/features/disagg_prefill/)
 
-[21] NVIDIA Dynamo Contributors. Issue #17757: [BUG]: Failed Mooncake prefill advertises an unavailable KV transfer. GitHub (2026) [https://github.com/ai-dynamo/dynamo/issues/17757](https://github.com/ai-dynamo/dynamo/issues/17757)
+[21] vLLM Authors. MooncakeConnector Usage Guide — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/mooncake_connector_usage/](https://docs.vllm.ai/en/stable/features/mooncake_connector_usage/)
 
 [22] Kevin Flansburg, Michelle Chen. Cross-request KV cache exposure in the GLM-5.3 Workers AI model, and our remediation with SGLang. Cloudflare Blog (2026) [https://blog.cloudflare.com/kv-cache-exposure-remediation/](https://blog.cloudflare.com/kv-cache-exposure-remediation/)
 

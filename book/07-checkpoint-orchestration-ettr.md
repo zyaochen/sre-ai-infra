@@ -5,9 +5,9 @@
 ## 核心结论
 
 - **同步落在小时级中断下存在硬天花板，异步化加持久化窗口下界才是解**：按 Young (1974)[[1]](https://doi.org/10.1145/361147.361115)与 Daly (2006)[[2]](https://doi.org/10.1016/j.future.2004.11.016)精确更新回报模型（`python3 calc/07.py`），在重启耗时 $`R=300\text{ s}`$、`MTBI = 1 h` 下，120 s 同步写最优间隔 851.3 s 的 ETTR 封顶 70.25%；改用 2 s 阻塞异步落盘升至 88.97%（若再把 $`R`$ 压到 60 s 可达 95.11%）。但 `MTBI = 20 min` 下盲套理论 68.0 s 而后台落盘需 120 s 会导致保存重叠，可行间隔受下界 $`\tau_{\text{async}}^* = \max(\tau_{\text{Daly}}^*, \gamma T_{\text{persist}})`$ 约束。
-- **进程隔离与缓存保存计划消除异步落盘的隐性 GIL 拖慢**：CheckFreq（FAST '21）证明两阶段流水化可将恢复从小时压至秒级且开销在 3.5% 内[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)；Orbax 异步保存令 8B 与 340B 模型阻塞分别降约 85% 与 97%[[17]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)；Meta 与 Crusoe 在 1,856 张 H200 上实测 PyTorch DCP，GPU 暂存仅 0.78 s，切为进程模式并缓存保存计划后，后台落盘从约 436 s 压缩 6.5 倍至约 67 s[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。
-- **三层分层检查点解耦高频恢复与远端归档，但需严算主机内存水线**：GEMINI（SOSP '23）借主机 CPU 内存对等副本实现超 13 倍恢复加速[[5]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)；Google GKE Multi-Tier Checkpointing 在本机 RAM、对等节点与 Cloud Storage 间分层，规定带单对等副本的 GPU 内存盘按本地检查点 6.6 倍规划[[16]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。1,024 节点下总副本 $`r=2`$ 对单机故障内存命中率达 100.0000%，双机同时故障达 99.9022%。
-- **重启加载卡在关键路径，单副本读加树状广播把读风暴压低 95.6%**：1,024 节点加载 4 TiB 检查点时，DP=16 朴素直读（总读 64 TiB）叠 50% 并发折损在 200 GB/s 存储上耗时 703.7 s（总 $`R=823.7\text{ s}`$）。这会把 `MTBI = 1 h` 的 ETTR 压至 75.75%（20 min 跌至 43.98%）。采用 MegaScale（NSDI '24）单副本读取加集群高速广播[[6]](https://arxiv.org/abs/2402.15627)，4 跳 400G RDMA 流水线广播仅 3.2 s，200 GB/s 加载压至 30.7 s（ETTR 91.32%），1 TB/s 压至 8.7 s（ETTR 91.88%）。
+- **进程隔离与缓存保存计划消除异步落盘的隐性 GIL 拖慢**：CheckFreq（FAST '21）证明两阶段流水化可将恢复从小时压至秒级且开销在 3.5% 内[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)；Orbax 异步保存令 8B 与 340B 模型阻塞分别降约 85% 与 97%[[4]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)；Meta 与 Crusoe 在 1,856 张 H200 上实测 PyTorch DCP，GPU 暂存仅 0.78 s，切为进程模式并缓存保存计划后，后台落盘从约 436 s 压缩 6.5 倍至约 67 s[[5]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。
+- **三层分层检查点解耦高频恢复与远端归档，但需严算主机内存水线**：GEMINI（SOSP '23）借主机 CPU 内存对等副本实现超 13 倍恢复加速[[6]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)；Google GKE Multi-Tier Checkpointing 在本机 RAM、对等节点与 Cloud Storage 间分层，规定带单对等副本的 GPU 内存盘按本地检查点 6.6 倍规划[[7]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。1,024 节点下总副本 $`r=2`$ 对单机故障内存命中率达 100.0000%，双机同时故障达 99.9022%。
+- **重启加载卡在关键路径，单副本读加树状广播把读风暴压低 95.6%**：1,024 节点加载 4 TiB 检查点时，DP=16 朴素直读（总读 64 TiB）叠 50% 并发折损在 200 GB/s 存储上耗时 703.7 s（总 $`R=823.7\text{ s}`$）。这会把 `MTBI = 1 h` 的 ETTR 压至 75.75%（20 min 跌至 43.98%）。采用 MegaScale（NSDI '24）单副本读取加集群高速广播[[8]](https://arxiv.org/abs/2402.15627)，4 跳 400G RDMA 流水线广播仅 3.2 s，200 GB/s 加载压至 30.7 s（ETTR 91.32%），1 TB/s 压至 8.7 s（ETTR 91.88%）。
 - **异步化完成后瓶颈迁移，故障率与重启耗时取代写盘成为主导**：8,192 GPU 同步基线（ETTR 78.38%）下检查点阻塞 $`\delta`$ 恶化 2 倍冲击 -11.57 pp；异步基线（95.27%）下 $`\delta \times 2`$ 仅损 -0.64 pp，头号与次要瓶颈转为故障率 $`\lambda`$（-3.91 pp）与重启 $`R`$（-2.61 pp）。五阶段演进（`MTBI = 1 h`、200 GB/s）将总损耗 40.12%（ETTR 59.88%）压低至 6.54%（ETTR 93.46%），年化有效算力从 42.97M 增至 67.07M GPU·h。
 
 本篇将全书四个核心维度落到大规模训练的状态持久化与恢复编排层：算力与拓扑量化保存周期、后台争抢与 DP 重切分对 ETTR 的约束（故障检测与热备见 [AI-05](./05-distributed-training-fault-tolerance.md)，慢卡见 [AI-06](./06-stragglers-silent-corruption.md)）；时延与显存核算 D2H 暂存、6.6× 主机内存水线与跨线程释放滞留；正确性与韧性剖析 `async_save` 并发损坏、原子提交与多版本回滚；效能与经济性以年化有效 GPU·h 评估升级回报。跨书边界：单机 I/O 栈、GDS 与并行文件系统内部见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，步级控制环见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)，对象存储纠删码见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)，硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)；本篇专注集群级编排、最优周期数学、恢复风暴抑制与 ETTR 优化。
@@ -67,7 +67,7 @@ $$\tau_{\text{Daly}}^* = \sqrt{2 \delta M}\left(1 + \frac{1}{3}\sqrt{\frac{\delt
 | 5 min (300 s) | 同步写 $`\delta=120\text{ s}`$ | 268.3 | 195.0 | 195.0 | 12.87% | 7.92% | 16.00% | 63.21% | 0.00% |
 | 5 min (300 s) | 异步受窗 ($`\tau\ge 150\text{ s}`$) | 34.6 | 33.3 | 150.0 | 27.88% | 0.37% | 8.54% | 63.21% | 0.00% |
 
-数据指向三个结论：在接近 Llama 3 16,384 卡意外间隔（3.09 h[[7]](https://arxiv.org/abs/2407.21783)）的 `MTBI = 3 h` 档，120 s 同步写封顶 83.47%，2 s 异步将其抬到 95.40%（+11.93 pp）；当 `MTBI` 跌至 1 h 与 20 min 时，同步写跌至 70.25% 与 48.04%，异步仍守住 88.89% 与 72.09%；到了 5 min 极端档，重启 $`R=300\text{ s}`$ 与 $`M`$ 持平，单重启吃掉 63.21%，此时靠检查点已救不回作业，需先隔离坏机或缩小 World Size（见 [AI-05](./05-distributed-training-fault-tolerance.md)）。
+数据指向三个结论：在接近 Llama 3 16,384 卡意外间隔（3.09 h[[9]](https://arxiv.org/abs/2407.21783)）的 `MTBI = 3 h` 档，120 s 同步写封顶 83.47%，2 s 异步将其抬到 95.40%（+11.93 pp）；当 `MTBI` 跌至 1 h 与 20 min 时，同步写跌至 70.25% 与 48.04%，异步仍守住 88.89% 与 72.09%；到了 5 min 极端档，重启 $`R=300\text{ s}`$ 与 $`M`$ 持平，单重启吃掉 63.21%，此时靠检查点已救不回作业，需先隔离坏机或缩小 World Size（见 [AI-05](./05-distributed-training-fault-tolerance.md)）。
 
 算例 1B 在 `MTBI = 1 h` 下扫频 $`\tau \in [60\text{ s}, 3{,}600\text{ s}]`$，量化偏离最优间隔的代价：
 
@@ -109,7 +109,7 @@ $$\tau_{\text{Daly}}^* = \sqrt{2 \delta M}\left(1 + \frac{1}{3}\sqrt{\frac{\delt
 
 ![落盘耗时逼近故障间隔，有效进度跌到 15.86%](assets/07-checkpoint-orchestration-ettr/fig-03.svg)
 
-第二条边界是异步落盘的持久化窗口下界。两阶段异步把 GPU 阻塞压到 $`\delta_{\text{stage}} = 2\text{ s}`$，但后台刷盘耗时 $`T_{\text{persist}}`$ 仍需 60–120 s（未优化时甚至 436 s[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)）。在 `MTBI = 20 min` 下盲套 $`\delta_{\text{stage}} = 2\text{ s}`$ 算出 68.0 s 并按此触发，会导致前后两次 `async_save` 并发重叠，既撑爆主机内存又诱发集合通信交错损坏（见第 5.3 节 Issue `#207723`[[20]](https://github.com/pytorch/pytorch/issues/207723)）。因此生产异步间隔受硬下界约束：
+第二条边界是异步落盘的持久化窗口下界。两阶段异步把 GPU 阻塞压到 $`\delta_{\text{stage}} = 2\text{ s}`$，但后台刷盘耗时 $`T_{\text{persist}}`$ 仍需 60–120 s（未优化时甚至 436 s[[5]](https://pytorch.org/blog/6x-faster-async-checkpointing/)）。在 `MTBI = 20 min` 下盲套 $`\delta_{\text{stage}} = 2\text{ s}`$ 算出 68.0 s 并按此触发，会导致前后两次 `async_save` 并发重叠，既撑爆主机内存又诱发集合通信交错损坏（见第 5.3 节 Issue `#207723`[[10]](https://github.com/pytorch/pytorch/issues/207723)）。因此生产异步间隔受硬下界约束：
 
 $$\tau_{\text{async}}^* = \max\!\left(\tau_{\text{Daly}}^*(\delta_{\text{stage}}, M),\; \gamma \cdot T_{\text{persist,p95}}\right), \qquad \gamma \in [1.2, 1.5]$$
 
@@ -121,11 +121,11 @@ $$\tau_{\text{async}}^* = \max\!\left(\tau_{\text{Daly}}^*(\delta_{\text{stage}}
 
 ### 2.1 两阶段异步检查点与 Python GIL 隐性拖慢
 
-CheckFreq（USENIX FAST '21）提出两阶段流水线：`snapshot()` 将模型与优化器状态从 GPU 显存拷入主机 CPU 内存并与计算流水化重叠，同时记录可恢复数据迭代器位点；`persist()` 后台落盘，在 3.5% 开销上限内将恢复耗时从小时级压至秒级[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)。DataStates-LLM（ACM HPDC '24）进一步利用前反向只读窗口执行惰性异步拷贝与多级刷盘，检查点运行时提速 3×–4.2×、端到端训练提速 1.3×–2.2×[[10]](https://arxiv.org/abs/2406.10707)。工程侧，PyTorch DCP 自 2.4.0 起提供 `async_save`[[11]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)；Google Orbax 默认异步保存，将 300M、8B、340B 模型阻塞时间分别削减约 40%、85% 与 97%[[17]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)；NVIDIA NVRx 默认通过 `PersistentAsyncCaller` 常驻子进程配合 `FileSystemWriterAsync` 多线程落盘并复用元数据[[14]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/async/usage_guide.html)。
+CheckFreq（USENIX FAST '21）提出两阶段流水线：`snapshot()` 将模型与优化器状态从 GPU 显存拷入主机 CPU 内存并与计算流水化重叠，同时记录可恢复数据迭代器位点；`persist()` 后台落盘，在 3.5% 开销上限内将恢复耗时从小时级压至秒级[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)。DataStates-LLM（ACM HPDC '24）进一步利用前反向只读窗口执行惰性异步拷贝与多级刷盘，检查点运行时提速 3×–4.2×、端到端训练提速 1.3×–2.2×[[11]](https://arxiv.org/abs/2406.10707)。工程侧，PyTorch DCP 自 2.4.0 起提供 `async_save`[[12]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[13]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)；Google Orbax 默认异步保存，将 300M、8B、340B 模型阻塞时间分别削减约 40%、85% 与 97%[[4]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)；NVIDIA NVRx 默认通过 `PersistentAsyncCaller` 常驻子进程配合 `FileSystemWriterAsync` 多线程落盘并复用元数据[[14]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/async/usage_guide.html)。
 
-但在 Python 训练栈中，默认线程级异步存在隐蔽陷阱：后台线程做元数据集合通信与上传时会持续与负责发射 CUDA kernel 的主线程争抢 CPython GIL。Meta 与 Crusoe（2025）在 1,856 张 H200 训练 Llama 3 70B 时测得，线程模式下 GPU 暂存虽仅 0.78 s，后台落盘却耗约 436 s 并在期间持续压低训练 QPS。引入缓存保存计划（Cached Save Plans）与独立进程模式去 GIL 后，后台耗时压至约 67 s（约 6.5 倍提速），吞吐峰值跌落由 315 tps 收窄至 372 tps，受压窗口缩至约 1 分钟后迅速恢复满速[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。算例 1 显示，即便 5% 的 GIL 拖慢在 `MTBI = 1 h` 下也会吃掉 3.56 pp ETTR（88.89% → 85.33%），在 8,192 卡集群等价损失 292 张满载 GPU。
+但在 Python 训练栈中，默认线程级异步存在隐蔽陷阱：后台线程做元数据集合通信与上传时会持续与负责发射 CUDA kernel 的主线程争抢 CPython GIL。Meta 与 Crusoe（2025）在 1,856 张 H200 训练 Llama 3 70B 时测得，线程模式下 GPU 暂存虽仅 0.78 s，后台落盘却耗约 436 s 并在期间持续压低训练 QPS。引入缓存保存计划（Cached Save Plans）与独立进程模式去 GIL 后，后台耗时压至约 67 s（约 6.5 倍提速），吞吐峰值跌落由 315 tps 收窄至 372 tps，受压窗口缩至约 1 分钟后迅速恢复满速[[5]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。算例 1 显示，即便 5% 的 GIL 拖慢在 `MTBI = 1 h` 下也会吃掉 3.56 pp ETTR（88.89% → 85.33%），在 8,192 卡集群等价损失 292 张满载 GPU。
 
-下面给出满足四项安全约束的 PyTorch DCP 异步编排骨架[[11]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)：使用独立 `gloo` 通信组、由 Rank 0 广播墙钟触发、保持单在途 Future 串行门控，并通过原子目录重命名更新 LKG 指针。
+下面给出满足四项安全约束的 PyTorch DCP 异步编排骨架[[12]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[13]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)：使用独立 `gloo` 通信组、由 Rank 0 广播墙钟触发、保持单在途 Future 串行门控，并通过原子目录重命名更新 LKG 指针。
 
 ```python
 import os, time, torch
@@ -165,12 +165,12 @@ def maybe_async_checkpoint(step, state_dict, ckpt_root, target_s=150.0):
 后台直写共享存储仍受远端写带宽限制，使 $`T_{\text{persist}}`$ 卡在分钟级，且单机故障仍要回共享存储全量读取。三层分层检查点（Multi-Tier Checkpointing）把高频恢复与远端归档拆成三条路径：
 
 - **Tier-1（本机 Pinned DRAM / Ramdisk / NVMe）**：承接 GPU 0.78–2 s D2H 暂存，延迟与集群规模解耦。
-- **Tier-2（集群对等节点内存/SSD 复制）**：GEMINI（ACM SOSP '23）用近最优对等放置与网络流量交错调度将检查点存于对等主机 CPU 内存，实现超 13 倍故障恢复加速[[5]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)。工程上，NVIDIA NVRx `LocalCheckpointManager` 支持本地 SSD/内存盘加跨机对等复制，重启时以 `find_latest` 定位最新完整版本并补齐缺失分片[[15]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html)；Google GKE Multi-Tier Checkpointing（需 GKE `1.32.4-gke.1415000`+）由节点 Replicator 与 CSI 内存盘串联本机 RAM、对等节点与 Cloud Storage，应用通过 `replicator.yaml` 动态控制备份节奏[[16]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。
+- **Tier-2（集群对等节点内存/SSD 复制）**：GEMINI（ACM SOSP '23）用近最优对等放置与网络流量交错调度将检查点存于对等主机 CPU 内存，实现超 13 倍故障恢复加速[[6]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)。工程上，NVIDIA NVRx `LocalCheckpointManager` 支持本地 SSD/内存盘加跨机对等复制，重启时以 `find_latest` 定位最新完整版本并补齐缺失分片[[15]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html)；Google GKE Multi-Tier Checkpointing（需 GKE `1.32.4-gke.1415000`+）由节点 Replicator 与 CSI 内存盘串联本机 RAM、对等节点与 Cloud Storage，应用通过 `replicator.yaml` 动态控制备份节奏[[7]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。
 - **Tier-3（并行文件系统 / 对象存储）**：以 15–30 min 粗粒度异步归档，备用保障整机柜掉电、多机关联故障与训练后评测（存储引擎见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/) 与 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）。
 
 ![分层检查点把高频暂存与远端备用保障拆成三条独立路径](assets/07-checkpoint-orchestration-ettr/fig-05.svg)
 
-分层检查点高度依赖主机内存规划。PyTorch 教程指出暂存增加约 `checkpoint_size_per_rank × ranks_per_node` CPU 内存且锁页内存稀缺[[12]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)；Google GKE MTC 文档要求本地 Ramdisk 按本地检查点体积的 2.2 倍（TPU）或 6.6 倍（带单对等副本的 GPU）分配[[16]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。算例 4（`python3 calc/07.py`）以典型 8×H100 节点做内存对账：整机 2,048 GiB Host DRAM，扣除系统与 DataLoader 450 GiB 后可用 1,598 GiB。Llama 3 实测单 GPU 检查点为 1 MB–4 GB[[7]](https://arxiv.org/abs/2407.21783)，折合 8 卡节点上限约 32 GB（29.8 GiB），下表从 32 GiB 分片起按档测算：
+分层检查点高度依赖主机内存规划。PyTorch 教程指出暂存增加约 `checkpoint_size_per_rank × ranks_per_node` CPU 内存且锁页内存稀缺[[13]](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)；Google GKE MTC 文档要求本地 Ramdisk 按本地检查点体积的 2.2 倍（TPU）或 6.6 倍（带单对等副本的 GPU）分配[[7]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。算例 4（`python3 calc/07.py`）以典型 8×H100 节点做内存对账：整机 2,048 GiB Host DRAM，扣除系统与 DataLoader 450 GiB 后可用 1,598 GiB。Llama 3 实测单 GPU 检查点为 1 MB–4 GB[[9]](https://arxiv.org/abs/2407.21783)，折合 8 卡节点上限约 32 GB（29.8 GiB），下表从 32 GiB 分片起按档测算：
 
 | 单节点分片 | 单次 DCP (1×) | 重叠/滞留 (2×) | GKE MTC GPU (6.6×) | 200 GB/s D2H 耗时 | 内存结论 |
 |---:|---:|---:|---:|---:|---|
@@ -196,14 +196,14 @@ $`r=2`$ 跨机柜/跨 ToR 配对即可让单机故障 100% 命中内存恢复、
 
 | 系统 / 方案 | 异步与隔离 | 分层与对等复制 | 重切分 / 增量能力 | 核心运维约束 |
 |---|---|---|---|---|
-| PyTorch DCP[[11]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/) | D2H + 线程/进程 + Cached Plans | 需配合外部本地层 | 原生 `ShardedTensor`/`DTensor` 加载时重切分 | 独立 PG、串行单 Future、盯 ARM RSS |
+| PyTorch DCP[[12]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)[[5]](https://pytorch.org/blog/6x-faster-async-checkpointing/) | D2H + 线程/进程 + Cached Plans | 需配合外部本地层 | 原生 `ShardedTensor`/`DTensor` 加载时重切分 | 独立 PG、串行单 Future、盯 ARM RSS |
 | NVIDIA NVRx[[14]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/async/usage_guide.html)[[15]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html) | 远端用 `PersistentAsyncCaller` 常驻子进程（本地异步须设 `persistence=False`） | 本地 SSD/Ramdisk + 对等复制 | 对接 `torch_dist` 分片与元数据复用 | 对等拓扑跨机柜反亲和；本地路径与常驻子进程互斥 |
-| Orbax + GKE MTC[[16]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)[[17]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html) | D2H + 服务级 Replicator | 三层 RAM → Peer → GCS | 单副本广播恢复 + PyTree 重切分 | GPU 单对等需 6.6× Ramdisk |
-| DeepSpeed UCP[[18]](https://www.deepspeed.ai/tutorials/universal-checkpointing/) | 可配异步 I/O | 偏重格式解耦 | 跨 TP/PP/DP/ZeRO（含 AutoTP/AutoEP）重切分 | 需通用布局转换 |
-| CheckFreq / DataStates-LLM[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)[[10]](https://arxiv.org/abs/2406.10707) | 流水化与前反向惰性重叠 | 多级刷盘 | 可恢复数据迭代器精确一次语义 | 严控只读窗口防覆写竞态 |
-| Check-N-Run / GEMINI[[4]](https://www.usenix.org/conference/nsdi22/presentation/eisenman)[[5]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints) | 内存暂存 + 交错网络调度 | CPU 内存近最优多副本 | Check-N-Run 针对稀疏嵌入增量差分+量化 | 稠密 LLM 全参数更新，仍以分片为主 |
+| Orbax + GKE MTC[[7]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)[[4]](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html) | D2H + 服务级 Replicator | 三层 RAM → Peer → GCS | 单副本广播恢复 + PyTree 重切分 | GPU 单对等需 6.6× Ramdisk |
+| DeepSpeed UCP[[16]](https://www.deepspeed.ai/tutorials/universal-checkpointing/) | 可配异步 I/O | 偏重格式解耦 | 跨 TP/PP/DP/ZeRO（含 AutoTP/AutoEP）重切分 | 需通用布局转换 |
+| CheckFreq / DataStates-LLM[[3]](https://www.usenix.org/conference/fast21/presentation/mohan)[[11]](https://arxiv.org/abs/2406.10707) | 流水化与前反向惰性重叠 | 多级刷盘 | 可恢复数据迭代器精确一次语义 | 严控只读窗口防覆写竞态 |
+| Check-N-Run / GEMINI[[17]](https://www.usenix.org/conference/nsdi22/presentation/eisenman)[[6]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints) | 内存暂存 + 交错网络调度 | CPU 内存近最优多副本 | Check-N-Run 针对稀疏嵌入增量差分+量化 | 稠密 LLM 全参数更新，仍以分片为主 |
 
-稀疏参数模型（如万亿推荐嵌入表）可借 Check-N-Run 增量差分与量化把写带宽压低一个数量级，30 分钟周期吞吐损耗低于 0.4%[[4]](https://www.usenix.org/conference/nsdi22/presentation/eisenman)。稠密 LLM 每步更新全部权重与 AdamW 状态，重点落在 DCP/UCP 分片并行与两阶段原子提交：先写 `.tmp` 临时目录，全局校验分片数与元数据完整后再原子 `rename` 并刷新 LKG 指针，远端至少保留最近 3 个不可变 LKG 版本。
+稀疏参数模型（如万亿推荐嵌入表）可借 Check-N-Run 增量差分与量化把写带宽压低一个数量级，30 分钟周期吞吐损耗低于 0.4%[[17]](https://www.usenix.org/conference/nsdi22/presentation/eisenman)。稠密 LLM 每步更新全部权重与 AdamW 状态，重点落在 DCP/UCP 分片并行与两阶段原子提交：先写 `.tmp` 临时目录，全局校验分片数与元数据完整后再原子 `rename` 并刷新 LKG 指针，远端至少保留最近 3 个不可变 LKG 版本。
 
 ## 第 3 章 · 大规模重启的恢复读风暴与广播分发算术
 
@@ -211,7 +211,7 @@ $`r=2`$ 跨机柜/跨 ToR 配对即可让单机故障 100% 命中内存恢复、
 
 ### 3.1 恢复读风暴的两股放大力量
 
-Llama 3 16,384 卡集群虽配有 2 TB/s 持续、7 TB/s 峰值存储织网，仍将短时突发检查点列为核心挑战[[7]](https://arxiv.org/abs/2407.21783)。在 200 GB/s–1 TB/s 常规共享存储上，千节点重启常由两股放大力量酿成恢复读风暴：
+Llama 3 16,384 卡集群虽配有 2 TB/s 持续、7 TB/s 峰值存储织网，仍将短时突发检查点列为核心挑战[[9]](https://arxiv.org/abs/2407.21783)。在 200 GB/s–1 TB/s 常规共享存储上，千节点重启常由两股放大力量酿成恢复读风暴：
 
 1. **DP 副本重复读放大**：1,024 节点按 `DP = 16` 副本（每副本 64 节点）组织时，若全群各自直读共享存储，单份 4 TiB 检查点会被重复拉取 16 遍，总读量膨胀至 64 TiB（70,368.74 GB）。
 2. **千节点元数据惊群与尾节点木桶效应**：即便全分片唯一读取（总读 4 TiB = 4,398.05 GB，每节点 4.00 GiB），8,192 个进程同时打开全局 `.metadata` 与分片文件会立刻打满 MDS RPC 队列并因单 OST 掉队拖慢全局屏障，将有效聚合读带宽折损至标称值的 35%–50%。
@@ -241,7 +241,7 @@ Llama 3 16,384 卡集群虽配有 2 TB/s 持续、7 TB/s 峰值存储织网，�
 
 ### 3.3 单副本读取、RDMA 树状广播与全分片拓扑缓解
 
-训练节点内部配有远超外部存储网的 400 Gbps RDMA 计算织网（见 [NET-18](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)），恢复风暴治理的核心是用集群内高速计算网承接扇出复制。MegaScale（Jiang 等人，USENIX NSDI '24 第 4.4 节）在每个共享状态分片的 DP 组内仅指定 1 名 Worker 读 HDFS，使存储读负载按副本数线性下降，再由该 Worker 向组内其余节点广播[[6]](https://arxiv.org/abs/2402.15627)；Google Orbax 亦提供同源单副本恢复，流式分块广播以防 HBM OOM。
+训练节点内部配有远超外部存储网的 400 Gbps RDMA 计算织网（见 [NET-18](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)），恢复风暴治理的核心是用集群内高速计算网承接扇出复制。MegaScale（Jiang 等人，USENIX NSDI '24 第 4.4 节）在每个共享状态分片的 DP 组内仅指定 1 名 Worker 读 HDFS，使存储读负载按副本数线性下降，再由该 Worker 向组内其余节点广播[[8]](https://arxiv.org/abs/2402.15627)；Google Orbax 亦提供同源单副本恢复，流式分块广播以防 HBM OOM。
 
 在算例 2 的 C1 中，仅 64 台主读节点访问共享存储（元数据并发降 16 倍、有效利用率维持 $`\eta=0.80`$），每节点读 64.0 GiB（68.72 GB），200 GB/s 存储读取 4,398.05 GB 仅需 27.5 s（精确 27.49 s，1 TB/s 下 5.5 s）。随后 16 个 DP 副本组经 4 跳（$`\log_2 16 = 4`$）400G RDMA（有效 40 GB/s）以 64 MiB 流水线分块广播：
 
@@ -260,11 +260,11 @@ $$T_{\text{bcast,pipe}} = \frac{68.72}{40.0} + (4 - 1)\frac{0.064 \times 1.0737}
 
 ### 4.1 端到端 ETTR 口径与四段损耗分解
 
-Llama 3 405B 报告在 16,384 张 H100 上 54 天录得 466 次中断（含 47 次计划维护与 419 次意外中断），仍保持 >90% 有效训练时间[[7]](https://arxiv.org/abs/2407.21783)。该报告与 Meta RSC 可靠性论文（Kokolis 等人，2025）[[8]](https://arxiv.org/abs/2410.21680)将 ETTR 定义为有效推进时间 $`R_{\text{prod}}`$ 与可用墙钟总时间 $`W`$ 之比：
+Llama 3 405B 报告在 16,384 张 H100 上 54 天录得 466 次中断（含 47 次计划维护与 419 次意外中断），仍保持 >90% 有效训练时间[[9]](https://arxiv.org/abs/2407.21783)。该报告与 Meta RSC 可靠性论文（Kokolis 等人，2025）[[18]](https://arxiv.org/abs/2410.21680)将 ETTR 定义为有效推进时间 $`R_{\text{prod}}`$ 与可用墙钟总时间 $`W`$ 之比：
 
 $$\text{ETTR} = \frac{R_{\text{prod}}}{R_{\text{prod}} + U + Q}$$
 
-其中 $`Q`$ 为排队等待时间（受热备池支配，见 [AI-05](./05-distributed-training-fault-tolerance.md)），非生产调度时间 $`U`$ 拆为检查点开销、回滚追赶与重启开销三项；论文并给出基于 Jensen 不等式的期望下界 $`\mathbb{E}[\text{ETTR}] \ge 1/(1 + \mathbb{E}[(U+Q)/R_{\text{prod}}])`$[[8]](https://arxiv.org/abs/2410.21680)。在满配热备（$`Q \approx 0`$）下，叠加后台拖慢系数 $`\alpha_{\text{bg}}`$，精确更新回报模型满足：
+其中 $`Q`$ 为排队等待时间（受热备池支配，见 [AI-05](./05-distributed-training-fault-tolerance.md)），非生产调度时间 $`U`$ 拆为检查点开销、回滚追赶与重启开销三项；论文并给出基于 Jensen 不等式的期望下界 $`\mathbb{E}[\text{ETTR}] \ge 1/(1 + \mathbb{E}[(U+Q)/R_{\text{prod}}])`$[[18]](https://arxiv.org/abs/2410.21680)。在满配热备（$`Q \approx 0`$）下，叠加后台拖慢系数 $`\alpha_{\text{bg}}`$，精确更新回报模型满足：
 
 $$\text{ETTR} + L_{\text{ckpt}} + L_{\text{bg}} + L_{\text{rollback}} + L_{\text{restart}} = 100\%$$
 
@@ -329,19 +329,19 @@ $$\text{ETTR} + L_{\text{ckpt}} + L_{\text{bg}} + L_{\text{rollback}} + L_{\text
 
 ### 5.1 【公开事故】Meta OPT-175B 预训练（2021 年 11 月–2022 年 1 月）：百余台节点轮换、上百次重启与多版本检查点回滚
 
-Meta AI 在 OPT-175B 论文中完整披露了在 992 张 80 GB A100 GPU 上历时约 2 个月预训练 175B 模型（FSDP + Megatron-LM TP，峰值 147 TFLOPS/GPU）的故障恢复记录[[9]](https://arxiv.org/abs/2205.01068)。硬件故障直接导致至少 35 次人工重启与超过 100 台宿主机轮换，结合轮换数与人工重启差值推算期间另发生 70 次以上自动硬件重启[[9]](https://arxiv.org/abs/2205.01068)。每次人工重启都要暂停作业、逐机诊断隔离再从最近检查点重载，拉长重启耗时 $`R`$；同时训练多次出现 Loss 发散（伴随动态 loss scalar 跌零与末层激活 $`L_2`$ 范数突刺），迫使团队调低学习率并回滚至更早的健康检查点[[9]](https://arxiv.org/abs/2205.01068)。该实践直接奠定两条准则：诊断隔离与重载全自动化以压缩 $`R`$，以及 Tier-3 至少保留 3–5 份不可变历史版本应对数值发散与静默损坏（见 [AI-06](./06-stragglers-silent-corruption.md)）。
+Meta AI 在 OPT-175B 论文中完整披露了在 992 张 80 GB A100 GPU 上历时约 2 个月预训练 175B 模型（FSDP + Megatron-LM TP，峰值 147 TFLOPS/GPU）的故障恢复记录[[19]](https://arxiv.org/abs/2205.01068)。硬件故障直接导致至少 35 次人工重启与超过 100 台宿主机轮换，结合轮换数与人工重启差值推算期间另发生 70 次以上自动硬件重启[[19]](https://arxiv.org/abs/2205.01068)。每次人工重启都要暂停作业、逐机诊断隔离再从最近检查点重载，拉长重启耗时 $`R`$；同时训练多次出现 Loss 发散（伴随动态 loss scalar 跌零与末层激活 $`L_2`$ 范数突刺），迫使团队调低学习率并回滚至更早的健康检查点[[19]](https://arxiv.org/abs/2205.01068)。该实践直接奠定两条准则：诊断隔离与重载全自动化以压缩 $`R`$，以及 Tier-3 至少保留 3–5 份不可变历史版本应对数值发散与静默损坏（见 [AI-06](./06-stragglers-silent-corruption.md)）。
 
 ### 5.2 【厂商公告】Meta 与 Crusoe 1,856 张 H200 异步 DCP 实测（2025 年 4 月）：线程模式 GIL 拖慢与 436 秒长尾持久化
 
-2025 年 4 月 30 日，Meta 与 Crusoe 团队在 PyTorch 官方博客公布了 Crusoe 2K H200 集群 1,856 卡规模训练 Llama 3 70B（TorchTitan）的异步 DCP 剖析[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。启用默认线程异步后，GPU D2H 暂存阻塞虽已压至 0.78 s，但训练吞吐在暂存结束后仍出现持续二次下跌，单次后台处理长达约 436 s（首次无缓存保存计划时尤为明显）[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。根因在于后台线程的分布式元数据集合通信与上传持续与主训练线程争抢 CPython GIL，抑制 GPU kernel 发射，同时每轮重算保存计划拉长了后台窗口。启用缓存保存计划（Cached Save Plans）并切为进程模式去 GIL 后，后台耗时从约 436 s 降至约 67 s（约 6.5 倍提速），GPU 阻塞保持 0.78 s，吞吐峰值跌落从 315 tps 收窄至 372 tps（基准约 700 tps），受压窗口缩至约 1 分钟后迅速回到满速[[13]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。
+2025 年 4 月 30 日，Meta 与 Crusoe 团队在 PyTorch 官方博客公布了 Crusoe 2K H200 集群 1,856 卡规模训练 Llama 3 70B（TorchTitan）的异步 DCP 剖析[[5]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。启用默认线程异步后，GPU D2H 暂存阻塞虽已压至 0.78 s，但训练吞吐在暂存结束后仍出现持续二次下跌，单次后台处理长达约 436 s（首次无缓存保存计划时尤为明显）[[5]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。根因在于后台线程的分布式元数据集合通信与上传持续与主训练线程争抢 CPython GIL，抑制 GPU kernel 发射，同时每轮重算保存计划拉长了后台窗口。启用缓存保存计划（Cached Save Plans）并切为进程模式去 GIL 后，后台耗时从约 436 s 降至约 67 s（约 6.5 倍提速），GPU 阻塞保持 0.78 s，吞吐峰值跌落从 315 tps 收窄至 372 tps（基准约 700 tps），受压窗口缩至约 1 分钟后迅速回到满速[[5]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。
 
 ### 5.3 【公开事件·审计报告】PyTorch DCP `async_save` 三类并发与内存滞留缺陷（2024–2026 年）
 
 2024 至 2026 年，PyTorch 仓库围绕 `torch.distributed.checkpoint.async_save` 暴露了三起互补的一手工程缺陷（Issue `#123447`、`#187996` / PR `#191558` 与 `#207723`）：
 
-1. **共用进程组引发集合通信死锁（Issue `#123447`，2024 年 4 月）**：调用 `async_save` 后主线程执行 `dist.barrier()` 直接挂死，源于后台线程与主训练线程共用默认进程组违反通信域线程安全；为异步保存创建独立专用进程组可缓解[[19]](https://github.com/pytorch/pytorch/issues/123447)。
+1. **共用进程组引发集合通信死锁（Issue `#123447`，2024 年 4 月）**：调用 `async_save` 后主线程执行 `dist.barrier()` 直接挂死，源于后台线程与主训练线程共用默认进程组违反通信域线程安全；为异步保存创建独立专用进程组可缓解[[20]](https://github.com/pytorch/pytorch/issues/123447)。
 2. **跨线程释放暂存缓冲触发 AArch64 内存滞留（Issue `#187996`，2026 年 6–7 月，截至 2026 年 12 月仍未关闭）**：GB200（AArch64）节点上 `TestDTensorStateDictStager.test_async_save_no_memory_leak` 失败，Issue 讨论将根因指向 `mimalloc` 跨线程释放不缩减已提交内存的行为[[21]](https://github.com/pytorch/pytorch/issues/187996)。候选修复 PR `#191558`（未合入，已于 2026 年 10 月因长期未更新自动关闭）指出，CPU 暂存缓冲由主调用线程分配、最终引用却由上传工作线程释放，导致 AArch64 分配器每次保存滞留约一份完整暂存缓冲（测试实测增长 662–680 MiB），长周期运行下可能引发 RSS 持续增长直至 OOM[[22]](https://github.com/pytorch/pytorch/pull/191558)。
-3. **重叠 `async_save` 引发元数据交错与静默损坏（Issue `#207723`，2026 年 12 月）**：默认线程模式下若上一次保存未完成便触发第二次 `async_save`，即便已建独立进程组，两次调用仍在同一组上交错执行集合通信。按时序差异，这会造成挂死、Gloo 消息长度中止，或两份 `Future` 均报成功但首个检查点元数据混入第二次保存的 Rank 1 条目导致加载失败[[20]](https://github.com/pytorch/pytorch/issues/207723)。维护者明确确认并发多路保存既争内存又争存储带宽，不应放行重叠[[20]](https://github.com/pytorch/pytorch/issues/207723)。
+3. **重叠 `async_save` 引发元数据交错与静默损坏（Issue `#207723`，2026 年 12 月）**：默认线程模式下若上一次保存未完成便触发第二次 `async_save`，即便已建独立进程组，两次调用仍在同一组上交错执行集合通信。按时序差异，这会造成挂死、Gloo 消息长度中止，或两份 `Future` 均报成功但首个检查点元数据混入第二次保存的 Rank 1 条目导致加载失败[[10]](https://github.com/pytorch/pytorch/issues/207723)。维护者明确确认并发多路保存既争内存又争存储带宽，不应放行重叠[[10]](https://github.com/pytorch/pytorch/issues/207723)。
 
 ### 5.4 【示意】千节点异步间隔越过落盘窗叠加 DP 读风暴的级联失稳推演
 
@@ -387,39 +387,39 @@ Meta AI 在 OPT-175B 论文中完整披露了在 992 张 80 GB A100 GPU 上历�
 
 [3] Jayashree Mohan, Amar Phanishayee, Vijay Chidambaram. CheckFreq: Frequent, Fine-Grained DNN Checkpointing. USENIX FAST '21 (2021) [https://www.usenix.org/conference/fast21/presentation/mohan](https://www.usenix.org/conference/fast21/presentation/mohan)
 
-[4] Assaf Eisenman, Kiran Kumar Matam, Steven Ingram, Dheevatsa Mudigere, Raghuraman Krishnamoorthi, Krishnakumar Nair, Misha Smelyanskiy, Murali Annavaram. Check-N-Run: a Checkpointing System for Training Deep Learning Recommendation Models. USENIX NSDI '22 (2022) [https://www.usenix.org/conference/nsdi22/presentation/eisenman](https://www.usenix.org/conference/nsdi22/presentation/eisenman)
+[4] Google Orbax Authors. Asynchronous Checkpointing — Orbax Documentation (2026) [https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)
 
-[5] Zhuang Wang, Zhen Jia, Shuai Zheng, Zhen Zhang, Xinwei Fu, T. S. Eugene Ng, Yida Wang. GEMINI: Fast Failure Recovery in Distributed Training with In-Memory Checkpoints. ACM SOSP '23, pp. 364–381 (2023) [https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)
+[5] Less Wright, Meet Vadakkanchery, Saurabh Mishra, et al. 6x faster Async Checkpointing in PyTorch, using Cached Plans, no GIL contention. PyTorch Blog (2025) [https://pytorch.org/blog/6x-faster-async-checkpointing/](https://pytorch.org/blog/6x-faster-async-checkpointing/)
 
-[6] Ziheng Jiang, Haibin Lin, Yinmin Zhong, et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs. USENIX NSDI '24, arXiv:2402.15627 (2024) [https://arxiv.org/abs/2402.15627](https://arxiv.org/abs/2402.15627)
+[6] Zhuang Wang, Zhen Jia, Shuai Zheng, Zhen Zhang, Xinwei Fu, T. S. Eugene Ng, Yida Wang. GEMINI: Fast Failure Recovery in Distributed Training with In-Memory Checkpoints. ACM SOSP '23, pp. 364–381 (2023) [https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)
 
-[7] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+[7] Google Cloud. Train large-scale machine learning models on GKE with Multi-Tier Checkpointing. Google Cloud Documentation (2026) [https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)
 
-[8] Apostolos Kokolis, Michael Kuchnik, John Hoffman, et al. Revisiting Reliability in Large-Scale Machine Learning Research Clusters. arXiv:2410.21680 (2025) [https://arxiv.org/abs/2410.21680](https://arxiv.org/abs/2410.21680)
+[8] Ziheng Jiang, Haibin Lin, Yinmin Zhong, et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs. USENIX NSDI '24, arXiv:2402.15627 (2024) [https://arxiv.org/abs/2402.15627](https://arxiv.org/abs/2402.15627)
 
-[9] Susan Zhang, Stephen Roller, Naman Goyal, et al. OPT: Open Pre-trained Transformer Language Models. arXiv:2205.01068 (2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
+[9] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
-[10] Avinash Maurya, Robert Underwood, M. Mustafa Rafique, Franck Cappello, Bogdan Nicolae. DataStates-LLM: Lazy Asynchronous Checkpointing for Large Language Models. ACM HPDC '24, arXiv:2406.10707 (2024) [https://arxiv.org/abs/2406.10707](https://arxiv.org/abs/2406.10707)
+[10] PyTorch Contributors. Issue #207723: [DCP] Overlapping `async_save` calls in thread mode interleave their collectives (hang, gloo abort, or checkpoints that don't load). GitHub (2026) [https://github.com/pytorch/pytorch/issues/207723](https://github.com/pytorch/pytorch/issues/207723)
 
-[11] PyTorch Authors. Distributed Checkpoint (`torch.distributed.checkpoint`). PyTorch Stable Documentation (2026) [https://docs.pytorch.org/docs/stable/distributed.checkpoint.html](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)
+[11] Avinash Maurya, Robert Underwood, M. Mustafa Rafique, Franck Cappello, Bogdan Nicolae. DataStates-LLM: Lazy Asynchronous Checkpointing for Large Language Models. ACM HPDC '24, arXiv:2406.10707 (2024) [https://arxiv.org/abs/2406.10707](https://arxiv.org/abs/2406.10707)
 
-[12] PyTorch Authors. Asynchronous Saving with Distributed Checkpoint (DCP). PyTorch Tutorials (2026) [https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)
+[12] PyTorch Authors. Distributed Checkpoint (`torch.distributed.checkpoint`). PyTorch Stable Documentation (2026) [https://docs.pytorch.org/docs/stable/distributed.checkpoint.html](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)
 
-[13] Less Wright, Meet Vadakkanchery, Saurabh Mishra, et al. 6x faster Async Checkpointing in PyTorch, using Cached Plans, no GIL contention. PyTorch Blog (2025) [https://pytorch.org/blog/6x-faster-async-checkpointing/](https://pytorch.org/blog/6x-faster-async-checkpointing/)
+[13] PyTorch Authors. Asynchronous Saving with Distributed Checkpoint (DCP). PyTorch Tutorials (2026) [https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html](https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html)
 
 [14] NVIDIA. Async Checkpointing Usage Guide — nvidia-resiliency-ext Documentation (2026) [https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/async/usage_guide.html](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/async/usage_guide.html)
 
 [15] NVIDIA. Local Checkpointing Usage Guide — nvidia-resiliency-ext Documentation (2026) [https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html)
 
-[16] Google Cloud. Train large-scale machine learning models on GKE with Multi-Tier Checkpointing. Google Cloud Documentation (2026) [https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)
+[16] Microsoft DeepSpeed Team. Universal Checkpointing with DeepSpeed: A Practical Guide. DeepSpeed Tutorials (2025) [https://www.deepspeed.ai/tutorials/universal-checkpointing/](https://www.deepspeed.ai/tutorials/universal-checkpointing/)
 
-[17] Google Orbax Authors. Asynchronous Checkpointing — Orbax Documentation (2026) [https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html](https://orbax.readthedocs.io/en/latest/guides/checkpoint/async_checkpointing.html)
+[17] Assaf Eisenman, Kiran Kumar Matam, Steven Ingram, Dheevatsa Mudigere, Raghuraman Krishnamoorthi, Krishnakumar Nair, Misha Smelyanskiy, Murali Annavaram. Check-N-Run: a Checkpointing System for Training Deep Learning Recommendation Models. USENIX NSDI '22 (2022) [https://www.usenix.org/conference/nsdi22/presentation/eisenman](https://www.usenix.org/conference/nsdi22/presentation/eisenman)
 
-[18] Microsoft DeepSpeed Team. Universal Checkpointing with DeepSpeed: A Practical Guide. DeepSpeed Tutorials (2025) [https://www.deepspeed.ai/tutorials/universal-checkpointing/](https://www.deepspeed.ai/tutorials/universal-checkpointing/)
+[18] Apostolos Kokolis, Michael Kuchnik, John Hoffman, et al. Revisiting Reliability in Large-Scale Machine Learning Research Clusters. arXiv:2410.21680 (2025) [https://arxiv.org/abs/2410.21680](https://arxiv.org/abs/2410.21680)
 
-[19] PyTorch Contributors. Issue #123447: `dist.barrier()` hangs after calling `async_save`. GitHub (2024) [https://github.com/pytorch/pytorch/issues/123447](https://github.com/pytorch/pytorch/issues/123447)
+[19] Susan Zhang, Stephen Roller, Naman Goyal, et al. OPT: Open Pre-trained Transformer Language Models. arXiv:2205.01068 (2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
 
-[20] PyTorch Contributors. Issue #207723: [DCP] Overlapping `async_save` calls in thread mode interleave their collectives (hang, gloo abort, or checkpoints that don't load). GitHub (2026) [https://github.com/pytorch/pytorch/issues/207723](https://github.com/pytorch/pytorch/issues/207723)
+[20] PyTorch Contributors. Issue #123447: `dist.barrier()` hangs after calling `async_save`. GitHub (2024) [https://github.com/pytorch/pytorch/issues/123447](https://github.com/pytorch/pytorch/issues/123447)
 
 [21] PyTorch Contributors. Issue #187996: `TestDTensorStateDictStager.test_async_save_no_memory_leak` fails on GB200. GitHub (2026) [https://github.com/pytorch/pytorch/issues/187996](https://github.com/pytorch/pytorch/issues/187996)
 

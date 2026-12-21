@@ -5,10 +5,10 @@
 ## 核心结论
 
 - **多步串联令高单步准确率下滑，重试是否划算取决于故障独立性**：ReAct 将推理与工具动作交错成动态循环[[1]](https://arxiv.org/abs/2210.03629)，τ-bench 的 `pass^k` 评测证实前沿函数调用模型单次成功率不足 50%、零售域 `pass^8` 低于 25%[[2]](https://arxiv.org/abs/2406.12045)。按 `calc/18.py`，95% / 98% / 99% 单步成功率串联 20 步分别跌至 35.85% / 66.76% / 81.79%。每步 1 次独立重试可将 95% × 20 步拉回 95.12%，单次成功任务期望调用反从 35.79 降至 21.56；面对 10% 条件成功率的相关确定性错误则仅微升至 39.82%，且多耗 9.4% 无效流量。
-- **前缀线性追加制造 $`O(k^2)`$ 二次账单，动态前缀使缓存失效可令费用放大 4.7 至 7.1 倍**：初始前缀 4,000 Token、每步净增 1,500 Token（300 输出 + 1,200 观测）时，累计输入从 5 步 35,000 跃至 20 步 365,000 与 50 步 2,037,500 Token。按 Claude Sonnet 4.6 公开单价（输入 3.00 / 输出 15.00 USD/1M、5 分钟写 1.25×、读 0.10×）[[5]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)，20 步由无缓存 `$1.1850` 降至 5 分钟缓存 0.3116 USD（省 73.7%），50 步由 6.3375 降至 1.1036 USD（省 82.6%）；动态时间戳破坏前缀则推高至 1.46 USD（4.7 倍）与 7.87 USD（7.1 倍）。
-- **单靠步数上限兜不住费用，配置合并缺陷还会令步数上限静默失效**：OpenAI Agents SDK 默认 `DEFAULT_MAX_TURNS = 10`[[28]](https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py)（越限抛 `MaxTurnsExceeded`）[[7]](https://openai.github.io/openai-agents-python/running_agents/)并默认 `reset_tool_choice=True`[[8]](https://openai.github.io/openai-agents-python/agents/)。但 LangGraph Issue #9416 / PR #9417 揭示，`merge_configs` 按魔数值判等导致等于环境变量默认值的显式 `recursion_limit=1000` 被丢弃、遗留 9,999 超步上限[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。按 128K 滑窗算例，9,999 次 LLM 调用累计输入 1,274,684,500 Token、账单高达 3,869.05 USD；滑窗失效后缓存版仍达 3,854.81 USD，即便在「模型+工具」双节点每轮耗 2 超步的典型图里折合 5,000 次模型调用，无缓存敞口仍达 1,926.94 USD。
-- **超步检查点把崩溃重算压低 91.0%，写工具依赖确定性幂等键防重放**：LangGraph 在超步边界落盘快照并记挂起写[[13]](https://docs.langchain.com/oss/python/langgraph/checkpointers)[[14]](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)，Temporal 借 Event History 重放跳过已完成 Activity[[15]](https://docs.temporal.io/evaluate/understanding-temporal)。20 步轨迹第 19 步崩溃时，无检查点浪费 332,500 Token、`$1.0830` 与 76.0 s；同步检查点仅重跑第 19 步（31,000 Token、`$0.0975`、4.5 s），省 91.0% 费用与 94.1% 耗时。写操作需透传 `Idempotency-Key`[[11]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)[[12]](https://docs.stripe.com/api/idempotent_requests)，且不信任远端 MCP `ToolAnnotations`[[9]](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)[[10]](https://modelcontextprotocol.io/specification/2025-06-18/schema)。
-- **沙箱池尾延迟在冷启排队，容量隐患在泄漏僵尸**：Firecracker VMM 内存底噪 `<= 5 MiB`、启动 `<= 125 ms`[[16]](https://www.usenix.org/conference/nsdi20/presentation/agache)[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)，端到端冷启常达 800 ms。稳态 8/s 遇 15 s、24/s（3 倍）突发且补给上限 15 VMs/s 时，零预热池获取 P99 升至 9,520 ms；140 台 CoW 预热池仅占 17.50 GiB RSS，将命中率推至 95.6%、P99 压至 386.7 ms（约 387 ms）。2% 泄漏率（如 E2B #2154 绕过 `timeoutMs`[[24]](https://github.com/e2b-dev/E2B/issues/2154)）在 24h 上限下会囤积 13,824 台僵尸（6,912.00 GiB），60 s 心跳收割压回 9.6 台（4.80 GiB）。
+- **前缀线性追加制造 $`O(k^2)`$ 二次账单，动态前缀使缓存失效可令费用放大 4.7 至 7.1 倍**：初始前缀 4,000 Token、每步净增 1,500 Token（300 输出 + 1,200 观测）时，累计输入从 5 步 35,000 跃至 20 步 365,000 与 50 步 2,037,500 Token。按 Claude Sonnet 4.6 公开单价（输入 3.00 / 输出 15.00 USD/1M、5 分钟写 1.25×、读 0.10×）[[3]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)，20 步由无缓存 `$1.1850` 降至 5 分钟缓存 0.3116 USD（省 73.7%），50 步由 6.3375 降至 1.1036 USD（省 82.6%）；动态时间戳破坏前缀则推高至 1.46 USD（4.7 倍）与 7.87 USD（7.1 倍）。
+- **单靠步数上限兜不住费用，配置合并缺陷还会令步数上限静默失效**：OpenAI Agents SDK 默认 `DEFAULT_MAX_TURNS = 10`[[4]](https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py)（越限抛 `MaxTurnsExceeded`）[[5]](https://openai.github.io/openai-agents-python/running_agents/)并默认 `reset_tool_choice=True`[[6]](https://openai.github.io/openai-agents-python/agents/)。但 LangGraph Issue #9416 / PR #9417 揭示，`merge_configs` 按魔数值判等导致等于环境变量默认值的显式 `recursion_limit=1000` 被丢弃、遗留 9,999 超步上限[[7]](https://github.com/langchain-ai/langgraph/issues/9416)[[8]](https://github.com/langchain-ai/langgraph/pull/9417)。按 128K 滑窗算例，9,999 次 LLM 调用累计输入 1,274,684,500 Token、账单高达 3,869.05 USD；滑窗失效后缓存版仍达 3,854.81 USD，即便在「模型+工具」双节点每轮耗 2 超步的典型图里折合 5,000 次模型调用，无缓存敞口仍达 1,926.94 USD。
+- **超步检查点把崩溃重算压低 91.0%，写工具依赖确定性幂等键防重放**：LangGraph 在超步边界落盘快照并记挂起写[[9]](https://docs.langchain.com/oss/python/langgraph/checkpointers)[[10]](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)，Temporal 借 Event History 重放跳过已完成 Activity[[11]](https://docs.temporal.io/evaluate/understanding-temporal)。20 步轨迹第 19 步崩溃时，无检查点浪费 332,500 Token、`$1.0830` 与 76.0 s；同步检查点仅重跑第 19 步（31,000 Token、`$0.0975`、4.5 s），省 91.0% 费用与 94.1% 耗时。写操作需透传 `Idempotency-Key`[[12]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)[[13]](https://docs.stripe.com/api/idempotent_requests)，且不信任远端 MCP `ToolAnnotations`[[14]](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)[[15]](https://modelcontextprotocol.io/specification/2025-06-18/schema)。
+- **沙箱池尾延迟在冷启排队，容量隐患在泄漏僵尸**：Firecracker VMM 内存底噪 `<= 5 MiB`、启动 `<= 125 ms`[[16]](https://www.usenix.org/conference/nsdi20/presentation/agache)[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)，端到端冷启常达 800 ms。稳态 8/s 遇 15 s、24/s（3 倍）突发且补给上限 15 VMs/s 时，零预热池获取 P99 升至 9,520 ms；140 台 CoW 预热池仅占 17.50 GiB RSS，将命中率推至 95.6%、P99 压至 386.7 ms（约 387 ms）。2% 泄漏率（如 E2B #2154 绕过 `timeoutMs`[[18]](https://github.com/e2b-dev/E2B/issues/2154)）在 24h 上限下会囤积 13,824 台僵尸（6,912.00 GiB），60 s 心跳收割压回 9.6 台（4.80 GiB）。
 
 本篇串联全书四个维度：正确性与韧性覆盖串联衰减、循环熔断、检查点与幂等；时延与显存量化前缀二次膨胀与沙箱排队；效能与经济性对接 [AI-19](./19-ai-finops-unit-economics.md)；算力与拓扑落到 KVM 预热装箱。安全隔离见 [SEC-20](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)，通用持久执行引擎见 [RT-15](https://zyaochen.github.io/sre-runtime/15-durable-execution-workflows/)，遥测归因见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)，重试与熔断见 [CTL-07](https://zyaochen.github.io/sre-control/07-retry-budget-deadline/) 与 [CTL-08](https://zyaochen.github.io/sre-control/08-circuit-breaker-outlier/)。
 
@@ -25,7 +25,7 @@
 
 ## 第 1 章 · 多步串联可靠性衰减与无收敛工具循环
 
-单次 LLM 调用只需在一次前向传播里产出合规文本，自主 Agent 则把推理、工具调用与环境观测织成开放步数的动态反馈环[[1]](https://arxiv.org/abs/2210.03629)[[4]](https://www.anthropic.com/research/building-effective-agents)。Anthropic《Building Effective Agents》划清了两类系统的边界：工作流（Workflows）由预定义代码路径编排模型与工具，步数与分支确定；Agent 则由模型在循环中动态决定下一步调用什么工具及何时终止[[4]](https://www.anthropic.com/research/building-effective-agents)。控制权交给概率生成模型后，可靠性曲线与失效形态同步发生质变。
+单次 LLM 调用只需在一次前向传播里产出合规文本，自主 Agent 则把推理、工具调用与环境观测织成开放步数的动态反馈环[[1]](https://arxiv.org/abs/2210.03629)[[19]](https://www.anthropic.com/research/building-effective-agents)。Anthropic《Building Effective Agents》划清了两类系统的边界：工作流（Workflows）由预定义代码路径编排模型与工具，步数与分支确定；Agent 则由模型在循环中动态决定下一步调用什么工具及何时终止[[19]](https://www.anthropic.com/research/building-effective-agents)。控制权交给概率生成模型后，可靠性曲线与失效形态同步发生质变。
 
 ### 1.1 串联 $`p^k`$ 衰减与公开实证基线
 
@@ -33,7 +33,7 @@
 
 $$\mathbb{E}[C_{\text{no-retry}}] = \sum_{j=0}^{k-1} p^j = \frac{1 - p^k}{1 - p}, \qquad C_{\text{per-success}} = \frac{\mathbb{E}[C]}{P_{\text{e2e}}}$$
 
-公开实证反复印证了这种多步衰减。τ-bench 提出 `pass^k` 指标度量工具调用 Agent 跨多次试验的一致性，测试表明前沿函数调用模型（如 `gpt-4o`）在真实规则约束任务中单次成功率不足 50%，零售场景 `pass^8` 更低于 25%[[2]](https://arxiv.org/abs/2406.12045)。Cemri 等人（MAST，2025）先由专家人工分析 150 条轨迹（3 名标注员迭代校准一致性 $`\kappa = 0.88`$），提炼出 14 种失败模式并归为三类：系统设计缺陷、Agent 间失调与任务验证缺失。随后团队用 LLM 评判流水线扩展标注了 7 个多 Agent 框架的 1,600 余条基准轨迹，其中步骤重复（15.7%）、缺少停止条件意识（12.4%）与缺失/错误验证（合计 17.3%）均位居高频失败模式[[3]](https://arxiv.org/abs/2503.13657)。若再叠加多层子 Agent 扇出（主 Agent 调 $`m`$ 个子 Agent 各跑 $`k`$ 步），全量汇总成功率会退化至 $`p^{m \cdot k}`$；因此能用确定性工作流解决的子流程不宜交给开放循环[[4]](https://www.anthropic.com/research/building-effective-agents)。
+公开实证反复印证了这种多步衰减。τ-bench 提出 `pass^k` 指标度量工具调用 Agent 跨多次试验的一致性，测试表明前沿函数调用模型（如 `gpt-4o`）在真实规则约束任务中单次成功率不足 50%，零售场景 `pass^8` 更低于 25%[[2]](https://arxiv.org/abs/2406.12045)。Cemri 等人（MAST，2025）先由专家人工分析 150 条轨迹（3 名标注员迭代校准一致性 $`\kappa = 0.88`$），提炼出 14 种失败模式并归为三类：系统设计缺陷、Agent 间失调与任务验证缺失。随后团队用 LLM 评判流水线扩展标注了 7 个多 Agent 框架的 1,600 余条基准轨迹，其中步骤重复（15.7%）、缺少停止条件意识（12.4%）与缺失/错误验证（合计 17.3%）均位居高频失败模式[[20]](https://arxiv.org/abs/2503.13657)。若再叠加多层子 Agent 扇出（主 Agent 调 $`m`$ 个子 Agent 各跑 $`k`$ 步），全量汇总成功率会退化至 $`p^{m \cdot k}`$；因此能用确定性工作流解决的子流程不宜交给开放循环[[19]](https://www.anthropic.com/research/building-effective-agents)。
 
 ### 1.2 单步重试的剪刀差：独立瞬态失败与相关确定性失败
 
@@ -64,7 +64,7 @@ $$\mathbb{E}[C_{\text{no-retry}}] = \sum_{j=0}^{k-1} p^j = \frac{1 - p^k}{1 - p}
 
 ### 1.3 无收敛工具循环与确定性指纹熔断
 
-比早退更危险的是无收敛循环，即 Agent 既不完成也不报错退出，常见于三种形态：一是同参报错死循环，工具返回 MCP `isError: true`[[9]](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) 而模型原样重发；二是双动作乒乓振荡，在工具 A 与 B 间反复切换且 HTTP 全 200，导致常规错误告警失明；三是采样配置锁死，持续透传 `tool_choice="required"` 迫使模型每轮继续调工具，OpenAI Agents SDK 为此默认设 `reset_tool_choice=True`，在首轮调用后自动复位为 `"auto"`[[8]](https://openai.github.io/openai-agents-python/agents/)。
+比早退更危险的是无收敛循环，即 Agent 既不完成也不报错退出，常见于三种形态：一是同参报错死循环，工具返回 MCP `isError: true`[[14]](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) 而模型原样重发；二是双动作乒乓振荡，在工具 A 与 B 间反复切换且 HTTP 全 200，导致常规错误告警失明；三是采样配置锁死，持续透传 `tool_choice="required"` 迫使模型每轮继续调工具，OpenAI Agents SDK 为此默认设 `reset_tool_choice=True`，在首轮调用后自动复位为 `"auto"`[[6]](https://openai.github.io/openai-agents-python/agents/)。
 
 ![无收敛工具循环把单次报错放大为二次 Token 账单](assets/18-agent-runtime-reliability/fig-03.svg)
 
@@ -81,12 +81,12 @@ $$\mathbb{E}[C_{\text{no-retry}}] = \sum_{j=0}^{k-1} p^j = \frac{1 - p^k}{1 - p}
 $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \frac{k(k - 1)}{2}\Delta, \qquad T_{\text{out}}(k) = k O$$
 
 二次项 $`\frac{1}{2}\Delta k^2`$ 使步数翻倍时输入逼近 4 倍。由于相邻两步严格共享前缀，前缀缓存（API Prompt Caching 与自建集群 RadixAttention，见 [AI-11](./11-kv-cache-prefix-routing.md)）成为压平二次项的核心杠杆。核对两家主流平台官方文档：
-- **Anthropic Claude Platform**[[5]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)：按固定顺序 `tools -> system -> messages` 哈希匹配至 `cache_control: {"type": "ephemeral"}` 断点；默认 5 分钟 TTL 写入倍率 1.25x、1 小时 TTL 写入 2x、命中读取标准倍率 0.1x（90% 折扣），TTL 自请求开始而非响应结束起算（若单次流式生成占去 4 分钟，下轮需在约 1 分钟内发起）。
-- **OpenAI API**[[6]](https://developers.openai.com/api/docs/guides/prompt-caching)：支持模型默认自动开启，GPT-5.6 及之后最小可缓存前缀 1,024 Token，复用输入最高省 95%；变更模型、工具定义或推理挡位均会令缓存失配。
+- **Anthropic Claude Platform**[[3]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)：按固定顺序 `tools -> system -> messages` 哈希匹配至 `cache_control: {"type": "ephemeral"}` 断点；默认 5 分钟 TTL 写入倍率 1.25x、1 小时 TTL 写入 2x、命中读取标准倍率 0.1x（90% 折扣），TTL 自请求开始而非响应结束起算（若单次流式生成占去 4 分钟，下轮需在约 1 分钟内发起）。
+- **OpenAI API**[[21]](https://developers.openai.com/api/docs/guides/prompt-caching)：支持模型默认自动开启，GPT-5.6 及之后最小可缓存前缀 1,024 Token，复用输入最高省 95%；变更模型、工具定义或推理挡位均会令缓存失配。
 
 盈亏平衡立即可算：5 分钟缓存写 1 次加读 1 次总倍率 `1.25 + 0.10 = 1.35 < 2.00`，命中 1 次即回本；1 小时缓存写 1 次加读 2 次为 `2.20 < 3.00`，需 2 次以上命中且单步间隔常超 5 分钟才划算。全命中时，缓存写入退回线性 $`W_{\text{cache}}(k) = S_0 + (k - 1)\Delta`$，二次项全部落入 0.10x 读单价 $`R_{\text{cache}}(k) = T_{\text{in}}(k) - W_{\text{cache}}(k)`$。
 
-采用示意轨迹参数（$`S_0 = 4{,}000`$、$`O = 300`$、$`R = 1{,}200`$、$`\Delta = 1{,}500`$ tok/步），按 Claude Sonnet 4.6 公开单价计费：基础输入 3.00 USD/1M，输出 15.00 USD/1M，5 分钟写 3.75 USD/1M，1 小时写 6.00 USD/1M，命中读 0.30 USD/1M[[5]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。`python3 calc/18.py` 给出五种策略精确对照：
+采用示意轨迹参数（$`S_0 = 4{,}000`$、$`O = 300`$、$`R = 1{,}200`$、$`\Delta = 1{,}500`$ tok/步），按 Claude Sonnet 4.6 公开单价计费：基础输入 3.00 USD/1M，输出 15.00 USD/1M，5 分钟写 3.75 USD/1M，1 小时写 6.00 USD/1M，命中读 0.30 USD/1M[[3]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。`python3 calc/18.py` 给出五种策略精确对照：
 
 | 步数 $`k`$ | 末步上下文 (tok) | 累计输入 $`T_{\text{in}}`$ | 累计输出 $`T_{\text{out}}`$ | 无缓存 (USD) | 5 分钟缓存 (USD) | 1 小时缓存 (USD) | 动态前缀失效 (USD) | 16K 滑窗无缓存 (USD) | 5 分钟总省幅 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -109,14 +109,14 @@ $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \f
 
 | 步数上限 $`k_{\lim}`$ | 典型来源 | 128K 窗内累计输入 | 累计输出 | 无缓存 (USD) | 5 分钟缓存+滑窗失效 (USD) | 滑窗失效步数 |
 |---:|---|---:|---:|---:|---:|---:|
-| 10 | OpenAI Agents SDK 默认 `DEFAULT_MAX_TURNS`[[28]](https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py) | 107,500 | 3,000 | 0.37 | 0.14 | 0 |
+| 10 | OpenAI Agents SDK 默认 `DEFAULT_MAX_TURNS`[[4]](https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py) | 107,500 | 3,000 | 0.37 | 0.14 | 0 |
 | 25 | LangGraph 历史默认上限 | 550,000 | 7,500 | 1.76 | 0.42 | 0 |
 | 50 | 复杂代码修复显式上限 | 2,037,500 | 15,000 | 6.34 | 1.10 | 0 |
 | 200 | 宽松研究型 Agent | 20,412,500 | 60,000 | 62.14 | 47.90 | 117 |
 | 1,000 | 环境变量显式收紧值（见第 5.1 节） | 122,812,500 | 300,000 | 372.94 | 358.70 | 917 |
-| 9,999 | 配置合并缺陷遗留绑定值[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417) | 1,274,684,500 | 2,999,700 | 3,869.05 | 3,854.81 | 9,916 |
+| 9,999 | 配置合并缺陷遗留绑定值[[7]](https://github.com/langchain-ai/langgraph/issues/9416)[[8]](https://github.com/langchain-ai/langgraph/pull/9417) | 1,274,684,500 | 2,999,700 | 3,869.05 | 3,854.81 | 9,916 |
 
-上表按每步 1 次 LLM 调用计（LangGraph 的 `recursion_limit` 计超步，双节点「模型+工具」循环每 2 超步发起 1 次模型调用，对应费用约折半）。10 步到 9,999 步的费用敞口相差超一万倍（0.37 USD 对 3,869.05 USD），滑窗启动后缓存几乎失效（3,854.81 USD 贴平无缓存）。再叠加单 turn 并行工具扇出（OpenAI Agents SDK 中同轮多个工具调用仅计 1 个 turn[[7]](https://openai.github.io/openai-agents-python/running_agents/)）、单次巨型日志塞满窗口与主/子 Agent 递归放大，线上需要跨主/子 Agent 共享的四维 `ExecutionBudget` 硬控制器，覆盖 `max_turns`、`max_tool_calls`、`max_wall_seconds` 与 `max_cost_usd`（如单会话预算线 `$0.50`）。调用前预扣、返回后按 `usage` 核销，并在模型网关层叠设按 `run_id` 与租户的 Token/美元硬锁（[AI-13](./13-llm-slo-token-rate-limiting.md)）。越限时预留 1 次无工具（`tools=[]`、`max_tokens=512`）软着陆总结调用交回已完成进展，并向 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) 上报 `budget_exhausted`；单次工具观测进入历史前按 2,000 Token 硬截断，大文本外置存储仅回传摘要与路径。
+上表按每步 1 次 LLM 调用计（LangGraph 的 `recursion_limit` 计超步，双节点「模型+工具」循环每 2 超步发起 1 次模型调用，对应费用约折半）。10 步到 9,999 步的费用敞口相差超一万倍（0.37 USD 对 3,869.05 USD），滑窗启动后缓存几乎失效（3,854.81 USD 贴平无缓存）。再叠加单 turn 并行工具扇出（OpenAI Agents SDK 中同轮多个工具调用仅计 1 个 turn[[5]](https://openai.github.io/openai-agents-python/running_agents/)）、单次巨型日志塞满窗口与主/子 Agent 递归放大，线上需要跨主/子 Agent 共享的四维 `ExecutionBudget` 硬控制器，覆盖 `max_turns`、`max_tool_calls`、`max_wall_seconds` 与 `max_cost_usd`（如单会话预算线 `$0.50`）。调用前预扣、返回后按 `usage` 核销，并在模型网关层叠设按 `run_id` 与租户的 Token/美元硬锁（[AI-13](./13-llm-slo-token-rate-limiting.md)）。越限时预留 1 次无工具（`tools=[]`、`max_tokens=512`）软着陆总结调用交回已完成进展，并向 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) 上报 `budget_exhausted`；单次工具观测进入历史前按 2,000 Token 硬截断，大文本外置存储仅回传摘要与路径。
 
 ## 第 3 章 · 工具幂等键、副作用分级校验机制与检查点式状态持久化
 
@@ -132,11 +132,11 @@ $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \f
 | L1 · 可逆/幂等写 | 建草稿工单、更新配置、推分支 PR | 仅在携带确定性 `Idempotency-Key` 后允许重试 | 强制要求服务端 24h 去重 | 按配额自动放行并记审计日志 |
 | L2 · 不可逆/高危写 | 生产删表、资金划转、对外群发、提权发版 | 禁止静默重试，超时期满转人工核对状态 | 强制幂等键 + 参数摘要签名 | 强制挂起，人类确认参数摘要后单次放行 |
 
-接入 MCP 生态时需严防信任错位。MCP 2025-06-18 Schema 在 `ToolAnnotations` 中提供了 `readOnlyHint`、`destructiveHint`、`idempotentHint` 与 `openWorldHint`[[10]](https://modelcontextprotocol.io/specification/2025-06-18/schema)，但两份官方规范明确警示：所有注解属性都只是提示（hints），除非来自明确受信任的服务端，客户端一律按不可信对待，宿主应用宜保留人类在环（human in the loop）的拒绝能力[[9]](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)[[10]](https://modelcontextprotocol.io/specification/2025-06-18/schema)。生产策略网关只认平台审核并哈希锁定的本地分级表，不拿远端自报注解作免审放行依据（工具投毒防御见 [SEC-20](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)）。
+接入 MCP 生态时需严防信任错位。MCP 2025-06-18 Schema 在 `ToolAnnotations` 中提供了 `readOnlyHint`、`destructiveHint`、`idempotentHint` 与 `openWorldHint`[[15]](https://modelcontextprotocol.io/specification/2025-06-18/schema)，但两份官方规范明确警示：所有注解属性都只是提示（hints），除非来自明确受信任的服务端，客户端一律按不可信对待，宿主应用宜保留人类在环（human in the loop）的拒绝能力[[14]](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)[[15]](https://modelcontextprotocol.io/specification/2025-06-18/schema)。生产策略网关只认平台审核并哈希锁定的本地分级表，不拿远端自报注解作免审放行依据（工具投毒防御见 [SEC-20](https://zyaochen.github.io/sre-security/20-agent-sandbox-llm-guardrails/)）。
 
 ### 3.2 确定性 `Idempotency-Key` 构造与网关去重表
 
-跨网执行 `POST`/`PATCH` 遇读超时或进程崩溃时，调用方无法区分「请求未到达」还是「已落库但回包丢失」。IETF 草案 `draft-ietf-httpapi-idempotency-key-header` 规定用 `Idempotency-Key` 头令非幂等写具备容错重试能力，并允许服务端可选校验载荷指纹[[11]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)；Stripe API 实践则采用高熵键（建议 UUIDv4，上限 255 字符）、服务端保留结果至少 24 小时并在重放时校验参数一致[[12]](https://docs.stripe.com/api/idempotent_requests)。
+跨网执行 `POST`/`PATCH` 遇读超时或进程崩溃时，调用方无法区分「请求未到达」还是「已落库但回包丢失」。IETF 草案 `draft-ietf-httpapi-idempotency-key-header` 规定用 `Idempotency-Key` 头令非幂等写具备容错重试能力，并允许服务端可选校验载荷指纹[[12]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)；Stripe API 实践则采用高熵键（建议 UUIDv4，上限 255 字符）、服务端保留结果至少 24 小时并在重放时校验参数一致[[13]](https://docs.stripe.com/api/idempotent_requests)。
 
 在 Agent 运行时中，若每次重试在内存里随机生成 `uuid4()`，崩溃恢复后换键即令去重失效。正确做法是将去重键确定性地锚定到持久化轨迹坐标：
 
@@ -150,7 +150,7 @@ idempotency_key = sha256(f"{thread_id}:{superstep_id}:{tool_call_id}:{canonical_
 
 ### 3.3 超步检查点与事件溯源重放的恢复算术
 
-写工具具备幂等性后即可引入持久执行（通用事件溯源重放与版本演进见 [RT-15](https://zyaochen.github.io/sre-runtime/15-durable-execution-workflows/)）。生产主要有两条路线：其一，LangGraph Checkpointers 按 `thread_id` 在超步边界写 `PostgresSaver` 快照，并用挂起写（pending writes）保留同超步并行成功节点的产出，提供 `exit`/`async`/`sync` 三档持久模式（副作用前持久场景官方推荐 `sync`）[[13]](https://docs.langchain.com/oss/python/langgraph/checkpointers)[[14]](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)，工程上建议含写或超 5 步的图统一启用 `sync` 同步落盘。其二，Temporal 将确定性控制环放进 Workflow、将 LLM 与工具调用放进 Activity，Worker 宕机或人类审批挂起数天（零常驻进程）后靠重放只追加 Event History 跳过已完成 Activity 续跑[[15]](https://docs.temporal.io/evaluate/understanding-temporal)。两者均提供至少一次语义，故与确定性幂等键互为前提，且大体积截图/日志应存对象存储仅在快照留 URI。
+写工具具备幂等性后即可引入持久执行（通用事件溯源重放与版本演进见 [RT-15](https://zyaochen.github.io/sre-runtime/15-durable-execution-workflows/)）。生产主要有两条路线：其一，LangGraph Checkpointers 按 `thread_id` 在超步边界写 `PostgresSaver` 快照，并用挂起写（pending writes）保留同超步并行成功节点的产出，提供 `exit`/`async`/`sync` 三档持久模式（副作用前持久场景官方推荐 `sync`）[[9]](https://docs.langchain.com/oss/python/langgraph/checkpointers)[[10]](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)，工程上建议含写或超 5 步的图统一启用 `sync` 同步落盘。其二，Temporal 将确定性控制环放进 Workflow、将 LLM 与工具调用放进 Activity，Worker 宕机或人类审批挂起数天（零常驻进程）后靠重放只追加 Event History 跳过已完成 Activity 续跑[[11]](https://docs.temporal.io/evaluate/understanding-temporal)。两者均提供至少一次语义，故与确定性幂等键互为前提，且大体积截图/日志应存对象存储仅在快照留 URI。
 
 沿用 20 步基线（墙钟 80.0 s、单步 4.0 s、无缓存 `$1.1850`、5 分钟缓存 0.3116 USD），设 `sync` 落盘 25 ms/步（全周期 0.50 s），`python3 calc/18.py` 测算第 $`c \in \{5, 10, 15, 19\}`$ 步崩溃的浪费对照：
 
@@ -180,14 +180,14 @@ Coding Agent 与浏览器 Agent 需在隔离环境运行生成代码与 shell �
 
 ### 4.1 Firecracker、gVisor 与快照恢复的选型边界
 
-不可信生成代码不宜落入共享宿主机内核的 `runc` 容器，主流隔离方案在 Firecracker 微虚机与 gVisor 应用内核间权衡。Firecracker 是 AWS 基于 Rust 与 Linux KVM 打造的精简 VMM，官方 `SPECIFICATION.md` 持续在 CI 校验 VMM 线程内存开销 `<= 5 MiB`、`InstanceStart` 至启动完成 `<= 125 ms`[[16]](https://www.usenix.org/conference/nsdi20/presentation/agache)[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)。其快照支持将客机内存以写时复制（CoW）匿名映射按需加载，从同快照克隆多实例时需重置网络标识、UUID 与随机数熵源[[18]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md)。gVisor（`runsc`）不依赖 `/dev/kvm`，由 Go 编写的用户态内核 Sentry（受 `seccomp-bpf` 约束）拦截 syscall、Gofer 代理文件 I/O，推荐启用 Systrap 平台[[19]](https://gvisor.dev/docs/architecture_guide/intro/)[[20]](https://gvisor.dev/docs/architecture_guide/performance/)，适合普通云 VM 的 K8s 节点但密集小文件 I/O 代理开销偏高。托管沙箱 E2B 基于 Firecracker 提供全状态 `pause`/`resume`（绕开 Hobby 1 小时 / Pro 24 小时连续上限），官方基线为暂停约 4 秒 / GiB 内存、恢复约 1 秒；暂停态默认无限期保留，需显式配置保留期以防存储堆积[[21]](https://docs.e2b.dev/sandbox/persistence)。
+不可信生成代码不宜落入共享宿主机内核的 `runc` 容器，主流隔离方案在 Firecracker 微虚机与 gVisor 应用内核间权衡。Firecracker 是 AWS 基于 Rust 与 Linux KVM 打造的精简 VMM，官方 `SPECIFICATION.md` 持续在 CI 校验 VMM 线程内存开销 `<= 5 MiB`、`InstanceStart` 至启动完成 `<= 125 ms`[[16]](https://www.usenix.org/conference/nsdi20/presentation/agache)[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)。其快照支持将客机内存以写时复制（CoW）匿名映射按需加载，从同快照克隆多实例时需重置网络标识、UUID 与随机数熵源[[22]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md)。gVisor（`runsc`）不依赖 `/dev/kvm`，由 Go 编写的用户态内核 Sentry（受 `seccomp-bpf` 约束）拦截 syscall、Gofer 代理文件 I/O，推荐启用 Systrap 平台[[23]](https://gvisor.dev/docs/architecture_guide/intro/)[[24]](https://gvisor.dev/docs/architecture_guide/performance/)，适合普通云 VM 的 K8s 节点但密集小文件 I/O 代理开销偏高。托管沙箱 E2B 基于 Firecracker 提供全状态 `pause`/`resume`（绕开 Hobby 1 小时 / Pro 24 小时连续上限），官方基线为暂停约 4 秒 / GiB 内存、恢复约 1 秒；暂停态默认无限期保留，需显式配置保留期以防存储堆积[[25]](https://docs.e2b.dev/sandbox/persistence)。
 
 | 维度 | Firecracker（裸金属 KVM） | Firecracker CoW 快照恢复 | gVisor (`runsc` + Systrap) | 原生 `runc`（仅限可信工具） |
 |---|---|---|---|---|
-| 隔离机制 | 独立内核 + KVM 虚拟化[[16]](https://www.usenix.org/conference/nsdi20/presentation/agache) | 同左，内存 CoW 匿名映射[[18]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md) | 用户态 Sentry + Gofer 代理[[19]](https://gvisor.dev/docs/architecture_guide/intro/) | 共享宿主机内核 |
-| 启动与恢复 | VMM `<= 125 ms`[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)；端到端冷启 500–800 ms | 本地数十至百 ms；远端对象存储恢复约 1 s[[21]](https://docs.e2b.dev/sandbox/persistence) | 百 ms 级，受镜像层影响 | 数十至百 ms 级 |
+| 隔离机制 | 独立内核 + KVM 虚拟化[[16]](https://www.usenix.org/conference/nsdi20/presentation/agache) | 同左，内存 CoW 匿名映射[[22]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md) | 用户态 Sentry + Gofer 代理[[23]](https://gvisor.dev/docs/architecture_guide/intro/) | 共享宿主机内核 |
+| 启动与恢复 | VMM `<= 125 ms`[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)；端到端冷启 500–800 ms | 本地数十至百 ms；远端对象存储恢复约 1 s[[25]](https://docs.e2b.dev/sandbox/persistence) | 百 ms 级，受镜像层影响 | 数十至百 ms 级 |
 | 内存开销 | VMM `<= 5 MiB`[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)，客机定额 | 共享基础页，闲置 CoW RSS 约 128 MiB | 进程动态分配，无客机碎片 | 最低 |
-| 系统调用/I/O | 接近原生（`virtio`） | 首次缺页略慢，热后近原生 | 密集 syscall/小文件开销偏高[[20]](https://gvisor.dev/docs/architecture_guide/performance/) | 原生 |
+| 系统调用/I/O | 接近原生（`virtio`） | 首次缺页略慢，热后近原生 | 密集 syscall/小文件开销偏高[[24]](https://gvisor.dev/docs/architecture_guide/performance/) | 原生 |
 
 ### 4.2 预热池容量与突发并发冷启动排队模型
 
@@ -220,8 +220,8 @@ $$W_{\text{target}} \ge \max\!\left(0,\; (\lambda_{\text{burst}} - R_{\text{boot
 
 | 回收策略 | 等效最大 TTL | 稳态僵尸数 | 泄漏内存配额 (GiB) | 相对 24h 压缩比 |
 |---|---:|---:|---:|---:|
-| 无心跳回收（24h 连续运行上限[[21]](https://docs.e2b.dev/sandbox/persistence)） | 86,400 s | 13,824.0 | 6,912.00 | 1.0× |
-| 默认 1h 连续运行上限[[21]](https://docs.e2b.dev/sandbox/persistence) | 3,600 s | 576.0 | 288.00 | 24.0× |
+| 无心跳回收（24h 连续运行上限[[25]](https://docs.e2b.dev/sandbox/persistence)） | 86,400 s | 13,824.0 | 6,912.00 | 1.0× |
+| 默认 1h 连续运行上限[[25]](https://docs.e2b.dev/sandbox/persistence) | 3,600 s | 576.0 | 288.00 | 24.0× |
 | 单沙箱硬 TTL 300 s（5 min） | 300 s | 48.0 | 24.00 | 288.0× |
 | 硬 TTL + 60 s 心跳租约收割 | 60 s | 9.6 | 4.80 | 1,440.0× |
 
@@ -233,19 +233,19 @@ $$W_{\text{target}} \ge \max\!\left(0,\; (\lambda_{\text{burst}} - R_{\text{boot
 
 ### 5.1 【公开事件·审计报告】LangGraph Issue #9416 / PR #9417 与 Issue #7314（2026 年）：配置魔数判等静默吞掉 `recursion_limit`，失控循环直冲 9,999 步
 
-2026 年 3 月 27 日的 Issue #7314 与 10 月 23 日的 Issue #9416 暴露了 LangGraph 配置合并缺陷（10 月 24 日 PR #9417 修复）[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。进程级默认上限由 `LANGGRAPH_DEFAULT_RECURSION_LIMIT` 控制（#7314 时为 10000），而 `create_agent` / `create_deep_agent` 构图时显式绑定 `recursion_limit=9999`；底层 `merge_configs` 仅在 `config["recursion_limit"] != DEFAULT_RECURSION_LIMIT` 时覆盖写入。当运维把环境变量收紧为 1000 且代码显式调用 `agent.with_config({"recursion_limit": 1000})` 时，等值判别将其静默丢弃，原图绑定的 9999 存活，失控 Agent 直冲 9,999 超步。Issue #9416 实测约 10,000 超步即触发约 5,000 次模型调用[[22]](https://github.com/langchain-ai/langgraph/issues/9416)[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。按本文第 2.2 节 128K 滑窗单价估算，双节点循环（500→5,000 次模型调用）无缓存敞口从 178.69 推高至 1,926.94 USD；若每步触发一次模型调用（1,000→9,999 次），敞口从 372.94 推高至 3,869.05 USD。PR #9417 改以私有 `int` 子类哨兵对象区分自动补齐的默认值，消除等值吞键[[23]](https://github.com/langchain-ai/langgraph/pull/9417)。防失控参数须在 CI 用死循环模拟工具做运行态生效断言，并在独立模型网关叠设硬预算帽。
+2026 年 3 月 27 日的 Issue #7314 与 10 月 23 日的 Issue #9416 暴露了 LangGraph 配置合并缺陷（10 月 24 日 PR #9417 修复）[[7]](https://github.com/langchain-ai/langgraph/issues/9416)[[8]](https://github.com/langchain-ai/langgraph/pull/9417)。进程级默认上限由 `LANGGRAPH_DEFAULT_RECURSION_LIMIT` 控制（#7314 时为 10000），而 `create_agent` / `create_deep_agent` 构图时显式绑定 `recursion_limit=9999`；底层 `merge_configs` 仅在 `config["recursion_limit"] != DEFAULT_RECURSION_LIMIT` 时覆盖写入。当运维把环境变量收紧为 1000 且代码显式调用 `agent.with_config({"recursion_limit": 1000})` 时，等值判别将其静默丢弃，原图绑定的 9999 存活，失控 Agent 直冲 9,999 超步。Issue #9416 实测约 10,000 超步即触发约 5,000 次模型调用[[7]](https://github.com/langchain-ai/langgraph/issues/9416)[[8]](https://github.com/langchain-ai/langgraph/pull/9417)。按本文第 2.2 节 128K 滑窗单价估算，双节点循环（500→5,000 次模型调用）无缓存敞口从 178.69 推高至 1,926.94 USD；若每步触发一次模型调用（1,000→9,999 次），敞口从 372.94 推高至 3,869.05 USD。PR #9417 改以私有 `int` 子类哨兵对象区分自动补齐的默认值，消除等值吞键[[8]](https://github.com/langchain-ai/langgraph/pull/9417)。防失控参数须在 CI 用死循环模拟工具做运行态生效断言，并在独立模型网关叠设硬预算帽。
 
 ### 5.2 【公开事件·审计报告】E2B Issue #2154 与 #2056（2026 年）：回调抛错泄流绕过 `timeoutMs` 锁死内核，及超时默认动作引发静默销毁
 
-2026 年 10 月至 11 月，E2B 开源仓库两起 Issue 从正反两面揭示了沙箱超时约定的坑[[24]](https://github.com/e2b-dev/E2B/issues/2154)[[25]](https://github.com/e2b-dev/E2B/issues/2056)。
+2026 年 10 月至 11 月，E2B 开源仓库两起 Issue 从正反两面揭示了沙箱超时约定的坑[[18]](https://github.com/e2b-dev/E2B/issues/2154)[[26]](https://github.com/e2b-dev/E2B/issues/2056)。
 
-第一起为 Issue #2154（2026 年 11 月 18 日提交，复现于 `@e2b/code-interpreter` 2.9.1、`main` `08c4eeba6`、Node 26；截至 2026 年 12 月仍 open，修复 PR #2155 待合入）。代码解释器服务端依赖客户端断开 `/execute` 流式连接来触发内核中断。Python SDK 通过 `with self._client.stream(...)` 在回调抛错时自动关流，但 JS SDK 的 `runCode` 在 `onStdout`/`onStderr`/`onResult`/`onError` 抛错后虽拒绝 Promise 并清除了 `timeoutMs` 定时器，却未取消底层 HTTP 响应体。结果连接悬空、服务端不中断内核，`while True` 或 `time.sleep(300)` 越过 `timeoutMs` 继续占用并锁死同上下文后续全部 `runCode` 调用[[24]](https://github.com/e2b-dev/E2B/issues/2154)。第二起为 Issue #2056（2026 年 10 月 29 日提交，截至 2026 年 12 月仍 open）：创建沙箱只设 `timeout` 而省略 `lifecycle.on_timeout`（JS 为 `onTimeout`）时，SDK 将字段留空，落入 API 默认破坏性 `kill` 动作而非可恢复 `pause`，导致运行进程、内存与文件系统静默销毁[[25]](https://github.com/e2b-dev/E2B/issues/2056)。
+第一起为 Issue #2154（2026 年 11 月 18 日提交，复现于 `@e2b/code-interpreter` 2.9.1、`main` `08c4eeba6`、Node 26；截至 2026 年 12 月仍 open，修复 PR #2155 待合入）。代码解释器服务端依赖客户端断开 `/execute` 流式连接来触发内核中断。Python SDK 通过 `with self._client.stream(...)` 在回调抛错时自动关流，但 JS SDK 的 `runCode` 在 `onStdout`/`onStderr`/`onResult`/`onError` 抛错后虽拒绝 Promise 并清除了 `timeoutMs` 定时器，却未取消底层 HTTP 响应体。结果连接悬空、服务端不中断内核，`while True` 或 `time.sleep(300)` 越过 `timeoutMs` 继续占用并锁死同上下文后续全部 `runCode` 调用[[18]](https://github.com/e2b-dev/E2B/issues/2154)。第二起为 Issue #2056（2026 年 10 月 29 日提交，截至 2026 年 12 月仍 open）：创建沙箱只设 `timeout` 而省略 `lifecycle.on_timeout`（JS 为 `onTimeout`）时，SDK 将字段留空，落入 API 默认破坏性 `kill` 动作而非可恢复 `pause`，导致运行进程、内存与文件系统静默销毁[[26]](https://github.com/e2b-dev/E2B/issues/2056)。
 
 教训明确：超时强杀由服务端独立计时与宿主机硬租约备用保障，不把客户端断流当唯一开关，客户端流消费一律在 `finally` 中显式取消；同时把 `on_timeout` 与暂停保留期 TTL 设为 SDK 封装层必填项。
 
 ### 5.3 【公开事件·审计报告】OpenAI Agents SDK Issue #5461 / PR #5640（2026 年）：`tool_choice="required"` 在工具过滤下首步误触状态变更工具，`reset_tool_choice` 无法事前拦截
 
-2026 年 10 月 31 日提交的 Issue #5461 与 11 月 9 日合入的 PR #5640 揭示了强制工具调用与循环复位之间的盲区[[26]](https://github.com/openai/openai-agents-python/issues/5461)[[27]](https://github.com/openai/openai-agents-python/pull/5640)。OpenAI Agents SDK 默认开启 `Agent.reset_tool_choice=True` 以防止 `tool_choice="required"` 制造死循环[[8]](https://openai.github.io/openai-agents-python/agents/)。但当工具路由器或权限过滤器针对只读请求（如查工单状态）裁掉了读工具、可见列表里仅剩状态变更工具（如「追加评论」或「关闭工单」）时，`tool_choice="required"` 会强迫模型在首轮就执行写或关闭操作；而 `reset_tool_choice` 在首轮执行完毕后才复位为 `"auto"`，事前完全无法拦截[[26]](https://github.com/openai/openai-agents-python/issues/5461)[[27]](https://github.com/openai/openai-agents-python/pull/5640)。PR #5640 明确建议：只读请求仅暴露只读工具；凡需允许模型在不调工具时直接答复的场景，一律用 `tool_choice="auto"`[[27]](https://github.com/openai/openai-agents-python/pull/5640)。采样参数旋钮无法替代模型外策略网关对 L1/L2 写工具的意图校验与人工校验机制。
+2026 年 10 月 31 日提交的 Issue #5461 与 11 月 9 日合入的 PR #5640 揭示了强制工具调用与循环复位之间的盲区[[27]](https://github.com/openai/openai-agents-python/issues/5461)[[28]](https://github.com/openai/openai-agents-python/pull/5640)。OpenAI Agents SDK 默认开启 `Agent.reset_tool_choice=True` 以防止 `tool_choice="required"` 制造死循环[[6]](https://openai.github.io/openai-agents-python/agents/)。但当工具路由器或权限过滤器针对只读请求（如查工单状态）裁掉了读工具、可见列表里仅剩状态变更工具（如「追加评论」或「关闭工单」）时，`tool_choice="required"` 会强迫模型在首轮就执行写或关闭操作；而 `reset_tool_choice` 在首轮执行完毕后才复位为 `"auto"`，事前完全无法拦截[[27]](https://github.com/openai/openai-agents-python/issues/5461)[[28]](https://github.com/openai/openai-agents-python/pull/5640)。PR #5640 明确建议：只读请求仅暴露只读工具；凡需允许模型在不调工具时直接答复的场景，一律用 `tool_choice="auto"`[[28]](https://github.com/openai/openai-agents-python/pull/5640)。采样参数旋钮无法替代模型外策略网关对 L1/L2 写工具的意图校验与人工校验机制。
 
 ### 5.4 【示意】无收敛循环、缓存失效与沙箱池过载的耦合失控推演
 
@@ -296,57 +296,57 @@ $$W_{\text{target}} \ge \max\!\left(0,\; (\lambda_{\text{burst}} - R_{\text{boot
 
 [2] Shunyu Yao, Noah Shinn, Pedram Razavi, Karthik Narasimhan. τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains. arXiv:2406.12045 (2024) [https://arxiv.org/abs/2406.12045](https://arxiv.org/abs/2406.12045)
 
-[3] Mert Cemri, Melissa Z. Pan, Shuyi Yang, Lakshya A. Agrawal, Bhavya Chopra, Rishabh Tiwari, Kurt Keutzer, Aditya Parameswaran, Dan Klein, Kannan Ramchandran, Matei Zaharia, Joseph E. Gonzalez, Ion Stoica. Why Do Multi-Agent LLM Systems Fail? (MAST). arXiv:2503.13657 (2025) [https://arxiv.org/abs/2503.13657](https://arxiv.org/abs/2503.13657)
+[3] Anthropic. Prompt Caching — Claude Platform Documentation (2026) [https://platform.claude.com/docs/en/build-with-claude/prompt-caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 
-[4] Anthropic. Building Effective Agents. Anthropic Research (2024) [https://www.anthropic.com/research/building-effective-agents](https://www.anthropic.com/research/building-effective-agents)
+[4] OpenAI Agents SDK Contributors. `run_config.py` (`DEFAULT_MAX_TURNS = 10`). GitHub (2026) [https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py](https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py)
 
-[5] Anthropic. Prompt Caching — Claude Platform Documentation (2026) [https://platform.claude.com/docs/en/build-with-claude/prompt-caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+[5] OpenAI. Running Agents — OpenAI Agents SDK Python Documentation (2026) [https://openai.github.io/openai-agents-python/running_agents/](https://openai.github.io/openai-agents-python/running_agents/)
 
-[6] OpenAI. Prompt Caching — OpenAI API Documentation (2026) [https://developers.openai.com/api/docs/guides/prompt-caching](https://developers.openai.com/api/docs/guides/prompt-caching)
+[6] OpenAI. Agents (`reset_tool_choice` & Forcing Tool Use) — OpenAI Agents SDK Python Documentation (2026) [https://openai.github.io/openai-agents-python/agents/](https://openai.github.io/openai-agents-python/agents/)
 
-[7] OpenAI. Running Agents — OpenAI Agents SDK Python Documentation (2026) [https://openai.github.io/openai-agents-python/running_agents/](https://openai.github.io/openai-agents-python/running_agents/)
+[7] LangGraph Contributors. Issue #9416: `Pregel.with_config` silently ignores `recursion_limit` when it equals `LANGGRAPH_DEFAULT_RECURSION_LIMIT`, so an earlier bound limit survives. GitHub (2026) [https://github.com/langchain-ai/langgraph/issues/9416](https://github.com/langchain-ai/langgraph/issues/9416)
 
-[8] OpenAI. Agents (`reset_tool_choice` & Forcing Tool Use) — OpenAI Agents SDK Python Documentation (2026) [https://openai.github.io/openai-agents-python/agents/](https://openai.github.io/openai-agents-python/agents/)
+[8] LangGraph Contributors. PR #9417: `fix(langgraph): apply an explicit recursion_limit equal to the default`. GitHub (2026) [https://github.com/langchain-ai/langgraph/pull/9417](https://github.com/langchain-ai/langgraph/pull/9417)
 
-[9] Model Context Protocol. Tools Specification (Revision 2025-06-18) (2025) [https://modelcontextprotocol.io/specification/2025-06-18/server/tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)
+[9] LangChain / LangGraph Authors. Checkpointers — LangGraph Python Documentation (2026) [https://docs.langchain.com/oss/python/langgraph/checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers)
 
-[10] Model Context Protocol. Schema Specification (`ToolAnnotations`, Revision 2025-06-18) (2025) [https://modelcontextprotocol.io/specification/2025-06-18/schema](https://modelcontextprotocol.io/specification/2025-06-18/schema)
+[10] LangChain / LangGraph Authors. Fault Tolerance — LangGraph Python Documentation (2026) [https://docs.langchain.com/oss/python/langgraph/fault-tolerance](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)
 
-[11] Jayadeba Jena, Sanjay Dalal, Dmitrii Tishkin. The Idempotency-Key HTTP Header Field (draft-ietf-httpapi-idempotency-key-header). IETF HTTPAPI Working Group (2026) [https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
+[11] Temporal Technologies. Understanding Temporal — Temporal Documentation (2026) [https://docs.temporal.io/evaluate/understanding-temporal](https://docs.temporal.io/evaluate/understanding-temporal)
 
-[12] Stripe. Idempotent Requests — Stripe API Reference (2026) [https://docs.stripe.com/api/idempotent_requests](https://docs.stripe.com/api/idempotent_requests)
+[12] Jayadeba Jena, Sanjay Dalal, Dmitrii Tishkin. The Idempotency-Key HTTP Header Field (draft-ietf-httpapi-idempotency-key-header). IETF HTTPAPI Working Group (2026) [https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
 
-[13] LangChain / LangGraph Authors. Checkpointers — LangGraph Python Documentation (2026) [https://docs.langchain.com/oss/python/langgraph/checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers)
+[13] Stripe. Idempotent Requests — Stripe API Reference (2026) [https://docs.stripe.com/api/idempotent_requests](https://docs.stripe.com/api/idempotent_requests)
 
-[14] LangChain / LangGraph Authors. Fault Tolerance — LangGraph Python Documentation (2026) [https://docs.langchain.com/oss/python/langgraph/fault-tolerance](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)
+[14] Model Context Protocol. Tools Specification (Revision 2025-06-18) (2025) [https://modelcontextprotocol.io/specification/2025-06-18/server/tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)
 
-[15] Temporal Technologies. Understanding Temporal — Temporal Documentation (2026) [https://docs.temporal.io/evaluate/understanding-temporal](https://docs.temporal.io/evaluate/understanding-temporal)
+[15] Model Context Protocol. Schema Specification (`ToolAnnotations`, Revision 2025-06-18) (2025) [https://modelcontextprotocol.io/specification/2025-06-18/schema](https://modelcontextprotocol.io/specification/2025-06-18/schema)
 
 [16] Alexandru Agache, Marc Brooker, Andreea Florescu, Alexandra Iordache, Anthony Liguori, Rolf Neugebauer, Phil Piwonka, Diana-Maria Popa. Firecracker: Lightweight Virtualization for Serverless Applications. USENIX NSDI '20 (2020) [https://www.usenix.org/conference/nsdi20/presentation/agache](https://www.usenix.org/conference/nsdi20/presentation/agache)
 
 [17] AWS / Firecracker Authors. Firecracker Specification (`SPECIFICATION.md`). GitHub (2026) [https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)
 
-[18] AWS / Firecracker Authors. Firecracker Snapshotting Support (`snapshot-support.md`). GitHub (2026) [https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md)
+[18] E2B Contributors. Issue #2154: [Bug]: JS `runCode` keeps the `/execute` connection open when a callback throws, so the code keeps running past `timeoutMs`. GitHub (2026) [https://github.com/e2b-dev/E2B/issues/2154](https://github.com/e2b-dev/E2B/issues/2154)
 
-[19] gVisor Authors. Introduction to gVisor Security — gVisor Architecture Guide (2026) [https://gvisor.dev/docs/architecture_guide/intro/](https://gvisor.dev/docs/architecture_guide/intro/)
+[19] Anthropic. Building Effective Agents. Anthropic Research (2024) [https://www.anthropic.com/research/building-effective-agents](https://www.anthropic.com/research/building-effective-agents)
 
-[20] gVisor Authors. Performance Guide — gVisor Architecture Guide (2026) [https://gvisor.dev/docs/architecture_guide/performance/](https://gvisor.dev/docs/architecture_guide/performance/)
+[20] Mert Cemri, Melissa Z. Pan, Shuyi Yang, Lakshya A. Agrawal, Bhavya Chopra, Rishabh Tiwari, Kurt Keutzer, Aditya Parameswaran, Dan Klein, Kannan Ramchandran, Matei Zaharia, Joseph E. Gonzalez, Ion Stoica. Why Do Multi-Agent LLM Systems Fail? (MAST). arXiv:2503.13657 (2025) [https://arxiv.org/abs/2503.13657](https://arxiv.org/abs/2503.13657)
 
-[21] E2B Authors. Sandbox Persistence — E2B Documentation (2026) [https://docs.e2b.dev/sandbox/persistence](https://docs.e2b.dev/sandbox/persistence)
+[21] OpenAI. Prompt Caching — OpenAI API Documentation (2026) [https://developers.openai.com/api/docs/guides/prompt-caching](https://developers.openai.com/api/docs/guides/prompt-caching)
 
-[22] LangGraph Contributors. Issue #9416: `Pregel.with_config` silently ignores `recursion_limit` when it equals `LANGGRAPH_DEFAULT_RECURSION_LIMIT`, so an earlier bound limit survives. GitHub (2026) [https://github.com/langchain-ai/langgraph/issues/9416](https://github.com/langchain-ai/langgraph/issues/9416)
+[22] AWS / Firecracker Authors. Firecracker Snapshotting Support (`snapshot-support.md`). GitHub (2026) [https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md)
 
-[23] LangGraph Contributors. PR #9417: `fix(langgraph): apply an explicit recursion_limit equal to the default`. GitHub (2026) [https://github.com/langchain-ai/langgraph/pull/9417](https://github.com/langchain-ai/langgraph/pull/9417)
+[23] gVisor Authors. Introduction to gVisor Security — gVisor Architecture Guide (2026) [https://gvisor.dev/docs/architecture_guide/intro/](https://gvisor.dev/docs/architecture_guide/intro/)
 
-[24] E2B Contributors. Issue #2154: [Bug]: JS `runCode` keeps the `/execute` connection open when a callback throws, so the code keeps running past `timeoutMs`. GitHub (2026) [https://github.com/e2b-dev/E2B/issues/2154](https://github.com/e2b-dev/E2B/issues/2154)
+[24] gVisor Authors. Performance Guide — gVisor Architecture Guide (2026) [https://gvisor.dev/docs/architecture_guide/performance/](https://gvisor.dev/docs/architecture_guide/performance/)
 
-[25] E2B Contributors. Issue #2056: Sandbox killed (not paused) by default on timeout — silent, irreversible state loss when `on_timeout` is omitted. GitHub (2026) [https://github.com/e2b-dev/E2B/issues/2056](https://github.com/e2b-dev/E2B/issues/2056)
+[25] E2B Authors. Sandbox Persistence — E2B Documentation (2026) [https://docs.e2b.dev/sandbox/persistence](https://docs.e2b.dev/sandbox/persistence)
 
-[26] OpenAI Agents SDK Contributors. Issue #5461: Docs: `tool_choice="required"` can select a state-changing tool when the needed one is not shown. GitHub (2026) [https://github.com/openai/openai-agents-python/issues/5461](https://github.com/openai/openai-agents-python/issues/5461)
+[26] E2B Contributors. Issue #2056: Sandbox killed (not paused) by default on timeout — silent, irreversible state loss when `on_timeout` is omitted. GitHub (2026) [https://github.com/e2b-dev/E2B/issues/2056](https://github.com/e2b-dev/E2B/issues/2056)
 
-[27] OpenAI Agents SDK Contributors. PR #5640: `docs: clarify forced tool choice for read-only requests`. GitHub (2026) [https://github.com/openai/openai-agents-python/pull/5640](https://github.com/openai/openai-agents-python/pull/5640)
+[27] OpenAI Agents SDK Contributors. Issue #5461: Docs: `tool_choice="required"` can select a state-changing tool when the needed one is not shown. GitHub (2026) [https://github.com/openai/openai-agents-python/issues/5461](https://github.com/openai/openai-agents-python/issues/5461)
 
-[28] OpenAI Agents SDK Contributors. `run_config.py` (`DEFAULT_MAX_TURNS = 10`). GitHub (2026) [https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py](https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py)
+[28] OpenAI Agents SDK Contributors. PR #5640: `docs: clarify forced tool choice for read-only requests`. GitHub (2026) [https://github.com/openai/openai-agents-python/pull/5640](https://github.com/openai/openai-agents-python/pull/5640)
 
 ---
 

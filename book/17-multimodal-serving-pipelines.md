@@ -4,11 +4,11 @@
 
 ## 核心结论
 
-- **未限像素的 4K 图让输入膨胀 53.7 倍、硬并发跌 95.9%**：Qwen2-VL-72B（BF16 权重 136.67 GiB、单 Token KV 320 KiB、`28×28` 像素合 1 视觉 Token，默认 `max_pixels=12,845,056` 上限 16,384 Token）[[1]](https://arxiv.org/abs/2409.12191)[[2]](https://huggingface.co/Qwen/Qwen2-VL-7B-Instruct/raw/main/preprocessor_config.json)[[3]](https://huggingface.co/Qwen/Qwen2-VL-72B-Instruct/raw/main/config.json)部署在 4×H100（TP=4，净余 KV 池 135.33 GiB / 443,443 Token）上。200 字纯文本并发可达 972 条；附带 1 张 4K 截图后总输入涨至 10,749 Token、TTFT 算力耗时 1,749.3 ms、峰值 KV 3.358 GiB（约 3.36 GiB），并发跌至 40 条。限 `max_pixels=1,003,520` 可压回 1,422 Token 与 264 并发；在支持多模态剪枝的同规格 72B 模型（如 Qwen2.5-VL-72B；Qwen2-VL 本身未实现该接口）上对 32 帧视频开 EVS 50% 剪枝[[6]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)，并发可从 45 升至 87 条。
-- **CPU 预处理阻塞与编码器耦合会先于 GPU 打垮吞吐**：vLLM #49317 与 PR #49608 实测在事件循环同步做图像预处理会制造 6.14 s 停顿并饿死 GPU（`sm ≈ 0`）；卸至线程池后平均延迟从 6.17 s 降至 3.50 s[[21]](https://github.com/vllm-project/vllm/issues/49317)[[22]](https://github.com/vllm-project/vllm/pull/49608)。分离视觉编码器（EPD）后，vLLM 在 4×A100 获 2×–2.5× 有效吞吐与 30%–50% P99 TTFT 降幅[[7]](https://docs.vllm.ai/en/stable/features/disagg_encoder/)[[8]](https://vllm.ai/blog/2025-12-15-vllm-epd)；跨实例缓存使 512 张复用图重复编码归零，TTFT P90 从 1.656 s 降至 0.891 s[[9]](https://vllm.ai/blog/2026-11-11-encoder-disaggregation-epd)。
-- **扩散模型算力受限且 CFG 批翻倍，文本连续批在此失效**：DiT 在定长潜变量上执行固定 20–50 步前向[[10]](https://arxiv.org/abs/2212.09748)，CFG 拼批使 $`B_{\text{eff}} = 2B`$[[11]](https://arxiv.org/abs/2207.12598)。12B DiT 跑 `1024×1024` 图像在单卡 CFG=2 下 `B=1` 即耗 429.3 ms/步（12.9 s），`B=4` 线性拉长至 51.5 s；720p×48 帧视频（43,200 Token）单卡占 65.74 GiB、耗 385.9 s，经 xDiT `CFG2+USP2` 切 4 卡后压至 42.01 GiB 与 110.9 s[[14]](https://arxiv.org/abs/2411.01738)。
-- **长任务同步超时加未排空中止，会把 GPU 烧成僵尸计算**：15 s 文生图（8 卡容量 0.533 req/s）挂 30 s 同步网关时，0.55 req/s 下超时率跳至 89.1%、僵尸 GPU 占比 89.1%、Goodput 跌至 0.059 req/s；90 s 视频挂 60 s 网关恒定 100.0% 超时。切换 HTTP 202 异步队列、派发前排空中止（对应 vLLM-Omni #11852[[23]](https://github.com/vllm-project/vllm-omni/issues/11852)）与弹性池（8→12 卡），可在 0.65 req/s 守住 0.0% 超时与 0.654 req/s Goodput。
-- **三级异构流水线按木桶定上限，欠配下游数分钟内 OOM**：目标 1.20 req/s 的扩散三级流水线（0.25 s → 12.0 s → 1.50 s），全 H100 混部需 21 卡（USD 73.50/hr）；欠配为 `2:18:1` 会锁死在 0.667 req/s（约 0.67 req/s），无背压下 32 GiB 缓冲在 16.0 min（64 MiB 图）或 2.0 min（512 MiB 视频）内 OOM。补齐为 `2:18:3` 并设在途背压后，上限达 1.500 req/s，成本降至 USD 66.90/hr（省 9.0%，约 9%）。阶段 3 单级限 8 条在途；单组 Triton Ensemble 因 `max_inflight_requests` 对每步统一生效，须设不低于 18（如 24）以免饿死 18 张 H100[[17]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html)。
+- **未限像素的 4K 图让输入膨胀 53.7 倍、硬并发跌 95.9%**：Qwen2-VL-72B（BF16 权重 136.67 GiB、单 Token KV 320 KiB、`28×28` 像素合 1 视觉 Token，默认 `max_pixels=12,845,056` 上限 16,384 Token）[[1]](https://arxiv.org/abs/2409.12191)[[2]](https://huggingface.co/Qwen/Qwen2-VL-7B-Instruct/raw/main/preprocessor_config.json)[[3]](https://huggingface.co/Qwen/Qwen2-VL-72B-Instruct/raw/main/config.json)部署在 4×H100（TP=4，净余 KV 池 135.33 GiB / 443,443 Token）上。200 字纯文本并发可达 972 条；附带 1 张 4K 截图后总输入涨至 10,749 Token、TTFT 算力耗时 1,749.3 ms、峰值 KV 3.358 GiB（约 3.36 GiB），并发跌至 40 条。限 `max_pixels=1,003,520` 可压回 1,422 Token 与 264 并发；在支持多模态剪枝的同规格 72B 模型（如 Qwen2.5-VL-72B；Qwen2-VL 本身未实现该接口）上对 32 帧视频开 EVS 50% 剪枝[[4]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)，并发可从 45 升至 87 条。
+- **CPU 预处理阻塞与编码器耦合会先于 GPU 打垮吞吐**：vLLM #49317 与 PR #49608 实测在事件循环同步做图像预处理会制造 6.14 s 停顿并饿死 GPU（`sm ≈ 0`）；卸至线程池后平均延迟从 6.17 s 降至 3.50 s[[5]](https://github.com/vllm-project/vllm/issues/49317)[[6]](https://github.com/vllm-project/vllm/pull/49608)。分离视觉编码器（EPD）后，vLLM 在 4×A100 获 2×–2.5× 有效吞吐与 30%–50% P99 TTFT 降幅[[7]](https://docs.vllm.ai/en/stable/features/disagg_encoder/)[[8]](https://vllm.ai/blog/2025-12-15-vllm-epd)；跨实例缓存使 512 张复用图重复编码归零，TTFT P90 从 1.656 s 降至 0.891 s[[9]](https://vllm.ai/blog/2026-11-11-encoder-disaggregation-epd)。
+- **扩散模型算力受限且 CFG 批翻倍，文本连续批在此失效**：DiT 在定长潜变量上执行固定 20–50 步前向[[10]](https://arxiv.org/abs/2212.09748)，CFG 拼批使 $`B_{\text{eff}} = 2B`$[[11]](https://arxiv.org/abs/2207.12598)。12B DiT 跑 `1024×1024` 图像在单卡 CFG=2 下 `B=1` 即耗 429.3 ms/步（12.9 s），`B=4` 线性拉长至 51.5 s；720p×48 帧视频（43,200 Token）单卡占 65.74 GiB、耗 385.9 s，经 xDiT `CFG2+USP2` 切 4 卡后压至 42.01 GiB 与 110.9 s[[12]](https://arxiv.org/abs/2411.01738)。
+- **长任务同步超时加未排空中止，会把 GPU 烧成僵尸计算**：15 s 文生图（8 卡容量 0.533 req/s）挂 30 s 同步网关时，0.55 req/s 下超时率跳至 89.1%、僵尸 GPU 占比 89.1%、Goodput 跌至 0.059 req/s；90 s 视频挂 60 s 网关恒定 100.0% 超时。切换 HTTP 202 异步队列、派发前排空中止（对应 vLLM-Omni #11852[[13]](https://github.com/vllm-project/vllm-omni/issues/11852)）与弹性池（8→12 卡），可在 0.65 req/s 守住 0.0% 超时与 0.654 req/s Goodput。
+- **三级异构流水线按木桶定上限，欠配下游数分钟内 OOM**：目标 1.20 req/s 的扩散三级流水线（0.25 s → 12.0 s → 1.50 s），全 H100 混部需 21 卡（USD 73.50/hr）；欠配为 `2:18:1` 会锁死在 0.667 req/s（约 0.67 req/s），无背压下 32 GiB 缓冲在 16.0 min（64 MiB 图）或 2.0 min（512 MiB 视频）内 OOM。补齐为 `2:18:3` 并设在途背压后，上限达 1.500 req/s，成本降至 USD 66.90/hr（省 9.0%，约 9%）。阶段 3 单级限 8 条在途；单组 Triton Ensemble 因 `max_inflight_requests` 对每步统一生效，须设不低于 18（如 24）以免饿死 18 张 H100[[14]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html)。
 
 本篇将全书四维延伸至多模态与扩散管线：「时延与显存」扩展 [AI-09](./09-inference-queueing-kv-memory.md) 至视觉 Token、ViT 二次注意力与 CFG 激活；「算力与拓扑」覆盖 EPD、CFG/USP 与异构配比（节点见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；「正确性与韧性」拆解缓存失步、事件循环阻塞与中止竞态；「效能与经济性」以异步 Goodput、NIRVANA 缓存与分池衔接 [AI-18](./18-agent-runtime-reliability.md) 和 [AI-19](./19-ai-finops-unit-economics.md)。
 
@@ -31,8 +31,8 @@
 
 早期视觉语言模型把图像缩放到固定低分辨率（`224×224` 或 `336×336`），算力可预测但文档 OCR 与图表识别严重失真。2024 年起，生产级多模态模型普遍转向两类可变 Token 切分机制：
 
-1. **网格切块（Dynamic Tiling / AnyRes）**：以 LLaVA-NeXT 为代表，按纵横比匹配候选网格 `{2×2, 1×{2,3,4}, {2,3,4}×1}`，最高支持 `672×672`、`336×1344` 与 `1344×336`（像素量 4 倍），各子图加 1 张全局缩略图经预训练 ViT 后拼接 Token[[5]](https://llava-vl.github.io/blog/2024-01-30-llava-next/)。以 CLIP ViT-L/14@336（每块 576 补丁）算，`672×672`（5 块）展开为 2,880 视觉 Token；其后续工作 LLaVA-NeXT-Video（2024 年 4 月）进一步将视频帧零样本排成 `{1×N}` 网格（`https://llava-vl.github.io/blog/2024-04-30-llava-next-video/`）。
-2. **原生动态分辨率（Naive Dynamic Resolution）**：Qwen2-VL 与 Qwen2.5-VL 取消固定模板，按原生尺寸对齐补丁步长后送入带 M-RoPE 的 ViT[[1]](https://arxiv.org/abs/2409.12191)[[4]](https://arxiv.org/abs/2502.13923)。核对 Qwen2-VL 官方 `preprocessor_config.json`[[2]](https://huggingface.co/Qwen/Qwen2-VL-7B-Instruct/raw/main/preprocessor_config.json)：`patch_size=14`、`merge_size=2`、`temporal_patch_size=2`、`min_pixels=3136`、`max_pixels=12845056`。相邻 `2×2` 补丁合并为 1 视觉 Token，每 $`28 \times 28 = 784`$ 像素对应 1 视觉 Token：
+1. **网格切块（Dynamic Tiling / AnyRes）**：以 LLaVA-NeXT 为代表，按纵横比匹配候选网格 `{2×2, 1×{2,3,4}, {2,3,4}×1}`，最高支持 `672×672`、`336×1344` 与 `1344×336`（像素量 4 倍），各子图加 1 张全局缩略图经预训练 ViT 后拼接 Token[[15]](https://llava-vl.github.io/blog/2024-01-30-llava-next/)。以 CLIP ViT-L/14@336（每块 576 补丁）算，`672×672`（5 块）展开为 2,880 视觉 Token；其后续工作 LLaVA-NeXT-Video（2024 年 4 月）进一步将视频帧零样本排成 `{1×N}` 网格（`https://llava-vl.github.io/blog/2024-04-30-llava-next-video/`）。
+2. **原生动态分辨率（Naive Dynamic Resolution）**：Qwen2-VL 与 Qwen2.5-VL 取消固定模板，按原生尺寸对齐补丁步长后送入带 M-RoPE 的 ViT[[1]](https://arxiv.org/abs/2409.12191)[[16]](https://arxiv.org/abs/2502.13923)。核对 Qwen2-VL 官方 `preprocessor_config.json`[[2]](https://huggingface.co/Qwen/Qwen2-VL-7B-Instruct/raw/main/preprocessor_config.json)：`patch_size=14`、`merge_size=2`、`temporal_patch_size=2`、`min_pixels=3136`、`max_pixels=12845056`。相邻 `2×2` 补丁合并为 1 视觉 Token，每 $`28 \times 28 = 784`$ 像素对应 1 视觉 Token：
 
 $$V_{\text{img}} = \frac{\bar{H}}{28} \times \frac{\bar{W}}{28}, \qquad V_{\text{vid}} = \left\lceil \frac{F}{2} \right\rceil \times \frac{\bar{H}}{28} \times \frac{\bar{W}}{28}$$
 
@@ -46,13 +46,13 @@ $$V_{\text{img}} = \frac{\bar{H}}{28} \times \frac{\bar{W}}{28}, \qquad V_{\text
 
 $$\text{FLOPs}_{\text{ViT}}(P) = 2 N_{\text{ViT}} P + 4 L_{\text{ViT}} d_{\text{ViT}} P^2$$
 
-4K 截图生成 $`V = 10{,}549`$ 个视觉 Token 时，ViT 实际计算 $`P = 42{,}196`$ 长度的双向全注意力；达到默认 `max_pixels` 上限（`3584×3584`）时，$`P = 65{,}536`$，平方项主导下仅 0.67B 参数的 ViT 即耗时超 2 秒。这正是 Qwen2.5-VL 在绝大多数 ViT 层改用局部 Window Attention 以压回线性复杂度的工程动机[[4]](https://arxiv.org/abs/2502.13923)。
+4K 截图生成 $`V = 10{,}549`$ 个视觉 Token 时，ViT 实际计算 $`P = 42{,}196`$ 长度的双向全注意力；达到默认 `max_pixels` 上限（`3584×3584`）时，$`P = 65{,}536`$，平方项主导下仅 0.67B 参数的 ViT 即耗时超 2 秒。这正是 Qwen2.5-VL 在绝大多数 ViT 层改用局部 Window Attention 以压回线性复杂度的工程动机[[16]](https://arxiv.org/abs/2502.13923)。
 - **参数小、并行形态与 LLM 错配**：Qwen2-VL-72B 的 LLM 主干占 72.70B 参数，ViT 仅占 0.67B（不足 1%），却在超长补丁下产生瞬时高激活。在 TP=4 下对小维度 ViT 强行跨卡切分会导致每层 AllReduce 通信占比过高；若留在 Rank 0 或每卡复制又造成显存峰值不均。vLLM 因此引入「ViT 数据并行 + LLM 张量并行」（参数 `--mm-encoder-tp-mode data`）[[8]](https://vllm.ai/blog/2025-12-15-vllm-epd)以及独立编码器分池[[7]](https://docs.vllm.ai/en/stable/features/disagg_encoder/)[[8]](https://vllm.ai/blog/2025-12-15-vllm-epd)。
-- **无 KV Cache 复用但强依赖内容哈希缓存**：LLM 侧按前缀块复用 PagedAttention 与 RadixAttention（见 [AI-11](./11-kv-cache-prefix-routing.md)），ViT 编码是一次性前向算子，输入像素相同则嵌入完全相同，跨请求复用的键是媒体内容哈希（`mm_hash`）或客户端传入的稳定 `multi_modal_uuids`[[6]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。
+- **无 KV Cache 复用但强依赖内容哈希缓存**：LLM 侧按前缀块复用 PagedAttention 与 RadixAttention（见 [AI-11](./11-kv-cache-prefix-routing.md)），ViT 编码是一次性前向算子，输入像素相同则嵌入完全相同，跨请求复用的键是媒体内容哈希（`mm_hash`）或客户端传入的稳定 `multi_modal_uuids`[[4]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。
 
 ### 1.3 算例 1：Qwen2-VL-72B 在 4×H100 上的分辨率膨胀、Prefill 与 KV 并发算术
 
-运行 `python3 calc/17.py` 对 Qwen2-VL-72B-Instruct 逐字节复算。口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)：NVIDIA H100 SXM 标称 80 GB HBM3（实机 `nvidia-smi` 约 79.65 GiB），BF16 稠密算力 989 TFLOPS，HBM3 带宽 3.35 TB/s[[19]](https://www.nvidia.com/en-us/data-center/h100/)。预算按 80.0 GiB/卡、利用率 0.90、每卡 4.00 GiB 运行时预留计，4 卡（TP=4）总预算 272.00 GiB。由官方 `config.json`[[3]](https://huggingface.co/Qwen/Qwen2-VL-72B-Instruct/raw/main/config.json)算得 LLM 72.70B、ViT 0.67B、总计 73.38B，BF16 权重 136.67 GiB，净余总 KV 池 135.33 GiB；80 层 × 8 KV 头 × 128 维 × BF16 得 $`m_{\text{kv}} = 320\text{ KiB/tok}`$，全池精确容纳 443,443 Token。
+运行 `python3 calc/17.py` 对 Qwen2-VL-72B-Instruct 逐字节复算。口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)：NVIDIA H100 SXM 标称 80 GB HBM3（实机 `nvidia-smi` 约 79.65 GiB），BF16 稠密算力 989 TFLOPS，HBM3 带宽 3.35 TB/s[[17]](https://www.nvidia.com/en-us/data-center/h100/)。预算按 80.0 GiB/卡、利用率 0.90、每卡 4.00 GiB 运行时预留计，4 卡（TP=4）总预算 272.00 GiB。由官方 `config.json`[[3]](https://huggingface.co/Qwen/Qwen2-VL-72B-Instruct/raw/main/config.json)算得 LLM 72.70B、ViT 0.67B、总计 73.38B，BF16 权重 136.67 GiB，净余总 KV 池 135.33 GiB；80 层 × 8 KV 头 × 128 维 × BF16 得 $`m_{\text{kv}} = 320\text{ KiB/tok}`$，全池精确容纳 443,443 Token。
 
 假设每条请求含 200 Token 文本提示与 256 Token 文本回复，LLM Prefill 按 4×H100 50% 有效 MFU（1,978 TFLOPS）加 2.0 ms TP 开销计，单卡 ViT 按 40% 有效 MFU（395.6 TFLOPS）计（示意有效屋顶）：
 
@@ -74,7 +74,7 @@ $$\text{FLOPs}_{\text{ViT}}(P) = 2 N_{\text{ViT}} P + 4 L_{\text{ViT}} d_{\text{
 
 1. **像素上限不封口，单张 4K 图制造百倍 TTFT 偏移**：从 200 字纯文本到 1 张 `3840×2160` 4K 截图，总输入从 200 跳至 10,749 Token（53.7 倍），计算 TTFT 从 16.7 ms 升至 1,749.3 ms（104.7 倍）。ViT 耗时（880.6 ms）反超 72B Prefill（868.8 ms）；达 `3584×3584` 默认上限时 ViT 独占 2,001.1 ms。
 2. **隐式视觉 Token 抽干 KV 块池**：4K 截图单请求峰值 KV 占 3.358 GiB（约 3.36 GiB），硬并发从 972 条压缩 95.9% 至 40 条；4 张 1080p 截图（约 10,764 Token）同样只剩约 40 条并发。按 [AI-09](./09-inference-queueing-kv-memory.md) 显存动力学，混入少量高分辨率多图请求即在数秒内撞破 KV 水位诱发 RECOMPUTE 抢占。
-3. **像素裁剪与编码后剪枝是高性价比防线**：限 `max_pixels=1,003,520`（上限 1,280 视觉 Token），4K 截图缩至 1,222 视觉 Token（总输入 1,422 Token，7.1 倍），ViT 降至 26.5 ms、TTFT 降至 134.4 ms（提速 13.0 倍），并发回升 6.6 倍至 264 条。对实现了 `SupportsMultiModalPruning` 的同规格 72B 视觉模型（如采用相同 320 KiB/tok KV 与 `28×28` 合并口径的 Qwen2.5-VL-72B 或 Qwen3-VL；vLLM 中 `Qwen2-VL` 本身不支持该标志，启动会报错拒绝），可对 32 帧视频开启免训练剪枝 `--video-pruning-rate 0.5`（默认 `evs`）[[6]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。按同算术总输入从 9,416 压至 4,808 Token，Prefill 由 752.9 ms 降至 370.8 ms，峰值 KV 由 2.952 降至 1.545 GiB，并发由 45 升至 87 条（精度经 [AI-15](./15-quantization-drift-eval-gates.md) 校准）。
+3. **像素裁剪与编码后剪枝是高性价比防线**：限 `max_pixels=1,003,520`（上限 1,280 视觉 Token），4K 截图缩至 1,222 视觉 Token（总输入 1,422 Token，7.1 倍），ViT 降至 26.5 ms、TTFT 降至 134.4 ms（提速 13.0 倍），并发回升 6.6 倍至 264 条。对实现了 `SupportsMultiModalPruning` 的同规格 72B 视觉模型（如采用相同 320 KiB/tok KV 与 `28×28` 合并口径的 Qwen2.5-VL-72B 或 Qwen3-VL；vLLM 中 `Qwen2-VL` 本身不支持该标志，启动会报错拒绝），可对 32 帧视频开启免训练剪枝 `--video-pruning-rate 0.5`（默认 `evs`）[[4]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。按同算术总输入从 9,416 压至 4,808 Token，Prefill 由 752.9 ms 降至 370.8 ms，峰值 KV 由 2.952 降至 1.545 GiB，并发由 45 升至 87 条（精度经 [AI-15](./15-quantization-drift-eval-gates.md) 校准）。
 
 ![未限像素时 4K 截图单图占 3.36 GiB，并发上限跌到 40 条](assets/17-multimodal-serving-pipelines/fig-03.svg)
 
@@ -86,7 +86,7 @@ $$\text{FLOPs}_{\text{ViT}}(P) = 2 N_{\text{ViT}} P + 4 L_{\text{ViT}} d_{\text{
 
 客户端通过 OpenAI Vision 格式传入远程图像或视频 URL 时，推理服务器被迫充当 HTTP 下载客户端与媒体转码节点，立刻引入三类风险：
 
-1. **SSRF 与重定向穿透**：未受控 URL 拉取允许探测容器私网元数据或借 302 跳转绕过白名单。vLLM 文档建议配 `--allowed-media-domains` 白名单、`VLLM_MEDIA_URL_ALLOW_REDIRECTS=0` 禁重定向、本地读取经 `--allowed-local-media-path` 沙箱化[[6]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。更稳妥的做法由前置媒体网关在独立 DMZ 池完成下载与转码，再经对象存储私网地址或预签名 URI（[DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）交推理层。
+1. **SSRF 与重定向穿透**：未受控 URL 拉取允许探测容器私网元数据或借 302 跳转绕过白名单。vLLM 文档建议配 `--allowed-media-domains` 白名单、`VLLM_MEDIA_URL_ALLOW_REDIRECTS=0` 禁重定向、本地读取经 `--allowed-local-media-path` 沙箱化[[4]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。更稳妥的做法由前置媒体网关在独立 DMZ 池完成下载与转码，再经对象存储私网地址或预签名 URI（[DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）交推理层。
 2. **单进程异步事件循环被 CPU 解码锁死**：Pillow / OpenCV / Hugging Face `ImageProcessor` 的解码与缩放均为 CPU 同步操作。在 `asyncio` 事件循环线程内直接调用会令多图并发在进入 `EngineCore` 前串行堵死并阻塞心跳（第 5.2 节 vLLM #49317 / PR #49608）。上线前用 `--limit-mm-per-prompt`（如 `image=4,video=1`）封顶单请求媒体数，并用 `--api-server-count` 扩展预处理进程。
 3. **视频帧解码打满 CPU 配额与跨池重解码风险**：1 条 1080p 30 fps、60 s 视频抽 32–64 帧，在 4–8 核容器下软件解码即耗数百毫秒至数秒。vLLM 2026 年 EPD 演进引入 GPU 硬件 NVDEC 视频解码路径[[9]](https://vllm.ai/blog/2026-11-11-encoder-disaggregation-epd)，并以元数据透传（metadata-only）避免编码与预填充/解码节点重复解码。PD 分离下 Decode 端重跑视频解码还会超出 NIXL 默认 30 s KV 租约造成乱码（完整复盘见 [AI-10](./10-prefill-decode-disaggregation.md) 第 5.3 节 NVIDIA Dynamo #19329），因此媒体解码与视觉编码必须只执行一次。
 
@@ -123,13 +123,13 @@ vLLM 自 0.11.1 起引入并在 2025 年 12 月与 2026 年 11 月两轮演进�
 
 ### 3.1 为什么文本式 Continuous Batching 在扩散模型上失效
 
-Peebles & Xie（ICCV 2023）的 Diffusion Transformers（DiT）用潜变量补丁上的 Transformer 取代 U-Net，证明生成质量随前向 Gflops 单调扩展[[10]](https://arxiv.org/abs/2212.09748)；随后的 Rectified Flow MMDiT（SD3 等）[[12]](https://arxiv.org/abs/2403.03206)与 3D 专家 Transformer 视频模型（如支持 10 秒 16 fps `768×1360` 生成的 CogVideoX）[[13]](https://arxiv.org/abs/2408.06072)把 DiT 推成主流骨干。对照自回归 LLM，DiT 存在五项结构性差异：
+Peebles & Xie（ICCV 2023）的 Diffusion Transformers（DiT）用潜变量补丁上的 Transformer 取代 U-Net，证明生成质量随前向 Gflops 单调扩展[[10]](https://arxiv.org/abs/2212.09748)；随后的 Rectified Flow MMDiT（SD3 等）[[18]](https://arxiv.org/abs/2403.03206)与 3D 专家 Transformer 视频模型（如支持 10 秒 16 fps `768×1360` 生成的 CogVideoX）[[19]](https://arxiv.org/abs/2408.06072)把 DiT 推成主流骨干。对照自回归 LLM，DiT 存在五项结构性差异：
 
 1. **固定步数、无早期退出**：采样器入队即锁定去噪总步数 $`T`$（常见 20–50 步；蒸馏模型 4–8 步），每步都在完整潜变量张量上执行双向全注意力前向，不存在遇 EOS 提前离场。
 2. **显存形态定长、无增量 KV Cache**：去噪步间传递固定形状噪声潜变量 $`z_t`$，不需要保存跨步历史 KV Cache，显存峰值在全部 $`T`$ 步中恒定。
 3. **单请求即顶到算力屋顶，攒批换不来免费吞吐**：[AI-09](./09-inference-queueing-kv-memory.md) 证明 LLM Decode 在 `B=1` 时算术强度仅 1.1 FLOP/B，攒到 `B=64` 能放大 42 倍吞吐。DiT 则相反：单张 `1024×1024` 潜变量有 4,096 补丁，配合 CFG 翻倍后单步即处理 8,192 双向注意力 Token，从 `B=1` 起就触顶 Tensor Core 算力屋顶。把 4 条请求拼成批只会把每步耗时线性拉长 4 倍。
 4. **首结果延迟等于完整生成耗时**：扩散模型在走完最后一步去噪与 VAE 解码前无法交付成图/成片，单次耗时天然达 10–20 s（文生图）乃至 60–180 s（文生视频）。
-5. **跨步冗余带来专属加速维度**：相邻去噪步潜变量高度相似。DistriFusion（CVPR 2024）异步复用上一步陈旧补丁激活以隐藏通信，在 `3840×3840` 超高分辨率 SDXL U-Net 上于 2/4/8 张 A100 最高将单图延迟压缩 1.8× / 3.4× / 6.1×；常规 `1024×1024` 分辨率受单卡利用率限制，8 卡约 2.7×–2.8×[[15]](https://arxiv.org/abs/2402.19481)。NIRVANA（USENIX NSDI '24）用 CLIP 向量检索复用相近提示的中间噪声状态跳过前 $`K`$ 步，配 LCBFU 驱逐策略，在两套真实生产负载上实现 19.8% 端到端延迟下降与 19% 成本节约[[16]](https://arxiv.org/abs/2312.04429)。
+5. **跨步冗余带来专属加速维度**：相邻去噪步潜变量高度相似。DistriFusion（CVPR 2024）异步复用上一步陈旧补丁激活以隐藏通信，在 `3840×3840` 超高分辨率 SDXL U-Net 上于 2/4/8 张 A100 最高将单图延迟压缩 1.8× / 3.4× / 6.1×；常规 `1024×1024` 分辨率受单卡利用率限制，8 卡约 2.7×–2.8×[[20]](https://arxiv.org/abs/2402.19481)。NIRVANA（USENIX NSDI '24）用 CLIP 向量检索复用相近提示的中间噪声状态跳过前 $`K`$ 步，配 LCBFU 驱逐策略，在两套真实生产负载上实现 19.8% 端到端延迟下降与 19% 成本节约[[21]](https://arxiv.org/abs/2312.04429)。
 
 ![扩散模型步数固定且无 KV 增长，文本连续批在此失效](assets/17-multimodal-serving-pipelines/fig-05.svg)
 
@@ -148,11 +148,11 @@ Ho & Salimans（2022）的 Classifier-Free Guidance（CFG）在每一步同时�
 | 视频 `720p×48 帧` · CFG=2 单卡 (`B=1`, 50 步) | 43,200 | 2 | 1 | 31.64 | 65.74 | 7,717.8 | 385.9 |
 | 视频 `720p×48 帧` · CFG2+USP2 4 卡 (`B=1`, 50 步) | 43,200 | 2 | 4 | 7.91 | 42.01 | 2,218.9 | 110.9 |
 
-两组对比直接决定并行策略：第一，CFG 条件与无条件分支在步内完全独立，只在步末做一次轻量 AllGather，2 卡 CFG 并行（计 8% 通信开销）把 1024×1024 图像从 12.9 s 压到 7.0 s，单卡激活减半回 1.50 GiB。第二，48 帧 720p 视频经 `4×8×8` 3D-VAE 与 `2×2` 补丁压缩后仍有 $`12 \times 45 \times 80 = 43{,}200`$ 个时空潜变量 Token，单卡 CFG=2 仅激活就占 31.64 GiB、总显存逼近 65.74 GiB（`B=2` 即 OOM），50 步耗时 385.9 s。xDiT 引擎把 CFG 并行、Ulysses/Ring 统一序列并行（USP）与补丁级 PipeFusion 组合到异构互联集群上，在 12 张 L40 上为 CogVideoX-5B 实现最高 6.0× 加速[[14]](https://arxiv.org/abs/2411.01738)；本算例中 4 卡 `CFG2 + USP2`（计 15% 通信开销）将单卡显存压到 42.01 GiB、总耗时缩短 3.5 倍至 110.9 s。
+两组对比直接决定并行策略：第一，CFG 条件与无条件分支在步内完全独立，只在步末做一次轻量 AllGather，2 卡 CFG 并行（计 8% 通信开销）把 1024×1024 图像从 12.9 s 压到 7.0 s，单卡激活减半回 1.50 GiB。第二，48 帧 720p 视频经 `4×8×8` 3D-VAE 与 `2×2` 补丁压缩后仍有 $`12 \times 45 \times 80 = 43{,}200`$ 个时空潜变量 Token，单卡 CFG=2 仅激活就占 31.64 GiB、总显存逼近 65.74 GiB（`B=2` 即 OOM），50 步耗时 385.9 s。xDiT 引擎把 CFG 并行、Ulysses/Ring 统一序列并行（USP）与补丁级 PipeFusion 组合到异构互联集群上，在 12 张 L40 上为 CogVideoX-5B 实现最高 6.0× 加速[[12]](https://arxiv.org/abs/2411.01738)；本算例中 4 卡 `CFG2 + USP2`（计 15% 通信开销）将单卡显存压到 42.01 GiB、总耗时缩短 3.5 倍至 110.9 s。
 
 ### 3.3 算例 2B：同步 HTTP vs 异步队列 + 弹性 Worker 池（15 s T2I / 90 s T2V）
 
-传统同步 HTTP API 经由 CDN 与负载均衡，默认超时常在 30 s 或 60 s。一旦排队加去噪超过网关超时，客户端收到 504 并重试，而若队列或执行器未中止已断连任务（见第 5.3 节 vLLM-Omni #11852[[23]](https://github.com/vllm-project/vllm-omni/issues/11852)），GPU 就会跑完剩余全部去噪步数，产出零价值的僵尸去噪。
+传统同步 HTTP API 经由 CDN 与负载均衡，默认超时常在 30 s 或 60 s。一旦排队加去噪超过网关超时，客户端收到 504 并重试，而若队列或执行器未中止已断连任务（见第 5.3 节 vLLM-Omni #11852[[13]](https://github.com/vllm-project/vllm-omni/issues/11852)），GPU 就会跑完剩余全部去噪步数，产出零价值的僵尸去噪。
 
 使用 `python3 calc/17.py` 对两类扩散服务运行 1–2 小时离散事件仿真（`seed=42`，单次去噪在均值 ±10% 内小幅波动）：
 
@@ -182,7 +182,7 @@ Ho & Salimans（2022）的 Classifier-Free Guidance（CFG）在每一步同时�
 仿真结论清晰明确：
 
 1. **同步 HTTP 只有 15 s 排队缓冲，过载 3% 即坍塌**：T2I 在 $`\lambda = 0.48\text{ req/s}`$（90% 利用率）时超时 7.7%；升至 0.55 req/s（仅超 8 卡容量 3.1%），排队 P95 跳至 89.5 s，超时与僵尸 GPU 均升至 89.1%，Goodput 跌至 0.059 req/s；0.65 req/s 时归零。T2V 在 60 s 网关恒定 100.0% 失败，120 s 网关在 0.042 req/s 仍有 63.1% 超时与 63.2% 僵尸浪费。
-2. **异步约定配步级回调是稳态解**：入口落持久化队列即返 `HTTP 202` 与 `job_id`，再经 SSE、WebSocket 或 gRPC 双向流推送步级进度。Triton Decoupled 模型在 C API 中用 `TRITONSERVER_RESPONSE_COMPLETE_FINAL` 标志、在流式 gRPC 中用 `triton_final_response` 参数标定完结[[18]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。8 卡异步加有界准入（超 SLA 返 429，见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）可在 0.55–0.65 req/s 守住 0.533 req/s 的满载上限；弹性池（8→12 卡）在 0.65 req/s 达 0.654 req/s、排队 P95 5.9 s、0.0% 超时。
+2. **异步约定配步级回调是稳态解**：入口落持久化队列即返 `HTTP 202` 与 `job_id`，再经 SSE、WebSocket 或 gRPC 双向流推送步级进度。Triton Decoupled 模型在 C API 中用 `TRITONSERVER_RESPONSE_COMPLETE_FINAL` 标志、在流式 gRPC 中用 `triton_final_response` 参数标定完结[[22]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。8 卡异步加有界准入（超 SLA 返 429，见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）可在 0.55–0.65 req/s 守住 0.533 req/s 的满载上限；弹性池（8→12 卡）在 0.65 req/s 达 0.654 req/s、排队 P95 5.9 s、0.0% 超时。
 3. **双优先级队列吸收潮汐**：拆出高优 Fast 队列（严格 SLA 与热池）与低优 Relax 队列（填充空闲与 Spot GPU，见 [AI-04](./04-train-infer-colocation.md)），兼顾体验与利用率。
 
 ## 第 4 章 · 三级异构流水线隔离、背压与最优副本配比
@@ -226,7 +226,7 @@ $$T_{\text{OOM}} = \frac{M_{\text{limit}}}{\Delta r \cdot B_{\text{payload}}}$$
 
 ### 4.3 用 Triton `max_inflight_requests` 与令牌桶落地跨级背压
 
-NVIDIA Triton Inference Server 的 Ensemble Models 文档专门警示（以上游 100 req/s 预处理喂给 10 req/s 推理模型为例）：无背压时中间张量会在流水线内无界累积直至 OOM。因此 `ensemble_scheduling` 提供 `max_inflight_requests` 限制每步全局并发在途数，触顶即暂停上游投递[[17]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html)[[18]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。
+NVIDIA Triton Inference Server 的 Ensemble Models 文档专门警示（以上游 100 req/s 预处理喂给 10 req/s 推理模型为例）：无背压时中间张量会在流水线内无界累积直至 OOM。因此 `ensemble_scheduling` 提供 `max_inflight_requests` 限制每步全局并发在途数，触顶即暂停上游投递[[14]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html)[[22]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。
 
 按利特尔定律加 2.5 倍突发缓冲与副本余量标定在途上限：
 
@@ -271,19 +271,19 @@ ensemble_scheduling {
 
 ### 5.1 【厂商公告】vLLM 镜像多模态缓存失步漏洞 GHSA-ph3r-5jfg-f84f（CVE-2026-105753，2026 年 9 月）：拒绝请求污染 P0 哈希触发核心断言
 
-2026 年 9 月 28 日，vLLM 发布安全公告 `GHSA-ph3r-5jfg-f84f`（`CVE-2026-105753`，CVSS 3.1 评分 6.5，`CWE-617` 可达断言）。该漏洞影响 < 0.28.0 版本，在 `v0.25.1` 提交 `752a3a504485` 确认，修复版本为 `>= 0.28.0`[[20]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。
+2026 年 9 月 28 日，vLLM 发布安全公告 `GHSA-ph3r-5jfg-f84f`（`CVE-2026-105753`，CVSS 3.1 评分 6.5，`CWE-617` 可达断言）。该漏洞影响 < 0.28.0 版本，在 `v0.25.1` 提交 `752a3a504485` 确认，修复版本为 `>= 0.28.0`[[23]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。
 
 vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两进程维护状态：前端（P0）`MultiModalProcessorSenderCache` 仅存哈希元数据，引擎核心（P1）`MultiModalReceiverCache` 存真实张量，依赖双方按请求严格锁步调用 `get_and_update()`。当带图超长请求在 P0 完成渲染并写入 `mm_hash` 后，若因超过 `max_model_len` 被拒绝而未送达 P1，锁步不变量就会破裂。后续复用该图的请求命中 P0 缓存，P0 只向 P1 发 `None` 占位符，从未见过该哈希的 P1 在 `vllm/multimodal/cache.py` 中触发 `assert mm_item is not None, f"Expected a cached item for {mm_hash=}"` 断言异常。该缺陷可由低权限用户经标准入口远程触发可用性中断，不涉代码执行或数据泄露。升级 `v0.28.0+` 前可通过 `--mm-processor-cache-type shm` 切共享内存缓存，或设 `--mm-processor-cache-gb 0` 禁用多模态处理器缓存规避；公告提及不受影响的 `processor_only` 是非 IPC 场景下的内部回退路径，并非 `--mm-processor-cache-type` 的可选 CLI 值。
 
 ### 5.2 【公开事件·审计报告】vLLM Issue #49317 与 PR #49608（2026 年 7–8 月）：同步多模态 CPU 预处理锁死事件循环饿死 GPU
 
-2026 年 7 月 21 日，社区在 vLLM Issue #49317 报告了多模态相关性打分服务的吞吐坍塌，涉及 vLLM `v0.19.1` 至 `v0.25.1`、V1 `AsyncLLM` 与 Qwen3.5 多模态模型[[21]](https://github.com/vllm-project/vllm/issues/49317)。单请求含 1 张共享查询图加约 200 张互异文档图（`max_tokens=1`）。压测时 GPU `sm ≈ 0` 近乎闲置、调度器无排队，放大 `max_num_batched_tokens`（8,192 → 32,768）毫无起色。
+2026 年 7 月 21 日，社区在 vLLM Issue #49317 报告了多模态相关性打分服务的吞吐坍塌，涉及 vLLM `v0.19.1` 至 `v0.25.1`、V1 `AsyncLLM` 与 Qwen3.5 多模态模型[[5]](https://github.com/vllm-project/vllm/issues/49317)。单请求含 1 张共享查询图加约 200 张互异文档图（`max_tokens=1`）。压测时 GPU `sm ≈ 0` 近乎闲置、调度器无排队，放大 `max_num_batched_tokens`（8,192 → 32,768）毫无起色。
 
-根因位于 `vllm/v1/engine/async_llm.py`（v0.25.1 第 349 行 / v0.19.1 第 356 行）：`AsyncLLM.add_request()` 在 `await self.engine_core.add_request_async(request)` 前同步调用 `self.input_processor.process_inputs(...)`，未做线程池卸载。200 张不重复文档图无法命中哈希缓存，CPU 缩放与切块占满唯一的 `asyncio` 事件循环线程，把并发协程串行堵在调度器门外。2026 年 8 月 1 日合入的 PR #49608 将原始提示预处理卸至渲染线程池[[22]](https://github.com/vllm-project/vllm/pull/49608)。H100 跑 Qwen2-VL-2B（32 并发 × 4 张不同 `1024×1024` 图）复测显示，平均端到端延迟由 6.17 s 降至 3.50 s，最大事件循环停顿由 6.14 s 压至 0.99 s，平均心跳间隔由 323 ms 降至 2 ms。
+根因位于 `vllm/v1/engine/async_llm.py`（v0.25.1 第 349 行 / v0.19.1 第 356 行）：`AsyncLLM.add_request()` 在 `await self.engine_core.add_request_async(request)` 前同步调用 `self.input_processor.process_inputs(...)`，未做线程池卸载。200 张不重复文档图无法命中哈希缓存，CPU 缩放与切块占满唯一的 `asyncio` 事件循环线程，把并发协程串行堵在调度器门外。2026 年 8 月 1 日合入的 PR #49608 将原始提示预处理卸至渲染线程池[[6]](https://github.com/vllm-project/vllm/pull/49608)。H100 跑 Qwen2-VL-2B（32 并发 × 4 张不同 `1024×1024` 图）复测显示，平均端到端延迟由 6.17 s 降至 3.50 s，最大事件循环停顿由 6.14 s 压至 0.99 s，平均心跳间隔由 323 ms 降至 2 ms。
 
 ### 5.3 【公开事件·审计报告】vLLM-Omni Issue #11852（2026 年 12 月）：扩散批准入窗口已取消请求仍派发形成僵尸去噪
 
-2026 年 12 月 8 日，`vllm-project/vllm-omni` 公开 Issue #11852（`Diffusion requests aborted during batch admission can still be dispatched`）[[23]](https://github.com/vllm-project/vllm-omni/issues/11852)。开启扩散请求批处理时，若调用方在请求处于 `WAITING` 态等待准入窗口期间调用 `abort()`，引擎虽接受取消，却在窗口返回后未先排空 `abort` 队列，仍将已取消 ID 派发给扩散执行器。提交 `da3d1a4d3ce8` 的复现记录到派发波次为 `[['cancelled']]` 与 `[['cancelled', 'peer']]`（而非 `[]` 与 `[['peer']]`），调用方甚至在取消后仍收到 `request_started` 事件。在 15–90 s 扩散去噪里，漏排一条取消请求就白白消耗 15–90 GPU 秒并拖累同批正常请求。
+2026 年 12 月 8 日，`vllm-project/vllm-omni` 公开 Issue #11852（`Diffusion requests aborted during batch admission can still be dispatched`）[[13]](https://github.com/vllm-project/vllm-omni/issues/11852)。开启扩散请求批处理时，若调用方在请求处于 `WAITING` 态等待准入窗口期间调用 `abort()`，引擎虽接受取消，却在窗口返回后未先排空 `abort` 队列，仍将已取消 ID 派发给扩散执行器。提交 `da3d1a4d3ce8` 的复现记录到派发波次为 `[['cancelled']]` 与 `[['cancelled', 'peer']]`（而非 `[]` 与 `[['peer']]`），调用方甚至在取消后仍收到 `request_started` 事件。在 15–90 s 扩散去噪里，漏排一条取消请求就白白消耗 15–90 GPU 秒并拖累同批正常请求。
 
 ![超时不断连与未排空中止形成僵尸算力环，入口背压才能斩断](assets/17-multimodal-serving-pipelines/fig-09.svg)
 
@@ -333,11 +333,11 @@ vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两
 
 [3] Qwen Team. Qwen2-VL-72B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/Qwen/Qwen2-VL-72B-Instruct/raw/main/config.json](https://huggingface.co/Qwen/Qwen2-VL-72B-Instruct/raw/main/config.json)
 
-[4] Shuai Bai, Keqin Chen, Xuejing Liu, et al. Qwen2.5-VL Technical Report. arXiv:2502.13923 (2025) [https://arxiv.org/abs/2502.13923](https://arxiv.org/abs/2502.13923)
+[4] vLLM Authors. Multimodal Inputs — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/multimodal_inputs/](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)
 
-[5] Haotian Liu, Chunyuan Li, Yuheng Li, Bo Li, Yuanhan Zhang, Sheng Shen, Yong Jae Lee. LLaVA-NeXT: Improved reasoning, OCR, and world knowledge. LLaVA Project Blog (2024) [https://llava-vl.github.io/blog/2024-01-30-llava-next/](https://llava-vl.github.io/blog/2024-01-30-llava-next/)
+[5] vLLM Contributors. Issue #49317: AsyncLLM add_request runs multimodal process_inputs (HF processor) synchronously on the event-loop thread, serializing per-request image preprocessing and starving the GPU under concurrent multi-image requests. GitHub (2026) [https://github.com/vllm-project/vllm/issues/49317](https://github.com/vllm-project/vllm/issues/49317)
 
-[6] vLLM Authors. Multimodal Inputs — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/multimodal_inputs/](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)
+[6] vLLM Contributors. PR #49608: [Core] Offload raw-prompt preprocessing to renderer thread pool in AsyncLLM. GitHub (2026) [https://github.com/vllm-project/vllm/pull/49608](https://github.com/vllm-project/vllm/pull/49608)
 
 [7] vLLM Authors. Disaggregated Encoder — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/disagg_encoder/](https://docs.vllm.ai/en/stable/features/disagg_encoder/)
 
@@ -349,29 +349,29 @@ vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两
 
 [11] Jonathan Ho, Tim Salimans. Classifier-Free Diffusion Guidance. arXiv:2207.12598 (2022) [https://arxiv.org/abs/2207.12598](https://arxiv.org/abs/2207.12598)
 
-[12] Patrick Esser, Sumith Kulal, Andreas Blattmann, et al. Scaling Rectified Flow Transformers for High-Resolution Image Synthesis. ICML '24, arXiv:2403.03206 (2024) [https://arxiv.org/abs/2403.03206](https://arxiv.org/abs/2403.03206)
+[12] Jiarui Fang, Jinzhe Pan, Xibo Sun, Aoyu Li, Jiannan Wang. xDiT: an Inference Engine for Diffusion Transformers (DiTs) with Massive Parallelism. arXiv:2411.01738 (2024) [https://arxiv.org/abs/2411.01738](https://arxiv.org/abs/2411.01738)
 
-[13] Zhuoyi Yang, Jiayan Teng, Wendi Zheng, et al. CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer. arXiv:2408.06072 (2024) [https://arxiv.org/abs/2408.06072](https://arxiv.org/abs/2408.06072)
+[13] vLLM-Omni Contributors. Issue #11852: Diffusion requests aborted during batch admission can still be dispatched. GitHub (2026) [https://github.com/vllm-project/vllm-omni/issues/11852](https://github.com/vllm-project/vllm-omni/issues/11852)
 
-[14] Jiarui Fang, Jinzhe Pan, Xibo Sun, Aoyu Li, Jiannan Wang. xDiT: an Inference Engine for Diffusion Transformers (DiTs) with Massive Parallelism. arXiv:2411.01738 (2024) [https://arxiv.org/abs/2411.01738](https://arxiv.org/abs/2411.01738)
+[14] NVIDIA. Ensemble Models — NVIDIA Triton Inference Server User Guide (2026) [https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html)
 
-[15] Muyang Li, Tianle Cai, Jiaxin Cao, et al. DistriFusion: Distributed Parallel Inference for High-Resolution Diffusion Models. IEEE/CVF CVPR '24, arXiv:2402.19481 (2024) [https://arxiv.org/abs/2402.19481](https://arxiv.org/abs/2402.19481)
+[15] Haotian Liu, Chunyuan Li, Yuheng Li, Bo Li, Yuanhan Zhang, Sheng Shen, Yong Jae Lee. LLaVA-NeXT: Improved reasoning, OCR, and world knowledge. LLaVA Project Blog (2024) [https://llava-vl.github.io/blog/2024-01-30-llava-next/](https://llava-vl.github.io/blog/2024-01-30-llava-next/)
 
-[16] Shubham Agarwal, Subrata Mitra, Sarthak Chakraborty, Srikrishna Karanam, Koyel Mukherjee, Shiv Kumar Saini. Approximate Caching for Efficiently Serving Text-to-Image Diffusion Models (NIRVANA). USENIX NSDI '24, arXiv:2312.04429 (2024) [https://arxiv.org/abs/2312.04429](https://arxiv.org/abs/2312.04429)
+[16] Shuai Bai, Keqin Chen, Xuejing Liu, et al. Qwen2.5-VL Technical Report. arXiv:2502.13923 (2025) [https://arxiv.org/abs/2502.13923](https://arxiv.org/abs/2502.13923)
 
-[17] NVIDIA. Ensemble Models — NVIDIA Triton Inference Server User Guide (2026) [https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html)
+[17] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
-[18] NVIDIA. Decoupled Backends and Models — NVIDIA Triton Inference Server User Guide (2026) [https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)
+[18] Patrick Esser, Sumith Kulal, Andreas Blattmann, et al. Scaling Rectified Flow Transformers for High-Resolution Image Synthesis. ICML '24, arXiv:2403.03206 (2024) [https://arxiv.org/abs/2403.03206](https://arxiv.org/abs/2403.03206)
 
-[19] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
+[19] Zhuoyi Yang, Jiayan Teng, Wendi Zheng, et al. CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer. arXiv:2408.06072 (2024) [https://arxiv.org/abs/2408.06072](https://arxiv.org/abs/2408.06072)
 
-[20] vLLM Security Team. GHSA-ph3r-5jfg-f84f (CVE-2026-105753): Mirrored multimodal IPC caches desync after a rejected request — a later request reusing the same media hash trips a receiver assertion in the engine core. GitHub Security Advisories (2026) [https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)
+[20] Muyang Li, Tianle Cai, Jiaxin Cao, et al. DistriFusion: Distributed Parallel Inference for High-Resolution Diffusion Models. IEEE/CVF CVPR '24, arXiv:2402.19481 (2024) [https://arxiv.org/abs/2402.19481](https://arxiv.org/abs/2402.19481)
 
-[21] vLLM Contributors. Issue #49317: AsyncLLM add_request runs multimodal process_inputs (HF processor) synchronously on the event-loop thread, serializing per-request image preprocessing and starving the GPU under concurrent multi-image requests. GitHub (2026) [https://github.com/vllm-project/vllm/issues/49317](https://github.com/vllm-project/vllm/issues/49317)
+[21] Shubham Agarwal, Subrata Mitra, Sarthak Chakraborty, Srikrishna Karanam, Koyel Mukherjee, Shiv Kumar Saini. Approximate Caching for Efficiently Serving Text-to-Image Diffusion Models (NIRVANA). USENIX NSDI '24, arXiv:2312.04429 (2024) [https://arxiv.org/abs/2312.04429](https://arxiv.org/abs/2312.04429)
 
-[22] vLLM Contributors. PR #49608: [Core] Offload raw-prompt preprocessing to renderer thread pool in AsyncLLM. GitHub (2026) [https://github.com/vllm-project/vllm/pull/49608](https://github.com/vllm-project/vllm/pull/49608)
+[22] NVIDIA. Decoupled Backends and Models — NVIDIA Triton Inference Server User Guide (2026) [https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)
 
-[23] vLLM-Omni Contributors. Issue #11852: Diffusion requests aborted during batch admission can still be dispatched. GitHub (2026) [https://github.com/vllm-project/vllm-omni/issues/11852](https://github.com/vllm-project/vllm-omni/issues/11852)
+[23] vLLM Security Team. GHSA-ph3r-5jfg-f84f (CVE-2026-105753): Mirrored multimodal IPC caches desync after a rejected request — a later request reusing the same media hash trips a receiver assertion in the engine core. GitHub Security Advisories (2026) [https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)
 
 ---
 

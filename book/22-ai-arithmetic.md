@@ -5,10 +5,10 @@
 ## 核心结论
 
 - **碎片与切分吞掉标称之外的物理算力**：64 节点 × 8 卡集群占用 192 张单卡（分配率 37.5%）时，`spread` 令整机 8 卡碎片率达 100.00%（0 台整机可用），`binpack` 降至 0.00%（40 台可用）[[1]](https://www.usenix.org/conference/atc23/presentation/weng)。H100 80 GB 的 7×8 物理切片互质[[2]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[3]](https://www.nvidia.com/en-us/data-center/h100/)，`3×2g.20gb` 会同时闲置 14.3% SM 与 25.0% 带宽（837.5 GB/s）。
-- **同步屏障把单点小异常放大成全集群折损**：参考 Llama 3 405B 的 16,384 卡集群规模（实测 54 天 419 次非计划中断）[[7]](https://arxiv.org/abs/2407.21783)，即便按保守节点年失效率 15% 算，MTBI 也仅 28.52 小时。万卡出现 1 张慢 25% 的掉队卡，每天空转 48,000 卡时；1 小时 MTBI 下把存盘阻塞从 60 s 压到异步快照 2 s，ETTR 由 76.74% 升至 91.67%[[9]](https://doi.org/10.1145/361147.361115)[[10]](https://doi.org/10.1016/j.future.2004.11.016)。
-- **推理瓶颈由 Roofline 拐点与二次 KV 面积锚定**：4×H100 SXM（BF16 3,956 TFLOPS、13.4 TB/s）硬件拐点 295.2 FLOP/B[[3]](https://www.nvidia.com/en-us/data-center/h100/)；Llama 3.1 70B（TP=4）净余 KV 池 140.58 GiB，4K 并发硬上限 112[[7]](https://arxiv.org/abs/2407.21783)[[13]](https://arxiv.org/abs/2309.06180)。长尾输出按 $`O(L_{\text{out}}^2)`$ 膨胀面积，输入输出比漂移直接改写 PD 分离配比[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[16]](https://arxiv.org/abs/2311.18677)。
-- **网关容灾、校验机制统计与语义缓存各有隐性折损**：三项流式不良率 0.2%、0.3%、0.1% 的 Boole 联合上界达 0.600%[[19]](https://sre.google/workbook/implementing-slos/)；双商 99.5% 理论主备 99.9975%，计入 5% 兼容折损跌至 99.9726%。纠错代价 50 倍时，2.00% 误召回即抹平语义缓存全部净收益[[21]](https://arxiv.org/abs/2403.02694)。
-- **Agent 成本二次增长，单价由有效 Goodput 决定**：单步 98% 成功率串行 10 步无重试端到端仅 81.71%，加 1 次独立重试升至 99.60%[[22]](https://www.anthropic.com/research/building-effective-agents)；20 轮 Agent 累计输入 135,000 Token（末轮 11.74 倍）[[23]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。4.00 USD/GPU-h 下有效吞吐从 200 提到 2,400 tok/s/GPU，百万 Token 成本由 5.5556 降至 0.4630 USD。
+- **同步屏障把单点小异常放大成全集群折损**：参考 Llama 3 405B 的 16,384 卡集群规模（实测 54 天 419 次非计划中断）[[4]](https://arxiv.org/abs/2407.21783)，即便按保守节点年失效率 15% 算，MTBI 也仅 28.52 小时。万卡出现 1 张慢 25% 的掉队卡，每天空转 48,000 卡时；1 小时 MTBI 下把存盘阻塞从 60 s 压到异步快照 2 s，ETTR 由 76.74% 升至 91.67%[[5]](https://doi.org/10.1145/361147.361115)[[6]](https://doi.org/10.1016/j.future.2004.11.016)。
+- **推理瓶颈由 Roofline 拐点与二次 KV 面积锚定**：4×H100 SXM（BF16 3,956 TFLOPS、13.4 TB/s）硬件拐点 295.2 FLOP/B[[3]](https://www.nvidia.com/en-us/data-center/h100/)；Llama 3.1 70B（TP=4）净余 KV 池 140.58 GiB，4K 并发硬上限 112[[4]](https://arxiv.org/abs/2407.21783)[[7]](https://arxiv.org/abs/2309.06180)。长尾输出按 $`O(L_{\text{out}}^2)`$ 膨胀面积，输入输出比漂移直接改写 PD 分离配比[[8]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[9]](https://arxiv.org/abs/2311.18677)。
+- **网关容灾、校验机制统计与语义缓存各有隐性折损**：三项流式不良率 0.2%、0.3%、0.1% 的 Boole 联合上界达 0.600%[[10]](https://sre.google/workbook/implementing-slos/)；双商 99.5% 理论主备 99.9975%，计入 5% 兼容折损跌至 99.9726%。纠错代价 50 倍时，2.00% 误召回即抹平语义缓存全部净收益[[11]](https://arxiv.org/abs/2403.02694)。
+- **Agent 成本二次增长，单价由有效 Goodput 决定**：单步 98% 成功率串行 10 步无重试端到端仅 81.71%，加 1 次独立重试升至 99.60%[[12]](https://www.anthropic.com/research/building-effective-agents)；20 轮 Agent 累计输入 135,000 Token（末轮 11.74 倍）[[13]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)。4.00 USD/GPU-h 下有效吞吐从 200 提到 2,400 tok/s/GPU，百万 Token 成本由 5.5556 降至 0.4630 USD。
 
 全书四维映射：算力与拓扑对应 `frag`、`mig`、`deadlock`、`drf`、`allreduce`、`mtbi` 与 `pp_bubble`；时延与显存对应 `kv_tok`、`kv_pool`、`kv_area`、`roofline`、`pd_ratio`、`kv_xfer`、`prefix_breakeven` 与 `warmpool`；正确性与韧性对应 `straggler`、`daly`、`restore_storm`、`rollout_bubble`、`slo_union`、`failover`、`samplesize`、`agent_chain` 与 `dr_rpo`；效能与经济性对应 `spot`、`semcache`、`agent_quad` 与 `cost_1m`。
 
@@ -72,7 +72,7 @@ SM=7/7 (100.0%), HBM=8/8 (100.0%), lost_BW=0.0 GB/s
 
 $$P_{\text{deadlock}}(c, k) = \frac{\sum_{x=c-k+1}^{k-1} \binom{k}{x}\binom{k}{c-x}}{\binom{2k}{c}}, \qquad k \le c < 2k$$
 
-出处：Kubernetes KEP-4671 阐述逐 Pod 调度引发的成组循环等待[[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)；组合概率推导见 [AI-02](./02-gang-scheduling-quotas.md) 第 1.2 节。
+出处：Kubernetes KEP-4671 阐述逐 Pod 调度引发的成组循环等待[[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)；组合概率推导见 [AI-02](./02-gang-scheduling-quotas.md) 第 1.2 节。
 
 适用条件：$`c`$ 节点集群并发到达两个各需 $`k`$ 节点的作业，调度器无偏随机交错绑定；区间 $`k \le c < 2k`$ 外返回 0.00%（$`c = k`$ 时死锁概率达到峰值 $`1 - 2/\binom{2k}{k}`$，如 $`c=k=4`$ 为 97.14%）。严格单线程 FIFO 绑定概率更低，但多控制器并发调谐时会逼近本式。
 
@@ -91,7 +91,7 @@ P(deadlock) = 53.33% (combinatorial draws = 120)
 
 $$s_i = \max\left(\frac{r_{i,\text{GPU}}}{C_{\text{GPU}}},\; \frac{r_{i,\text{CPU}}}{C_{\text{CPU}}},\; \frac{r_{i,\text{Mem}}}{C_{\text{Mem}}}\right)$$
 
-出处：Ghodsi 等人（USENIX NSDI 2011）提出 Dominant Resource Fairness[[5]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)；正文见 [AI-02](./02-gang-scheduling-quotas.md) 第 3.1–3.3 节。
+出处：Ghodsi 等人（USENIX NSDI 2011）提出 Dominant Resource Fairness[[15]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)；正文见 [AI-02](./02-gang-scheduling-quotas.md) 第 3.1–3.3 节。
 
 适用条件：按任务在 GPU / CPU / 内存三维中的最大占比排序。Kueue DRS 与 Volcano DRF 在共享借用池权重归一上存在分歧（AI-02 第 3.3 节），且本式不含弹性训练 Goodput 边际递减。
 
@@ -110,7 +110,7 @@ dominant=Mem (75.00%), shares=GPU:25.00%, CPU:12.50%, Mem:75.00%
 
 $$V_{\text{ring}} = 2\cdot\frac{N-1}{N}\cdot M_{\text{GB}}, \qquad T = \frac{V_{\text{ring}}}{\text{BW}_{\text{uni}}}$$
 
-出处：Ring AllReduce 带宽下界结合 H100 单向 NVLink 4.0（450 GB/s）与 400 Gbps RDMA（50 GB/s）规格[[3]](https://www.nvidia.com/en-us/data-center/h100/)[[24]](https://aws.amazon.com/ec2/instance-types/p5/)；正文见 [AI-03](./03-topology-aware-placement.md) 第 1.3 节与第 2.1 节。
+出处：Ring AllReduce 带宽下界结合 H100 单向 NVLink 4.0（450 GB/s）与 400 Gbps RDMA（50 GB/s）规格[[3]](https://www.nvidia.com/en-us/data-center/h100/)[[16]](https://aws.amazon.com/ec2/instance-types/p5/)；正文见 [AI-03](./03-topology-aware-placement.md) 第 1.3 节与第 2.1 节。
 
 适用条件：大消息带宽主导区下界，内部将二进制 GiB 换算为十进制 GB；不含小消息跳数延迟与 PFC 拥塞抖动。
 
@@ -129,7 +129,7 @@ ring_vol=8.053 GB, NVLink=17.90 ms, RDMA=161.06 ms (ratio=9.00x)
 
 $$\text{ETTR}_{\text{spot}} = \frac{\tau_{\text{ckpt}}}{(M + R)\left(e^{\tau_{\text{ckpt}}/M} - 1\right)}, \qquad P_{\text{eff}} = \frac{P_{\text{spot}}}{\text{ETTR}_{\text{spot}}}, \qquad \text{Saving} = 1 - \frac{P_{\text{eff}}}{P_{\text{od}}}$$
 
-出处：AWS EC2 Spot 中断通知给出 2 分钟最佳努力预警窗口[[6]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)；泊松中断更新回报盈亏模型见 [AI-04](./04-train-infer-colocation.md) 第 2.2–2.3 节。
+出处：AWS EC2 Spot 中断通知给出 2 分钟最佳努力预警窗口[[17]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)；泊松中断更新回报盈亏模型见 [AI-04](./04-train-infer-colocation.md) 第 2.2–2.3 节。
 
 适用条件：泊松抢占平均运行间隔 $`M`$、检查点周期 $`\tau_{\text{ckpt}}`$、重启开销 $`R`$，忽略写盘阻塞（$`\tau_{\text{ckpt}} \ll M`$ 时退化为 $`M/(M + 0.5\tau_{\text{ckpt}} + R)`$）。多节点紧耦合训练的等效 MTBF 随节点数 $`K`$ 缩为 $`1/K`$，密集抢占下 Spot 有效单价会反超按需。
 
@@ -152,7 +152,7 @@ ETTR=66.06%, eff_spot=$2.119/GPU-h, saving=47.02%
 
 $$N_{\text{node}} = \frac{G}{g}, \qquad \text{MTBI}_{\text{h}} = \frac{8760}{N_{\text{node}} \cdot \text{AFR}_{\text{node}}}$$
 
-出处：Meta Llama 3 405B 报告在 16,384 张 H100 上 54 天记录 419 次非计划中断[[7]](https://arxiv.org/abs/2407.21783)；正文见 [AI-05](./05-distributed-training-fault-tolerance.md) 第 1.2 节。
+出处：Meta Llama 3 405B 报告在 16,384 张 H100 上 54 天记录 419 次非计划中断[[4]](https://arxiv.org/abs/2407.21783)；正文见 [AI-05](./05-distributed-training-fault-tolerance.md) 第 1.2 节。
 
 适用条件：假设节点故障独立服从齐次泊松过程（1 年 8,760 h）。上线磨合期柠檬节点群发或机柜供电/交换机共因中断会令短窗口中断频率高于本均值。
 
@@ -171,7 +171,7 @@ nodes=128, MTBI=456.25 h (27375.0 min)
 
 $$T_{\text{new}} = T_0 (1 + s), \qquad W_{\text{ratio}} = \frac{s}{1 + s}, \qquad \text{Loss}_{\text{GPU-h/d}} = G \cdot 24 \cdot W_{\text{ratio}}$$
 
-出处：Llama 3 405B 报告记录单颗掉队卡即可拖慢数千张 GPU，且常表现为正常但缓慢的通信[[7]](https://arxiv.org/abs/2407.21783)；正文见 [AI-06](./06-stragglers-silent-corruption.md) 第 1.2 节与第 2.3 节。
+出处：Llama 3 405B 报告记录单颗掉队卡即可拖慢数千张 GPU，且常表现为正常但缓慢的通信[[4]](https://arxiv.org/abs/2407.21783)；正文见 [AI-06](./06-stragglers-silent-corruption.md) 第 1.2 节与第 2.3 节。
 
 适用条件：每步末尾强同步屏障，慢卡拖慢比例为确定性常数 $`s`$。背景存在重尾抖动时，慢 10% 的弱掉队卡会被次序统计量掩盖（AI-06 第 1.3 节），但慢 20%–25% 的持续降频会稳态抬高全群步长。
 
@@ -190,7 +190,7 @@ step=1.200 s, waste=16.67%, wasted=65,536.0 GPU-h/day
 
 $$B_{\text{ideal}} = \frac{p - 1}{p - 1 + m}, \qquad B_{\text{slow}} = 1 - \frac{m}{(p - 1) + m(1 + s)}$$
 
-出处：Narayanan 等人的 Megatron-LM 论文刻画了 1F1B 流水线气泡与微批数 $`m`$ 的关系[[8]](https://arxiv.org/abs/2104.04473)；单慢 Stage 拉伸模型见 [AI-06](./06-stragglers-silent-corruption.md) 第 2.1 节。
+出处：Narayanan 等人的 Megatron-LM 论文刻画了 1F1B 流水线气泡与微批数 $`m`$ 的关系[[18]](https://arxiv.org/abs/2104.04473)；单慢 Stage 拉伸模型见 [AI-06](./06-stragglers-silent-corruption.md) 第 2.1 节。
 
 适用条件：$`p`$ 级 1F1B 流水线、$`m`$ 个等长微批，脚本采用精确总时间分母 $`p-1+m`$；$`B_{\text{slow}}`$ 按末级慢 Stage 给出有效吞吐折损上界（首级或中段慢 Stage 因起停重叠实测略低，位置敏感度见 `calc/06.py`）。Interleaved 1F1B 可压缩理想起停气泡，但无法消除稳态瓶颈 Stage 的背压拉伸。
 
@@ -209,7 +209,7 @@ ideal_bubble=30.43%, slow_stage_bubble=40.74%
 
 $$\tau^* = \sqrt{2\,\delta\,M}, \qquad \text{ETTR} = 1 - \left(\frac{\delta}{\tau^*} + \frac{\tau^*}{2M} + \frac{R}{M}\right)$$
 
-出处：Young（1974）推导出经典一阶最优间隔[[9]](https://doi.org/10.1145/361147.361115)，Daly（2006）给出含重启与高阶校正的更新回报公式[[10]](https://doi.org/10.1016/j.future.2004.11.016)；正文见 [AI-07](./07-checkpoint-orchestration-ettr.md) 第 1.1–1.3 节。
+出处：Young（1974）推导出经典一阶最优间隔[[5]](https://doi.org/10.1145/361147.361115)，Daly（2006）给出含重启与高阶校正的更新回报公式[[6]](https://doi.org/10.1016/j.future.2004.11.016)；正文见 [AI-07](./07-checkpoint-orchestration-ettr.md) 第 1.1–1.3 节。
 
 适用条件：存盘阻塞 $`\delta`$、故障间隔 $`M`$ 与重启 $`R`$ 均用秒。本式用线性减法 $`1-w`$ 做一阶近似，误差随总损耗 $`w = \sqrt{2\delta/M} + R/M`$ 的二次项增长。当 $`\delta > 0.05M`$ 或总损耗 $`w`$ 超过 20% 时，一阶解会偏低（如 $`M=0.5\text{ h}`$、$`\delta=60\text{ s}`$、$`R=180\text{ s}`$ 时，一阶减法 64.18% 较 `calc/07.py` 精确解 69.09% 低约 4.9 个百分点），需改用 `calc/07.py` 中的 Daly 高阶精确解。
 
@@ -251,7 +251,7 @@ size=10995.1 GB, restore_time=54.98 s (0.92 min)
 
 $$\text{ratio} = \frac{L_{\max}}{L_{\text{mean}}}, \qquad \text{Idle}_{\text{rollout}} = 1 - \frac{L_{\text{mean}}}{L_{\max}}$$
 
-出处：Kimi k1.5 报告揭示同步强化学习生成阶段受长尾轨迹牵制并提出 Partial Rollouts 截断[[11]](https://arxiv.org/abs/2501.12599)；正文见 [AI-08](./08-training-data-pipeline-posttrain.md) 第 3.1–3.3 节。
+出处：Kimi k1.5 报告揭示同步强化学习生成阶段受长尾轨迹牵制并提出 Partial Rollouts 截断[[19]](https://arxiv.org/abs/2501.12599)；正文见 [AI-08](./08-training-data-pipeline-posttrain.md) 第 3.1–3.3 节。
 
 适用条件：同步 On-Policy 批次内并行生成 $`N`$ 条轨迹，全员收齐后再更新参数，且步时与输出长度成正比。实际解码末期随批大小缩小 ITL 略降，但 $`L_{\max}/L_{\text{mean}}`$ 达 8×–16× 时空转气泡仍超 85%。
 
@@ -274,7 +274,7 @@ N=64, max/mean=2.00x, rollout_idle=50.00%
 
 $$m_{\text{KV}} = 2 \cdot L \cdot n_{\text{kv}} \cdot d_h \cdot b_{\text{dtype}}$$
 
-出处：PagedAttention 建立了 Token 块级 KV 显存模型[[13]](https://arxiv.org/abs/2309.06180)，Llama 3.1 70B 参数（$`L=80`$、$`n_{\text{kv}}=8`$、$`d_h=128`$）出自 Llama 3 报告[[7]](https://arxiv.org/abs/2407.21783)；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 3.1 节。
+出处：PagedAttention 建立了 Token 块级 KV 显存模型[[7]](https://arxiv.org/abs/2309.06180)，Llama 3.1 70B 参数（$`L=80`$、$`n_{\text{kv}}=8`$、$`d_h=128`$）出自 Llama 3 报告[[4]](https://arxiv.org/abs/2407.21783)；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 3.1 节。
 
 适用条件：标准 MHA / GQA / MQA 架构（BF16 取 2 B，FP8 取 1 B）。采用 MLA 压缩潜向量或滑动窗口注意力的架构不适用本式。
 
@@ -293,7 +293,7 @@ Llama 3.1 70B 借助 8 组 GQA 把 BF16 单 Token 压到 320.0 KiB（较 64 头 
 
 $$\text{KV}_{\text{total}} = \text{TP} \cdot \left(B_{\text{gpu}} - \frac{W}{\text{TP}} - O_{\text{gpu}}\right), \qquad T_{\max} = \left\lfloor \frac{\text{KV}_{\text{total}} \cdot 2^{20}}{m_{\text{KiB}}} \right\rfloor$$
 
-出处：PagedAttention 池化模型[[13]](https://arxiv.org/abs/2309.06180)与 4×H100 对账；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 3.2 节与 [AI-15](./15-quantization-drift-eval-gates.md) 第 1.1 节。
+出处：PagedAttention 池化模型[[7]](https://arxiv.org/abs/2309.06180)与 4×H100 对账；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 3.2 节与 [AI-15](./15-quantization-drift-eval-gates.md) 第 1.1 节。
 
 适用条件：容量统一用 GiB（72.0 = 80 GiB × 0.90，4.0 为激活/CUDA Graph/NCCL 预留），且需满足 $`\text{TP} \le n_{\text{kv}}`$ 以避免 KV 头跨卡复制；若 $`\text{TP} > n_{\text{kv}}`$，有效唯一 Token 上限需除以复制倍数 $`\text{TP}/n_{\text{kv}}`$。口径差异：`tools/arith.py kv_pool` 传入两位小数 131.42 GiB 得 460,652 Token，而 `calc/09.py` 用精确参数量 $`70{,}553{,}706{,}496 \times 2 / 2^{30}`$ 得 460,663（差 11 Token，4K 并发均为 112、16K 均为 28）。
 
@@ -312,7 +312,7 @@ FP8 KV 把 4K 并发从 112 翻倍到 224；权重同步量化到 FP8（65.71 Gi
 
 $$A_{\text{KV}} = m_{\text{GiB}} \cdot t_{\text{ITL}} \cdot \left(S_{\text{in}} L_{\text{out}} + \frac{L_{\text{out}}(L_{\text{out}} + 1)}{2}\right), \qquad M_{\text{peak}} = m_{\text{GiB}} (S_{\text{in}} + L_{\text{out}})$$
 
-出处：Orca（OSDI 2022）刻画自回归逐 Token 演化[[12]](https://www.usenix.org/conference/osdi22/presentation/yu)；二次面积推导见 [AI-09](./09-inference-queueing-kv-memory.md) 第 1.3 节。
+出处：Orca（OSDI 2022）刻画自回归逐 Token 演化[[20]](https://www.usenix.org/conference/osdi22/presentation/yu)；二次面积推导见 [AI-09](./09-inference-queueing-kv-memory.md) 第 1.3 节。
 
 适用条件：稳态恒定 $`t_{\text{ITL}}`$，忽略短时 Prefill 面积。池满触发 RECOMPUTE / SWAP 后 $`t_{\text{ITL}}`$ 与驻留同步拉长，实际面积呈超二次膨胀并诱发亚稳态崩塌（AI-09 第 4.2 节）。
 
@@ -335,7 +335,7 @@ peak_KV=1.533 GiB, KV_area=110.76 GiB*s
 
 $$I_{\text{ridge}} = \frac{\text{Compute}_{\text{TFLOPS}}}{\text{BW}_{\text{TB/s}}} \quad (\text{FLOP/Byte})$$
 
-出处：NVIDIA H100 规格（单卡 BF16 989 TFLOPS、FP8 1,979 TFLOPS、3.35 TB/s）[[3]](https://www.nvidia.com/en-us/data-center/h100/)与 Sarathi-Serve / Splitwise 两阶段刻画[[14]](https://www.usenix.org/conference/osdi24/presentation/agrawal)[[16]](https://arxiv.org/abs/2311.18677)；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 2.1–2.2 节。
+出处：NVIDIA H100 规格（单卡 BF16 989 TFLOPS、FP8 1,979 TFLOPS、3.35 TB/s）[[3]](https://www.nvidia.com/en-us/data-center/h100/)与 Sarathi-Serve / Splitwise 两阶段刻画[[21]](https://www.usenix.org/conference/osdi24/presentation/agrawal)[[9]](https://arxiv.org/abs/2311.18677)；正文见 [AI-09](./09-inference-queueing-kv-memory.md) 第 2.1–2.2 节。
 
 适用条件：理论稠密峰值除以标称 HBM 带宽；计入 50% MFU 与 70% 带宽利用率后，4×H100 有效拐点约 210.9 FLOP/B。
 
@@ -356,7 +356,7 @@ ridge_point = 156.0 FLOP/B
 
 $$\frac{N_P}{N_D} = \frac{S_{\text{in}} / r_P}{L_{\text{out}} / r_D}, \qquad \phi_P = \frac{N_P / N_D}{1 + N_P / N_D}, \qquad \phi_D = 1 - \phi_P$$
 
-出处：DistServe（OSDI 2024）与 Splitwise（ISCA 2024）[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[16]](https://arxiv.org/abs/2311.18677)；正文见 [AI-10](./10-prefill-decode-disaggregation.md) 第 2.1–2.2 节。
+出处：DistServe（OSDI 2024）与 Splitwise（ISCA 2024）[[8]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[9]](https://arxiv.org/abs/2311.18677)；正文见 [AI-10](./10-prefill-decode-disaggregation.md) 第 2.1–2.2 节。
 
 适用条件：$`r_P`$、$`r_D`$ 为各自守住 SLO 的单实例有效吞吐，假设输入输出比稳定且未跳算前缀。昼夜比例漂移会令静态切分一侧满载、另一侧空转，需预留 Flex 实例。
 
@@ -375,7 +375,7 @@ P:D=0.251, P_share=20.1%, D_share=79.9%
 
 $$V_{\text{GB}} = V_{\text{GiB}} \cdot \frac{1024^3}{10^9}, \qquad T_{\text{xfer,ms}} = \frac{V_{\text{GB}}}{\text{BW}_{\text{eff}}} \cdot 1000$$
 
-出处：DistServe 与 Mooncake（FAST 2025）[[15]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[17]](https://www.usenix.org/conference/fast25/presentation/qin)；正文见 [AI-10](./10-prefill-decode-disaggregation.md) 第 3.1–3.3 节。
+出处：DistServe 与 Mooncake（FAST 2025）[[8]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)[[22]](https://www.usenix.org/conference/fast25/presentation/qin)；正文见 [AI-10](./10-prefill-decode-disaggregation.md) 第 3.1–3.3 节。
 
 适用条件：纯带宽传输下界。口径差异：`tools/arith.py kv_xfer 5.0 170.0` 输出 31.58 ms，`calc/10.py` 额外叠加 0.5 ms 控制面握手得 32.1 ms；多对一扇入拥塞退化见 AI-10 第 3.3 节。
 
@@ -394,7 +394,7 @@ size=21.47 GB, xfer_time=126.32 ms
 
 $$t_{\text{fetch}} = \frac{m_{\text{B}}}{\text{BW}_{\text{eff}}}, \qquad t_{\text{recomp}} = \frac{2 P_{\text{params}}}{F_{\text{eff}}}, \qquad \text{BW}_{\text{be}} = \frac{m_{\text{B}}}{t_{\text{recomp}}}$$
 
-出处：Mooncake（FAST 2025）分级 KV 卸载架构[[17]](https://www.usenix.org/conference/fast25/presentation/qin)；正文见 [AI-11](./11-kv-cache-prefix-routing.md) 第 3.2–3.3 节。
+出处：Mooncake（FAST 2025）分级 KV 卸载架构[[22]](https://www.usenix.org/conference/fast25/presentation/qin)；正文见 [AI-11](./11-kv-cache-prefix-routing.md) 第 3.2–3.3 节。
 
 适用条件：线性层近似 $`2 P_{\text{params}}`$ FLOP/token（不含超长上下文 $`O(S)`$ 注意力项）。并发争抢压低单请求读带宽时，原本划算的卸载会翻转为负收益。
 
@@ -413,7 +413,7 @@ fetch=3.28 us/tok, recompute=71.33 us/tok, breakeven_BW=4.59 GB/s
 
 $$H_{\min} = r_{\text{ramp}} \cdot \frac{T_{\text{boot}}}{60}$$
 
-出处：ServerlessLLM（OSDI 2024）量化大模型权重冷启动对弹性水位的影响[[18]](https://www.usenix.org/conference/osdi24/presentation/fu)；正文见 [AI-12](./12-model-weight-distribution-scaling.md) 第 4.1 节。
+出处：ServerlessLLM（OSDI 2024）量化大模型权重冷启动对弹性水位的影响[[23]](https://www.usenix.org/conference/osdi24/presentation/fu)；正文见 [AI-12](./12-model-weight-distribution-scaling.md) 第 4.1 节。
 
 适用条件：流量每分钟线性爬坡比例 $`r_{\text{ramp}}`$，总冷启动 $`T_{\text{boot}}`$ 秒（含镜像、权重加载与编译预热）；反应式扩容需另把指标采集与判定滞后并入 $`T_{\text{boot}}`$。
 
@@ -436,7 +436,7 @@ min_warm_pool = 100.00%
 
 $$P_{\text{boole}} = \min\left(1,\; \sum_{i=1}^{m} p_i\right), \qquad P_{\text{indep}} = 1 - \prod_{i=1}^{m}(1 - p_i)$$
 
-出处：Google SRE Workbook 定义好事件占比 SLI[[19]](https://sre.google/workbook/implementing-slos/)；流式四维联合预算见 [AI-13](./13-llm-slo-token-rate-limiting.md) 第 4.1 节。
+出处：Google SRE Workbook 定义好事件占比 SLI[[10]](https://sre.google/workbook/implementing-slos/)；流式四维联合预算见 [AI-13](./13-llm-slo-token-rate-limiting.md) 第 4.1 节。
 
 适用条件：Boole 上界无需独立假设，适合保守评审；独立联合假设各维违约互不相关。过载时 TTFT 与 TPOT 正相关，真实不良率落在 $`\max_i p_i`$ 与独立联合之间。
 
@@ -474,7 +474,7 @@ raw_avail=99.9975%, eff_avail=99.8980%
 
 $$n = \left\lceil \frac{\left(z_{1-\alpha/2}\sqrt{2\bar{p}(1-\bar{p})} + z_{1-\beta}\sqrt{p_0(1-p_0)+p_1(1-p_1)}\right)^2}{(p_1 - p_0)^2} \right\rceil$$
 
-出处：基于 NIST/SEMATECH 统计手册第 7.3.3 节两比例 z 检验统计量[[20]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)按双侧检验功效反推的样本量闭式解；正文见 [AI-15](./15-quantization-drift-eval-gates.md) 第 3.1–3.3 节。
+出处：基于 NIST/SEMATECH 统计手册第 7.3.3 节两比例 z 检验统计量[[24]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)按双侧检验功效反推的样本量闭式解；正文见 [AI-15](./15-quantization-drift-eval-gates.md) 第 3.1–3.3 节。
 
 适用条件：两臂等量独立抽样，默认双侧 $`\alpha=0.05`$、功效 0.80。固定样本单次检验禁频繁偷看，偷看需换用序贯检验（AI-15 第 3.2 节）。
 
@@ -493,7 +493,7 @@ n_per_arm = 8,158 (total = 16,316)
 
 $$S_{\text{net}} = h - h \cdot \text{fp} \cdot C_{\text{fix}}, \qquad \text{fp}_{\text{be}} = \frac{1}{C_{\text{fix}}}$$
 
-出处：MeanCache（2024）评估了语义缓存命中率与误召回权衡[[21]](https://arxiv.org/abs/2403.02694)；净成本边界见 [AI-16](./16-semantic-cache-structured-output.md) 第 1.2 节。
+出处：MeanCache（2024）评估了语义缓存命中率与误召回权衡[[11]](https://arxiv.org/abs/2403.02694)；净成本边界见 [AI-16](./16-semantic-cache-structured-output.md) 第 1.2 节。
 
 适用条件：$`h`$ 为命中率，$`\text{fp}`$ 为命中后误召回率，$`C_{\text{fix}}`$ 为单次纠错与单次推理成本比（不含向量检索固定开销）。盈亏线 $`1/C_{\text{fix}}`$ 与命中率无关，越过红线后命中率越高亏得越快。
 
@@ -518,7 +518,7 @@ gross_save=35.00%, fp_penalty=52.50%, net_save=-17.50%, breakeven_fp=2.00%
 
 $$p_{\text{eff}} = 1 - (1 - p)^{r+1}, \qquad P_{\text{e2e}} = p_{\text{eff}}^{\,k}, \qquad E[\text{calls}] = \frac{1 - (1 - p)^{r+1}}{p} \cdot \frac{1 - p_{\text{eff}}^{\,k}}{1 - p_{\text{eff}}}$$
 
-出处：Anthropic 官方指南区分确定性工作流与自主 Agent 循环[[22]](https://www.anthropic.com/research/building-effective-agents)；正文见 [AI-18](./18-agent-runtime-reliability.md) 第 1.1–1.2 节。
+出处：Anthropic 官方指南区分确定性工作流与自主 Agent 循环[[12]](https://www.anthropic.com/research/building-effective-agents)；正文见 [AI-18](./18-agent-runtime-reliability.md) 第 1.1–1.2 节。
 
 适用条件：$`k`$ 步串行、每步允许 $`r`$ 次独立重试，任一步耗尽重试失败即中止整条链（$`p_{\text{eff}}=1`$ 时步数因子取 $`k`$）。若失败属确定性错误（参数幻觉、权限缺失），重试完全相关，$`p_{\text{eff}}`$ 保持 $`p`$，需靠指纹熔断止损而非盲目重试。
 
@@ -539,7 +539,7 @@ step_eff=99.750%, e2e_success=97.53%, expected_calls=10.38
 
 $$T_{\text{total}} = k \cdot S_0 + \Delta \cdot \frac{k(k-1)}{2}, \qquad S_{\text{final}} = S_0 + \Delta (k - 1), \qquad \text{Amp} = \frac{T_{\text{total}}}{S_{\text{final}}}$$
 
-出处：Anthropic Prompt Caching 文档给出多轮前缀重送计费结构（缓存读取 0.1×、5 分钟写入 1.25×）[[23]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)；二次膨胀与三元预算熔断见 [AI-18](./18-agent-runtime-reliability.md) 第 2.1–2.2 节。
+出处：Anthropic Prompt Caching 文档给出多轮前缀重送计费结构（缓存读取 0.1×、5 分钟写入 1.25×）[[13]](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)；二次膨胀与三元预算熔断见 [AI-18](./18-agent-runtime-reliability.md) 第 2.1–2.2 节。
 
 适用条件：无状态接口每轮重送全量历史，初始 $`S_0`$、每轮增 $`\Delta`$。单轮拉回大日志会打破等差假设；Prompt Caching 可降价，但系统提示头部插入变化时间戳会触发 1-Token 缓存失效（AI-11 第 1.3 节）。
 
@@ -562,7 +562,7 @@ total_input_tokens=200,000, final_ctx=14,000, amplification=14.29x
 
 $$C_{1\text{M}} = \frac{P_{\text{GPU-h}}}{R_{\text{goodput}} \cdot 3600} \times 10^6 \quad (\text{USD / 1M tokens})$$
 
-出处：云 GPU 小时价与全口径 TCO 折算模型，参照 AWS EC2 P5 规格[[24]](https://aws.amazon.com/ec2/instance-types/p5/)；正文见 [AI-19](./19-ai-finops-unit-economics.md) 第 1.3 节与第 2.3 节。
+出处：云 GPU 小时价与全口径 TCO 折算模型，参照 AWS EC2 P5 规格[[16]](https://aws.amazon.com/ec2/instance-types/p5/)；正文见 [AI-19](./19-ai-finops-unit-economics.md) 第 1.3 节与第 2.3 节。
 
 适用条件：分母 $`R_{\text{goodput}}`$ 取扣除昼夜空转、超时丢弃与抢占重算后的单卡全天平均有效吞吐（tok/s/GPU），多卡 TP 需除以卡数。误用离线峰值吞吐会让成本乐观 4–6 倍。
 
@@ -697,47 +697,47 @@ arith.py selftest OK (28 formulas + 25 chapter scripts)
 
 [3] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (2026) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
-[4] Kubernetes SIG Scheduling. KEP-4671: Gang Scheduling (2025) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)
+[4] Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, et al. (Meta Llama Team). The Llama 3 Herd of Models (arXiv:2407.21783, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
-[5] Ali Ghodsi, Matei Zaharia, Benjamin Hindman, Andy Konwinski, Scott Shenker, Ion Stoica. Dominant Resource Fairness: Fair Allocation of Multiple Resource Types. USENIX NSDI (2011) [https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)
+[5] John W. Young. A First Order Approximation to the Optimum Checkpoint Interval. Communications of the ACM 17(9):530-531 (1974) [https://doi.org/10.1145/361147.361115](https://doi.org/10.1145/361147.361115)
 
-[6] Amazon Web Services. Amazon EC2 Spot Instance Interruption Notices (2026) [https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)
+[6] John T. Daly. A Higher Order Estimate of the Optimum Checkpoint Interval for Restart Dumps. Future Generation Computer Systems 22(3):303-312 (2006) [https://doi.org/10.1016/j.future.2004.11.016](https://doi.org/10.1016/j.future.2004.11.016)
 
-[7] Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, et al. (Meta Llama Team). The Llama 3 Herd of Models (arXiv:2407.21783, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+[7] Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP (arXiv:2309.06180, 2023) [https://arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180)
 
-[8] Deepak Narayanan, Mohammad Shoeybi, Jared Casper, et al. Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM. SC21 (arXiv:2104.04473, 2021) [https://arxiv.org/abs/2104.04473](https://arxiv.org/abs/2104.04473)
+[8] Yinmin Zhong, Shengyu Liu, Junda Chen, et al. DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving. USENIX OSDI (2024) [https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
 
-[9] John W. Young. A First Order Approximation to the Optimum Checkpoint Interval. Communications of the ACM 17(9):530-531 (1974) [https://doi.org/10.1145/361147.361115](https://doi.org/10.1145/361147.361115)
+[9] Pratyush Patel, Esha Choukse, Chaojie Zhang, et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ISCA (arXiv:2311.18677, 2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
 
-[10] John T. Daly. A Higher Order Estimate of the Optimum Checkpoint Interval for Restart Dumps. Future Generation Computer Systems 22(3):303-312 (2006) [https://doi.org/10.1016/j.future.2004.11.016](https://doi.org/10.1016/j.future.2004.11.016)
+[10] Google. The Site Reliability Workbook, Chapter 2: Implementing SLOs (2018) [https://sre.google/workbook/implementing-slos/](https://sre.google/workbook/implementing-slos/)
 
-[11] Kimi Team. Kimi k1.5: Scaling Reinforcement Learning with LLMs (arXiv:2501.12599, 2025) [https://arxiv.org/abs/2501.12599](https://arxiv.org/abs/2501.12599)
+[11] Waris Gill, Mohamed Elidrisi, Pallavi Kalapatapu, et al. MeanCache: User-Centric Semantic Caching for LLM Web Services (arXiv:2403.02694, 2024) [https://arxiv.org/abs/2403.02694](https://arxiv.org/abs/2403.02694)
 
-[12] Gyeong-In Yu, Joo Seong Jeong, Geon-Woo Kim, Soojeong Kim, Byung-Gon Chun. Orca: A Distributed Serving System for Transformer-Based Generative Models. USENIX OSDI (2022) [https://www.usenix.org/conference/osdi22/presentation/yu](https://www.usenix.org/conference/osdi22/presentation/yu)
+[12] Anthropic. Building Effective Agents (2024) [https://www.anthropic.com/research/building-effective-agents](https://www.anthropic.com/research/building-effective-agents)
 
-[13] Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP (arXiv:2309.06180, 2023) [https://arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180)
+[13] Anthropic. Claude API Documentation: Prompt Caching (2026) [https://platform.claude.com/docs/en/build-with-claude/prompt-caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 
-[14] Amey Agrawal, Nitin Kedia, Ashish Panwar, et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
+[14] Kubernetes SIG Scheduling. KEP-4671: Gang Scheduling (2025) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)
 
-[15] Yinmin Zhong, Shengyu Liu, Junda Chen, et al. DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving. USENIX OSDI (2024) [https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
+[15] Ali Ghodsi, Matei Zaharia, Benjamin Hindman, Andy Konwinski, Scott Shenker, Ion Stoica. Dominant Resource Fairness: Fair Allocation of Multiple Resource Types. USENIX NSDI (2011) [https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)
 
-[16] Pratyush Patel, Esha Choukse, Chaojie Zhang, et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ISCA (arXiv:2311.18677, 2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
+[16] Amazon Web Services. Amazon EC2 P5 Instances Specifications (2026) [https://aws.amazon.com/ec2/instance-types/p5/](https://aws.amazon.com/ec2/instance-types/p5/)
 
-[17] Ruoyu Qin, Zheming Li, Weiran He, et al. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot. USENIX FAST (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
+[17] Amazon Web Services. Amazon EC2 Spot Instance Interruption Notices (2026) [https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)
 
-[18] Yao Fu, Leyang Xue, Yeqi Huang, et al. ServerlessLLM: Low-Latency Serverless Inference for Large Language Models. USENIX OSDI (2024) [https://www.usenix.org/conference/osdi24/presentation/fu](https://www.usenix.org/conference/osdi24/presentation/fu)
+[18] Deepak Narayanan, Mohammad Shoeybi, Jared Casper, et al. Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM. SC21 (arXiv:2104.04473, 2021) [https://arxiv.org/abs/2104.04473](https://arxiv.org/abs/2104.04473)
 
-[19] Google. The Site Reliability Workbook, Chapter 2: Implementing SLOs (2018) [https://sre.google/workbook/implementing-slos/](https://sre.google/workbook/implementing-slos/)
+[19] Kimi Team. Kimi k1.5: Scaling Reinforcement Learning with LLMs (arXiv:2501.12599, 2025) [https://arxiv.org/abs/2501.12599](https://arxiv.org/abs/2501.12599)
 
-[20] NIST/SEMATECH. e-Handbook of Statistical Methods, 7.3.3 How can we determine whether two processes produce the same proportion of defectives? (2012) [https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)
+[20] Gyeong-In Yu, Joo Seong Jeong, Geon-Woo Kim, Soojeong Kim, Byung-Gon Chun. Orca: A Distributed Serving System for Transformer-Based Generative Models. USENIX OSDI (2022) [https://www.usenix.org/conference/osdi22/presentation/yu](https://www.usenix.org/conference/osdi22/presentation/yu)
 
-[21] Waris Gill, Mohamed Elidrisi, Pallavi Kalapatapu, et al. MeanCache: User-Centric Semantic Caching for LLM Web Services (arXiv:2403.02694, 2024) [https://arxiv.org/abs/2403.02694](https://arxiv.org/abs/2403.02694)
+[21] Amey Agrawal, Nitin Kedia, Ashish Panwar, et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
 
-[22] Anthropic. Building Effective Agents (2024) [https://www.anthropic.com/research/building-effective-agents](https://www.anthropic.com/research/building-effective-agents)
+[22] Ruoyu Qin, Zheming Li, Weiran He, et al. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot. USENIX FAST (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
 
-[23] Anthropic. Claude API Documentation: Prompt Caching (2026) [https://platform.claude.com/docs/en/build-with-claude/prompt-caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+[23] Yao Fu, Leyang Xue, Yeqi Huang, et al. ServerlessLLM: Low-Latency Serverless Inference for Large Language Models. USENIX OSDI (2024) [https://www.usenix.org/conference/osdi24/presentation/fu](https://www.usenix.org/conference/osdi24/presentation/fu)
 
-[24] Amazon Web Services. Amazon EC2 P5 Instances Specifications (2026) [https://aws.amazon.com/ec2/instance-types/p5/](https://aws.amazon.com/ec2/instance-types/p5/)
+[24] NIST/SEMATECH. e-Handbook of Statistical Methods, 7.3.3 How can we determine whether two processes produce the same proportion of defectives? (2012) [https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)
 
 ---
 

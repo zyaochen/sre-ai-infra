@@ -5,10 +5,10 @@
 ## 核心结论
 
 - **单节点前缀复用用极小显存换取高倍 Prefill 削减，但对头部 1-Token 变动零容忍**：SGLang RadixAttention[[1]](https://arxiv.org/abs/2312.07104)与 vLLM Automatic Prefix Caching（APC）[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)借因果注意力跳过重复前缀计算。在 4×H100 SXM（TP=4、有效算力 1,978 TFLOPS、有效 HBM3 带宽 9,380 GB/s）跑 Llama 3.1 70B BF16（320 KiB/tok、净余 KV 池 140.58 GiB）时，8,192 Token 共享前缀仅占 2.50 GiB（池容 1.78%），即可将 8,704 Token 请求的 Prefill 从 671.1 ms 压至 42.3 ms（提速 15.88 倍）。10 轮对话总 Prefill 从 2,733.6 ms 压至 377.0 ms（节省 86.21%）；但在位置 16 插入 1 个动态 Token，可复用前缀即跌至 16 Token（0.20%），耗时回弹至 670.0 ms。
-- **无状态负载均衡把多副本缓存压回单机容量，前缀感知路由将其线性放大 N 倍**：每副本留 70% KV 预算（98.41 GiB）可存 39 个 8K 前缀。扩至 $`N=16`$ 副本时，轮询或最少连接让每台机器重复缓存同一批热点，集群唯一容量仍困在 39 个，均匀工作集（$`K=624`$）命中率跌至 $`1/N = 6.25\%`$，10 轮对话紧邻轮次命中亦仅 6.25%。切换前缀感知路由后，唯一容量扩至 624 个，常用实现包括 Preble[[12]](https://arxiv.org/abs/2407.00023) 与 Kubernetes GAIE / llm-d Router[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。此时 Zipf($`\alpha=1.0`$, $`K=2{,}000`$) 命中率从 52.01% 升至 85.76%（64 副本达 100.00%），每千请求 Prefill 耗卡由 1,376.2 GPU·s 降至 527.1 GPU·s（省 61.7%）。
+- **无状态负载均衡把多副本缓存压回单机容量，前缀感知路由将其线性放大 N 倍**：每副本留 70% KV 预算（98.41 GiB）可存 39 个 8K 前缀。扩至 $`N=16`$ 副本时，轮询或最少连接让每台机器重复缓存同一批热点，集群唯一容量仍困在 39 个，均匀工作集（$`K=624`$）命中率跌至 $`1/N = 6.25\%`$，10 轮对话紧邻轮次命中亦仅 6.25%。切换前缀感知路由后，唯一容量扩至 624 个，常用实现包括 Preble[[3]](https://arxiv.org/abs/2407.00023) 与 Kubernetes GAIE / llm-d Router[[4]](https://gateway-api-inference-extension.sigs.k8s.io/)[[5]](https://github.com/llm-d/llm-d-router)。此时 Zipf($`\alpha=1.0`$, $`K=2{,}000`$) 命中率从 52.01% 升至 85.76%（64 副本达 100.00%），每千请求 Prefill 耗卡由 1,376.2 GPU·s 降至 527.1 GPU·s（省 61.7%）。
 - **多级 KV 卸载存在刚性带宽盈亏线，低于阈值时远端拉取慢于重算**：对 Llama 3.1 70B BF16（TP=4），4K / 32K / 128K 前缀的盈亏带宽为 4.42 / 3.52 / 2.07 GB/s（FP8 KV 减半至 2.21 / 1.76 / 1.04 GB/s）；而 16B 激活参数的 FP8 MoE（3,958 TFLOPS）在 4K 处盈亏线高达 29.91 GB/s。L2 PCIe Gen5 DRAM（128 GB/s，4K 拉取 11.0 ms）与 L3 无拥塞 400GbE RDMA（40 GB/s，4K 拉取 35.1 ms）远快于 303.3 ms 重算，但 25GbE TCP（2.5 GB/s）在 88.1K 内慢于重算，100GbE 出现 8 路并发争抢（单流 1.25 GB/s）时在 128K 内全线落败。
-- **纯前缀哈希抵御不了热键倾斜，有界负载与实时复合评分缺一不可**：Mirrokni 等人指出无上界一致性哈希会产生 $`\Theta(\log n / \log\log n)`$ 倾斜[[13]](https://arxiv.org/abs/1608.01350)。在 16 副本、32 req/s、单热前缀占 40% 流量仿真中，纯哈希命中率虽达 95.2%，却把 43.9% 流量灌入单副本（利用率 100.0%），将 TTFT P99 推到 83,866 ms（83.9 s）、Goodput 跌至 56.1%；有界负载（$`c=1.25\text{–}2.00`$）将热前缀自动溢出到多副本，P99 压回 1,824–2,065 ms、Goodput 恢复 98.7%–99.3%；实时 EPP 复合评分可压至 1,144 ms（Goodput 100.0%），但 1.5 s 遥测滞后会引发羊群效应，把 P99 拉回 5,835 ms。
-- **前缀缓存与卸载层的线上缺陷高度隐蔽，多数返回 HTTP 200 却静默出错**：2026 年公开的 vLLM PR #51899/#59335[[18]](https://github.com/vllm-project/vllm/pull/51899)[[19]](https://github.com/vllm-project/vllm/pull/59335)暴露了 `extra_keys` 未加源标签碰撞与同名 LoRA 重载污染。SGLang PR #24198[[20]](https://github.com/sgl-project/sglang/pull/24198)记录了 RadixCache 切分路径漏传 FP8 缩放因子致次次请求静默乱码；LMCache Issue #7340[[21]](https://github.com/LMCache/LMCache/issues/7340)则记录了 L1 主机内存近满时 L2 加载静默退化重算并丢弃写入分块。
+- **纯前缀哈希抵御不了热键倾斜，有界负载与实时复合评分缺一不可**：Mirrokni 等人指出无上界一致性哈希会产生 $`\Theta(\log n / \log\log n)`$ 倾斜[[6]](https://arxiv.org/abs/1608.01350)。在 16 副本、32 req/s、单热前缀占 40% 流量仿真中，纯哈希命中率虽达 95.2%，却把 43.9% 流量灌入单副本（利用率 100.0%），将 TTFT P99 推到 83,866 ms（83.9 s）、Goodput 跌至 56.1%；有界负载（$`c=1.25\text{–}2.00`$）将热前缀自动溢出到多副本，P99 压回 1,824–2,065 ms、Goodput 恢复 98.7%–99.3%；实时 EPP 复合评分可压至 1,144 ms（Goodput 100.0%），但 1.5 s 遥测滞后会引发羊群效应，把 P99 拉回 5,835 ms。
+- **前缀缓存与卸载层的线上缺陷高度隐蔽，多数返回 HTTP 200 却静默出错**：2026 年公开的 vLLM PR #51899/#59335[[7]](https://github.com/vllm-project/vllm/pull/51899)[[8]](https://github.com/vllm-project/vllm/pull/59335)暴露了 `extra_keys` 未加源标签碰撞与同名 LoRA 重载污染。SGLang PR #24198[[9]](https://github.com/sgl-project/sglang/pull/24198)记录了 RadixCache 切分路径漏传 FP8 缩放因子致次次请求静默乱码；LMCache Issue #7340[[10]](https://github.com/LMCache/LMCache/issues/7340)则记录了 L1 主机内存近满时 L2 加载静默退化重算并丢弃写入分块。
 
 本篇沿全书四个核心维度衔接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md)：在「时延与显存」维度建立从单卡 HBM 到分布式 KV 池的容量、带宽与 TTFT 边界；在「算力与拓扑」维度把单副本缓存池拼成集群协同池，并分析 PCIe/RDMA 争抢约束（机内互联见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，无损 RDMA 见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）；在「正确性与韧性」维度拆解哈希碰撞、FP8 缩放漏传、暂存失压与热键队爆四类失效；在「效能与经济性」维度量化 Prefill GPU·s 节省与卸载回本线。底层 Redis 与分布式 KV 引擎内部见 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，语义缓存见 [AI-16](./16-semantic-cache-structured-output.md)，链路埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
 
@@ -31,7 +31,7 @@
 
 生产集群的前缀重叠主要来自四类流量：平台统一系统指令与 JSON/工具定义（常为 2K–16K Token）；逐轮累加历史上下文的多轮对话；高并发检索同一文档快照的 RAG 问答；以及在同一任务根上下文上展开多步工具调用或树状采样的 Agent 轨迹[[1]](https://arxiv.org/abs/2312.07104)。
 
-延续 [AI-09](./09-inference-queueing-kv-memory.md) 基准，核对 Meta Llama 3.1 70B Instruct `config.json`[[17]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)与 NVIDIA H100 SXM 80GB 规格[[16]](https://www.nvidia.com/en-us/data-center/h100/)：模型精确参数量 $`N = 70{,}553{,}706{,}496`$（70.55B，BF16 权重 131.42 GiB），$`L=80`$、$`H=8{,}192`$、$`n_{\text{kv}}=8`$、$`d_h=128`$，单 Token BF16 KV 占 $`m_{\text{kv}} = 320\text{ KiB}`$（327,680 B）。在 4×H100 SXM（TP=4、80.0 GiB 预算基数、0.90 利用率及每卡 4.00 GiB 预留）上，净余 KV 池 140.58 GiB（460,663 个 BF16 Token）；有效 BF16 算力 $`C_{\text{eff}} = 1{,}978.0\text{ TFLOPS}`$（50% MFU），有效聚合 HBM3 带宽 9,380 GB/s（70% 有效率）。
+延续 [AI-09](./09-inference-queueing-kv-memory.md) 基准，核对 Meta Llama 3.1 70B Instruct `config.json`[[11]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)与 NVIDIA H100 SXM 80GB 规格[[12]](https://www.nvidia.com/en-us/data-center/h100/)：模型精确参数量 $`N = 70{,}553{,}706{,}496`$（70.55B，BF16 权重 131.42 GiB），$`L=80`$、$`H=8{,}192`$、$`n_{\text{kv}}=8`$、$`d_h=128`$，单 Token BF16 KV 占 $`m_{\text{kv}} = 320\text{ KiB}`$（327,680 B）。在 4×H100 SXM（TP=4、80.0 GiB 预算基数、0.90 利用率及每卡 4.00 GiB 预留）上，净余 KV 池 140.58 GiB（460,663 个 BF16 Token）；有效 BF16 算力 $`C_{\text{eff}} = 1{,}978.0\text{ TFLOPS}`$（50% MFU），有效聚合 HBM3 带宽 9,380 GB/s（70% 有效率）。
 
 总长 $`S`$ 的请求命中长度为 $`P`$ 的缓存前缀、仅余 $`U = S - P`$ 个未缓存后缀时，后缀仍需与全长前缀做因果注意力计算，精确浮点量与耗时为：
 
@@ -48,15 +48,15 @@ $$\text{FLOPs}_{\text{suffix}}(S, P) = 2 N (S - P) + 2 L H (S^2 - P^2), \qquad T
 
 路线一为 SGLang RadixAttention（压缩前缀树）。Zheng 等人在 NeurIPS 2024 提出 SGLang[[1]](https://arxiv.org/abs/2312.07104)，请求结束后不立即释放 KV 显存，而在主机侧维护一棵基数树（Radix Tree），每条边记录连续 Token 序列与非连续分页显存（单 Token 页粒度）的映射。新请求沿根节点做最长前缀匹配；若在某边中途分叉，该边原地分裂为公共父边与两条子边，实现任意变长前缀复用。显存吃紧时按 LRU 逐叶裁剪，优先保全被多路分支共享的高频根节点。配合结构化输出压缩有限状态机，SGLang 论文在 Agent 控制、多轮对话、RAG 与 few-shot 基准上测得最高 6.4 倍吞吐提升[[1]](https://arxiv.org/abs/2312.07104)。
 
-路线二为 vLLM Automatic Prefix Caching（链式哈希块表）。vLLM 直接在 PagedAttention 固定物理块上挂载全局哈希表，仅缓存满块，尾块不入表[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。块大小历史默认 16 Token/块，2026 年 11 月起上游默认调为 64 Token/块（部分后端仍偏好 16）；Llama 3.1 70B BF16 跨 TP=4 时 16/64 Token 块分别占 5.0/20.0 MiB。第 $`i`$ 块键由前驱块哈希、本块 Token 与额外元数据链式生成：
+路线二为 vLLM Automatic Prefix Caching（链式哈希块表）。vLLM 直接在 PagedAttention 固定物理块上挂载全局哈希表，仅缓存满块，尾块不入表[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[13]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。块大小历史默认 16 Token/块，2026 年 11 月起上游默认调为 64 Token/块（部分后端仍偏好 16）；Llama 3.1 70B BF16 跨 TP=4 时 16/64 Token 块分别占 5.0/20.0 MiB。第 $`i`$ 块键由前驱块哈希、本块 Token 与额外元数据链式生成：
 
 $$h_i = \text{Hash}\!\left(h_{i-1},\ \text{tokens}[B_i],\ \text{extra\_keys}(B_i)\right)$$
 
-其中 `extra_keys` 包含 LoRA 标识、多模态对象哈希、Embedding 摘要及隔离盐 `cache_salt`[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。命中块通过引用计数加 1 并移出空闲队列保护，请求结束后引用归零的块排入空闲队列尾部，待缺块时从队头按 LRU 驱逐复写[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。为消除 Python 内置 `hash()` 碰撞风险，vLLM 自 v0.11 起将 `--prefix-caching-hash-algo` 默认设为 `sha256`（基于 `pickle`），并提供基于 `cbor2` 的 `sha256_cbor` 实现跨版本跨实例确定性哈希[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。
+其中 `extra_keys` 包含 LoRA 标识、多模态对象哈希、Embedding 摘要及隔离盐 `cache_salt`[[13]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。命中块通过引用计数加 1 并移出空闲队列保护，请求结束后引用归零的块排入空闲队列尾部，待缺块时从队头按 LRU 驱逐复写[[13]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。为消除 Python 内置 `hash()` 碰撞风险，vLLM 自 v0.11 起将 `--prefix-caching-hash-algo` 默认设为 `sha256`（基于 `pickle`），并提供基于 `cbor2` 的 `sha256_cbor` 实现跨版本跨实例确定性哈希[[13]](https://docs.vllm.ai/en/stable/design/prefix_caching/)。
 
 ![基数树按变长前缀分裂，链式哈希按固定满块复用](assets/11-kv-cache-prefix-routing/fig-02.svg)
 
-两者权衡清晰：RadixAttention 零块对齐浪费，并通过 HiRadixTree 延展至 L1/L2/L3 分级缓存[[5]](https://docs.sglang.io/docs/advanced_features/hicache_design)；vLLM APC 凭借 $`O(1)`$ 块哈希表天然对接 LMCache、Mooncake 等外部键值存储[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)[[10]](https://docs.lmcache.ai/)。
+两者权衡清晰：RadixAttention 零块对齐浪费，并通过 HiRadixTree 延展至 L1/L2/L3 分级缓存[[14]](https://docs.sglang.io/docs/advanced_features/hicache_design)；vLLM APC 凭借 $`O(1)`$ 块哈希表天然对接 LMCache、Mooncake 等外部键值存储[[13]](https://docs.vllm.ai/en/stable/design/prefix_caching/)[[15]](https://docs.lmcache.ai/)。
 
 ### 1.3 前缀复用的物理边界与 1-Token 失效模式
 
@@ -109,12 +109,12 @@ $$C_{\text{rep}} = \left\lfloor \frac{98.41\text{ GiB}}{2.50\text{ GiB}} \right\
 
 ### 2.2 集群前缀感知路由的两条控制面架构
 
-社区已在 Kubernetes Gateway API Inference Extension（GAIE）与 `llm-d` Router 上收敛出标准架构[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。Kubernetes SIG Network 维护的 GAIE 定义了 `InferencePool` API 与基于 Envoy `ext_proc` 的 Endpoint Picker Protocol；完整的生产级 Endpoint Picker（EPP）以及 `InferenceObjective`、`InferenceModelRewrite` 已并入 `llm-d/llm-d-router` 仓库[[14]](https://gateway-api-inference-extension.sigs.k8s.io/)[[15]](https://github.com/llm-d/llm-d-router)。学术界提出的 Preble 同样采用「全局请求级前缀树 + 单机迭代级调度」分层结构，通过 E2（Exploitation + Exploration）算法协同优化最长前缀复用与负载均摊[[12]](https://arxiv.org/abs/2407.00023)。
+社区已在 Kubernetes Gateway API Inference Extension（GAIE）与 `llm-d` Router 上收敛出标准架构[[4]](https://gateway-api-inference-extension.sigs.k8s.io/)[[5]](https://github.com/llm-d/llm-d-router)。Kubernetes SIG Network 维护的 GAIE 定义了 `InferencePool` API 与基于 Envoy `ext_proc` 的 Endpoint Picker Protocol；完整的生产级 Endpoint Picker（EPP）以及 `InferenceObjective`、`InferenceModelRewrite` 已并入 `llm-d/llm-d-router` 仓库[[4]](https://gateway-api-inference-extension.sigs.k8s.io/)[[5]](https://github.com/llm-d/llm-d-router)。学术界提出的 Preble 同样采用「全局请求级前缀树 + 单机迭代级调度」分层结构，通过 E2（Exploitation + Exploration）算法协同优化最长前缀复用与负载均摊[[3]](https://arxiv.org/abs/2407.00023)。
 
 路由器获知各副本前缀分布有两条路径：
 
 1. **近似滚动哈希（Approximate Prefix Routing）**：无需连接推理引擎事件流或挂载 Tokenizer，收到请求体后按固定字符-Token 估算比例切分块（如 `llm-d` 默认 64 Token 块），逐块计算滚动哈希并在路由器本地维护「块哈希 → 最近派发 Pod」的 LRU 索引。优点是零侵入、亚毫秒路由；缺点是存在驱逐漂移（不知道后端何时 LRU 淘汰了块）、字符块与真实 Token 块错位以及多路由实例状态分裂。
-2. **精确事件索引（Precise KVEvents Indexer）**：推理引擎（vLLM/SGLang）在写入（`BlockStored`）与驱逐物理块时经 ZeroMQ 推送轻量 `KVEvents`[[15]](https://github.com/llm-d/llm-d-router)[[18]](https://github.com/vllm-project/vllm/pull/51899)。路由器侧索引器结合真实 Token ID 维护全局精确块位置（含 L1/L2/L3 分层标记），消除假命中；代价是增加 ZMQ 订阅拓扑与事件传播延迟治理复杂度。
+2. **精确事件索引（Precise KVEvents Indexer）**：推理引擎（vLLM/SGLang）在写入（`BlockStored`）与驱逐物理块时经 ZeroMQ 推送轻量 `KVEvents`[[5]](https://github.com/llm-d/llm-d-router)[[7]](https://github.com/vllm-project/vllm/pull/51899)。路由器侧索引器结合真实 Token ID 维护全局精确块位置（含 L1/L2/L3 分层标记），消除假命中；代价是增加 ZMQ 订阅拓扑与事件传播延迟治理复杂度。
 
 ![近似哈希零依赖低延迟，精确事件索引消除驱逐漂移](assets/11-kv-cache-prefix-routing/fig-05.svg)
 
@@ -132,7 +132,7 @@ $$C_{\text{rep}} = \left\lfloor \frac{98.41\text{ GiB}}{2.50\text{ GiB}} \right\
 
 主流系统将 KV 缓存组织为四层介质：L1 GPU HBM3（原地零拷贝，9,380 GB/s 有效带宽）；L2 主机 DRAM（PCIe Gen4/Gen5 DMA）；L2.5 本地 NVMe SSD（常需多盘 RAID-0 或 GPUDirect Storage）；L3 跨机分布式 KV 池（RDMA 或 TCP）。
 
-USENIX ATC 2024 的 CachedAttention 提出逐层异步预取与回写流水线（算第 $`l`$ 层时经 PCIe 预载第 $`l+1`$ 层 KV）及位置编码解耦截断，在多轮对话上将 TTFT 降幅推至最高 87%、Prefill 吞吐提至最高 7.8 倍[[8]](https://arxiv.org/abs/2403.19708)。SGLang HiCache 将 GPU 显存、主机内存与分布式存储分别定为 L1、L2、L3，并明确 `--hicache-ratio` / `--hicache-size` 只扩大单机私有 L2，跨实例复用依赖 `--hicache-storage-backend` 接入的 L3[[5]](https://docs.sglang.io/docs/advanced_features/hicache_design)。Moonshot AI 与清华大学在 USENIX FAST 2025（最佳论文）发表的 Mooncake 将集群闲置 CPU、DRAM、SSD 与网卡池化为全局分布式 KVCache，在 Kimi 真实生产轨迹测试中把满足 SLO 的有效请求容量提升 59%–498%[[6]](https://www.usenix.org/conference/fast25/presentation/qin)[[7]](https://arxiv.org/abs/2407.00079)。LMCache 则作为引擎无关 KV 管理层，提供进程内（in-process）与独立守护进程（multiprocess）两种接入模式，后端支持 `/dev/dax`、文件系统、原生 Redis/Valkey（RESP）、S3 与 CacheGen[[10]](https://docs.lmcache.ai/)[[11]](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)。底层 Redis/Valkey 与分布式 KV 存储引擎细节外链 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，无损 RDMA 网络见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)。
+USENIX ATC 2024 的 CachedAttention 提出逐层异步预取与回写流水线（算第 $`l`$ 层时经 PCIe 预载第 $`l+1`$ 层 KV）及位置编码解耦截断，在多轮对话上将 TTFT 降幅推至最高 87%、Prefill 吞吐提至最高 7.8 倍[[16]](https://arxiv.org/abs/2403.19708)。SGLang HiCache 将 GPU 显存、主机内存与分布式存储分别定为 L1、L2、L3，并明确 `--hicache-ratio` / `--hicache-size` 只扩大单机私有 L2，跨实例复用依赖 `--hicache-storage-backend` 接入的 L3[[14]](https://docs.sglang.io/docs/advanced_features/hicache_design)。Moonshot AI 与清华大学在 USENIX FAST 2025（最佳论文）发表的 Mooncake 将集群闲置 CPU、DRAM、SSD 与网卡池化为全局分布式 KVCache，在 Kimi 真实生产轨迹测试中把满足 SLO 的有效请求容量提升 59%–498%[[17]](https://www.usenix.org/conference/fast25/presentation/qin)[[18]](https://arxiv.org/abs/2407.00079)。LMCache 则作为引擎无关 KV 管理层，提供进程内（in-process）与独立守护进程（multiprocess）两种接入模式，后端支持 `/dev/dax`、文件系统、原生 Redis/Valkey（RESP）、S3 与 CacheGen[[15]](https://docs.lmcache.ai/)[[19]](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)。底层 Redis/Valkey 与分布式 KV 存储引擎细节外链 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，无损 RDMA 网络见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)。
 
 ### 3.2 算例 2：带宽-算力盈亏平衡公式与四类模型拐点
 
@@ -172,7 +172,7 @@ $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}
 
 ![100GbE 8 路争抢和 25GbE TCP 在 32K 内均慢于直接重算](assets/11-kv-cache-prefix-routing/fig-07.svg)
 
-破局手段有两条：其一引入传输压缩，ACM SIGCOMM 2024 的 CacheGen 利用 KV 邻近 Token 局部性与层间量化敏感度差异做定制算术编码，将带宽需求压低 3.5–4.3 倍，并按实时网络带宽动态调整压缩等级或回退本地重算，把 TTFT 降低 3.2–3.7 倍[[9]](https://arxiv.org/abs/2310.07240)；其二在卸载客户端配置最小卸载长度门控与拉取超时熔断，一旦实测单流吞吐跌破 $`\text{BW}_{\min}(S)`$，立刻跳过远端拉取直走 GPU 重算。同时，L3 回灌 GPU 往往需要经过 L2 主机内存暂存，若暂存层水位告急且驱逐步长过小，就会出现第 5.3 节的静默回退重算与丢块故障。
+破局手段有两条：其一引入传输压缩，ACM SIGCOMM 2024 的 CacheGen 利用 KV 邻近 Token 局部性与层间量化敏感度差异做定制算术编码，将带宽需求压低 3.5–4.3 倍，并按实时网络带宽动态调整压缩等级或回退本地重算，把 TTFT 降低 3.2–3.7 倍[[20]](https://arxiv.org/abs/2310.07240)；其二在卸载客户端配置最小卸载长度门控与拉取超时熔断，一旦实测单流吞吐跌破 $`\text{BW}_{\min}(S)`$，立刻跳过远端拉取直走 GPU 重算。同时，L3 回灌 GPU 往往需要经过 L2 主机内存暂存，若暂存层水位告急且驱逐步长过小，就会出现第 5.3 节的静默回退重算与丢块故障。
 
 ## 第 4 章 · 热键倾斜与路由失稳：有界负载一致性哈希与复合评分器仿真
 
@@ -180,7 +180,7 @@ $$\text{BW}_{\min}(S) = \frac{m_{\text{kv}} \cdot C_{\text{eff}}}{2 N + 2 L H S}
 
 ### 4.1 为什么纯一致性前缀哈希容易被热键过载
 
-Mirrokni、Thorup 与 Zadimoghaddam 证明，经典一致性哈希在负载均衡上不优于随机分配，即使键值均匀，将 $`n`$ 客户端映射到 $`n`$ 服务器也会出现 $`\Theta(\log n / \log\log n)`$ 热点过载[[13]](https://arxiv.org/abs/1608.01350)。叠加单热前缀倾斜后，过载直接越过排队稳态边界。
+Mirrokni、Thorup 与 Zadimoghaddam 证明，经典一致性哈希在负载均衡上不优于随机分配，即使键值均匀，将 $`n`$ 客户端映射到 $`n`$ 服务器也会出现 $`\Theta(\log n / \log\log n)`$ 热点过载[[6]](https://arxiv.org/abs/1608.01350)。叠加单热前缀倾斜后，过载直接越过排队稳态边界。
 
 以 $`N=16`$ 副本集群承受 $`\Lambda = 32.0\text{ req/s}`$（均摊 2.0 req/s/副本）为例：8,192 前缀 + 512 提问在 4×H100 副本上计入调度、批处理切换与并发 Decode 干扰后，仿真等效 Prefill 槽位占用时间为冷未命中 695 ms（1.44 req/s）、热命中 115 ms（8.70 req/s），对应第 1 章纯算力基线 671.1 ms / 42.3 ms。当 1 条热前缀占 40% 流量（12.8 req/s）、余下 60%（19.2 req/s）分散在 400 个温前缀时，纯哈希把 $`12.8 + 19.2/16 = 14.0\text{ req/s}`$ 全部灌入唯一热副本，负载因子：
 
@@ -190,7 +190,7 @@ $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 
 ### 4.2 算例 3：40% 热键倾斜下五种路由策略的离散事件仿真
 
-`calc/11.py` 构造了 16 副本离散事件仿真器：全周期 120 s，前 20 s 预热，后 100 s 评估 3,057 条泊松请求；每副本设 39 个 8K 前缀 LRU 容量，单请求活跃占用含 Prefill 耗时及 2.0 s Decode 驻留，Goodput 要求 $`\text{TTFT} \le 2.0\text{ s}`$。同口径对比五套策略：无状态轮询、纯前缀哈希、有界负载一致性哈希、实时 EPP 复合评分器以及带 1.5 s 遥测滞后的 EPP 评分器。有界负载按 Mirrokni 等人[[13]](https://arxiv.org/abs/1608.01350)设 $`C_{\text{cap}} = \max(4, \lceil c \cdot (L_{\text{total}} + 1) / N \rceil)`$ 顺时针线性溢出；EPP 复合评分采用 $`\text{Score}(i) = w_{\text{cache}} \cdot \text{hit}(i) - w_{\text{load}} \cdot \text{load\_norm}(i)`$。
+`calc/11.py` 构造了 16 副本离散事件仿真器：全周期 120 s，前 20 s 预热，后 100 s 评估 3,057 条泊松请求；每副本设 39 个 8K 前缀 LRU 容量，单请求活跃占用含 Prefill 耗时及 2.0 s Decode 驻留，Goodput 要求 $`\text{TTFT} \le 2.0\text{ s}`$。同口径对比五套策略：无状态轮询、纯前缀哈希、有界负载一致性哈希、实时 EPP 复合评分器以及带 1.5 s 遥测滞后的 EPP 评分器。有界负载按 Mirrokni 等人[[6]](https://arxiv.org/abs/1608.01350)设 $`C_{\text{cap}} = \max(4, \lceil c \cdot (L_{\text{total}} + 1) / N \rceil)`$ 顺时针线性溢出；EPP 复合评分采用 $`\text{Score}(i) = w_{\text{cache}} \cdot \text{hit}(i) - w_{\text{load}} \cdot \text{load\_norm}(i)`$。
 
 | 路由策略（$`N=16`$，32 req/s，40% 热键） | 命中率 | TTFT P50 (ms) | TTFT P95 (ms) | TTFT P99 (ms) | Goodput (≤2 s) | 最热副本占比 | 最热副本利用率 | 负载 Gini |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -230,24 +230,24 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 2026 年 8 月至 10 月，vLLM 连续合并两项核心修复 PR，披露了多租户与动态 LoRA 场景下的两起静默跨权重 KV 污染缺陷。
 
-第一起由 PR #51899 记录，该 PR 于 2026 年 8 月 11 日提交、9 月 30 日合并关闭，修复 Issue #44701[[18]](https://github.com/vllm-project/vllm/pull/51899)。此前块哈希把 LoRA 适配器名、`cache_salt`、多模态标识符与 `prompt_embeds` 摘要混拼进无类型标签的 `extra_keys` 元组。当一条 LoRA 请求指定适配器名 `foo`，而另一条基础模型请求传入 `cache_salt="foo"` 且前缀 Token 相同，二者会算出完全一致的首块哈希，导致一方直接复用另一方权重算出的 KV 块，调用方仅凭指定 `cache_salt` 即可撞进特定 LoRA 命名空间。修复方案为四类键加上显式源标签：`("lora", name)`、`("cache_salt", salt)`、`("mm", identifier, offset)` 与 `("prompt_embeds", digest)`[[18]](https://github.com/vllm-project/vllm/pull/51899)。
+第一起由 PR #51899 记录，该 PR 于 2026 年 8 月 11 日提交、9 月 30 日合并关闭，修复 Issue #44701[[7]](https://github.com/vllm-project/vllm/pull/51899)。此前块哈希把 LoRA 适配器名、`cache_salt`、多模态标识符与 `prompt_embeds` 摘要混拼进无类型标签的 `extra_keys` 元组。当一条 LoRA 请求指定适配器名 `foo`，而另一条基础模型请求传入 `cache_salt="foo"` 且前缀 Token 相同，二者会算出完全一致的首块哈希，导致一方直接复用另一方权重算出的 KV 块，调用方仅凭指定 `cache_salt` 即可撞进特定 LoRA 命名空间。修复方案为四类键加上显式源标签：`("lora", name)`、`("cache_salt", salt)`、`("mm", identifier, offset)` 与 `("prompt_embeds", digest)`[[7]](https://github.com/vllm-project/vllm/pull/51899)。
 
-第二起由 PR #59335 记录，于 2026 年 9 月 30 日提交、10 月 1 日合并关闭，关联 Issue #42125 与 #30931[[19]](https://github.com/vllm-project/vllm/pull/59335)。即便加上 `"lora"` 标签，块哈希仍只认适配器名 `name`：若卸载后以同名重载新路径权重或调用 `load_inplace` 重指向，后续请求会持续复用旧适配器 KV 直至块被驱逐。PR #59335 将键改为 `("lora", name, path)`，既保持跨实例确定性又不增加请求路径文件 I/O，同时提醒在相同路径原地覆写文件仍需更换带版本号的路径规避[[19]](https://github.com/vllm-project/vllm/pull/59335)。两项 PR 均注明，块哈希变更会使旧版持久化到外部存储（LMCache / Mooncake）的带额外键 KV 在升级后全部失效未命中，灰度滚动升级时需预留 Prefill 余量[[18]](https://github.com/vllm-project/vllm/pull/51899)[[19]](https://github.com/vllm-project/vllm/pull/59335)。
+第二起由 PR #59335 记录，于 2026 年 9 月 30 日提交、10 月 1 日合并关闭，关联 Issue #42125 与 #30931[[8]](https://github.com/vllm-project/vllm/pull/59335)。即便加上 `"lora"` 标签，块哈希仍只认适配器名 `name`：若卸载后以同名重载新路径权重或调用 `load_inplace` 重指向，后续请求会持续复用旧适配器 KV 直至块被驱逐。PR #59335 将键改为 `("lora", name, path)`，既保持跨实例确定性又不增加请求路径文件 I/O，同时提醒在相同路径原地覆写文件仍需更换带版本号的路径规避[[8]](https://github.com/vllm-project/vllm/pull/59335)。两项 PR 均注明，块哈希变更会使旧版持久化到外部存储（LMCache / Mooncake）的带额外键 KV 在升级后全部失效未命中，灰度滚动升级时需预留 Prefill 余量[[7]](https://github.com/vllm-project/vllm/pull/51899)[[8]](https://github.com/vllm-project/vllm/pull/59335)。
 
 ### 5.2 【公开事件·审计报告】SGLang PR #24198（2026 年 5–8 月）：RadixCache 命中切分路径漏传 FP8 KV 缩放因子致静默乱码
 
-2026 年 5 月 1 日提交、8 月 19 日因同项修复已于 8 月 10 日经 PR #34217 合入主干而关闭的 SGLang PR #24198（关联 Issue #19603）暴露了 FP8 KV 量化叠加 RadixCache 命中路径的静默数值损坏[[20]](https://github.com/sgl-project/sglang/pull/24198)。启用 `--kv-cache-dtype fp8_e4m3` 与 FlashInfer 后端时，RadixCache 命中会让 `forward_extend()` 将注意力切分为两段：新增后缀走 ragged 路径，已缓存前缀走 paged 路径（`prefill_wrapper_paged.forward_return_lse()`）。2025 年 4 月补传 KV 缩放因子的提交（`2695ab053`）覆盖了非 ragged paged 与 Decode 路径，却遗漏了更早提交（`99ec439da`）引入的 ragged+paged 切分路径[[20]](https://github.com/sgl-project/sglang/pull/24198)。
+2026 年 5 月 1 日提交、8 月 19 日因同项修复已于 8 月 10 日经 PR #34217 合入主干而关闭的 SGLang PR #24198（关联 Issue #19603）暴露了 FP8 KV 量化叠加 RadixCache 命中路径的静默数值损坏[[9]](https://github.com/sgl-project/sglang/pull/24198)。启用 `--kv-cache-dtype fp8_e4m3` 与 FlashInfer 后端时，RadixCache 命中会让 `forward_extend()` 将注意力切分为两段：新增后缀走 ragged 路径，已缓存前缀走 paged 路径（`prefill_wrapper_paged.forward_return_lse()`）。2025 年 4 月补传 KV 缩放因子的提交（`2695ab053`）覆盖了非 ragged paged 与 Decode 路径，却遗漏了更早提交（`99ec439da`）引入的 ragged+paged 切分路径[[9]](https://github.com/sgl-project/sglang/pull/24198)。
 
-其线上表现极具迷惑性：首条冷请求未走缓存切分分支，返回完全正确结果；任何共享前缀的次条及后续命中请求因 paged 路径缺失 `k_scale=layer.k_scale_float` 与 `v_scale=layer.v_scale_float`，读回的 FP8 KV 未还原缩放除法，零报错、零崩溃地以 HTTP 200 输出重复或错乱文本[[20]](https://github.com/sgl-project/sglang/pull/24198)。补传两个参数后，在 Qwen3.6-27B-FP8 上验证超过 182K 缓存 Token 恢复连贯输出[[20]](https://github.com/sgl-project/sglang/pull/24198)。单次冷跑评测无法发现此类命中路径缺陷，涉及 KV 量化或注意内核变更时，发布校验（联动 [AI-15](./15-quantization-drift-eval-gates.md)）应对相同共享长前缀连发两次请求，核验冷未命中与热命中输出一致。
+其线上表现极具迷惑性：首条冷请求未走缓存切分分支，返回完全正确结果；任何共享前缀的次条及后续命中请求因 paged 路径缺失 `k_scale=layer.k_scale_float` 与 `v_scale=layer.v_scale_float`，读回的 FP8 KV 未还原缩放除法，零报错、零崩溃地以 HTTP 200 输出重复或错乱文本[[9]](https://github.com/sgl-project/sglang/pull/24198)。补传两个参数后，在 Qwen3.6-27B-FP8 上验证超过 182K 缓存 Token 恢复连贯输出[[9]](https://github.com/sgl-project/sglang/pull/24198)。单次冷跑评测无法发现此类命中路径缺陷，涉及 KV 量化或注意内核变更时，发布校验（联动 [AI-15](./15-quantization-drift-eval-gates.md)）应对相同共享长前缀连发两次请求，核验冷未命中与热命中输出一致。
 
 ### 5.3 【公开事件·审计报告】LMCache Issue #7340（2026 年 12 月）：L1 主机内存近满时加载静默退化重算与分块静默丢失
 
-2026 年 12 月 9 日提交的 LMCache Issue #7340 揭示了多级卸载中间暂存层的容量失配隐患[[21]](https://github.com/LMCache/LMCache/issues/7340)。现场为 LMCache MP server（`0.5.7.dev0`）配 Valkey L2 后端与 8×B200 vLLM 集群，主机内存 L1 配额 255 GB，单条 512K–1M 超长提示词 KV 体积在混合管理器下为 34–65.5 GB（关闭时高达 250 GB）。驱逐配置设为 `--eviction-trigger-watermark 0.98` 与 `--eviction-ratio 0.2`，单次驱逐仅腾出约 51 GB，装不下 1 条 1M 上下文请求[[21]](https://github.com/LMCache/LMCache/issues/7340)。
+2026 年 12 月 9 日提交的 LMCache Issue #7340 揭示了多级卸载中间暂存层的容量失配隐患[[10]](https://github.com/LMCache/LMCache/issues/7340)。现场为 LMCache MP server（`0.5.7.dev0`）配 Valkey L2 后端与 8×B200 vLLM 集群，主机内存 L1 配额 255 GB，单条 512K–1M 超长提示词 KV 体积在混合管理器下为 34–65.5 GB（关闭时高达 250 GB）。驱逐配置设为 `--eviction-trigger-watermark 0.98` 与 `--eviction-ratio 0.2`，单次驱逐仅腾出约 51 GB，装不下 1 条 1M 上下文请求[[10]](https://github.com/LMCache/LMCache/issues/7340)。
 
-当 L1 接近写满时，系统无报错地发生两类静默退化[[21]](https://github.com/LMCache/LMCache/issues/7340)：
+当 L1 接近写满时，系统无报错地发生两类静默退化[[10]](https://github.com/LMCache/LMCache/issues/7340)：
 
 1. **L2 命中加载静默回退全量重算**：从 Valkey L2 拉回 KV 需要先在 L1 申请暂存空间；分配失败后 LMCache 直接上报未命中，vLLM 随即把已完整存于 L2 的 512K 上下文整段重算，仅在分层日志留下 `l1_alloc_failed: 64`。
-2. **连续写入静默丢弃尾部块**：连续写入大提示词记录 `Failed to batched allocate ... short by N blocks`，装不进 L1 的块未抵达 L2，导致随后 5 次 512K 加载中有 3 次只拿到残缺前缀；测试中每次读写前手动清空 L1 后，512K 与 1M 负载全部达成 10/10 完整命中[[21]](https://github.com/LMCache/LMCache/issues/7340)。
+2. **连续写入静默丢弃尾部块**：连续写入大提示词记录 `Failed to batched allocate ... short by N blocks`，装不进 L1 的块未抵达 L2，导致随后 5 次 512K 加载中有 3 次只拿到残缺前缀；测试中每次读写前手动清空 L1 后，512K 与 1M 负载全部达成 10/10 完整命中[[10]](https://github.com/LMCache/LMCache/issues/7340)。
 
 由此可见，中间暂存层（L2 DRAM / LMCache L1）的实时可用余量不能按平均请求体积估算，而需覆盖并发预取最大单请求体积加全部在途异步写回量，且单次驱逐释放量大于最大单条上下文体积，并将 `l1_alloc_failed` 接入指标告警。
 
@@ -260,18 +260,18 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 ## 第 6 章 · Runbook：KV Cache 分级复用与 Prefix-Aware 路由排障清单
 
-以下 12 条检查项对齐 4×H100 Llama 3.1 70B BF16（TP=4）基线与 vLLM Prometheus 口径[[4]](https://docs.vllm.ai/en/stable/usage/metrics/)（Counter 导出通常带 `_total` 后缀）；其它模型或卡型先运行 `python3 calc/11.py` 重算容量与盈亏带宽。
+以下 12 条检查项对齐 4×H100 Llama 3.1 70B BF16（TP=4）基线与 vLLM Prometheus 口径[[21]](https://docs.vllm.ai/en/stable/usage/metrics/)（Counter 导出通常带 `_total` 后缀）；其它模型或卡型先运行 `python3 calc/11.py` 重算容量与盈亏带宽。
 
-- [ ] **1. 核查集群与单副本前缀命中率**：PromQL `sum(increase(vllm:prefix_cache_hits[5m])) / clamp_min(sum(increase(vllm:prefix_cache_queries[5m])), 1)` 并按 `by (instance)` 拆方差[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[4]](https://docs.vllm.ai/en/stable/usage/metrics/)。多轮/共享提示业务命中低于 50% 或随扩容趋近 $`1/N`$ 时，排查无状态轮询与头部动态字段。
+- [ ] **1. 核查集群与单副本前缀命中率**：PromQL `sum(increase(vllm:prefix_cache_hits[5m])) / clamp_min(sum(increase(vllm:prefix_cache_queries[5m])), 1)` 并按 `by (instance)` 拆方差[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)[[21]](https://docs.vllm.ai/en/stable/usage/metrics/)。多轮/共享提示业务命中低于 50% 或随扩容趋近 $`1/N`$ 时，排查无状态轮询与头部动态字段。
 - [ ] **2. 审计 1-Token 失效模式与逐请求命中明细**：灰度开启 `--enable-prompt-tokens-details`，抽查响应 `usage.prompt_tokens_details.cached_tokens`[[2]](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)。共享 4K–8K 提示的 `cached_tokens` 持续低于 64 时，逐 Token 比对同源请求，将时间戳（截断到分钟/小时）、随机 ID 与乱序工具列表移至提示词末尾。
 - [ ] **3. 监控单副本热点倾斜与负载 Gini**：PromQL `max(rate(vllm:request_success[1m])) / avg(rate(vllm:request_success[1m]))` 及 `max(vllm:num_requests_waiting) - median(vllm:num_requests_waiting)`。最热副本超均值 2.5 倍或排队高出中位数 5 条以上时，立即启用有界负载溢出（起步 $`c=1.25\text{–}1.50`$）或提高队列惩罚权重。
 - [ ] **4. 校准有界负载因子 c 防过度溢出**：若热副本利用率低于 65% 但集群命中率较预期低 15 个百分点以上、P50 抬头，说明 $`c`$ 过紧（≤ 1.15）导致温前缀过度溢出；按 0.25 步长放宽至 1.50–2.00，同时控制最热副本利用率 ≤ 75%。
 - [ ] **5. 排查 EPP 遥测滞后羊群效应**：比对网关路由日志与 `vllm:num_requests_waiting` 波形。若多副本交替出现 1–2 秒周期排队尖刺且 P99 超 P50 五倍以上，将指标刷新压至 ≤ 200 ms，并在路由器本地启用「派发即递增在途计数」实时抵扣。
 - [ ] **6. 核对单副本空闲前缀预算与活跃 KV 水位**：核算 `70% × 净余 KV 池 / 单前缀体积`（4×H100 70B 约 39 个 8K 前缀），监测 `max by (instance) (vllm:kv_cache_usage_perc)`。活跃占用长期超 80% 会急剧缩短前缀驻留窗口，联动 [AI-09](./09-inference-queueing-kv-memory.md) 收敛 `max_num_seqs` 或扩容副本。
 - [ ] **7. 启用多级卸载前做带宽-算力盈亏对账**：运行 `python3 calc/11.py` 算出 P50/P90 提示长度下的 $`\text{BW}_{\min}(S)`$（70B BF16 4K 需 4.42 GB/s、MoE-16B FP8 4K 需 29.91 GB/s），再多并发压测目标介质的单流有效吞吐。实测低于 $`1.3 \times \text{BW}_{\min}(S)`$ 时，关闭该介质低长度卸载并设最小卸载长度门槛（如 ≥ 16K/32K）。
-- [ ] **8. 监控外部缓存命中率与拉取退化**：PromQL 对比 `vllm:external_prefix_cache_hits / vllm:external_prefix_cache_queries`[[4]](https://docs.vllm.ai/en/stable/usage/metrics/) 与 `vllm:request_prefill_time_seconds` P99。外部命中高但 Prefill P99 超越本地重算基线时，排查网卡丢包、PFC 暂停帧（[NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）或单 NIC 并发争抢，必要时降级关闭远端拉取。
+- [ ] **8. 监控外部缓存命中率与拉取退化**：PromQL 对比 `vllm:external_prefix_cache_hits / vllm:external_prefix_cache_queries`[[21]](https://docs.vllm.ai/en/stable/usage/metrics/) 与 `vllm:request_prefill_time_seconds` P99。外部命中高但 Prefill P99 超越本地重算基线时，排查网卡丢包、PFC 暂停帧（[NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）或单 NIC 并发争抢，必要时降级关闭远端拉取。
 - [ ] **9. 审计多级卸载暂存层容量与驱逐步长**：检查主机内存配额与 `eviction_trigger_watermark × eviction_ratio` 单次释放量，确保单次释放 ≥ 2 × 最大单请求 KV 体积、空闲区覆盖全部并发预取加在途写回；为日志 `l1_alloc_failed` 与 `Failed to batched allocate` 配硬告警（防第 5.3 节 Issue #7340 静默退化）。
-- [ ] **10. 审计跨租户与 LoRA 哈希隔离及升级窗口**：核查 `--prefix-caching-hash-algo` 为 `sha256` 或 `sha256_cbor`（跨机共享优先 `sha256_cbor`）[[3]](https://docs.vllm.ai/en/stable/design/prefix_caching/)；多租户网关注入不可伪造 `cache_salt`；确认版本含源标签（PR #51899）与 LoRA 路径（PR #59335）修复，动态更新 LoRA 换新版本号路径不原地覆写，升级变更块哈希前预留冷缓存余量。
+- [ ] **10. 审计跨租户与 LoRA 哈希隔离及升级窗口**：核查 `--prefix-caching-hash-algo` 为 `sha256` 或 `sha256_cbor`（跨机共享优先 `sha256_cbor`）[[13]](https://docs.vllm.ai/en/stable/design/prefix_caching/)；多租户网关注入不可伪造 `cache_salt`；确认版本含源标签（PR #51899）与 LoRA 路径（PR #59335）修复，动态更新 LoRA 换新版本号路径不原地覆写，升级变更块哈希前预留冷缓存余量。
 - [ ] **11. 执行双请求冷热一致质量回归校验机制**：启用 `--kv-cache-dtype fp8`、升级 FlashInfer 或部署混合 Mamba 模型前，对同一共享长前缀连发两次请求（首冷未命中、次热命中且 `cached_tokens > 0`），校验输出一致（拦截第 5.2 节 SGLang PR #24198 一类静默乱码）。
 - [ ] **12. 审校非自回归模型的前缀缓存开关**：双向编码器、重排模型（Reranker）与 CLIP 视觉编码器部署前确认关闭前缀缓存与分块预填充，防止预热或首 Token 缓存破坏双向全注意力语义。
 
@@ -294,43 +294,43 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 
 [2] vLLM Authors. Automatic Prefix Caching — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)
 
-[3] vLLM Authors. Automatic Prefix Caching Design — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/design/prefix_caching/](https://docs.vllm.ai/en/stable/design/prefix_caching/)
+[3] Vikranth Srivatsa, Zijian He, Reyna Abhyankar, Dongming Li, Yiying Zhang. Preble: Efficient Distributed Prompt Scheduling for LLM Serving. arXiv:2407.00023 (2024) [https://arxiv.org/abs/2407.00023](https://arxiv.org/abs/2407.00023)
 
-[4] vLLM Authors. Production Metrics — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
+[4] Kubernetes SIG Network. Kubernetes Gateway API Inference Extension Documentation (2026) [https://gateway-api-inference-extension.sigs.k8s.io/](https://gateway-api-inference-extension.sigs.k8s.io/)
 
-[5] SGLang Team. HiCache System Design and Optimization — SGLang Documentation (2026) [https://docs.sglang.io/docs/advanced_features/hicache_design](https://docs.sglang.io/docs/advanced_features/hicache_design)
+[5] llm-d Contributors. llm-d Router: The intelligent entry point for inference requests. GitHub Repository (2026) [https://github.com/llm-d/llm-d-router](https://github.com/llm-d/llm-d-router)
 
-[6] Ruoyu Qin, Zheming Li, Weiran He, Jialei Cui, Feng Ren, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot. USENIX FAST '25 (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
+[6] Vahab Mirrokni, Mikkel Thorup, Morteza Zadimoghaddam. Consistent Hashing with Bounded Loads. SODA '18, arXiv:1608.01350 (2018) [https://arxiv.org/abs/1608.01350](https://arxiv.org/abs/1608.01350)
 
-[7] Ruoyu Qin, Zheming Li, Weiran He, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving. arXiv:2407.00079 (2024) [https://arxiv.org/abs/2407.00079](https://arxiv.org/abs/2407.00079)
+[7] vLLM Contributors. PR #51899: [Core][BugFix] Tag prefix-cache extra keys by source. GitHub (2026) [https://github.com/vllm-project/vllm/pull/51899](https://github.com/vllm-project/vllm/pull/51899)
 
-[8] Bin Gao, Zhuomin He, Puru Sharma, Qingxuan Kang, Djordje Jevdjic, Junbo Deng, Xingkun Yang, Zhou Yu, Pengfei Zuo. Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention. USENIX ATC '24, arXiv:2403.19708 (2024) [https://arxiv.org/abs/2403.19708](https://arxiv.org/abs/2403.19708)
+[8] vLLM Contributors. PR #59335: [Core] Include the LoRA path in prefix-cache block hashes. GitHub (2026) [https://github.com/vllm-project/vllm/pull/59335](https://github.com/vllm-project/vllm/pull/59335)
 
-[9] Yuhan Liu, Hanchen Li, Yihua Cheng, Siddhant Ray, Yuyang Huang, Qizheng Zhang, Kuntai Du, Jiayi Yao, Shan Lu, Ganesh Ananthanarayanan, Michael Maire, Henry Hoffmann, Ari Holtzman, Junchen Jiang. CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving. ACM SIGCOMM '24, arXiv:2310.07240 (2024) [https://arxiv.org/abs/2310.07240](https://arxiv.org/abs/2310.07240)
+[9] SGLang Contributors. PR #24198: fix: pass KV scales to paged attention in ragged+paged split path. GitHub (2026) [https://github.com/sgl-project/sglang/pull/24198](https://github.com/sgl-project/sglang/pull/24198)
 
-[10] LMCache Team. Welcome to LMCache — Official Documentation (2026) [https://docs.lmcache.ai/](https://docs.lmcache.ai/)
+[10] LMCache Contributors. Issue #7340: [MP] When host memory is nearly full, loads silently become recomputes and stores silently lose chunks. GitHub (2026) [https://github.com/LMCache/LMCache/issues/7340](https://github.com/LMCache/LMCache/issues/7340)
 
-[11] LMCache Team. Using Different Storage Backends — LMCache Documentation (2026) [https://docs.lmcache.ai/kv_cache/storage_backends/index.html](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)
+[11] Meta / NousResearch Mirror. Meta-Llama-3.1-70B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)
 
-[12] Vikranth Srivatsa, Zijian He, Reyna Abhyankar, Dongming Li, Yiying Zhang. Preble: Efficient Distributed Prompt Scheduling for LLM Serving. arXiv:2407.00023 (2024) [https://arxiv.org/abs/2407.00023](https://arxiv.org/abs/2407.00023)
+[12] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
-[13] Vahab Mirrokni, Mikkel Thorup, Morteza Zadimoghaddam. Consistent Hashing with Bounded Loads. SODA '18, arXiv:1608.01350 (2018) [https://arxiv.org/abs/1608.01350](https://arxiv.org/abs/1608.01350)
+[13] vLLM Authors. Automatic Prefix Caching Design — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/design/prefix_caching/](https://docs.vllm.ai/en/stable/design/prefix_caching/)
 
-[14] Kubernetes SIG Network. Kubernetes Gateway API Inference Extension Documentation (2026) [https://gateway-api-inference-extension.sigs.k8s.io/](https://gateway-api-inference-extension.sigs.k8s.io/)
+[14] SGLang Team. HiCache System Design and Optimization — SGLang Documentation (2026) [https://docs.sglang.io/docs/advanced_features/hicache_design](https://docs.sglang.io/docs/advanced_features/hicache_design)
 
-[15] llm-d Contributors. llm-d Router: The intelligent entry point for inference requests. GitHub Repository (2026) [https://github.com/llm-d/llm-d-router](https://github.com/llm-d/llm-d-router)
+[15] LMCache Team. Welcome to LMCache — Official Documentation (2026) [https://docs.lmcache.ai/](https://docs.lmcache.ai/)
 
-[16] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
+[16] Bin Gao, Zhuomin He, Puru Sharma, Qingxuan Kang, Djordje Jevdjic, Junbo Deng, Xingkun Yang, Zhou Yu, Pengfei Zuo. Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention. USENIX ATC '24, arXiv:2403.19708 (2024) [https://arxiv.org/abs/2403.19708](https://arxiv.org/abs/2403.19708)
 
-[17] Meta / NousResearch Mirror. Meta-Llama-3.1-70B-Instruct config.json. Hugging Face (2024) [https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)
+[17] Ruoyu Qin, Zheming Li, Weiran He, Jialei Cui, Feng Ren, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot. USENIX FAST '25 (2025) [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
 
-[18] vLLM Contributors. PR #51899: [Core][BugFix] Tag prefix-cache extra keys by source. GitHub (2026) [https://github.com/vllm-project/vllm/pull/51899](https://github.com/vllm-project/vllm/pull/51899)
+[18] Ruoyu Qin, Zheming Li, Weiran He, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu. Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving. arXiv:2407.00079 (2024) [https://arxiv.org/abs/2407.00079](https://arxiv.org/abs/2407.00079)
 
-[19] vLLM Contributors. PR #59335: [Core] Include the LoRA path in prefix-cache block hashes. GitHub (2026) [https://github.com/vllm-project/vllm/pull/59335](https://github.com/vllm-project/vllm/pull/59335)
+[19] LMCache Team. Using Different Storage Backends — LMCache Documentation (2026) [https://docs.lmcache.ai/kv_cache/storage_backends/index.html](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)
 
-[20] SGLang Contributors. PR #24198: fix: pass KV scales to paged attention in ragged+paged split path. GitHub (2026) [https://github.com/sgl-project/sglang/pull/24198](https://github.com/sgl-project/sglang/pull/24198)
+[20] Yuhan Liu, Hanchen Li, Yihua Cheng, Siddhant Ray, Yuyang Huang, Qizheng Zhang, Kuntai Du, Jiayi Yao, Shan Lu, Ganesh Ananthanarayanan, Michael Maire, Henry Hoffmann, Ari Holtzman, Junchen Jiang. CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving. ACM SIGCOMM '24, arXiv:2310.07240 (2024) [https://arxiv.org/abs/2310.07240](https://arxiv.org/abs/2310.07240)
 
-[21] LMCache Contributors. Issue #7340: [MP] When host memory is nearly full, loads silently become recomputes and stores silently lose chunks. GitHub (2026) [https://github.com/LMCache/LMCache/issues/7340](https://github.com/LMCache/LMCache/issues/7340)
+[21] vLLM Authors. Production Metrics — vLLM Stable Documentation (2026) [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
 
 ---
 

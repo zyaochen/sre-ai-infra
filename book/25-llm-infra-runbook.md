@@ -33,7 +33,7 @@ GPU 事故常在 5 分钟内演变成半小时中断，根因是顺序反了：�
 
 宿主机只要驱动可初始化、`/health` 返回 200，就可能顶着挂起恢复动作、降级 NVLink 或缩水 KV 池承接请求。任何新上架/返场节点与镜像变更必须通过三道硬校验，未过即打 `nvidia.com/gpu-quarantine=true:NoSchedule` 污点：
 
-1. **硬件健康与 Xid 154 清零**：NVIDIA Xid 目录定义 Xid 154（`GPU_RECOVERY_ACTION_CHANGED`）为伴随其他 Xid 爆发的派生恢复动作汇总（如 `Xid 154 GPU recovery action changed from 0x0 (none) to 0x2 (node Reboot Required)`，覆盖 `none`/`GPU Reset Required`/`node Reboot Required`/`Drain P2P`/`Drain and Reset`）[[1]](https://docs.nvidia.com/deploy/xid-errors/)。同次爆发若现 Xid 154，其动作覆盖单条旧 Xid 规则，且须以 `nvidia-smi -q` 与被动检查 `gpu_xid_154` 持续核验[[22]](https://docs.nvidia.com/health-validation/)；叠加物理红线：未纠正 DBE 为 0、`DCGM_FI_DEV_ROW_REMAP_FAILED == 0`、NVLink 全 `Active`、PCIe 未降级（[AI-24](./24-llm-infra-observability.md)）。
+1. **硬件健康与 Xid 154 清零**：NVIDIA Xid 目录定义 Xid 154（`GPU_RECOVERY_ACTION_CHANGED`）为伴随其他 Xid 爆发的派生恢复动作汇总（如 `Xid 154 GPU recovery action changed from 0x0 (none) to 0x2 (node Reboot Required)`，覆盖 `none`/`GPU Reset Required`/`node Reboot Required`/`Drain P2P`/`Drain and Reset`）[[1]](https://docs.nvidia.com/deploy/xid-errors/)。同次爆发若现 Xid 154，其动作覆盖单条旧 Xid 规则，且须以 `nvidia-smi -q` 与被动检查 `gpu_xid_154` 持续核验[[2]](https://docs.nvidia.com/health-validation/)；叠加物理红线：未纠正 DBE 为 0、`DCGM_FI_DEV_ROW_REMAP_FAILED == 0`、NVLink 全 `Active`、PCIe 未降级（[AI-24](./24-llm-infra-observability.md)）。
 2. **实配 KV 容量对账**：核验引擎启动日志 `Available KV cache memory` 与物理 Token 槽位，确保在目标 `max_model_len` 与峰值并发下留出 ≥ 20% 余量，阻断因残余进程或 CUDA Graph 膨胀导致的虚配上线（[AI-09](./09-inference-queueing-kv-memory.md)）。
 3. **拓扑对齐与变更冻结**：多卡 TP=4/8 与分布式训练须位于同一 NVLink 域与 IB Rail（[AI-03](./03-topology-aware-placement.md)）。P0/P1 告警拉响后同步触发变更冻结，暂停权重滚发、Kueue 配额调整、DaemonSet 升级与无预热盲目扩容（对象存储冷启需 162.6–219.6 s，急性期盲扩只会抢占存储带宽拖慢存量恢复）。
 
@@ -137,13 +137,13 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 
 ## 第 2 章 · 「开始症状 → 首条命令 → 排查迁移」决策树：八类症状首查三联与噪声最大深度校正
 
-本章把线上异常归并为八类可外部直觉感知的起始症状，逐类给出首条 `kubectl`、DCGM PromQL、vLLM `/metrics`[[11]](https://docs.vllm.ai/en/stable/usage/metrics/) 查询及二分定位点，再用信息论定量校正有噪排查的最大深度。
+本章把线上异常归并为八类可外部直觉感知的起始症状，逐类给出首条 `kubectl`、DCGM PromQL、vLLM `/metrics`[[3]](https://docs.vllm.ai/en/stable/usage/metrics/) 查询及二分定位点，再用信息论定量校正有噪排查的最大深度。
 
 ### 2.1 八类症状总览与跨版本指标约定
 
 ![八类线上症状经首查三联命令在三步内定界到故障域](assets/25-llm-infra-runbook/fig-03.svg)
 
-图 3 按三大故障域收束八类症状。需注意 DCGM Exporter 4.9.0/4.10.0 将 23 项字段重命名并切换 11 项量纲（如 `SM_ACTIVE` → `SM_UTIL_RATIO`、`GPU_UTIL` → `GPU_UTIL_RATIO`、`POWER_USAGE` → `BOARD_POWER_WATTS`）[[5]](https://github.com/NVIDIA/dcgm-exporter/releases)；下述 PromQL 写法在混跑集群中可直接用 [AI-24](./24-llm-infra-observability.md) 的 `gpu:*` Recording Rules 替换。
+图 3 按三大故障域收束八类症状。需注意 DCGM Exporter 4.9.0/4.10.0 将 23 项字段重命名并切换 11 项量纲（如 `SM_ACTIVE` → `SM_UTIL_RATIO`、`GPU_UTIL` → `GPU_UTIL_RATIO`、`POWER_USAGE` → `BOARD_POWER_WATTS`）[[4]](https://github.com/NVIDIA/dcgm-exporter/releases)；下述 PromQL 写法在混跑集群中可直接用 [AI-24](./24-llm-infra-observability.md) 的 `gpu:*` Recording Rules 替换。
 
 ### 2.2 八类起始症状首查三联与二分迁移
 
@@ -158,7 +158,7 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 
 - **首条 `kubectl`**：`kubectl -n ai-infer get events --sort-by='.lastTimestamp' --field-selector type!=Normal | tail -n 20`
 - **DCGM PromQL**：并排 `avg by (node, gpu)(DCGM_FI_PROF_SM_ACTIVE)`、`DCGM_FI_PROF_DRAM_ACTIVE` 与 `max by (node, gpu)(max_over_time(DCGM_FI_DEV_CLOCK_THROTTLE_REASONS[5m])) > 0`（位掩码 Gauge 不可套 `rate()`；4.9/4.10 对应 `*_UTIL_RATIO` 与计数器 `rate(DCGM_FI_DEV_GPU_{POWER,THERMAL}_THROTTLE_SECONDS_TOTAL[5m]) > 0`）。
-- **vLLM `/metrics`**：拆分 `histogram_quantile(0.95, sum by (le, pod)(rate(vllm:request_queue_time_seconds_bucket[5m])))`、`time_to_first_token_seconds_bucket` 与 `inter_token_latency_seconds_bucket`[[11]](https://docs.vllm.ai/en/stable/usage/metrics/)。
+- **vLLM `/metrics`**：拆分 `histogram_quantile(0.95, sum by (le, pod)(rate(vllm:request_queue_time_seconds_bucket[5m])))`、`time_to_first_token_seconds_bucket` 与 `inter_token_latency_seconds_bucket`[[3]](https://docs.vllm.ai/en/stable/usage/metrics/)。
 - **二分定位与迁移**：① 排队近 0、TTFT/ITL 齐涨且见热/功限频或 `NVLINK_REPLAY_TOTAL` 增长 → 物理限频/互联降级，切离坏机；② `queue_time` 占 TTFT > 70% 且 `kv_cache_usage_perc > 0.85` → KV 拥塞，迁症状 ⑧ 或唤醒 Sleep L1；③ 仅 ITL 周期尖刺同步 `vllm:prompt_tokens_total` 波峰 → 长 Prefill 干扰 Decode，收紧 Chunked Prefill 或上 PD 分离（[AI-10](./10-prefill-decode-disaggregation.md)）。
 
 #### 症状 ③ 幻觉与乱码（HTTP 200 下吐异语、死循环或错乱）
@@ -180,7 +180,7 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 - **首条 `kubectl`**：`kubectl -n ai-infer logs -l role=decode --since=5m | grep -iE 'timeout|nixl|kv_load|lease|broken pipe|sigterm' | tail -n 25`
 - **DCGM PromQL**：`sum by (node)(avg_over_time(DCGM_FI_PROF_PCIE_TX_BYTES[5m]) + avg_over_time(DCGM_FI_PROF_PCIE_RX_BYTES[5m]))`（该字段为 bytes/s 的 Gauge，4.10.0 改名为 `*_BYTES_PER_SECOND`；若采累计计数器则用 `rate(DCGM_FI_PROF_PCIE_*_BYTES_TOTAL[5m])`）与 `sum by (node)(rate(DCGM_FI_DEV_PCIE_REPLAY_COUNTER[5m])) > 0`。
 - **vLLM `/metrics`**：`sum by (pod)(rate(vllm:request_success_total{finished_reason="abort"}[5m]))` 与 `e2e_request_latency_seconds_bucket` P99。
-- **二分定位与迁移**：① 首字前 504 伴重试放大 → 关网关长 Prompt 自动重试并放宽首字超时（[AI-14](./14-model-gateway-routing-fallback.md)）；② 半程 EOF 重合滚发/缩容 → 命中 `grace=30s`（截断 31.16%），停缩容并升至 `>= 120s`；③ Decode 报 `NixlConnector` 或租约过期 → 查 UCX/RDMA、`kv_load_failure_policy`（默认 `fail`[[13]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)）与 30 s 租约（迁 3.6 节）。
+- **二分定位与迁移**：① 首字前 504 伴重试放大 → 关网关长 Prompt 自动重试并放宽首字超时（[AI-14](./14-model-gateway-routing-fallback.md)）；② 半程 EOF 重合滚发/缩容 → 命中 `grace=30s`（截断 31.16%），停缩容并升至 `>= 120s`；③ Decode 报 `NixlConnector` 或租约过期 → 查 UCX/RDMA、`kv_load_failure_policy`（默认 `fail`[[5]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)）与 30 s 租约（迁 3.6 节）。
 
 #### 症状 ⑥ 量化漂移（切 FP8/INT4 或升级后长尾掉点）
 
@@ -205,13 +205,13 @@ $$J_{\text{victim}} = 12 \cdot W_{\text{tier}} + 0.15 \cdot \frac{N_{\text{kv\_k
 
 ### 2.3 有噪二分排查的最大深度算法校正
 
-值班定界本质是在 $`M`$ 个互斥根因中做带观测噪声的序贯二分搜索。`calc/25.py` 第 5 节构造了 $`M = 16`$ 类 GPU 线上根因（8 类症状各 2 类核心根因，先验权重参考 Meta Llama 3 405B 16,384×H100 集群 54 天 419 次意外中断的硬件/网络/软件实证占比[[16]](https://arxiv.org/abs/2407.21783)并融入推理运维分布，如 GPU Xid 掉卡 0.14、KV 抢占雪崩 0.13 至 SDC 0.015），香农熵 $`H(P) = -\sum p_i \log_2 p_i = 3.739\text{ bits}`$，无噪平衡深度 $`D_0 = 4`$ 步，最优 Huffman 期望深度 3.765 步（最大 6 步）。
+值班定界本质是在 $`M`$ 个互斥根因中做带观测噪声的序贯二分搜索。`calc/25.py` 第 5 节构造了 $`M = 16`$ 类 GPU 线上根因（8 类症状各 2 类核心根因，先验权重参考 Meta Llama 3 405B 16,384×H100 集群 54 天 419 次意外中断的硬件/网络/软件实证占比[[6]](https://arxiv.org/abs/2407.21783)并融入推理运维分布，如 GPU Xid 掉卡 0.14、KV 抢占雪崩 0.13 至 SDC 0.015），香农熵 $`H(P) = -\sum p_i \log_2 p_i = 3.739\text{ bits}`$，无噪平衡深度 $`D_0 = 4`$ 步，最优 Huffman 期望深度 3.765 步（最大 6 步）。
 
-当单步诊断命令以概率 $`\varepsilon \in [0, 0.5)`$ 出错（把自旋误看成满载、30 s 混叠漏检尖刺、把 HTTP 200 误判为质量正常），每步最多提供二元对称信道容量 $`C(\varepsilon) = 1 - H_2(\varepsilon)`$ 比特信息。参考 Burnashev（1976）带反馈变长编码可靠性边界[[19]](https://www.mathnet.ru/eng/ppi1706)，将误诊上限控制在 $`\delta = 0.01`$（99% 置信度）的校正最大深度为：
+当单步诊断命令以概率 $`\varepsilon \in [0, 0.5)`$ 出错（把自旋误看成满载、30 s 混叠漏检尖刺、把 HTTP 200 误判为质量正常），每步最多提供二元对称信道容量 $`C(\varepsilon) = 1 - H_2(\varepsilon)`$ 比特信息。参考 Burnashev（1976）带反馈变长编码可靠性边界[[7]](https://www.mathnet.ru/eng/ppi1706)，将误诊上限控制在 $`\delta = 0.01`$（99% 置信度）的校正最大深度为：
 
 $$D_{\max}^{\text{corr}}(M, \varepsilon, \delta) = \left\lceil \frac{\log_2 M + \log_2\!\left(\frac{1-\delta}{\delta}\right)}{1 - H_2(\varepsilon)} \right\rceil \quad (\varepsilon > 0)$$
 
-`calc/25.py` 第 5 节同步运行 10,000 次 Horstein（1963）后验中位数贝叶斯二分蒙特卡洛[[20]](https://doi.org/10.1109/TIT.1963.1057832)（每步按后验质量最接近 0.5 二分根因集合，直至最大后验 $`\ge 1-\delta`$）：
+`calc/25.py` 第 5 节同步运行 10,000 次 Horstein（1963）后验中位数贝叶斯二分蒙特卡洛[[8]](https://doi.org/10.1109/TIT.1963.1057832)（每步按后验质量最接近 0.5 二分根因集合，直至最大后验 $`\ge 1-\delta`$）：
 
 ![指标噪声从 0.25 压到 0.05，校正排障深度缩减逾七成](assets/25-llm-infra-runbook/fig-04.svg)
 
@@ -237,11 +237,11 @@ $$D_{\max}^{\text{corr}}(M, \varepsilon, \delta) = \left\lceil \frac{\log_2 M + 
 
 ### 3.1 MIG 切分与重划（8/10 · 禁热改）
 
-MIG 在硬件层将单卡划为最多 7 个带独立交叉开关、L2 与显存控制器的 GI/CI 实例[[6]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/)。操作须守三红线：① 整张物理卡先排空至零 CUDA 进程（含监控句柄），禁热切同卡空闲片；② MIG 开关仅在 Ampere（A100/A30）上存于 InfoROM 跨重启保留，从 Hopper+（H100/B200）起不再写 InfoROM、重启或卸载驱动即失效，且各代 GPU 的 GI/CI 实例布局重启均丢失，手改后务必同步节点 `nvidia.com/mig.config` 标签交 `mig-manager` 持久化；③ 核验 K8s 设备插件上报的新扩展资源名与调度请求一致（[AI-01](./01-gpu-pooling-fragmentation.md)）。
+MIG 在硬件层将单卡划为最多 7 个带独立交叉开关、L2 与显存控制器的 GI/CI 实例[[9]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/)。操作须守三红线：① 整张物理卡先排空至零 CUDA 进程（含监控句柄），禁热切同卡空闲片；② MIG 开关仅在 Ampere（A100/A30）上存于 InfoROM 跨重启保留，从 Hopper+（H100/B200）起不再写 InfoROM、重启或卸载驱动即失效，且各代 GPU 的 GI/CI 实例布局重启均丢失，手改后务必同步节点 `nvidia.com/mig.config` 标签交 `mig-manager` 持久化；③ 核验 K8s 设备插件上报的新扩展资源名与调度请求一致（[AI-01](./01-gpu-pooling-fragmentation.md)）。
 
 ### 3.2 CUDA MPS 限额调整（7/10 · 须重启守护且无故障隔离）
 
-MPS 经共享 `nvidia-cuda-mps-server` 重叠多进程 kernel 与拷贝[[7]](https://docs.nvidia.com/deploy/mps/)。调限额表须守三限制：① Legacy MPS v2 下 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 与 `CUDA_MPS_PINNED_DEVICE_MEM_LIMIT`（如 `0=24G`）启动时分层收紧，改运行中守护环境不热生效，须重启 Server（MPS v3 支持 TOML 与命名空间覆写，上线前须验兼容）；② 客户端共享显存带宽、L2 与错误域，单客户端 Xid 31 等严重异常会连带受波及同卡进程，禁 P0 推理与不可信作业混卡；③ MIG 叠用 MPS 时每实例须独立 `CUDA_MPS_PIPE_DIRECTORY`，且 MIG 模式下不支持 `EXCLUSIVE_PROCESS`。
+MPS 经共享 `nvidia-cuda-mps-server` 重叠多进程 kernel 与拷贝[[10]](https://docs.nvidia.com/deploy/mps/)。调限额表须守三限制：① Legacy MPS v2 下 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 与 `CUDA_MPS_PINNED_DEVICE_MEM_LIMIT`（如 `0=24G`）启动时分层收紧，改运行中守护环境不热生效，须重启 Server（MPS v3 支持 TOML 与命名空间覆写，上线前须验兼容）；② 客户端共享显存带宽、L2 与错误域，单客户端 Xid 31 等严重异常会连带受波及同卡进程，禁 P0 推理与不可信作业混卡；③ MIG 叠用 MPS 时每实例须独立 `CUDA_MPS_PIPE_DIRECTORY`，且 MIG 模式下不支持 `EXCLUSIVE_PROCESS`。
 
 ### 3.3 PP / TP 并行度重启与拓扑审查（9/10 · 禁热改）
 
@@ -266,13 +266,13 @@ MPS 经共享 `nvidia-cuda-mps-server` 重叠多进程 kernel 与拷贝[[7]](htt
 | 32,768 | 10.00 GiB | 4,683.2 ms | 2,804.4 ms | `SWAP` (1 条) | 2,861.7 ms | 1,462.2 ms | `SWAP` |
 | 65,536 | 20.00 GiB | 14,057.6 ms | 5,488.7 ms | `SWAP` (0 条) | 8,851.0 ms | 2,804.4 ms | `SWAP` |
 
-8K 以下坚持 vLLM V1 默认 `RECOMPUTE`；16K+ 长池启用 `kv_offloading_size`[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/)前按峰值并发扩足宿主机 RAM。
+8K 以下坚持 vLLM V1 默认 `RECOMPUTE`；16K+ 长池启用 `kv_offloading_size`[[11]](https://docs.vllm.ai/en/stable/configuration/engine_args/)前按峰值并发扩足宿主机 RAM。
 
 潮汐借卡与秒级替补可用 vLLM Sleep Mode 不退进程释放 90%+ 显存[[12]](https://docs.vllm.ai/en/stable/features/sleep_mode/)：Level 1（`POST /sleep?level=1`）权重迁 CPU RAM、弃 KV，FP8 唤醒 33.9 s（须留足权重独占内存防 OOM）；Level 2（`level=2`）权重与 KV 均弃、仅留 RoPE 等缓冲，官方 HTTP 唤醒须按三步执行：`POST /wake_up?tags=weights` → `POST /collective_rpc`（`{"method":"reload_weights"}`）→ `POST /wake_up?tags=kv_cache`（48.2 s）。硬红线：在线端点依赖 `VLLM_SERVER_DEV_MODE=1` 与 `--enable-sleep-mode`，须用 NetworkPolicy 与管理侧鉴权严格封锁，禁暴露给业务网关，休眠前必先摘流归零。
 
 ### 3.6 PD 分离配比与 NIXL/RDMA 路由重配（7/10 · 核对传输与租约）
 
-调整 vLLM `NixlConnector` 或 NVIDIA Dynamo `xPyD` 拓扑[[13]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)[[21]](https://github.com/ai-dynamo/dynamo)须验四约束：① P/D 的 `block_size` 一致，非 MLA 下遵守 Decode TP ≤ Prefill TP 等兼容限制；② 默认 UCX 后端由 `UCX_TLS`/`UCX_NET_DEVICES` 控制而非 NCCL 变量，握手基端口 `5600 + dp_rank` 防同机冲突；③ 整池注册 MR 报 `ibv_reg_dmabuf_mr`/`NIXL_ERR_BACKEND` 时降 `--gpu-memory-utilization` 或切 `UCX_TLS=tcp,cuda_copy,cuda_ipc` 保活；④ `kv_load_failure_policy` 默认 `fail`（护 Decode 延迟），不可随意改 `recompute` 且须盯紧 Prefill 30 s `kv_lease_duration` 防拥堵/多模态下租约过期脏读。
+调整 vLLM `NixlConnector` 或 NVIDIA Dynamo `xPyD` 拓扑[[5]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)[[13]](https://github.com/ai-dynamo/dynamo)须验四约束：① P/D 的 `block_size` 一致，非 MLA 下遵守 Decode TP ≤ Prefill TP 等兼容限制；② 默认 UCX 后端由 `UCX_TLS`/`UCX_NET_DEVICES` 控制而非 NCCL 变量，握手基端口 `5600 + dp_rank` 防同机冲突；③ 整池注册 MR 报 `ibv_reg_dmabuf_mr`/`NIXL_ERR_BACKEND` 时降 `--gpu-memory-utilization` 或切 `UCX_TLS=tcp,cuda_copy,cuda_ipc` 保活；④ `kv_load_failure_policy` 默认 `fail`（护 Decode 延迟），不可随意改 `recompute` 且须盯紧 Prefill 30 s `kv_lease_duration` 防拥堵/多模态下租约过期脏读。
 
 ## 第 4 章 · 被误解的十大默认配置：上线闸门必须覆写的静默放大器
 
@@ -282,18 +282,18 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 
 | # | 组件与参数 | 上游默认值 | 常见误解 | 失效机制与量化后果 | 推荐生产覆写 |
 |---:|---|---|---|---|---|
-| 1 | Kueue `waitForPodsReady.timeout` | `30m`[[10]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/) | 以为坏卡几分钟就会重排 | 单 Pod 卡死或 DRA 分配失败时配额被死占 30 min；`recoveryTimeout` 未设默认同为 30 m，阻塞同队列高优作业 | 按预热时长设 `5m–10m`，显式配 `recoveryTimeout: 3m`、`blockAdmission: true` 与指数退避 |
-| 2 | DCGM Exporter `-c` 采集间隔 | 30000 ms (30 s)[[4]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html) | 以为 Prometheus 10 s 抓取就有 10 s 精度 | 30 s 缓存致高频抓取产出 67%–83% 重复样本；8 s 瞬态脉冲漏检 73.3%，配 `for: 2m` 期望检出 150.0 s | 在线池统一配 `-c 10000`（10 s）或 15000 并与 `scrape_interval` 对齐，告警 `for: 30s` |
+| 1 | Kueue `waitForPodsReady.timeout` | `30m`[[14]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/) | 以为坏卡几分钟就会重排 | 单 Pod 卡死或 DRA 分配失败时配额被死占 30 min；`recoveryTimeout` 未设默认同为 30 m，阻塞同队列高优作业 | 按预热时长设 `5m–10m`，显式配 `recoveryTimeout: 3m`、`blockAdmission: true` 与指数退避 |
+| 2 | DCGM Exporter `-c` 采集间隔 | 30000 ms (30 s)[[15]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html) | 以为 Prometheus 10 s 抓取就有 10 s 精度 | 30 s 缓存致高频抓取产出 67%–83% 重复样本；8 s 瞬态脉冲漏检 73.3%，配 `for: 2m` 期望检出 150.0 s | 在线池统一配 `-c 10000`（10 s）或 15000 并与 `scrape_interval` 对齐，告警 `for: 30s` |
 | 3 | Runbook 可靠性指标（SLI） | HTTP `2xx` 占比 | 以为 200 OK 就是模型正常 | 乱码、异语、FP8 掉点、首字 25 s 卡顿与 SSE 半程截断在接入层全报 200（见 5.1 节） | 改四维流式 Goodput SLI：完整结束 × TTFT × ITL × 黄金探针质量通过率（[AI-13](./13-llm-slo-token-rate-limiting.md)） |
-| 4 | DCGM `GPU_UTIL` vs `SM_ACTIVE` / `TENSOR` | 看板常用 `DEV_GPU_UTIL` | 把 `GPU_UTIL=100%` 当算力打满 | NVML `nvmlUtilization_t.gpu` 仅测至少 1 kernel 驻留时间占比[[2]](https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html)，自旋照样 100%；`SM_ACTIVE` 亦计等显存 warp[[3]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) | 主看板用 DCP 四维（`SM`/`TENSOR`/`DRAM` + 功耗）并加 4.9/4.10 Recording Rules（[AI-24](./24-llm-infra-observability.md)） |
-| 5 | 显存总量口径与 vLLM `gpu_memory_utilization` | 旧版 0.90 / 现行非可扩展 0.92；可扩展 KV 1.0[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留 8%–10% 或自动探底不会 OOM | 启动即一次性向驱动预占物理显存，`FB_USED` 恒贴近上限无容量指示意义；未给多模态峰值、NCCL 或 NIXL MR 留余量 | 文本池设 0.85–0.88，多模态/NIXL 池降为 0.75–0.82；业务水位盯 `vllm:kv_cache_usage_perc` |
-| 6 | Kubernetes `livenessProbe` | `timeoutSeconds=1`, `period=10`, `failureThreshold=3`[[8]](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) | 以为 1 s 探活能最快自愈 | 长 Prefill、CUDA Graph、GC 或同步 `/metrics` 轻易阻塞 > 1 s，3 次即误杀满载副本引爆雪崩（场景 C P95 达 70.62 min） | 必配 `startupProbe`；`livenessProbe` 设 `timeoutSeconds: 10`、`period: 15`、`failureThreshold: 6` 且走无锁路径 |
-| 7 | Kubernetes `terminationGracePeriodSeconds` | 30 s[[9]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) | 以为 30 s 够跑完在途请求 | 混合流式对话 + 长推理剩余 P95 达 102.6 s、P99 达 184.5 s；默认 30 s 直接截断 31.16% 在途 SSE | 常规在线池 120 s（截断率降至 3.55%），长推理/Agent 池 300 s（0.13%），配 `preStop` 等摘流 |
-| 8 | vLLM `swap_space`（V1 改为 `kv_offloading_size`） | 旧版 V0 4 GiB/GPU；V1 移除 `--swap-space`，`kv_offloading_size` 默认 `None`（按 TP 总量计，默认 `RECOMPUTE`）[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为开了 Swap 能扛任意长上下文 | TP=1 4K BF16 仅容 3 条，TP=4 32K 仅容 1 条、64K 容 0 条，突发抢占迅速溢出 | 8K 以下坚持 `RECOMPUTE`；16K+ 长池按峰值抢占公式扩充宿主 RAM 与 Offload 限额 |
-| 9 | PyTorch NCCL 心跳与异步处理 | `HEARTBEAT_TIMEOUT_SEC` 480 s（`nccl-legacy`）；`init_process_group` 超时 600 s；`ASYNC_ERROR_HANDLING=3`[[15]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html) | 以为训练卡死会自动秒退 | 心跳 480 s 与集合超时 600 s 令千卡整群空晾 8–10 分钟；`=3` 不 abort 通信域（`torchrun` 默认覆写为 1），直接启动时在部分驱动下可能残留挂起 | 训练池收紧 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=120–180`、开 `TORCH_FR_DUMP_ON_TIMEOUT=1` 与 Flight Recorder |
-| 10 | vLLM `max_num_seqs` / `batched_tokens` | 动态默认（≥ 70 GiB 卡自动拉至 1024）[[14]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留空最省心 | 大显存卡默认放开 1,024 并发序列，无网关硬限流时把 Decode 批拉爆 ITL 尾延迟并迅速越过 KV 水位红线 | 严禁留空动态默认，按目标 ITL P99 SLO 实测显式锁定 `max_num_seqs` 与 `max_num_batched_tokens` |
+| 4 | DCGM `GPU_UTIL` vs `SM_ACTIVE` / `TENSOR` | 看板常用 `DEV_GPU_UTIL` | 把 `GPU_UTIL=100%` 当算力打满 | NVML `nvmlUtilization_t.gpu` 仅测至少 1 kernel 驻留时间占比[[16]](https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html)，自旋照样 100%；`SM_ACTIVE` 亦计等显存 warp[[17]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) | 主看板用 DCP 四维（`SM`/`TENSOR`/`DRAM` + 功耗）并加 4.9/4.10 Recording Rules（[AI-24](./24-llm-infra-observability.md)） |
+| 5 | 显存总量口径与 vLLM `gpu_memory_utilization` | 旧版 0.90 / 现行非可扩展 0.92；可扩展 KV 1.0[[11]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留 8%–10% 或自动探底不会 OOM | 启动即一次性向驱动预占物理显存，`FB_USED` 恒贴近上限无容量指示意义；未给多模态峰值、NCCL 或 NIXL MR 留余量 | 文本池设 0.85–0.88，多模态/NIXL 池降为 0.75–0.82；业务水位盯 `vllm:kv_cache_usage_perc` |
+| 6 | Kubernetes `livenessProbe` | `timeoutSeconds=1`, `period=10`, `failureThreshold=3`[[18]](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) | 以为 1 s 探活能最快自愈 | 长 Prefill、CUDA Graph、GC 或同步 `/metrics` 轻易阻塞 > 1 s，3 次即误杀满载副本引爆雪崩（场景 C P95 达 70.62 min） | 必配 `startupProbe`；`livenessProbe` 设 `timeoutSeconds: 10`、`period: 15`、`failureThreshold: 6` 且走无锁路径 |
+| 7 | Kubernetes `terminationGracePeriodSeconds` | 30 s[[19]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) | 以为 30 s 够跑完在途请求 | 混合流式对话 + 长推理剩余 P95 达 102.6 s、P99 达 184.5 s；默认 30 s 直接截断 31.16% 在途 SSE | 常规在线池 120 s（截断率降至 3.55%），长推理/Agent 池 300 s（0.13%），配 `preStop` 等摘流 |
+| 8 | vLLM `swap_space`（V1 改为 `kv_offloading_size`） | 旧版 V0 4 GiB/GPU；V1 移除 `--swap-space`，`kv_offloading_size` 默认 `None`（按 TP 总量计，默认 `RECOMPUTE`）[[11]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为开了 Swap 能扛任意长上下文 | TP=1 4K BF16 仅容 3 条，TP=4 32K 仅容 1 条、64K 容 0 条，突发抢占迅速溢出 | 8K 以下坚持 `RECOMPUTE`；16K+ 长池按峰值抢占公式扩充宿主 RAM 与 Offload 限额 |
+| 9 | PyTorch NCCL 心跳与异步处理 | `HEARTBEAT_TIMEOUT_SEC` 480 s（`nccl-legacy`）；`init_process_group` 超时 600 s；`ASYNC_ERROR_HANDLING=3`[[20]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html) | 以为训练卡死会自动秒退 | 心跳 480 s 与集合超时 600 s 令千卡整群空晾 8–10 分钟；`=3` 不 abort 通信域（`torchrun` 默认覆写为 1），直接启动时在部分驱动下可能残留挂起 | 训练池收紧 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=120–180`、开 `TORCH_FR_DUMP_ON_TIMEOUT=1` 与 Flight Recorder |
+| 10 | vLLM `max_num_seqs` / `batched_tokens` | 动态默认（≥ 70 GiB 卡自动拉至 1024）[[11]](https://docs.vllm.ai/en/stable/configuration/engine_args/) | 以为留空最省心 | 大显存卡默认放开 1,024 并发序列，无网关硬限流时把 Decode 批拉爆 ITL 尾延迟并迅速越过 KV 水位红线 | 严禁留空动态默认，按目标 ITL P99 SLO 实测显式锁定 `max_num_seqs` 与 `max_num_batched_tokens` |
 
-其中两点需在评审时重点把关：其一，Kueue `waitForPodsReady.timeout` 不可机械设成 60 s，必须略高于「扩容冷节点 + 权重加载 + Readiness」的 P95 耗时[[10]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)，配合本地 NVMe 预热压到 2 min 内再设 `5m–8m`，才不会制造「启动-超时-重排」活锁；其二，物理显存 `DCGM_FI_DEV_FB_USED` 只用于抓非预期进程泄漏，推理容量告警与弹性伸缩必须锚定引擎内部 KV 水位（[AI-24](./24-llm-infra-observability.md)）。
+其中两点需在评审时重点把关：其一，Kueue `waitForPodsReady.timeout` 不可机械设成 60 s，必须略高于「扩容冷节点 + 权重加载 + Readiness」的 P95 耗时[[14]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)，配合本地 NVMe 预热压到 2 min 内再设 `5m–8m`，才不会制造「启动-超时-重排」活锁；其二，物理显存 `DCGM_FI_DEV_FB_USED` 只用于抓非预期进程泄漏，推理容量告警与弹性伸缩必须锚定引擎内部 KV 水位（[AI-24](./24-llm-infra-observability.md)）。
 
 ## 第 5 章 · 典型案例与事故复盘：质量静默漂移、控制面放大与厂商恢复规范
 
@@ -301,7 +301,7 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 
 ### 5.1 【公开事故】Anthropic 2025 年 8–9 月三起重叠基础设施故障：HTTP 200 下的质量漂移与跨平台噪声
 
-2025 年 9 月 17 日，Anthropic 发布官方复盘《A postmortem of three recent issues》[[17]](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)，披露 2025 年 8 月初至 9 月中旬三起独立但重叠的基础设施缺陷，澄清质量下降全来自工程 bug 而非按需降质：
+2025 年 9 月 17 日，Anthropic 发布官方复盘《A postmortem of three recent issues》[[21]](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)，披露 2025 年 8 月初至 9 月中旬三起独立但重叠的基础设施缺陷，澄清质量下降全来自工程 bug 而非按需降质：
 
 1. **上下文窗口路由错配（8 月 5 日起）**：部分 Claude Sonnet 4 请求被误路由至 1M 上下文窗口服务器池，初期影响 0.8%，8 月 29 日负载均衡调整将其放大，8 月 31 日峰值小时达 16% Sonnet 4 请求受影响，约 30% Claude Code 用户至少有一条消息错路由；路由粘性使多轮对话持续退化，9 月 4 日上线修复、9 月 16–18 日全平台覆盖。
 2. **TPU 配置失误致输出损坏（8 月 25 日起）**：推至 Claude API TPU 节点的错误配置在英文回复中随机混入泰语或中文字符，8 月 25–28 日影响 Opus 4.1/4，Sonnet 4 受影响至 9 月 2 日回滚。
@@ -311,7 +311,7 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 
 ### 5.2 【公开事故】OpenAI 2024 年 12 月 11 日全球中断（4 小时 22 分钟）：遥测变更打垮控制面与运维锁死
 
-2024 年 12 月 11 日 PST 15:16 至 19:38（4 小时 22 分钟），OpenAI 旗下 ChatGPT、API 与 Sora 全线中断或严重降级，官方状态页随后发布完整复盘[[18]](https://status.openai.com/incidents/ctrsv3lwd797)。
+2024 年 12 月 11 日 PST 15:16 至 19:38（4 小时 22 分钟），OpenAI 旗下 ChatGPT、API 与 Sora 全线中断或严重降级，官方状态页随后发布完整复盘[[22]](https://status.openai.com/incidents/ctrsv3lwd797)。
 
 事故源于面向全球数百个 Kubernetes 集群的新控制面遥测服务发布。12 月 10 日在小规模 Staging 集群验收时仅看 CPU/内存未测 API Server 负载；12 月 11 日 14:23 合并、14:51–15:20 推向全网后，错误配置令每集群每台节点并发执行随规模放大的昂贵 K8s API 操作，压垮多数超大生产集群 API Server。节点本地 DNS 缓存靠旧记录撑了约 20 分钟掩盖初期异常，待缓存失效、依赖控制面的服务发现断链后，15:40 达全网最大影响。因 API Server 瘫痪，`kubectl` 回滚被完全锁死，工程师被迫靠缩减集群规模、封堵管理 API 流量并紧急扩容 API Server 后才移除故障服务并切流恢复（API 17:36 基本恢复、19:38 全模型恢复，ChatGPT/Sora 19:01 恢复）。
 
@@ -319,8 +319,8 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 
 ### 5.3 【厂商公告】NVIDIA Xid 154 恢复覆盖规则与 vLLM Sleep Mode / NIXL 安全边界
 
-- **NVIDIA Xid 154 覆盖规则**：NVIDIA 在 Xid 指南与健康校验规范中把 Xid 154（`GPU_RECOVERY_ACTION_CHANGED`）定为跨 A100/Hopper/Blackwell 的统一恢复指令通道，明确同次爆发一旦出现 Xid 154，必须以其动作（`GPU Reset Required`/`node Reboot Required`/`Drain and Reset`）覆盖单条旧 Xid 策略，配 `gpu_xid_154` 被动检查自动隔离并留存伴随 Xid 审计[[1]](https://docs.nvidia.com/deploy/xid-errors/)[[22]](https://docs.nvidia.com/health-validation/)。
-- **vLLM Sleep Mode 与 NIXL 官方边界**：vLLM 明示 HTTP `/sleep`、`/wake_up` 与 `/collective_rpc` 依赖 `VLLM_SERVER_DEV_MODE=1`，严禁暴露于不可信网络[[12]](https://docs.vllm.ai/en/stable/features/sleep_mode/)；`NixlConnector` / Dynamo 实践警示大 KV 池整块注册 RDMA MR 可能触发 `ibv_reg_dmabuf_mr` 失败（须留显存余量或备 TCP 回退），并须防范多模态/拥堵下超过 Prefill 默认 30 s `kv_lease_duration` 引发 KV 块提前释放[[13]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)[[21]](https://github.com/ai-dynamo/dynamo)。
+- **NVIDIA Xid 154 覆盖规则**：NVIDIA 在 Xid 指南与健康校验规范中把 Xid 154（`GPU_RECOVERY_ACTION_CHANGED`）定为跨 A100/Hopper/Blackwell 的统一恢复指令通道，明确同次爆发一旦出现 Xid 154，必须以其动作（`GPU Reset Required`/`node Reboot Required`/`Drain and Reset`）覆盖单条旧 Xid 策略，配 `gpu_xid_154` 被动检查自动隔离并留存伴随 Xid 审计[[1]](https://docs.nvidia.com/deploy/xid-errors/)[[2]](https://docs.nvidia.com/health-validation/)。
+- **vLLM Sleep Mode 与 NIXL 官方边界**：vLLM 明示 HTTP `/sleep`、`/wake_up` 与 `/collective_rpc` 依赖 `VLLM_SERVER_DEV_MODE=1`，严禁暴露于不可信网络[[12]](https://docs.vllm.ai/en/stable/features/sleep_mode/)；`NixlConnector` / Dynamo 实践警示大 KV 池整块注册 RDMA MR 可能触发 `ibv_reg_dmabuf_mr` 失败（须留显存余量或备 TCP 回退），并须防范多模态/拥堵下超过 Prefill 默认 30 s `kv_lease_duration` 引发 KV 块提前释放[[5]](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)[[13]](https://github.com/ai-dynamo/dynamo)。
 
 ### 5.4 【示意】128 卡 H100 在线推理池的探针自杀雪崩与三段预授权止血推演
 
@@ -358,47 +358,47 @@ GPU 软件栈由 Kubernetes、Kueue、DCGM Exporter、PyTorch/NCCL 与 vLLM 拼�
 
 [1] NVIDIA. XID Errors Deployment Guide & Xid Catalog (Xid 154) [https://docs.nvidia.com/deploy/xid-errors/](https://docs.nvidia.com/deploy/xid-errors/)
 
-[2] NVIDIA. NVML API Reference — `nvmlUtilization_t` [https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html](https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html)
+[2] NVIDIA. Health Validation — `gpu_xid_154` Node Check [https://docs.nvidia.com/health-validation/](https://docs.nvidia.com/health-validation/)
 
-[3] NVIDIA. DCGM Documentation — Feature Overview [https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)
+[3] vLLM Project. Production Metrics [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
 
-[4] NVIDIA. GPU Telemetry — DCGM Exporter [https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)
+[4] NVIDIA. DCGM Exporter GitHub Releases (4.9.0 / 4.10.0) [https://github.com/NVIDIA/dcgm-exporter/releases](https://github.com/NVIDIA/dcgm-exporter/releases)
 
-[5] NVIDIA. DCGM Exporter GitHub Releases (4.9.0 / 4.10.0) [https://github.com/NVIDIA/dcgm-exporter/releases](https://github.com/NVIDIA/dcgm-exporter/releases)
+[5] vLLM Project. `NixlConnector` Usage Guide [https://docs.vllm.ai/en/stable/features/nixl_connector_usage/](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)
 
-[6] NVIDIA. Multi-Instance GPU (MIG) User Guide [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/)
+[6] Meta Llama Team. The Llama 3 Herd of Models (Table 5). arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
-[7] NVIDIA. CUDA Multi-Process Service (MPS) Documentation [https://docs.nvidia.com/deploy/mps/](https://docs.nvidia.com/deploy/mps/)
+[7] M. V. Burnashev. Data transmission over a discrete channel with feedback. Random transmission time. Problems of Information Transmission, 12(4):250–265 (1976) [https://www.mathnet.ru/eng/ppi1706](https://www.mathnet.ru/eng/ppi1706)
 
-[8] Kubernetes Authors. Configure Liveness, Readiness and Startup Probes [https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
+[8] M. Horstein. Sequential transmission using noiseless feedback. IEEE Trans. Inf. Theory, 9(3):136–143 (1963) [https://doi.org/10.1109/TIT.1963.1057832](https://doi.org/10.1109/TIT.1963.1057832)
 
-[9] Kubernetes Authors. Pod Lifecycle — Termination of Pods [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+[9] NVIDIA. Multi-Instance GPU (MIG) User Guide [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/)
 
-[10] Kubernetes SIG Scheduling. Kueue — `waitForPodsReady` [https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)
+[10] NVIDIA. CUDA Multi-Process Service (MPS) Documentation [https://docs.nvidia.com/deploy/mps/](https://docs.nvidia.com/deploy/mps/)
 
-[11] vLLM Project. Production Metrics [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
+[11] vLLM Project. Engine Arguments [https://docs.vllm.ai/en/stable/configuration/engine_args/](https://docs.vllm.ai/en/stable/configuration/engine_args/)
 
 [12] vLLM Project. Sleep Mode [https://docs.vllm.ai/en/stable/features/sleep_mode/](https://docs.vllm.ai/en/stable/features/sleep_mode/)
 
-[13] vLLM Project. `NixlConnector` Usage Guide [https://docs.vllm.ai/en/stable/features/nixl_connector_usage/](https://docs.vllm.ai/en/stable/features/nixl_connector_usage/)
+[13] NVIDIA Dynamo (`ai-dynamo/dynamo`). Disaggregated Serving & NIXL [https://github.com/ai-dynamo/dynamo](https://github.com/ai-dynamo/dynamo)
 
-[14] vLLM Project. Engine Arguments [https://docs.vllm.ai/en/stable/configuration/engine_args/](https://docs.vllm.ai/en/stable/configuration/engine_args/)
+[14] Kubernetes SIG Scheduling. Kueue — `waitForPodsReady` [https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)
 
-[15] PyTorch Authors. ProcessGroupNCCL Environment Variables [https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)
+[15] NVIDIA. GPU Telemetry — DCGM Exporter [https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)
 
-[16] Meta Llama Team. The Llama 3 Herd of Models (Table 5). arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+[16] NVIDIA. NVML API Reference — `nvmlUtilization_t` [https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html](https://docs.nvidia.com/deploy/nvml-api/api/structnvmlUtilization__t.html)
 
-[17] Anthropic Engineering. A postmortem of three recent issues (2025-09-17) [https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)
+[17] NVIDIA. DCGM Documentation — Feature Overview [https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)
 
-[18] OpenAI Status. API, ChatGPT & Sora facing issues — Dec 11, 2024 Post-Mortem [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
+[18] Kubernetes Authors. Configure Liveness, Readiness and Startup Probes [https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
 
-[19] M. V. Burnashev. Data transmission over a discrete channel with feedback. Random transmission time. Problems of Information Transmission, 12(4):250–265 (1976) [https://www.mathnet.ru/eng/ppi1706](https://www.mathnet.ru/eng/ppi1706)
+[19] Kubernetes Authors. Pod Lifecycle — Termination of Pods [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 
-[20] M. Horstein. Sequential transmission using noiseless feedback. IEEE Trans. Inf. Theory, 9(3):136–143 (1963) [https://doi.org/10.1109/TIT.1963.1057832](https://doi.org/10.1109/TIT.1963.1057832)
+[20] PyTorch Authors. ProcessGroupNCCL Environment Variables [https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)
 
-[21] NVIDIA Dynamo (`ai-dynamo/dynamo`). Disaggregated Serving & NIXL [https://github.com/ai-dynamo/dynamo](https://github.com/ai-dynamo/dynamo)
+[21] Anthropic Engineering. A postmortem of three recent issues (2025-09-17) [https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)
 
-[22] NVIDIA. Health Validation — `gpu_xid_154` Node Check [https://docs.nvidia.com/health-validation/](https://docs.nvidia.com/health-validation/)
+[22] OpenAI Status. API, ChatGPT & Sora facing issues — Dec 11, 2024 Post-Mortem [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
 
 ---
 

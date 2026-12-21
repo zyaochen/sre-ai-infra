@@ -31,7 +31,7 @@
 
 每起案例跳过教科书式推导，按统一七步展开：① 初始环境（拓扑、版本与上膛阈值）；② 多角色演进（IC、网关、引擎、算力按分钟交接）；③ 虚假归因（最像真相的弯路与损耗）；④ 真因复算（代码行/方程与 `calc/26.py` 数值）；⑤ CLI 阻断（60 秒可敲指令与 Runbook 编号）；⑥ 架构修复；⑦ 事后验收与演练映射。
 
-遵循 Google SRE IMAG/ICS 事故指挥模型（IC 管定级与止血决策，Operations 分域实操，Communications 维护时间线）[[19]](https://sre.google/sre-book/managing-incidents/)[[20]](https://sre.google/workbook/incident-response/)，推理战情室固定由指挥官 IC、网关值班、引擎值班与算力值班四角色并行推进。
+遵循 Google SRE IMAG/ICS 事故指挥模型（IC 管定级与止血决策，Operations 分域实操，Communications 维护时间线）[[1]](https://sre.google/sre-book/managing-incidents/)[[2]](https://sre.google/workbook/incident-response/)，推理战情室固定由指挥官 IC、网关值班、引擎值班与算力值班四角色并行推进。
 
 ![多角色按分钟分工定界，可把平均止血从 85 分钟压至 12.9 分钟](assets/26-llm-infra-classic-cases/fig-02.svg)
 
@@ -51,15 +51,15 @@
 
 #### 初始环境与基线参数
 
-2026 年 11 月 23 日，`llm-d` 与 SGLang 社区公布在 GKE A3 Ultra（8×H200、ConnectX-7 RoCE、9,000 GiB Managed Lustre RWX 卷）上部署长上下文 Agent 模型 `GLM-5.2-FP8`（Wide-EP DEP8、MLA + EAGLE MTP）的实测基准[[1]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)。最小拓扑为 `1P1D`（16×H200：1 个 8 卡 Prefill Pod + 1 个 8 卡 Decode Pod），扩展拓扑为 `p2w1d1w2`（32×H200：2 个 8 卡 Prefill + 2 节点 16 卡 Decode）。
+2026 年 11 月 23 日，`llm-d` 与 SGLang 社区公布在 GKE A3 Ultra（8×H200、ConnectX-7 RoCE、9,000 GiB Managed Lustre RWX 卷）上部署长上下文 Agent 模型 `GLM-5.2-FP8`（Wide-EP DEP8、MLA + EAGLE MTP）的实测基准[[3]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)。最小拓扑为 `1P1D`（16×H200：1 个 8 卡 Prefill Pod + 1 个 8 卡 Decode Pod），扩展拓扑为 `p2w1d1w2`（32×H200：2 个 8 卡 Prefill + 2 节点 16 卡 Decode）。
 
-每张 H200 可用 HBM 为 140.4 GiB，DEP8 权重占去 111.1 GiB，单卡留给 L1 KV/DSA 索引器仅 261,000 tokens，整台 8 卡 Prefill Pod 的 L1 预算为 2,088,000 tokens（约 2.09M）[[1]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)。按仓库级编程 Agent 单会话 80,000 tokens（70K–100K，96% 轮次复用 ≥ 90% 历史）核算，单 Pod L1 最多常驻 26.1 个活跃会话。裸跑 L1 且未开 HiCache L2 卸载时，并发一过 32 即触及容量拐点。
+每张 H200 可用 HBM 为 140.4 GiB，DEP8 权重占去 111.1 GiB，单卡留给 L1 KV/DSA 索引器仅 261,000 tokens，整台 8 卡 Prefill Pod 的 L1 预算为 2,088,000 tokens（约 2.09M）[[3]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)。按仓库级编程 Agent 单会话 80,000 tokens（70K–100K，96% 轮次复用 ≥ 90% 历史）核算，单 Pod L1 最多常驻 26.1 个活跃会话。裸跑 L1 且未开 HiCache L2 卸载时，并发一过 32 即触及容量拐点。
 
 #### 多角色演进时间线
 
 - **T+0 min · IC**：峰期并发从 24 冲至 128，TTFT P50 飙向 170 s，输出吞吐跌至 319 tok/s；IC 冻结发布并派三方并查。
 - **T+2 min · 网关**：入口无 429，`llm-d` Prefix-Aware Router 仍将同会话粘滞发往同一 Prefill Pod，排队积压全落在 Prefill 侧。
-- **T+4 min · 引擎**：查 SGLang `/metrics`[[18]](https://docs.sglang.ai/references/production_metrics.html)，并发越过 32 后 RadixCache 命中率断崖跌至 6.0%，GPU 满算力重算历史前缀。
+- **T+4 min · 引擎**：查 SGLang `/metrics`[[4]](https://docs.sglang.ai/references/production_metrics.html)，并发越过 32 后 RadixCache 命中率断崖跌至 6.0%，GPU 满算力重算历史前缀。
 - **T+6 min · 算力**：DCGM 无 Xid、无降频、RoCE 无丢包，HBM 贴上限但无 OOMKilled。
 - **T+8 min · IC 与引擎**：确认工作集超出 2.09M L1 上限，网关先按会话限流止血，引擎切流至启用 HiCache L2（每 Rank 98.4 GiB 锁页宿主 RAM）的灰度池。
 
@@ -79,7 +79,7 @@
 | 16×H200 L1 + L2 RAM | 1,257 tok/s (3.94×) | 20.1 s (-88.5%) | `85%–95%` | `USD 14.85 / 1M tok` |
 | 32×H200 2P（L1+L2；故障接管挂 L3） | 1,903 tok/s (5.97×，L1+L2) | 3.43 s (5.86× vs L2) | L3 接管 99.94% | L3 冷启 TTFT -56.7% (38.8→16.8 s) |
 
-两项硬边界须铭记：16 卡裸跑 L1 的单位输出成本是 L2 的 3.94×；而同步文件型 Shared L3 在无故障稳态下会让并发 64/128 的中位 TTFT 增加 26%–66%、输出降 <5%–11%，其价值在于 Pod 驱逐或升级接管时以 99.94% 命中率加载 1.08M tokens，将故障接管 TTFT 压低 25%（38.4→28.8 s）、冷副本恢复 TTFT 压低 56.7%[[1]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)[[2]](https://docs.sglang.ai/advanced_features/hicache_design.html)。
+两项硬边界须铭记：16 卡裸跑 L1 的单位输出成本是 L2 的 3.94×；而同步文件型 Shared L3 在无故障稳态下会让并发 64/128 的中位 TTFT 增加 26%–66%、输出降 <5%–11%，其价值在于 Pod 驱逐或升级接管时以 99.94% 命中率加载 1.08M tokens，将故障接管 TTFT 压低 25%（38.4→28.8 s）、冷副本恢复 TTFT 压低 56.7%[[3]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)[[7]](https://docs.sglang.ai/advanced_features/hicache_design.html)。
 
 #### 快路径阻断与架构修复
 
@@ -92,7 +92,7 @@ kubectl -n ai-gateway patch cm llm-d-router-policy --type merge \
   -p '{"data":{"max_active_long_sessions_per_prefill":"24","prefer_pool":"sglang-prefill-hicache-l2"}}'
 ```
 
-- **架构修复**：长上下文池默认启用 HiCache L2（`--enable-hierarchical-cache --hicache-size 98 --page-size 64 --hicache-mem-layout page_first --hicache-io-backend kernel`）将单 Pod 扩至 17.5M tokens，配合 `--enable-kv-cache-events` 向 Router 同步 L1+L2 索引[[1]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)[[2]](https://docs.sglang.ai/advanced_features/hicache_design.html)；仅在需抗驱逐/多副本接管的高优池挂载 Shared L3（利用 MLA 跨 DP Rank 同布局去重）。
+- **架构修复**：长上下文池默认启用 HiCache L2（`--enable-hierarchical-cache --hicache-size 98 --page-size 64 --hicache-mem-layout page_first --hicache-io-backend kernel`）将单 Pod 扩至 17.5M tokens，配合 `--enable-kv-cache-events` 向 Router 同步 L1+L2 索引[[3]](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)[[7]](https://docs.sglang.ai/advanced_features/hicache_design.html)；仅在需抗驱逐/多副本接管的高优池挂载 Shared L3（利用 MLA 跨 DP Rank 同布局去重）。
 - **事后验收**：128 并发压测命中率 `>= 85%`、中位 TTFT `<= 25 s`（双 P 池 `<= 5 s`）；强杀单 Prefill Pod 时冷副本恢复 TTFT 降幅 `>= 50%`。
 
 ---
@@ -101,7 +101,7 @@ kubectl -n ai-gateway patch cm llm-d-router-policy --type merge \
 
 #### 初始环境与基线参数
 
-2026 年 4 月 23 日，Anthropic 发布工程复盘《An update on recent Claude Code quality reports》，回应 3–4 月间 Claude Code、Agent SDK 与 Cowork 的持续质量投诉[[3]](https://www.anthropic.com/engineering/april-23-postmortem)。最反直觉的环境事实是：底层模型权重、推理集群与 API 服务层全程健康、零变更。真正改写线上行为的是推送到产品封装层（Harness）的三项独立开关（默认推理投入度 `effort`、闲置恢复清缓存标记与系统提示词长度限制），三者分属不同发布流水线，未共用长会话回归评测校验。
+2026 年 4 月 23 日，Anthropic 发布工程复盘《An update on recent Claude Code quality reports》，回应 3–4 月间 Claude Code、Agent SDK 与 Cowork 的持续质量投诉[[8]](https://www.anthropic.com/engineering/april-23-postmortem)。最反直觉的环境事实是：底层模型权重、推理集群与 API 服务层全程健康、零变更。真正改写线上行为的是推送到产品封装层（Harness）的三项独立开关（默认推理投入度 `effort`、闲置恢复清缓存标记与系统提示词长度限制），三者分属不同发布流水线，未共用长会话回归评测校验。
 
 #### 多角色演进时间线
 
@@ -113,7 +113,7 @@ kubectl -n ai-gateway patch cm llm-d-router-policy --type merge \
 - **04-07（第 34 天）· IC**：回退变更 1（恢复多数模型 `high`、Opus 4.7 `xhigh`），但变更 2 仍在跑，主观体验未完全恢复。
 - **04-10（第 37 天）· 引擎/Harness**：定位并修复变更 2 的每轮清缓存缺陷（暴露 15 天）。
 - **04-16（第 43 天）· 提示词发布**：变更 3 上线，系统提示新增精简限制（工具间 ≤ 25 词、终答 ≤ 100 词），波及 Sonnet 4.6 / Opus 4.6 / Opus 4.7，事后消融评测在 Opus 4.6 与 Opus 4.7 上录得 3% 下跌。
-- **04-20（第 47 天）· 全员**：回退变更 3，三项修复随 `v2.1.116` 落地；04-23（第 50 天）公布复盘并重置全体订阅用户用量配额[[3]](https://www.anthropic.com/engineering/april-23-postmortem)。
+- **04-20（第 47 天）· 全员**：回退变更 3，三项修复随 `v2.1.116` 落地；04-23（第 50 天）公布复盘并重置全体订阅用户用量配额[[8]](https://www.anthropic.com/engineering/april-23-postmortem)。
 
 #### 虚假归因与弯路代价
 
@@ -138,7 +138,7 @@ curl -sG "http://prometheus.monitoring:9090/api/v1/query" --data-urlencode \
 kubectl -n ai-harness set env deploy/agent-harness DEFAULT_REASONING_EFFORT=high PROMPT_PROFILE=golden-prev CLEAR_THINKING_ON_RESUME=once_strict
 ```
 
-- **架构修复**：落实官方复盘四项制度[[3]](https://www.anthropic.com/engineering/april-23-postmortem)：将 Harness 的 `effort`、缓存策略与 `prompt_sha` 并入推理统一变更日历与遥测标签；系统提示词变更强制过消融评测（核心编码掉点 > 0.5 pp 即阻断）；影子回放加入「闲置 > 1 小时多轮追问」幂等性用例；影响智能表现的变更强制浸泡期与灰度放量。
+- **架构修复**：落实官方复盘四项制度[[8]](https://www.anthropic.com/engineering/april-23-postmortem)：将 Harness 的 `effort`、缓存策略与 `prompt_sha` 并入推理统一变更日历与遥测标签；系统提示词变更强制过消融评测（核心编码掉点 > 0.5 pp 即阻断）；影子回放加入「闲置 > 1 小时多轮追问」幂等性用例；影响智能表现的变更强制浸泡期与灰度放量。
 - **事后验收**：72 小时灰度内 `idle > 1h` 桶缓存命中率与常规桶差值 `<= 5 pp`，全模型黄金编码集无明显掉点，单轮均耗偏移 `<= ±8%`。
 
 ---
@@ -147,14 +147,14 @@ kubectl -n ai-harness set env deploy/agent-harness DEFAULT_REASONING_EFFORT=high
 
 #### 初始环境与基线参数
 
-2026 年 11 月 10 日，SGLang Issue `#49550` 披露生产审计结果[[4]](https://github.com/sgl-project/sglang/issues/49550)：`SGLang v0.5.22` 部署 `DeepSeek-V4-Flash` 承接 Claude Code 真实流量（单次上下文约 75,000 tokens），接口从 `/v1/chat/completions` 迁至 `/v1/responses` 并启用 RadixAttention 前缀缓存[[5]](https://arxiv.org/abs/2312.07104)。
+2026 年 11 月 10 日，SGLang Issue `#49550` 披露生产审计结果[[9]](https://github.com/sgl-project/sglang/issues/49550)：`SGLang v0.5.22` 部署 `DeepSeek-V4-Flash` 承接 Claude Code 真实流量（单次上下文约 75,000 tokens），接口从 `/v1/chat/completions` 迁至 `/v1/responses` 并启用 RadixAttention 前缀缓存[[5]](https://arxiv.org/abs/2312.07104)。
 
-缺陷埋在 `serving_responses.py` 的 `_construct_input_messages`：任何对话中途出现的 `system`/`developer` 消息都会被提顶并入开头系统块。旧补丁 `#40077` 的 `spec_supports_inline_system` 白名单仅含 `kimi_k3`；且自 `#45315` 起 `DeepSeek-V4` 走的 `deepseek-recipe` 渲染器本身也会把内联系统消息提顶[[4]](https://github.com/sgl-project/sglang/issues/49550)。
+缺陷埋在 `serving_responses.py` 的 `_construct_input_messages`：任何对话中途出现的 `system`/`developer` 消息都会被提顶并入开头系统块。旧补丁 `#40077` 的 `spec_supports_inline_system` 白名单仅含 `kimi_k3`；且自 `#45315` 起 `DeepSeek-V4` 走的 `deepseek-recipe` 渲染器本身也会把内联系统消息提顶[[9]](https://github.com/sgl-project/sglang/issues/49550)。
 
 #### 多角色演进时间线
 
 - **T+0 min · IC**：切流 `/v1/responses` 后无 5xx，但 Prefill 队列与 TTFT 持续爬坡、集群有效吞吐渐进下滑。
-- **T+3 min · 引擎**：查 SGLang `/metrics`[[18]](https://docs.sglang.ai/references/production_metrics.html)，Token 加权前缀命中率从 97% 跌至 6%，中位未缓存 Prefill 从 960 暴涨至 68,903 tokens[[4]](https://github.com/sgl-project/sglang/issues/49550)。
+- **T+3 min · 引擎**：查 SGLang `/metrics`[[4]](https://docs.sglang.ai/references/production_metrics.html)，Token 加权前缀命中率从 97% 跌至 6%，中位未缓存 Prefill 从 960 暴涨至 68,903 tokens[[9]](https://github.com/sgl-project/sglang/issues/49550)。
 - **T+6 min · 网关**：比对同会话连续两轮 JSON，客户端未改动前 70K 历史，仅在每次工具结果后追加了一条 `system`/`developer` 角色的 `<total_tokens>` 提醒。
 - **T+9 min · 双端**：调用 `/tokenize` 比对渲染后 Token IDs，首个分叉点竟落在开头系统块末尾：本应在 74K 位置的动态计数被搬到第 2K 位置，使整棵 RadixTree 失效。
 - **T+12 min · 网关**：代理层热启规则，将第 0 条之后的晚到 `system`/`developer` 原地改写为 `user`；3 分钟内命中率回升至 97%。
@@ -183,7 +183,7 @@ curl -sG "http://prometheus.monitoring:9090/api/v1/query" --data-urlencode \
 kubectl -n ai-gateway patch cm responses-adapter --type merge -p '{"data":{"rewrite_late_system_to_user":"true"}}'
 ```
 
-- **架构修复**：跟踪 PR `#46569`（截至 2026 年 12 月仍处于 open 未合入状态）合入后升级 SGLang，并同步核查 `/v1/messages` 关联 PR `#47138`/`#43549`[[4]](https://github.com/sgl-project/sglang/issues/49550)；针对模板层自行提顶内联系统消息的渲染器（如 `deepseek-recipe`），网关适配器长期保留防提顶策略，禁止把动态时间戳/计数器注入第 0 条系统消息之前。
+- **架构修复**：跟踪 PR `#46569`（截至 2026 年 12 月仍处于 open 未合入状态）合入后升级 SGLang，并同步核查 `/v1/messages` 关联 PR `#47138`/`#43549`[[9]](https://github.com/sgl-project/sglang/issues/49550)；针对模板层自行提顶内联系统消息的渲染器（如 `deepseek-recipe`），网关适配器长期保留防提顶策略，禁止把动态时间戳/计数器注入第 0 条系统消息之前。
 - **事后验收**：CI 固化「两轮含晚到 system 消息对话 `first_diff_idx >= 0.90 * len(turn1)`」校验机制；线上 `/v1/responses` 与 `/v1/chat/completions` 命中率差值 `<= 3 pp`，中位未缓存 Prefill < 2,000 tokens。
 
 ---
@@ -192,13 +192,13 @@ kubectl -n ai-gateway patch cm responses-adapter --type merge -p '{"data":{"rewr
 
 #### 初始环境与基线参数
 
-本案为按真实机制构造的示意推演，聚焦 [AI-13](./13-llm-slo-token-rate-limiting.md) 与 [AI-14](./14-model-gateway-routing-fallback.md) 交界处的假容量枯竭。集群为 `32×H100`（4 副本 × TP=8），稳态输出 12,000 tok/s，网关全局输出 TPM 桶容量 `720,000 tok/min`。两项默认值互锁引爆事故：第一，网关按客户端 `max_tokens` 做全额静态预扣且流结束才退还，而业务 SDK 升级后把默认 `max_tokens` 设为 1,536（真实均值 380 tok 的 4.04×）；第二，客户端收到 429 后默认无抖动重试 2 次[[7]](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)，网关未设重试预算上限。
+本案为按真实机制构造的示意推演，聚焦 [AI-13](./13-llm-slo-token-rate-limiting.md) 与 [AI-14](./14-model-gateway-routing-fallback.md) 交界处的假容量枯竭。集群为 `32×H100`（4 副本 × TP=8），稳态输出 12,000 tok/s，网关全局输出 TPM 桶容量 `720,000 tok/min`。两项默认值互锁引爆事故：第一，网关按客户端 `max_tokens` 做全额静态预扣且流结束才退还，而业务 SDK 升级后把默认 `max_tokens` 设为 1,536（真实均值 380 tok 的 4.04×）；第二，客户端收到 429 后默认无抖动重试 2 次[[10]](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)，网关未设重试预算上限。
 
 #### 多角色演进时间线
 
 - **T+0 min · IC**：午峰业务到达 `1,200 req/min`（20 req/s），网关 429 拒单率跃升至 60.9%，IC 下令同步对账网关桶与后端水位。
 - **T+2 min · 网关**：全局 TPM 桶归零，入口总请求在 90 秒内被无抖动重试推至 `2,663 req/min`（2.22×）。
-- **T+4 min · 引擎**：查 vLLM `/metrics`[[17]](https://docs.vllm.ai/en/stable/usage/metrics/)，32 卡实际输出仅 2,969 tok/s（占能力 24.74%），KV 水位 < 45%，`num_requests_waiting == 0`。
+- **T+4 min · 引擎**：查 vLLM `/metrics`[[11]](https://docs.vllm.ai/en/stable/usage/metrics/)，32 卡实际输出仅 2,969 tok/s（占能力 24.74%），KV 水位 < 45%，`num_requests_waiting == 0`。
 - **T+5 min · IC**：命中 [AI-25](./25-llm-infra-runbook.md) 症状 ④ 判据（「KV < 65% 而 429 飙升」），否决扩容 GPU 提议。
 - **T+7 min · 网关**：热切 P75 动态预扣（520 tok）+ 每 64 tok 流式退还，并锁死重试预算 `<= 10%`；60 秒内 429 归零。
 
@@ -228,7 +228,7 @@ kubectl -n ai-gateway patch cm token-limiter-cfg --type merge \
   -p '{"data":{"reserve_mode":"dynamic_p75","default_reserve_tokens":"520","streaming_reconcile_step":"64","retry_budget_ratio":"0.10"}}'
 ```
 
-- **架构修复**：永久废除客户端 `max_tokens` 静态锁死，按 `(tenant, model, route)` 滑动 P75 预扣并流式分段结算；所有 429 强制附带随机抖动 `Retry-After`，SDK 强制 Full Jitter 退避且端到端共享 10% 重试预算[[7]](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。
+- **架构修复**：永久废除客户端 `max_tokens` 静态锁死，按 `(tenant, model, route)` 滑动 P75 预扣并流式分段结算；所有 429 强制附带随机抖动 `Retry-After`，SDK 强制 Full Jitter 退避且端到端共享 10% 重试预算[[10]](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。
 - **事后验收**：0 卡 Mock 流式压测（1,200 req/min、均长 380、声明 1,536、2× 重试）下 `reserved / actual <= 1.45`、死区 `<= 30%`、429 为 0%、真过载时重试占比 `<= 10%`。
 
 ## 第 3 章 · 同步阻塞、碎片、跨池传输与全量发布回放（案例 5–8）
@@ -239,7 +239,7 @@ kubectl -n ai-gateway patch cm token-limiter-cfg --type merge \
 
 #### 初始环境与基线参数
 
-2025 年 5 月 28 日，vLLM 发布安全公告 `GHSA-w6q7-j642-7c25`（NVD 于 5 月 30 日收录为 `CVE-2025-48887`，CVSS 6.5，CWE-1333），影响 `vllm >= 0.6.4, < 0.9.0`[[8]](https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25)。8×H100 副本开启 `--enable-auto-tool-choice --tool-call-parser pythonic`，API Server 单进程 `asyncio` 主事件循环同时负责 HTTP/SSE、`/metrics` 导出与 Liveness 探针。
+2025 年 5 月 28 日，vLLM 发布安全公告 `GHSA-w6q7-j642-7c25`（NVD 于 5 月 30 日收录为 `CVE-2025-48887`，CVSS 6.5，CWE-1333），影响 `vllm >= 0.6.4, < 0.9.0`[[12]](https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25)。8×H100 副本开启 `--enable-auto-tool-choice --tool-call-parser pythonic`，API Server 单进程 `asyncio` 主事件循环同时负责 HTTP/SSE、`/metrics` 导出与 Liveness 探针。
 
 `vllm/entrypoints/openai/tool_parsers/pythonic_tool_parser.py` 在主线程中直接用标准库回溯正则 `re` 匹配带多层嵌套量词（`*`、`+` 与可选分组）的模式。畸形工具调用文本会触发指数级灾难性回溯，打死单核 CPU 并连带锁死在途 GPU KV 槽位（[AI-16](./16-semantic-cache-structured-output.md)）。
 
@@ -249,7 +249,7 @@ kubectl -n ai-gateway patch cm token-limiter-cfg --type merge \
 - **T+2 min · 算力**：DCGM 无 Xid/ECC 错，GPU 功耗骤降至 85 W 空载，但宿主机显示 vLLM API Server 主进程单核 CPU 100%。
 - **T+4 min · 引擎**：执行 `py-spy dump --pid 1 --nonblocking` 无重启抓栈，主线程死锁在 `pythonic_tool_parser.py` 的 `re.match/search`；核对请求日志命中近百字符异常嵌套片段。
 - **T+6 min · 网关**：确认被连续踢出的 3 个 Pod 均承接了同一租户重试会话。
-- **T+8 min · IC 与双端**：网关隔离该毒会话并熔断 502/504 重试；引擎临时摘除 `pythonic` 解析器并滚升 `vllm >= 0.9.0`[[9]](https://github.com/vllm-project/vllm/pull/18454)。
+- **T+8 min · IC 与双端**：网关隔离该毒会话并熔断 502/504 重试；引擎临时摘除 `pythonic` 解析器并滚升 `vllm >= 0.9.0`[[13]](https://github.com/vllm-project/vllm/pull/18454)。
 
 #### 虚假归因与弯路代价
 
@@ -259,7 +259,7 @@ kubectl -n ai-gateway patch cm token-limiter-cfg --type merge \
 
 ![嵌套正则在 102 字符处耗时跃至 319.07 s，每增 16 字符翻 23.8×](assets/26-llm-infra-classic-cases/fig-06.svg)
 
-`calc/26.py` 复算 `GHSA-w6q7-j642-7c25` 官方 PoC 实测数据[[8]](https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25)：
+`calc/26.py` 复算 `GHSA-w6q7-j642-7c25` 官方 PoC 实测数据[[12]](https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25)：
 
 | 畸形输入长度 | 阻塞时长 | 相对前档（+16 字符） | 线上后果 |
 |---:|---:|---:|---|
@@ -281,7 +281,7 @@ kubectl -n ai-infer get deploy -l app.kubernetes.io/part-of=llm-serving \
 kubectl -n ai-infer set image deploy/vllm-tool-pool vllm=vllm/vllm-openai:v0.9.0
 ```
 
-- **架构修复**：升级 `vllm >= 0.9.0`（PR `#18454` 将标准库 `re` 迁至 `regex` 库，官方公告注明其仅将复杂度从 $`O(2^N)`$ 降至 $`O(N^2)`$，仍须防超长畸形输入）[[9]](https://github.com/vllm-project/vllm/pull/18454)；自研后处理、工具提取与内容审核禁用回溯正则，全面切换线性时间有限自动机引擎 Google `RE2`（`google-re2`）[[10]](https://github.com/google/re2) 或独立子进程配 50 ms 硬超时；监控 `asyncio_event_loop_lag_seconds` 提前捕获主循环卡顿。
+- **架构修复**：升级 `vllm >= 0.9.0`（PR `#18454` 将标准库 `re` 迁至 `regex` 库，官方公告注明其仅将复杂度从 $`O(2^N)`$ 降至 $`O(N^2)`$，仍须防超长畸形输入）[[13]](https://github.com/vllm-project/vllm/pull/18454)；自研后处理、工具提取与内容审核禁用回溯正则，全面切换线性时间有限自动机引擎 Google `RE2`（`google-re2`）[[14]](https://github.com/google/re2) 或独立子进程配 50 ms 硬超时；监控 `asyncio_event_loop_lag_seconds` 提前捕获主循环卡顿。
 - **事后验收**：CI 内置 102–4,096 字符畸形工具文本 Fuzzing，单次解析 P99 < 5 ms、事件循环最大滞后 < 20 ms；单卡轻量演练（USD 28、20 min、保真 95%）确认毒样本隔离不传染。
 
 ---
@@ -338,8 +338,8 @@ kubectl taint nodes <frag-node-1> ai.sre/defrag=true:NoSchedule
 kubectl drain <frag-node-1> --pod-selector='workload-tier in (batch,p2-small)' --ignore-daemonsets --delete-emptydir-data --grace-period=120
 ```
 
-- **架构修复**：`kube-scheduler` 切 `NodeResourcesFit` 的 `MostAllocated` 策略且 `nvidia.com/gpu` 权重 ≥ 3× CPU/内存[[11]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)；按卡数硬拆 `tp8-exclusive`（节点带 `gpu-granularity=tp8:NoSchedule` 污点）与 `subnode-shared` 双池；上线带 PDB 限制的夜间低损重排控制器。
-- **事后验收**：用零 GPU 仿真器 KWOK（`kubernetes-sigs/kwok`）[[21]](https://github.com/kubernetes-sigs/kwok) 建 64 节点虚拟集群（USD 80、30 min、保真 86%），89% 分配率混合回放须满足 $`F_8 <= 20\%`$、TP=8 `Pending < 15 s`。
+- **架构修复**：`kube-scheduler` 切 `NodeResourcesFit` 的 `MostAllocated` 策略且 `nvidia.com/gpu` 权重 ≥ 3× CPU/内存[[15]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)；按卡数硬拆 `tp8-exclusive`（节点带 `gpu-granularity=tp8:NoSchedule` 污点）与 `subnode-shared` 双池；上线带 PDB 限制的夜间低损重排控制器。
+- **事后验收**：用零 GPU 仿真器 KWOK（`kubernetes-sigs/kwok`）[[16]](https://github.com/kubernetes-sigs/kwok) 建 64 节点虚拟集群（USD 80、30 min、保真 86%），89% 分配率混合回放须满足 $`F_8 <= 20\%`$、TP=8 `Pending < 15 s`。
 
 ---
 
@@ -347,14 +347,14 @@ kubectl drain <frag-node-1> --pod-selector='workload-tier in (batch,p2-small)' -
 
 #### 初始环境与基线参数
 
-2025 年 12 月 23 日，SGLang Issue `#15674`（扩展 `#15665`）披露了 PD 分离非对称 TP 高并发崩溃机理[[12]](https://github.com/sgl-project/sglang/issues/15674)：非 MLA 的 GQA 模型 `Qwen3-32B`（64 Q Heads、8 KV Heads；原 Issue 报告按 32 Heads 示意分片）采用 Mooncake[[14]](https://www.usenix.org/conference/fast25/presentation/qin) 传输后端[[13]](https://docs.sglang.ai/advanced_features/pd_disaggregation.html)，Prefill 显式传 `--tp-size 2`（Rank 0 持 KV Heads 0–3，Rank 1 持 KV Heads 4–7），Decode 启动脚本漏传 `--tp-size` 落回默认 `TP=1`。引擎启动无配置校验，低并发冒烟仅表现为 TTFT 慢 2 倍且全部 200，因而漏过上线检查。
+2025 年 12 月 23 日，SGLang Issue `#15674`（扩展 `#15665`）披露了 PD 分离非对称 TP 高并发崩溃机理[[17]](https://github.com/sgl-project/sglang/issues/15674)：非 MLA 的 GQA 模型 `Qwen3-32B`（64 Q Heads、8 KV Heads；原 Issue 报告按 32 Heads 示意分片）采用 Mooncake[[18]](https://www.usenix.org/conference/fast25/presentation/qin) 传输后端[[19]](https://docs.sglang.ai/advanced_features/pd_disaggregation.html)，Prefill 显式传 `--tp-size 2`（Rank 0 持 KV Heads 0–3，Rank 1 持 KV Heads 4–7），Decode 启动脚本漏传 `--tp-size` 落回默认 `TP=1`。引擎启动无配置校验，低并发冒烟仅表现为 TTFT 慢 2 倍且全部 200，因而漏过上线检查。
 
 #### 多角色演进时间线
 
 - **T+0 min · IC**：并发冲至 128 后，Prefill 与 Decode 同时刷屏 `KVTransferError` 与 `remote mooncake session is not alive`，成功率 2 分钟内跌破 10%。
-- **T+2 min · 算力**：显存远未 OOM、无 Xid；在关联 Issue `#15665` 中，容器虽传 `--disaggregation-ib-device` 但未透传 IB 设备而静默回落 Mooncake TCP 传输（`tcp_transport.cpp`），并伴生临时端口耗尽报错 `Cannot assign requested address`[[12]](https://github.com/sgl-project/sglang/issues/15674)。
+- **T+2 min · 算力**：显存远未 OOM、无 Xid；在关联 Issue `#15665` 中，容器虽传 `--disaggregation-ib-device` 但未透传 IB 设备而静默回落 Mooncake TCP 传输（`tcp_transport.cpp`），并伴生临时端口耗尽报错 `Cannot assign requested address`[[17]](https://github.com/sgl-project/sglang/issues/15674)。
 - **T+5 min · 引擎**：查双 Rank 日志，Prefill Rank 0/1 在同毫秒报同一 Decode Session 失败，双端随即互相标 `dead`，后续所有请求被提前拒掉。
-- **T+7 min · 引擎与网关**：核对参数发现非 MLA 跑成 `TP 2:1`；对照 `common/conn.py:308-336` 与 `mooncake/conn.py:776-784` 定位并发扇入冲突与 `threshold=1` 激进拉黑[[12]](https://github.com/sgl-project/sglang/issues/15674)。
+- **T+7 min · 引擎与网关**：核对参数发现非 MLA 跑成 `TP 2:1`；对照 `common/conn.py:308-336` 与 `mooncake/conn.py:776-784` 定位并发扇入冲突与 `threshold=1` 激进拉黑[[17]](https://github.com/sgl-project/sglang/issues/15674)。
 - **T+9 min · IC 与引擎**：流量切对称池，Decode 补齐 `--tp-size 2`（2:2 对称）滚启，错误归零、TTFT 减半。
 
 #### 虚假归因与弯路代价
@@ -365,7 +365,7 @@ kubectl drain <frag-node-1> --pod-selector='workload-tier in (batch,p2-small)' -
 
 ![Prefill TP=2 向 Decode TP=1 双路扇入，单次失败即引爆双向拉黑](assets/26-llm-infra-classic-cases/fig-07.svg)
 
-社区分析指出三段连锁咬合[[12]](https://github.com/sgl-project/sglang/issues/15674)。① Decode 需收齐 2 份响应（`required_prefill_response_num = 2`），而 `common/conn.py:308-336` 中每个 Prefill Rank 独立判断 `required_dst_info_num == 1` 后同时冲向同一 Decode Session，128 并发变成 256 条冲突连接（MLA 模型跨 Rank KV 相同，仅选单一 Rank 传输）。② `mooncake/conn.py:776-784` 将熔断阈值硬设为 1，单次传输失败即永久拉黑 Session，引发级联崩塌。③ `calc/26.py` 概率复算显示，单连接冲突率 $`p = 0.5\%`$ 时 256 连接单波拉黑率已达 72.29%，$`p = 1.0\%`$ 时高达 92.37%（期望 2.56 次冲突），而将熔断阈值升至 5 可将同等 $`p = 1.0\%`$ 下的单波误拉黑率压低至 11.60%。需客观补注：SGLang 核心维护者在 `#15674`/`#15665` 讨论中明确表示非混合线性层的标准 GQA 模型在正常 RDMA 下支持非对称 TP，`#15665` 崩溃实因容器回落 TCP 传输触发，`#15674` 后于 2026-03-28 被 stale bot 关闭；但在生产中，「非对称 2:1 扇入 + TCP 回落 + `threshold=1` 永久拉黑」的叠加风险依然成立。
+社区分析指出三段连锁咬合[[17]](https://github.com/sgl-project/sglang/issues/15674)。① Decode 需收齐 2 份响应（`required_prefill_response_num = 2`），而 `common/conn.py:308-336` 中每个 Prefill Rank 独立判断 `required_dst_info_num == 1` 后同时冲向同一 Decode Session，128 并发变成 256 条冲突连接（MLA 模型跨 Rank KV 相同，仅选单一 Rank 传输）。② `mooncake/conn.py:776-784` 将熔断阈值硬设为 1，单次传输失败即永久拉黑 Session，引发级联崩塌。③ `calc/26.py` 概率复算显示，单连接冲突率 $`p = 0.5\%`$ 时 256 连接单波拉黑率已达 72.29%，$`p = 1.0\%`$ 时高达 92.37%（期望 2.56 次冲突），而将熔断阈值升至 5 可将同等 $`p = 1.0\%`$ 下的单波误拉黑率压低至 11.60%。需客观补注：SGLang 核心维护者在 `#15674`/`#15665` 讨论中明确表示非混合线性层的标准 GQA 模型在正常 RDMA 下支持非对称 TP，`#15665` 崩溃实因容器回落 TCP 传输触发，`#15674` 后于 2026-03-28 被 stale bot 关闭；但在生产中，「非对称 2:1 扇入 + TCP 回落 + `threshold=1` 永久拉黑」的叠加风险依然成立。
 
 #### 快路径阻断与架构修复
 
@@ -378,7 +378,7 @@ kubectl -n ai-infer patch deploy sglang-decode --type json \
   -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--tp-size"},{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"2"}]'
 ```
 
-- **架构修复**：对非 MLA 混合线性层模型及未过 RDMA 并发压测的 GQA 模型，Admission Webhook 默认强制校验 `prefill.tp_size == decode.tp_size`；传输熔断禁用 `threshold=1` 永久拉黑，改用滑动窗口（`>= 5`）+ 半开探测；启动检查 `--disaggregation-ib-device` 容器内真实可见，严禁静默回落 Docker Bridge TCP[[12]](https://github.com/sgl-project/sglang/issues/15674)[[13]](https://docs.sglang.ai/advanced_features/pd_disaggregation.html)。
+- **架构修复**：对非 MLA 混合线性层模型及未过 RDMA 并发压测的 GQA 模型，Admission Webhook 默认强制校验 `prefill.tp_size == decode.tp_size`；传输熔断禁用 `threshold=1` 永久拉黑，改用滑动窗口（`>= 5`）+ 半开探测；启动检查 `--disaggregation-ib-device` 容器内真实可见，严禁静默回落 Docker Bridge TCP[[17]](https://github.com/sgl-project/sglang/issues/15674)[[19]](https://docs.sglang.ai/advanced_features/pd_disaggregation.html)。
 - **事后验收**：单机 3 卡轻量演练（USD 99、35 min、保真 92%）须被准入 Webhook 100% 拦发；2:2 对称池 128 并发压测 30 分钟零拉黑、TTFT 较 2:1 降约 50%。
 
 ---
@@ -387,15 +387,15 @@ kubectl -n ai-infer patch deploy sglang-decode --type json \
 
 #### 初始环境与基线参数
 
-2026 年 9 月 3 日，OpenAI 遭遇波及 ChatGPT（Web/移动/桌面、登录、搜索、上传、语音、GPTs、Deep Research、Agent 等）与 Codex（Web/API/CLI/VS Code）两大产品组核心组件的路由中断（状态页 `01M1KWEDH417T2CF44YYHZDFCR` 与事后复盘；APIs 组未受影响）[[15]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)[[16]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)。官方复盘指出四处上膛短板：路由依赖存在连带受波及（非活跃目标可把健康目的地整批摘除且无非法配置备用保障）、缺少分环灰度与自动回滚、非工作时段告警升级延迟，以及恢复期无回流流量整形。
+2026 年 9 月 3 日，OpenAI 遭遇波及 ChatGPT（Web/移动/桌面、登录、搜索、上传、语音、GPTs、Deep Research、Agent 等）与 Codex（Web/API/CLI/VS Code）两大产品组核心组件的路由中断（状态页 `01M1KWEDH417T2CF44YYHZDFCR` 与事后复盘；APIs 组未受影响）[[20]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)[[21]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)。官方复盘指出四处上膛短板：路由依赖存在连带受波及（非活跃目标可把健康目的地整批摘除且无非法配置备用保障）、缺少分环灰度与自动回滚、非工作时段告警升级延迟，以及恢复期无回流流量整形。
 
 #### 多角色演进时间线
 
-- **07:43 PDT（T+0 min）· 告警与 IC**：ChatGPT 与 Codex 全端爆发 404/错误，状态页进入 `Investigating`[[15]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)。
+- **07:43 PDT（T+0 min）· 告警与 IC**：ChatGPT 与 Codex 全端爆发 404/错误，状态页进入 `Investigating`[[20]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)。
 - **07:43–08:17（34 min）· 路由与 IC**：升级定位到路由系统误解了一条配置更新并停止向健康后端导流，下发回滚。
 - **08:17（T+34 min）· 路由**：回滚生效，状态页切至 `Monitoring`。
 - **08:20（T+37 min）· IC**：广域断流在约 37 分钟处缓解。
-- **08:20–09:55（+95 min 尾部）· 全栈**：断流期间积压的客户端集中涌回，将恢复中后端二次打过载，拖出 95 分钟尾震荡；至 `09:55`（共 132 min）方完全解决（部分 Codex 远程控制用户需重新配对）[[15]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)[[16]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)。
+- **08:20–09:55（+95 min 尾部）· 全栈**：断流期间积压的客户端集中涌回，将恢复中后端二次打过载，拖出 95 分钟尾震荡；至 `09:55`（共 132 min）方完全解决（部分 Codex 远程控制用户需重新配对）[[20]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)[[21]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)。
 
 #### 虚假归因与弯路代价
 
@@ -419,7 +419,7 @@ kubectl -n ai-gateway patch cm edge-route-active --type merge \
   -p '{"data":{"active_bundle":"lkg-pinned","recovery_ramp_pct":"25","recovery_ramp_step_sec":"120","shed_retry_ratio":"0.15"}}'
 ```
 
-- **架构修复**：落实复盘四项改进[[16]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)：数据面保留 Last-Known-Good（健康后端骤降 > 10% 拒载新配置，单非活跃目标不连带受波及）；强制四环推送（1%→5%→25%→100%）加 404/5xx 自动回滚；恢复期内置 25%→50%→80%→100% 阶梯斜坡防惊群；补齐非工作时段独立告警与 3 分钟自动升级。
+- **架构修复**：落实复盘四项改进[[21]](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)：数据面保留 Last-Known-Good（健康后端骤降 > 10% 拒载新配置，单非活跃目标不连带受波及）；强制四环推送（1%→5%→25%→100%）加 404/5xx 自动回滚；恢复期内置 25%→50%→80%→100% 阶梯斜坡防惊群；补齐非工作时段独立告警与 3 分钟自动升级。
 - **事后验收**：预发 0 卡演练（USD 180、45 min）注入坏配置验证 LKG 拒载与 Ring 0 自动回滚 `<= 120 s`；半年一次 L4 全栈演练（32 卡、240 min）验证断流后回流斜坡无二级过载。
 
 ## 第 4 章 · 横向对账与红蓝演练分档：延误代价、五因子难度分级与轻/终极演练选型
@@ -494,47 +494,47 @@ $$S_{\text{diff}} = 0.20\,f_{\text{hw}} + 0.25\,f_{\text{blast}} + 0.20\,f_{\tex
 
 ## 参考文献
 
-[1] llm-d & SGLang Community. Bringing First-Class SGLang Serving to llm-d (2026-11-23) [https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)
+[1] Google SRE Book (Ch. 14). Managing Incidents — IMAG & ICS [https://sre.google/sre-book/managing-incidents/](https://sre.google/sre-book/managing-incidents/)
 
-[2] SGLang Project. HiCache System Design — Hierarchical KV Caching [https://docs.sglang.ai/advanced_features/hicache_design.html](https://docs.sglang.ai/advanced_features/hicache_design.html)
+[2] Google SRE Workbook (Ch. 9). Incident Response [https://sre.google/workbook/incident-response/](https://sre.google/workbook/incident-response/)
 
-[3] Anthropic Engineering. An update on recent Claude Code quality reports (2026-04-23) [https://www.anthropic.com/engineering/april-23-postmortem](https://www.anthropic.com/engineering/april-23-postmortem)
+[3] llm-d & SGLang Community. Bringing First-Class SGLang Serving to llm-d (2026-11-23) [https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d](https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d)
 
-[4] SGLang GitHub Issue #49550. `/v1/responses`: late system/developer messages are moved to the top of the prompt (2026-11-10) [https://github.com/sgl-project/sglang/issues/49550](https://github.com/sgl-project/sglang/issues/49550)
+[4] SGLang Project. Production Metrics Reference [https://docs.sglang.ai/references/production_metrics.html](https://docs.sglang.ai/references/production_metrics.html)
 
 [5] Lianmin Zheng et al. SGLang: Efficient Execution of Structured Language Model Programs. arXiv:2312.07104 (2023/2024) [https://arxiv.org/abs/2312.07104](https://arxiv.org/abs/2312.07104)
 
 [6] Woosuk Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention (vLLM). SOSP 2023 / arXiv:2309.06180 [https://arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180)
 
-[7] Marc Brooker (AWS Builders' Library). Timeouts, retries, and backoff with jitter [https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+[7] SGLang Project. HiCache System Design — Hierarchical KV Caching [https://docs.sglang.ai/advanced_features/hicache_design.html](https://docs.sglang.ai/advanced_features/hicache_design.html)
 
-[8] vLLM Security Advisory GHSA-w6q7-j642-7c25 (CVE-2025-48887). Regular Expression Denial of Service (ReDoS, Exponential Complexity) Vulnerability in `pythonic_tool_parser.py` (2025-05-28) [https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25](https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25)
+[8] Anthropic Engineering. An update on recent Claude Code quality reports (2026-04-23) [https://www.anthropic.com/engineering/april-23-postmortem](https://www.anthropic.com/engineering/april-23-postmortem)
 
-[9] vLLM Pull Request #18454. [Bugfix] Migrate to REGEX Library to prevent catastrophic backtracking (2025-05-23) [https://github.com/vllm-project/vllm/pull/18454](https://github.com/vllm-project/vllm/pull/18454)
+[9] SGLang GitHub Issue #49550. `/v1/responses`: late system/developer messages are moved to the top of the prompt (2026-11-10) [https://github.com/sgl-project/sglang/issues/49550](https://github.com/sgl-project/sglang/issues/49550)
 
-[10] Google. RE2 — Fast, Safe, Thread-Friendly Regular Expression Engine [https://github.com/google/re2](https://github.com/google/re2)
+[10] Marc Brooker (AWS Builders' Library). Timeouts, retries, and backoff with jitter [https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 
-[11] Kubernetes Authors. Resource Bin Packing — `NodeResourcesFit` `MostAllocated` [https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)
+[11] vLLM Project. Production Metrics Reference [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
 
-[12] SGLang GitHub Issue #15674. PD Disaggregation crashes under load when Prefill and Decode use different TP sizes (2025-12-23) [https://github.com/sgl-project/sglang/issues/15674](https://github.com/sgl-project/sglang/issues/15674)
+[12] vLLM Security Advisory GHSA-w6q7-j642-7c25 (CVE-2025-48887). Regular Expression Denial of Service (ReDoS, Exponential Complexity) Vulnerability in `pythonic_tool_parser.py` (2025-05-28) [https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25](https://github.com/vllm-project/vllm/security/advisories/GHSA-w6q7-j642-7c25)
 
-[13] SGLang Project. Prefill-Decode (PD) Disaggregation Documentation [https://docs.sglang.ai/advanced_features/pd_disaggregation.html](https://docs.sglang.ai/advanced_features/pd_disaggregation.html)
+[13] vLLM Pull Request #18454. [Bugfix] Migrate to REGEX Library to prevent catastrophic backtracking (2025-05-23) [https://github.com/vllm-project/vllm/pull/18454](https://github.com/vllm-project/vllm/pull/18454)
 
-[14] Ruoyu Qin et al. Mooncake: Trading More Storage for Less Computation. USENIX FAST '25 (Best Paper) / arXiv:2407.00079 [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
+[14] Google. RE2 — Fast, Safe, Thread-Friendly Regular Expression Engine [https://github.com/google/re2](https://github.com/google/re2)
 
-[15] OpenAI Status. Elevated errors across ChatGPT and Codex — Sep 3, 2026 Incident [https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)
+[15] Kubernetes Authors. Resource Bin Packing — `NodeResourcesFit` `MostAllocated` [https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)
 
-[16] OpenAI Status. Post-Incident Write-Up — Sep 3, 2026 Routing Configuration Incident [https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)
+[16] Kubernetes SIG Scheduling. KWOK — Kubernetes WithOut Kubelet [https://github.com/kubernetes-sigs/kwok](https://github.com/kubernetes-sigs/kwok)
 
-[17] vLLM Project. Production Metrics Reference [https://docs.vllm.ai/en/stable/usage/metrics/](https://docs.vllm.ai/en/stable/usage/metrics/)
+[17] SGLang GitHub Issue #15674. PD Disaggregation crashes under load when Prefill and Decode use different TP sizes (2025-12-23) [https://github.com/sgl-project/sglang/issues/15674](https://github.com/sgl-project/sglang/issues/15674)
 
-[18] SGLang Project. Production Metrics Reference [https://docs.sglang.ai/references/production_metrics.html](https://docs.sglang.ai/references/production_metrics.html)
+[18] Ruoyu Qin et al. Mooncake: Trading More Storage for Less Computation. USENIX FAST '25 (Best Paper) / arXiv:2407.00079 [https://www.usenix.org/conference/fast25/presentation/qin](https://www.usenix.org/conference/fast25/presentation/qin)
 
-[19] Google SRE Book (Ch. 14). Managing Incidents — IMAG & ICS [https://sre.google/sre-book/managing-incidents/](https://sre.google/sre-book/managing-incidents/)
+[19] SGLang Project. Prefill-Decode (PD) Disaggregation Documentation [https://docs.sglang.ai/advanced_features/pd_disaggregation.html](https://docs.sglang.ai/advanced_features/pd_disaggregation.html)
 
-[20] Google SRE Workbook (Ch. 9). Incident Response [https://sre.google/workbook/incident-response/](https://sre.google/workbook/incident-response/)
+[20] OpenAI Status. Elevated errors across ChatGPT and Codex — Sep 3, 2026 Incident [https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR)
 
-[21] Kubernetes SIG Scheduling. KWOK — Kubernetes WithOut Kubelet [https://github.com/kubernetes-sigs/kwok](https://github.com/kubernetes-sigs/kwok)
+[21] OpenAI Status. Post-Incident Write-Up — Sep 3, 2026 Routing Configuration Incident [https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up](https://status.openai.com/incidents/01M1KWEDH417T2CF44YYHZDFCR/write-up)
 
 ---
 

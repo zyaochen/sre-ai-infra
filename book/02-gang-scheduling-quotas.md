@@ -4,11 +4,11 @@
 
 ## 核心结论
 
-- **缺乏 Gang 原子约束，多节点训练在随机到达下大概率互锁空转**：Microsoft 多租户集群轨迹与 Tiresias 表明，DNN 训练依赖全有或全无模型，缺一颗 Worker 即卡死在集合通信握手[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)[[4]](https://www.usenix.org/conference/nsdi19/presentation/gu)。6 节点（48 卡）跑两个 4 节点（32 卡）作业，随机逐 Pod 绑定死锁概率 57.14%；32 节点跑两个 20 节点作业升至 99.67%。48 卡被 3+3 锁死后，2 / 6 / 24 小时超时分别空烧 96.0 / 288.0 / 1,152.0 GPU·h；改用 Gang 串行，4 小时交付 128.0 GPU·h（66.67%），余下 2 节点（16 卡）可回填释放 64.0 GPU·h。
-- **配额准入层与底层原子放置层职责分离，生产上常组合使用**：Kueue 治理 `ClusterQueue` / `CohortTree` 配额、借用与 Fair Sharing[[10]](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)[[11]](https://kueue.sigs.k8s.io/docs/concepts/cohort/)，其 `waitForPodsReady` 默认按 30 分钟超时回滚。Volcano 与 Kubernetes v1.37 Beta 原生 WAS（KEP-4671，`GenericWorkload` 默认关闭）则在绑定周期内校验原子 `PodGroup` 放置[[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)[[8]](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)[[18]](https://volcano.sh/en/docs/podgroup/)。
+- **缺乏 Gang 原子约束，多节点训练在随机到达下大概率互锁空转**：Microsoft 多租户集群轨迹与 Tiresias 表明，DNN 训练依赖全有或全无模型，缺一颗 Worker 即卡死在集合通信握手[[1]](https://www.usenix.org/conference/atc19/presentation/jeon)[[2]](https://www.usenix.org/conference/nsdi19/presentation/gu)。6 节点（48 卡）跑两个 4 节点（32 卡）作业，随机逐 Pod 绑定死锁概率 57.14%；32 节点跑两个 20 节点作业升至 99.67%。48 卡被 3+3 锁死后，2 / 6 / 24 小时超时分别空烧 96.0 / 288.0 / 1,152.0 GPU·h；改用 Gang 串行，4 小时交付 128.0 GPU·h（66.67%），余下 2 节点（16 卡）可回填释放 64.0 GPU·h。
+- **配额准入层与底层原子放置层职责分离，生产上常组合使用**：Kueue 治理 `ClusterQueue` / `CohortTree` 配额、借用与 Fair Sharing[[3]](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)[[4]](https://kueue.sigs.k8s.io/docs/concepts/cohort/)，其 `waitForPodsReady` 默认按 30 分钟超时回滚。Volcano 与 Kubernetes v1.37 Beta 原生 WAS（KEP-4671，`GenericWorkload` 默认关闭）则在绑定周期内校验原子 `PodGroup` 放置[[5]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)[[6]](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)[[7]](https://volcano.sh/en/docs/podgroup/)。
 - **Cohort 借用可挖出 +20.00% 毛红利，高频强杀却会让净 Goodput 跌破硬隔离**：24 节点（192 卡、4,608.0 GPU·h/日）三租户潮汐池中，硬隔离交付 3,840.0 GPU·h（83.33%），Cohort 借用将毛占用推至 4,608.0 GPU·h（+768.0 GPU·h）。60 min 检查点周期与 4 min 重启下，单次 32 卡强杀损 18.13 GPU·h，48 次/日损 870.40 GPU·h，净 Goodput 跌到 3,737.6 GPU·h（81.11%，反低硬隔离 2.67%）。改用 90 s（1.5 min）SIGTERM 优雅落盘后，单次仅损 2.93 GPU·h，48 次/日守住 4,467.2 GPU·h（96.94%）。
-- **单维 GPU 配额会在混合负载下锁死 87.50% 的 GPU，加权 DRF 将装填率拉至 85.94%**：Alibaba 6,000+ GPU 集群研究指出 CPU 易成为异构集群隐性瓶颈[[3]](https://www.usenix.org/conference/nsdi22/presentation/weng)。在 64 GPU / 512 CPU / 4,096 GiB RAM / 64 RDMA NIC 混合池中，单维 GPU 配额让 ETL 租户仅占 8 卡（12.50%）便吃光 512 核 CPU，锁死 56 张 GPU；静态三等分仅用出 40.62% GPU（26/64 卡）。引入 NSDI 2011 DRF[[1]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)后，等权（1:1:1）达 75.00% GPU（48/64 卡）与 100.00% RAM，加权 DRF（2:1:1）达 85.94% GPU（55/64 卡）。
-- **优雅等待受规模比 $`R = G_p / G_v`$ 强约束，且公平调度在多卡型与节点修复下有已知退化**：优雅落盘盈亏上限为 $`t_{\text{save}}^* = \min(1, 1/R)\cdot(T_{\text{ckpt}}/2)`$，60 min 周期下 128 卡抢 8 卡（$`R=16\times`$）时上限仅 112.5 s。Kueue Issue #16666 与 #14543 暴露多 Flavor 与 `fillBackWorkloads` 引发的无限抢占循环[[19]](https://github.com/kubernetes-sigs/kueue/issues/14543)[[20]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Volcano Issue #5805 揭示节点修复后 `drf` 将残缺 Gang 压在 0 份额新任务之后、且默认 `proportion` 忽略 `Queue.Spec.Deserved`[[21]](https://github.com/volcano-sh/volcano/issues/5805)。
+- **单维 GPU 配额会在混合负载下锁死 87.50% 的 GPU，加权 DRF 将装填率拉至 85.94%**：Alibaba 6,000+ GPU 集群研究指出 CPU 易成为异构集群隐性瓶颈[[8]](https://www.usenix.org/conference/nsdi22/presentation/weng)。在 64 GPU / 512 CPU / 4,096 GiB RAM / 64 RDMA NIC 混合池中，单维 GPU 配额让 ETL 租户仅占 8 卡（12.50%）便吃光 512 核 CPU，锁死 56 张 GPU；静态三等分仅用出 40.62% GPU（26/64 卡）。引入 NSDI 2011 DRF[[9]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)后，等权（1:1:1）达 75.00% GPU（48/64 卡）与 100.00% RAM，加权 DRF（2:1:1）达 85.94% GPU（55/64 卡）。
+- **优雅等待受规模比 $`R = G_p / G_v`$ 强约束，且公平调度在多卡型与节点修复下有已知退化**：优雅落盘盈亏上限为 $`t_{\text{save}}^* = \min(1, 1/R)\cdot(T_{\text{ckpt}}/2)`$，60 min 周期下 128 卡抢 8 卡（$`R=16\times`$）时上限仅 112.5 s。Kueue Issue #16666 与 #14543 暴露多 Flavor 与 `fillBackWorkloads` 引发的无限抢占循环[[10]](https://github.com/kubernetes-sigs/kueue/issues/14543)[[11]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Volcano Issue #5805 揭示节点修复后 `drf` 将残缺 Gang 压在 0 份额新任务之后、且默认 `proportion` 忽略 `Queue.Spec.Deserved`[[12]](https://github.com/volcano-sh/volcano/issues/5805)。
 
 本篇处于全书「算力与拓扑」维度的集群编排中枢，并串联其余三维度。算力与拓扑承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片算术，推进到跨节点原子配额（下游网络拓扑见 [AI-03](./03-topology-aware-placement.md)，节点调度见 [SYS-14](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)）。时延与显存覆盖排队等待与 CPU/RAM/RDMA 协同，正确性与韧性聚焦死锁规避、防震荡（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)）与维护自愈，效能与经济性以扣除重算损耗的 Goodput 衡量借用收益并衔接 [AI-07](./07-checkpoint-orchestration-ettr.md) 检查点编排。
 
@@ -29,7 +29,7 @@
 
 ### 1.1 为什么逐 Pod 调度在分布式训练中极易诱发死锁
 
-Jeon 等人（USENIX ATC '19）分析 Microsoft 生产多租户 GPU 集群两个月轨迹后指出，DNN 训练与传统大数据作业有两处差异：GPU 难以按细粒度跨用户共享，且框架要求 Gang Scheduling，使作业在调度期缺乏弹性、在运行期对局部失败敏感[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)。Tiresias（NSDI '19）与 Alibaba PAI 6,000+ GPU 集群研究（NSDI '22）均证实了同样的全有或全无模型[[3]](https://www.usenix.org/conference/nsdi22/presentation/weng)[[4]](https://www.usenix.org/conference/nsdi19/presentation/gu)。
+Jeon 等人（USENIX ATC '19）分析 Microsoft 生产多租户 GPU 集群两个月轨迹后指出，DNN 训练与传统大数据作业有两处差异：GPU 难以按细粒度跨用户共享，且框架要求 Gang Scheduling，使作业在调度期缺乏弹性、在运行期对局部失败敏感[[1]](https://www.usenix.org/conference/atc19/presentation/jeon)。Tiresias（NSDI '19）与 Alibaba PAI 6,000+ GPU 集群研究（NSDI '22）均证实了同样的全有或全无模型[[8]](https://www.usenix.org/conference/nsdi22/presentation/weng)[[2]](https://www.usenix.org/conference/nsdi19/presentation/gu)。
 
 以 PyTorch `torchrun` / NCCL 作业为例：全部 $`k`$ 个 Worker 启动后经 `TCPStore` 握手并初始化集合通信域。只要任意 1 个 Pod 停在 `Pending`，已绑定的其余 $`k-1`$ 个 `Running` Pod 就会卡死在同步栅栏处，算力利用率 0% 却持续占卡。并发作业总需求超出空闲容量时，逐 Pod 调度同时满足 Coffman 四项死锁条件：互斥（单张 GPU 或 8 卡整机仅归属一 Pod）、占有并等待（作业 A 持有部分节点等待其余 Pod）、不可抢占（同优先级无自动驱逐）与循环等待（A 与 B 互持对方凑齐整组所需节点）。`kube-scheduler` 逐个执行 Filter/Score/Bind，无法识别同组边界，Pod 交错入队即锁死在 100% 分配、0% 进度的僵局。
 
@@ -67,9 +67,9 @@ $$P_{\text{deadlock}}(N, k) = 1 - \frac{2 \binom{k}{k}\binom{k}{N-k}}{\binom{2k}
 
 围绕原子调度与队列配额，Kubernetes 生态演化出三条主力路线与一套插件过渡方案：
 
-1. **Kueue（作业级配额准入层）**：Kueue 不替代 `kube-scheduler`，而是在提交入口挂起 Job（`suspend: true` 或 Scheduling Gate），待 `ClusterQueue` / `Cohort` 配额校验通过再解挂放行。自 v0.3.0 起它提供 `waitForPodsReady`：已准入作业在 `timeout`（默认 `30m`）内未能全部 `PodsReady=True` 时，Kueue 取消准入、驱逐并按 `requeuingStrategy` 退避重排。v0.20 新增 Alpha 门控 `WorkloadLevelWaitForPodsReady`，可按资源类型细化超时[[14]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)。配额大于物理健康卡数时，它属于事后回滚而非绑定前原子校验。
-2. **Coscheduling 插件与 Volcano（独立批调度路线）**：`scheduler-plugins` 的 `coscheduling` 插件（Beta）基于 `PodGroup` CRD 与 `scheduling.x-k8s.io/pod-group` 标签工作。它通过 `queueSort`、`permit`、`unreserve`（可选 `preFilter`）统计 `Running` 与 `Waiting` Pod 之和，达 `minMember` 方批量绑定，超 `scheduleTimeoutSeconds`（样例 10 s）则全组回滚[[9]](https://github.com/kubernetes-sigs/scheduler-plugins/blob/master/pkg/coscheduling/README.md)。Volcano 作为独立调度器，以 `PodGroup`（`scheduling.volcano.sh/v1beta1`，含 `minMember`、`minResources`、`queue` 字段）和 `Queue` 为核心。每轮 Session 顺序执行 `enqueue`、`allocate`、`preempt`、`reclaim`、`backfill`，由 `gang`、`drf`、`proportion` 或 `capacity` 插件承载算法[[16]](https://volcano.sh/en/docs/plugins/)[[17]](https://volcano.sh/en/docs/queue/)[[18]](https://volcano.sh/en/docs/podgroup/)。
-3. **Kubernetes 原生 Workload-Aware Scheduling（KEP-4671，v1.35 Alpha → v1.37 Beta）**：SIG Scheduling 通过 KEP-4671 将 Gang 调度纳入 `kube-scheduler` 原生周期[[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)。v1.35（2025 年 12 月）引入 Alpha 版 `Workload` API[[7]](https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/)。v1.37（2026 年 9 月）进一步将 `Workload` / `PodGroup`（`scheduling.k8s.io/v1beta1`）、Workload-Aware Preemption（WAP）及 PodGroup 共享 DRA `ResourceClaim` 推至 Beta[[8]](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)：
+1. **Kueue（作业级配额准入层）**：Kueue 不替代 `kube-scheduler`，而是在提交入口挂起 Job（`suspend: true` 或 Scheduling Gate），待 `ClusterQueue` / `Cohort` 配额校验通过再解挂放行。自 v0.3.0 起它提供 `waitForPodsReady`：已准入作业在 `timeout`（默认 `30m`）内未能全部 `PodsReady=True` 时，Kueue 取消准入、驱逐并按 `requeuingStrategy` 退避重排。v0.20 新增 Alpha 门控 `WorkloadLevelWaitForPodsReady`，可按资源类型细化超时[[13]](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)。配额大于物理健康卡数时，它属于事后回滚而非绑定前原子校验。
+2. **Coscheduling 插件与 Volcano（独立批调度路线）**：`scheduler-plugins` 的 `coscheduling` 插件（Beta）基于 `PodGroup` CRD 与 `scheduling.x-k8s.io/pod-group` 标签工作。它通过 `queueSort`、`permit`、`unreserve`（可选 `preFilter`）统计 `Running` 与 `Waiting` Pod 之和，达 `minMember` 方批量绑定，超 `scheduleTimeoutSeconds`（样例 10 s）则全组回滚[[14]](https://github.com/kubernetes-sigs/scheduler-plugins/blob/master/pkg/coscheduling/README.md)。Volcano 作为独立调度器，以 `PodGroup`（`scheduling.volcano.sh/v1beta1`，含 `minMember`、`minResources`、`queue` 字段）和 `Queue` 为核心。每轮 Session 顺序执行 `enqueue`、`allocate`、`preempt`、`reclaim`、`backfill`，由 `gang`、`drf`、`proportion` 或 `capacity` 插件承载算法[[15]](https://volcano.sh/en/docs/plugins/)[[16]](https://volcano.sh/en/docs/queue/)[[7]](https://volcano.sh/en/docs/podgroup/)。
+3. **Kubernetes 原生 Workload-Aware Scheduling（KEP-4671，v1.35 Alpha → v1.37 Beta）**：SIG Scheduling 通过 KEP-4671 将 Gang 调度纳入 `kube-scheduler` 原生周期[[5]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)。v1.35（2025 年 12 月）引入 Alpha 版 `Workload` API[[17]](https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/)。v1.37（2026 年 9 月）进一步将 `Workload` / `PodGroup`（`scheduling.k8s.io/v1beta1`）、Workload-Aware Preemption（WAP）及 PodGroup 共享 DRA `ResourceClaim` 推至 Beta[[6]](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)：
    - **原生 PodGroup 入队与原子校验**：调度队列以顶层 `PodGroup` 为排队对象；`GangScheduling` 插件借 `PreEnqueue` 等待成员凑齐，借 `PlacementFeasible` 校验整组落地或整组抢占落地。
    - **WAP 并入 `GenericWorkload` 与弹性增强**：默认单 Pod 抢占现已尊重受害 PodGroup 的 `disruptionMode`（Beta 更名为 `all` / `single`），受害者赦免降为单次调度模拟。同时 `minCount` 变为可变字段，并新增 `CompositePodGroup`（Alpha，`v1alpha3`）支撑 JobSet / LeaderWorkerSet 多层级树状调度。
    - **门控与分工**：v1.37 Beta 特性门控 `GenericWorkload` 在 `kube-apiserver`、`kube-controller-manager`、`kube-scheduler` 上默认关闭，需显式开启；原生 WAS 不负责多租户配额借用，官方定位由 Kueue 承接队列治理并逐步对接 WAS 作为底层原子引擎。
@@ -86,7 +86,7 @@ $$P_{\text{deadlock}}(N, k) = 1 - \frac{2 \binom{k}{k}\binom{k}{N-k}}{\binom{2k}
 
 ### 2.1 三层队列模型：LocalQueue、ClusterQueue 与 CohortTree
 
-Kueue 用三层资源对象分离「租户提交入口」与「平台配额治理」[[10]](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)[[11]](https://kueue.sigs.k8s.io/docs/concepts/cohort/)：
+Kueue 用三层资源对象分离「租户提交入口」与「平台配额治理」[[3]](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)[[4]](https://kueue.sigs.k8s.io/docs/concepts/cohort/)：
 
 - **LocalQueue（命名空间级）**：租户在 Namespace 提交作业时仅指定 `kueue.x-k8s.io/queue-name`，屏蔽集群配额细节。
 - **ClusterQueue（集群级）**：经 `ResourceFlavor` 绑定卡型节点组，为每维资源声明 `nominalQuota`（保底额定配额，额定内免受跨队列回收）、`borrowingLimit`（借入上限，防单租户抽干共享池）与 `lendingLimit`（闲置借出上限，为核心业务留热备）。
@@ -96,7 +96,7 @@ Kueue 用三层资源对象分离「租户提交入口」与「平台配额治�
 
 ![CohortTree 汇总闲置配额，借用受限额与回收边界约束](assets/02-gang-scheduling-quotas/fig-04.svg)
 
-Volcano `Queue` 提供近似三元组：`guarantee`（绝对预留，$`\le`$ `deserved`）、`deserved`（应得额度，超额后可被 `reclaim`）与 `capability`（队列硬顶）[[17]](https://volcano.sh/en/docs/queue/)。但 `deserved` 仅在启用 `capacity` 插件时直接生效，默认 `proportion` 插件改由 `weight / totalWeight × totalResource` 推导。
+Volcano `Queue` 提供近似三元组：`guarantee`（绝对预留，$`\le`$ `deserved`）、`deserved`（应得额度，超额后可被 `reclaim`）与 `capability`（队列硬顶）[[16]](https://volcano.sh/en/docs/queue/)。但 `deserved` 仅在启用 `capacity` 插件时直接生效，默认 `proportion` 插件改由 `weight / totalWeight × totalResource` 推导。
 
 ### 2.2 24 节点三租户潮汐模型：硬隔离与共享借用的收益天花板
 
@@ -151,13 +151,13 @@ AI 集群的争用不止于 GPU 单维。稠密预训练吃 GPU 与 RDMA NIC，�
 
 ### 3.1 为什么按单维 GPU 配额会在混合 AI 集群中触发隐性饥饿
 
-Weng 等人（USENIX NSDI '22）对 Alibaba 6,000+ GPU 生产 MLaaS 集群的分析指出，除高端 GPU 排队长与异构不均外，CPU 是极易触发的隐性瓶颈[[3]](https://www.usenix.org/conference/nsdi22/presentation/weng)。一旦低卡高 CPU 任务耗尽宿主机核数，即便每台节点空着 7 张 GPU，分布式训练也因缺 `DataLoader` CPU 而整体挂起。
+Weng 等人（USENIX NSDI '22）对 Alibaba 6,000+ GPU 生产 MLaaS 集群的分析指出，除高端 GPU 排队长与异构不均外，CPU 是极易触发的隐性瓶颈[[8]](https://www.usenix.org/conference/nsdi22/presentation/weng)。一旦低卡高 CPU 任务耗尽宿主机核数，即便每台节点空着 7 张 GPU，分布式训练也因缺 `DataLoader` CPU 而整体挂起。
 
-Ghodsi 等人（USENIX NSDI '11）提出的主导资源公平性（DRF）将最大最小公平推广到多维向量[[1]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)。对容量向量 $`C = (C_1, \dots, C_m)`$，租户 $`i`$ 已分配向量 $`u_i`$ 对应的主导份额（Dominant Share）与加权主导份额为：
+Ghodsi 等人（USENIX NSDI '11）提出的主导资源公平性（DRF）将最大最小公平推广到多维向量[[9]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)。对容量向量 $`C = (C_1, \dots, C_m)`$，租户 $`i`$ 已分配向量 $`u_i`$ 对应的主导份额（Dominant Share）与加权主导份额为：
 
 $$s_i = \max_{r \in \{1,\dots,m\}} \frac{u_{i,r}}{C_r}, \qquad s_i^{(w)} = \frac{s_i}{w_i}$$
 
-渐进式 DRF 每步挑选当前 $`s_i^{(w)}`$ 最小且剩余容量可容纳新任务的租户。NSDI '11 证明 DRF 同时满足四条性质[[1]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)：
+渐进式 DRF 每步挑选当前 $`s_i^{(w)}`$ 最小且剩余容量可容纳新任务的租户。NSDI '11 证明 DRF 同时满足四条性质[[9]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)：
 
 1. **共享激励**：任何租户所得不低于全维静态均分，鼓励私有卡入池；
 2. **防策略谎报**：虚报非瓶颈资源需求无法换取更多主导资源；
@@ -191,14 +191,14 @@ $$s_i = \max_{r \in \{1,\dots,m\}} \frac{u_{i,r}}{C_r}, \qquad s_i^{(w)} = \frac
 
 Kueue 与 Volcano 虽同源 NSDI 2011 DRF 思想，但作用域与分母不同，直接决定抢占行为：
 
-1. **Kueue Fair Sharing（DRS，仅算超额借用区）**：Kueue 区分面向 `LocalQueue` 历史用量的 Admission Fair Sharing 与面向 `ClusterQueue` / `CohortTree` 的 Preemption-based Fair Sharing[[12]](https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/)。后者以超额借用量除以 Cohort 可借总量再除以权重得出 DRS（`kueue_cluster_queue_weighted_share`[[15]](https://kueue.sigs.k8s.io/docs/reference/metrics/)）。未超 `nominalQuota` 时 `DRS = 0`，`nextTarget` 将其从跨队列抢占候选中剪除，守住保底额度；准入排序自底向上优先低 DRS 队列。抢占提供 Classic、Fair Sharing 及 Configurable Preemptions，其中 v0.20 引入 Alpha `PreemptionConfig`，v0.21 增补 Alpha `PreemptionLimit`[[13]](https://kueue.sigs.k8s.io/docs/concepts/preemption/)。Kueue 文档给出了单层 Cohort 两作业不互抢的反证法，同时注明其依赖「准入抬高 DRS、抢占压低 DRS」假设且尚未证明层级 Cohort 抢占链无环，这也是第 5.1 节死循环的根源。
+1. **Kueue Fair Sharing（DRS，仅算超额借用区）**：Kueue 区分面向 `LocalQueue` 历史用量的 Admission Fair Sharing 与面向 `ClusterQueue` / `CohortTree` 的 Preemption-based Fair Sharing[[18]](https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/)。后者以超额借用量除以 Cohort 可借总量再除以权重得出 DRS（`kueue_cluster_queue_weighted_share`[[19]](https://kueue.sigs.k8s.io/docs/reference/metrics/)）。未超 `nominalQuota` 时 `DRS = 0`，`nextTarget` 将其从跨队列抢占候选中剪除，守住保底额度；准入排序自底向上优先低 DRS 队列。抢占提供 Classic、Fair Sharing 及 Configurable Preemptions，其中 v0.20 引入 Alpha `PreemptionConfig`，v0.21 增补 Alpha `PreemptionLimit`[[20]](https://kueue.sigs.k8s.io/docs/concepts/preemption/)。Kueue 文档给出了单层 Cohort 两作业不互抢的反证法，同时注明其依赖「准入抬高 DRS、抢占压低 DRS」假设且尚未证明层级 Cohort 抢占链无环，这也是第 5.1 节死循环的根源。
 2. **Volcano `drf` 插件（全局已占份额）**：Volcano `drf` 作用于集群内单个 Job / `PodGroup`，分子为已分配全部资源、分母为集群总容量，默认不区分额定区与借用区（队列保底另交 `proportion` 或 `capacity` 插件）。`allocate` 按已占份额升序遍历，0 份额新作业恒排在已持有部分卡的残缺 Gang 前面，详见第 5.2 节 Issue #5805。
 
 ![Kueue DRS 仅算超额借用区，Volcano DRF 算全局已占份额](assets/02-gang-scheduling-quotas/fig-07.svg)
 
 ### 3.4 从静态资源份额到 Goodput 公平：Tiresias 与 Pollux 的边界
 
-DRF 衡量瞬时资源份额，而深度学习作业的边际价值还取决于剩余时长与统计效率。Tiresias（NSDI '19）以二维最少已获服务（2D-LAS）与二维 Gittins 指数，在 60 张 P100 与大规模轨迹仿真中把平均 JCT 较生产 YARN 缩短最高 5.5 倍，并在通信不敏感作业上放松局部性约束[[4]](https://www.usenix.org/conference/nsdi19/presentation/gu)。Pollux（OSDI '21）把系统吞吐与统计效率合成 Goodput，训练期动态共调 GPU 数与批大小，在尊重公平性的同时提升全集群有效进度[[5]](https://www.usenix.org/conference/osdi21/presentation/qiao)。生产集群通常分层解耦：集群层用 Kueue 守住跨部门配额，作业层用 v1.37 可变 `minCount` 或弹性训练（[AI-05](./05-distributed-training-fault-tolerance.md)）吸收单作业扩缩，同队列内按 `WorkloadPriorityClass` 近似短作业优先。
+DRF 衡量瞬时资源份额，而深度学习作业的边际价值还取决于剩余时长与统计效率。Tiresias（NSDI '19）以二维最少已获服务（2D-LAS）与二维 Gittins 指数，在 60 张 P100 与大规模轨迹仿真中把平均 JCT 较生产 YARN 缩短最高 5.5 倍，并在通信不敏感作业上放松局部性约束[[2]](https://www.usenix.org/conference/nsdi19/presentation/gu)。Pollux（OSDI '21）把系统吞吐与统计效率合成 Goodput，训练期动态共调 GPU 数与批大小，在尊重公平性的同时提升全集群有效进度[[21]](https://www.usenix.org/conference/osdi21/presentation/qiao)。生产集群通常分层解耦：集群层用 Kueue 守住跨部门配额，作业层用 v1.37 可变 `minCount` 或弹性训练（[AI-05](./05-distributed-training-fault-tolerance.md)）吸收单作业扩缩，同队列内按 `WorkloadPriorityClass` 近似短作业优先。
 
 ## 第 4 章 · 优雅抢占、检查点盈亏边界与控制面抖动抑制
 
@@ -206,7 +206,7 @@ DRF 衡量瞬时资源份额，而深度学习作业的边际价值还取决于�
 
 ### 4.1 强杀与优雅驱逐的生命周期：SIGTERM 宽限期与检查点协同
 
-Kueue 抢占时先在受害 `Workload` 的 `.status.conditions` 写入 `type: Evicted, reason: Preempted` 与 `type: Preempted`（附抢占者 `UID` / `JobUID`），再挂起底层 Job 删除 Pod[[13]](https://kueue.sigs.k8s.io/docs/concepts/preemption/)。随后 `kubelet` 发送 `SIGTERM` 并启动 `terminationGracePeriodSeconds`（默认 30 s）倒计时[[22]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。训练进程捕获 `SIGTERM` 后，在步边界把权重与优化器状态刷入本地 NVMe 或内存 staging 区即退出释放 GPU；超时未退则触发 `SIGKILL`，半成品检查点作废并回滚至上一份周期检查点。沿用 30 s 默认值易截断落盘，盲目拉到 600 s 又会拖垮等待中的大作业，宽限期需按规模比精确设界。
+Kueue 抢占时先在受害 `Workload` 的 `.status.conditions` 写入 `type: Evicted, reason: Preempted` 与 `type: Preempted`（附抢占者 `UID` / `JobUID`），再挂起底层 Job 删除 Pod[[20]](https://kueue.sigs.k8s.io/docs/concepts/preemption/)。随后 `kubelet` 发送 `SIGTERM` 并启动 `terminationGracePeriodSeconds`（默认 30 s）倒计时[[22]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。训练进程捕获 `SIGTERM` 后，在步边界把权重与优化器状态刷入本地 NVMe 或内存 staging 区即退出释放 GPU；超时未退则触发 `SIGKILL`，半成品检查点作废并回滚至上一份周期检查点。沿用 30 s 默认值易截断落盘，盲目拉到 600 s 又会拖垮等待中的大作业，宽限期需按规模比精确设界。
 
 ### 4.2 优雅等待的盈亏边界算术：$`t_{\text{save}}^*`$ 公式与规模比陷阱
 
@@ -251,7 +251,7 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 
 2026 年 8–10 月，Kubernetes SIGs `kueue` 披露并修复了两起不同根因的 Fair Sharing 无限抢占循环。
 
-第一起为多 ResourceFlavor 与层级 Cohort 下的抢占-再准入口径分歧（Issue #16666）。2026 年 10 月 5 日，用户在 Kubernetes `v1.34.11`、Kueue `v0.19.0` 报告了最小复现：根 Cohort 下两个子 Cohort 共享 `gpu-x` 与 `gpu-y`（共 24 张 GPU），所有队列设 `reclaimWithinCohort: Any`[[20]](https://github.com/kubernetes-sigs/kueue/issues/16666)：
+第一起为多 ResourceFlavor 与层级 Cohort 下的抢占-再准入口径分歧（Issue #16666）。2026 年 10 月 5 日，用户在 Kubernetes `v1.34.11`、Kueue `v0.19.0` 报告了最小复现：根 Cohort 下两个子 Cohort 共享 `gpu-x` 与 `gpu-y`（共 24 张 GPU），所有队列设 `reclaimWithinCohort: Any`[[11]](https://github.com/kubernetes-sigs/kueue/issues/16666)：
 
 | Cohort | ClusterQueue | `gpu-x` 额定 | `gpu-y` 额定 | 当前运行 Workload |
 |---|---|---:|---:|---|
@@ -268,11 +268,11 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 
 ![抢占按多 Flavor 总 DRS、再准入仅看争用卡型触发死循环](assets/02-gang-scheduling-quotas/fig-09.svg)
 
-第二起为同队列回填抬高 DRS 引发非法跨队列抢占（Issue #14543）。2026 年 8 月 17 日，Kueue 维护者汇总了多名用户在真实集群遇到的 Fair Sharing 死循环（10 月 8 日关闭）[[19]](https://github.com/kubernetes-sigs/kueue/issues/14543)。筛选阶段将同 `ClusterQueue` 受害者计入拟驱逐集，暂时压低了抢占者 DRS 并放宽跨队列候选；随后的 `fillBackWorkloads` 精简掉部分同队列目标，导致抢占者 DRS 反弹。这使得最终跨队列驱逐违反 Fair Sharing 严格不等式，破坏无环反证法前提，诱发互抢或受害者立即重入。多卡型与层级 Cohort 开启 Fair Sharing 前需核验补丁版本，并对同作业短时重复 `Preempted` 设独立告警。
+第二起为同队列回填抬高 DRS 引发非法跨队列抢占（Issue #14543）。2026 年 8 月 17 日，Kueue 维护者汇总了多名用户在真实集群遇到的 Fair Sharing 死循环（10 月 8 日关闭）[[10]](https://github.com/kubernetes-sigs/kueue/issues/14543)。筛选阶段将同 `ClusterQueue` 受害者计入拟驱逐集，暂时压低了抢占者 DRS 并放宽跨队列候选；随后的 `fillBackWorkloads` 精简掉部分同队列目标，导致抢占者 DRS 反弹。这使得最终跨队列驱逐违反 Fair Sharing 严格不等式，破坏无环反证法前提，诱发互抢或受害者立即重入。多卡型与层级 Cohort 开启 Fair Sharing 前需核验补丁版本，并对同作业短时重复 `Preempted` 设独立告警。
 
 ### 5.2 【公开事件·审计报告】Volcano v1.15.1 节点修复后 Gang 永久搁浅与 `Spec.Deserved` 静默失效（Issue #5805，2026 年 7–8 月）
 
-2026 年 7 月 31 日，社区研究者在 Volcano `v1.15.1` 提交 Issue #5805，结合源码审阅与 4 节点 `kind` 集群（2 个节点配置模拟扩展资源 `example.com/gpu: 1`）在线真实复现，并于 8 月 1 日获社区成员独立复现确认[[21]](https://github.com/volcano-sh/volcano/issues/5805)。
+2026 年 7 月 31 日，社区研究者在 Volcano `v1.15.1` 提交 Issue #5805，结合源码审阅与 4 节点 `kind` 集群（2 个节点配置模拟扩展资源 `example.com/gpu: 1`）在线真实复现，并于 8 月 1 日获社区成员独立复现确认[[12]](https://github.com/volcano-sh/volcano/issues/5805)。
 
 一个 `minAvailable = 2` 的 Gang 作业正常运行后，某 GPU 节点因维护执行 `cordon` + `drain`，`worker-1` 被驱逐而 `worker-0` 仍在另一节点保持 `Running` 占卡。节点修复 `uncordon` 归队后，空出的卡位被同优先级无关作业（filler Pod）抢走，原 Gang 作业永久卡死在 1/2 残缺态，`worker-0` 空等 NCCL 同伴且默认安装零自愈路径。这是三重机制叠加的确定性结果：
 
@@ -283,7 +283,7 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
    proportion.go:350  Queue <gang-q>: deserved <..., example.com/gpu 1818.18, ...>, allocated <..., example.com/gpu 1000.00, ...>; Candidates total request <..., example.com/gpu 1000.00, ...>
    allocate.go:745    Queue <gang-q> is overused when considering task <gang-training-worker-1>, ignore it.
    ```
-   源码确认默认 `proportion` 插件（`proportion.go`）从未读取 `Queue.Spec.Deserved`，而是按权重切分剩余容量 $`10/(10+1) \times 2 = 1.818`$ 卡（1818.18 milli-GPU）< 2 卡，直接拒派 `worker-1`。补配 `Spec.Capability` 或切换为非默认的 `capacity` 插件后，PodGroup 才恢复 `RUNNINGS: 2 / MINMEMBER: 2`[[17]](https://volcano.sh/en/docs/queue/)。
+   源码确认默认 `proportion` 插件（`proportion.go`）从未读取 `Queue.Spec.Deserved`，而是按权重切分剩余容量 $`10/(10+1) \times 2 = 1.818`$ 卡（1818.18 milli-GPU）< 2 卡，直接拒派 `worker-1`。补配 `Spec.Capability` 或切换为非默认的 `capacity` 插件后，PodGroup 才恢复 `RUNNINGS: 2 / MINMEMBER: 2`[[16]](https://volcano.sh/en/docs/queue/)。
 
 维护者在 8 月 3–5 日回复中明确：`minAvailable` 仅约束初次准入而不提供运行期持续预留，需恢复完整 Gang 的作业应在 Job 策略中显式配置 `PodEvicted → RestartJob`。值班监控除 `Pending` 数外，还需直接巡检 `0 < running < minMember` 的残缺 PodGroup。
 
@@ -297,7 +297,7 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 
 ## 第 6 章 · Runbook：Gang Scheduling 与多租户配额排障清单
 
-以下 12 条检查项适用于 Kueue、Volcano 或 Kubernetes 原生 WAS（v1.37+）GPU 集群；容量与盈亏边界重算统一执行 `python3 calc/02.py`（收口后并入 `python3 tools/arith.py`）。Kueue 指标名对齐官方文档[[15]](https://kueue.sigs.k8s.io/docs/reference/metrics/)。
+以下 12 条检查项适用于 Kueue、Volcano 或 Kubernetes 原生 WAS（v1.37+）GPU 集群；容量与盈亏边界重算统一执行 `python3 calc/02.py`（收口后并入 `python3 tools/arith.py`）。Kueue 指标名对齐官方文档[[19]](https://kueue.sigs.k8s.io/docs/reference/metrics/)。
 
 - [ ] **1. 捕获「Running 但零进度」的逐 Pod 死锁或残缺 Gang**：执行 `kubectl get podgroups -A` 并比对 `kubectl get workloads.kueue.x-k8s.io -A` 与实际 Running Pod 数。任意分布式作业持续 5 分钟满足 `0 < running_pods < minMember` 且 DCGM 算力利用率接近 0%，即判为互锁或搁浅，人工 suspend 较晚或较小一方释放卡位，并核查底层 Gang 插件是否启用。
 - [ ] **2. 校验 Kueue `waitForPodsReady` 超时与退避**：检查 `kueue-controller-manager` ConfigMap。镜像预热池若 `timeout` 仍为默认 `30m`，收紧至 `5m–10m` 并配 `backoffBaseSeconds: 60`、`backoffMaxSeconds: 3600`、`backoffLimitCount: 5`。
@@ -325,47 +325,47 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 
 ## 参考文献
 
-[1] Ali Ghodsi, Matei Zaharia, Benjamin Hindman, Andy Konwinski, Scott Shenker, Ion Stoica. Dominant Resource Fairness: Fair Allocation of Multiple Resource Types. USENIX NSDI '11 (2011) [https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)
+[1] Myeongjae Jeon, Shivaram Venkataraman, Amar Phanishayee, Junjie Qian, Wencong Xiao, Fan Yang. Analysis of Large-Scale Multi-Tenant GPU Clusters for DNN Training Workloads. USENIX ATC '19 (2019) [https://www.usenix.org/conference/atc19/presentation/jeon](https://www.usenix.org/conference/atc19/presentation/jeon)
 
-[2] Myeongjae Jeon, Shivaram Venkataraman, Amar Phanishayee, Junjie Qian, Wencong Xiao, Fan Yang. Analysis of Large-Scale Multi-Tenant GPU Clusters for DNN Training Workloads. USENIX ATC '19 (2019) [https://www.usenix.org/conference/atc19/presentation/jeon](https://www.usenix.org/conference/atc19/presentation/jeon)
+[2] Juncheng Gu, Mosharaf Chowdhury, Kang G. Shin, Yibo Zhu, Myeongjae Jeon, Junjie Qian, Hongqiang Liu, Chuanxiong Guo. Tiresias: A GPU Cluster Manager for Distributed Deep Learning. USENIX NSDI '19 (2019) [https://www.usenix.org/conference/nsdi19/presentation/gu](https://www.usenix.org/conference/nsdi19/presentation/gu)
 
-[3] Qizhen Weng, Wencong Xiao, Yinghao Yu, Wei Wang, Cheng Wang, Jian He, Yong Li, Liping Zhang, Wei Lin, Yu Ding. MLaaS in the Wild: Workload Analysis and Scheduling in Large-Scale Heterogeneous GPU Clusters. USENIX NSDI '22 (2022) [https://www.usenix.org/conference/nsdi22/presentation/weng](https://www.usenix.org/conference/nsdi22/presentation/weng)
+[3] Kueue Authors. Cluster Queue — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)
 
-[4] Juncheng Gu, Mosharaf Chowdhury, Kang G. Shin, Yibo Zhu, Myeongjae Jeon, Junjie Qian, Hongqiang Liu, Chuanxiong Guo. Tiresias: A GPU Cluster Manager for Distributed Deep Learning. USENIX NSDI '19 (2019) [https://www.usenix.org/conference/nsdi19/presentation/gu](https://www.usenix.org/conference/nsdi19/presentation/gu)
+[4] Kueue Authors. Cohort — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/cohort/](https://kueue.sigs.k8s.io/docs/concepts/cohort/)
 
-[5] Aurick Qiao, Sang Keun Choe, Suhas Jayaram Subramanya, Willie Neiswanger, Qirong Ho, Hao Zhang, Gregory R. Ganger, Eric P. Xing. Pollux: Co-adaptive Cluster Scheduling for Goodput-Optimized Deep Learning. USENIX OSDI '21 (2021) [https://www.usenix.org/conference/osdi21/presentation/qiao](https://www.usenix.org/conference/osdi21/presentation/qiao)
+[5] Kubernetes SIG Scheduling. KEP-4671: Gang Scheduling using Workload Object (2026) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)
 
-[6] Kubernetes SIG Scheduling. KEP-4671: Gang Scheduling using Workload Object (2026) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling](https://github.com/kubernetes/enhancements/tree/master/keps/sig-scheduling/4671-gang-scheduling)
+[6] Antoni Zawodny, Bartosz Rejman, Heba Elayoty, Jon Huhn, Maciej Skoczeń, Maciej Wyrzuc, Matt Matejczyk. Kubernetes v1.37: Advancing Workload-Aware Scheduling. Kubernetes Blog (2026) [https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)
 
-[7] Kubernetes Blog. Kubernetes v1.35: Introducing Workload Aware Scheduling (2025) [https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/](https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/)
+[7] Volcano Authors. PodGroup — Volcano Documentation (2026) [https://volcano.sh/en/docs/podgroup/](https://volcano.sh/en/docs/podgroup/)
 
-[8] Antoni Zawodny, Bartosz Rejman, Heba Elayoty, Jon Huhn, Maciej Skoczeń, Maciej Wyrzuc, Matt Matejczyk. Kubernetes v1.37: Advancing Workload-Aware Scheduling. Kubernetes Blog (2026) [https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/](https://kubernetes.io/blog/2026/09/08/kubernetes-v1-37-advancing-workload-aware-scheduling/)
+[8] Qizhen Weng, Wencong Xiao, Yinghao Yu, Wei Wang, Cheng Wang, Jian He, Yong Li, Liping Zhang, Wei Lin, Yu Ding. MLaaS in the Wild: Workload Analysis and Scheduling in Large-Scale Heterogeneous GPU Clusters. USENIX NSDI '22 (2022) [https://www.usenix.org/conference/nsdi22/presentation/weng](https://www.usenix.org/conference/nsdi22/presentation/weng)
 
-[9] Kubernetes SIG Scheduling. Coscheduling Plugin based on PodGroup CRD (scheduler-plugins) (2026) [https://github.com/kubernetes-sigs/scheduler-plugins/blob/master/pkg/coscheduling/README.md](https://github.com/kubernetes-sigs/scheduler-plugins/blob/master/pkg/coscheduling/README.md)
+[9] Ali Ghodsi, Matei Zaharia, Benjamin Hindman, Andy Konwinski, Scott Shenker, Ion Stoica. Dominant Resource Fairness: Fair Allocation of Multiple Resource Types. USENIX NSDI '11 (2011) [https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)
 
-[10] Kueue Authors. Cluster Queue — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/)
+[10] Kueue Contributors. Issue #14543: FairSharing: infinite preemption loop. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/14543](https://github.com/kubernetes-sigs/kueue/issues/14543)
 
-[11] Kueue Authors. Cohort — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/cohort/](https://kueue.sigs.k8s.io/docs/concepts/cohort/)
+[11] Kueue Contributors. Issue #16666: Infinite preemption/admission loop with fair-share and hierarchical cohorts. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/16666](https://github.com/kubernetes-sigs/kueue/issues/16666)
 
-[12] Kueue Authors. Fair Sharing — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/](https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/)
+[12] Volcano Contributors. Issue #5805: Gang-scheduled PodGroup can be permanently stuck below minAvailable after node remediation frees capacity. GitHub (2026) [https://github.com/volcano-sh/volcano/issues/5805](https://github.com/volcano-sh/volcano/issues/5805)
 
-[13] Kueue Authors. Preemption — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/preemption/](https://kueue.sigs.k8s.io/docs/concepts/preemption/)
+[13] Kueue Authors. Setup All-or-nothing with ready Pods — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)
 
-[14] Kueue Authors. Setup All-or-nothing with ready Pods — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/)
+[14] Kubernetes SIG Scheduling. Coscheduling Plugin based on PodGroup CRD (scheduler-plugins) (2026) [https://github.com/kubernetes-sigs/scheduler-plugins/blob/master/pkg/coscheduling/README.md](https://github.com/kubernetes-sigs/scheduler-plugins/blob/master/pkg/coscheduling/README.md)
 
-[15] Kueue Authors. Prometheus Metrics — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/reference/metrics/](https://kueue.sigs.k8s.io/docs/reference/metrics/)
+[15] Volcano Authors. Plugins and Actions — Volcano Documentation (2026) [https://volcano.sh/en/docs/plugins/](https://volcano.sh/en/docs/plugins/)
 
-[16] Volcano Authors. Plugins and Actions — Volcano Documentation (2026) [https://volcano.sh/en/docs/plugins/](https://volcano.sh/en/docs/plugins/)
+[16] Volcano Authors. Queue — Volcano Documentation (2026) [https://volcano.sh/en/docs/queue/](https://volcano.sh/en/docs/queue/)
 
-[17] Volcano Authors. Queue — Volcano Documentation (2026) [https://volcano.sh/en/docs/queue/](https://volcano.sh/en/docs/queue/)
+[17] Kubernetes Blog. Kubernetes v1.35: Introducing Workload Aware Scheduling (2025) [https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/](https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/)
 
-[18] Volcano Authors. PodGroup — Volcano Documentation (2026) [https://volcano.sh/en/docs/podgroup/](https://volcano.sh/en/docs/podgroup/)
+[18] Kueue Authors. Fair Sharing — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/](https://kueue.sigs.k8s.io/docs/concepts/fair_sharing/)
 
-[19] Kueue Contributors. Issue #14543: FairSharing: infinite preemption loop. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/14543](https://github.com/kubernetes-sigs/kueue/issues/14543)
+[19] Kueue Authors. Prometheus Metrics — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/reference/metrics/](https://kueue.sigs.k8s.io/docs/reference/metrics/)
 
-[20] Kueue Contributors. Issue #16666: Infinite preemption/admission loop with fair-share and hierarchical cohorts. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/16666](https://github.com/kubernetes-sigs/kueue/issues/16666)
+[20] Kueue Authors. Preemption — Kueue Documentation (2026) [https://kueue.sigs.k8s.io/docs/concepts/preemption/](https://kueue.sigs.k8s.io/docs/concepts/preemption/)
 
-[21] Volcano Contributors. Issue #5805: Gang-scheduled PodGroup can be permanently stuck below minAvailable after node remediation frees capacity. GitHub (2026) [https://github.com/volcano-sh/volcano/issues/5805](https://github.com/volcano-sh/volcano/issues/5805)
+[21] Aurick Qiao, Sang Keun Choe, Suhas Jayaram Subramanya, Willie Neiswanger, Qirong Ho, Hao Zhang, Gregory R. Ganger, Eric P. Xing. Pollux: Co-adaptive Cluster Scheduling for Goodput-Optimized Deep Learning. USENIX OSDI '21 (2021) [https://www.usenix.org/conference/osdi21/presentation/qiao](https://www.usenix.org/conference/osdi21/presentation/qiao)
 
 [22] Kubernetes Authors. Pod Lifecycle — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 

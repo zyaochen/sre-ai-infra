@@ -4,11 +4,11 @@
 
 ## 核心结论
 
-- **整卡独占在研发与小推理中必然闲置，粗放共享则会撞上碎片墙**：Alibaba PAI 6,742 卡生产集群（NSDI '22）实测单实例 SM 中位占用仅 0.042 卡，靠卡内共享平均节省 50% 请求卡数[[1]](https://www.usenix.org/conference/nsdi22/presentation/weng)。微软 Philly（ATC '19）在用 GPU 均值为 52%[[4]](https://www.usenix.org/conference/atc19/presentation/jeon)；Acme 半年 LLM 轨迹（NSDI '24）剖析的 7B HumanEval 评测案例显示，模型加载与数据预处理耗去 29.5% 时长致 GPU 空等[[5]](https://www.usenix.org/conference/nsdi24/presentation/hu)。但 Alibaba PAI 6,200+ 卡共享集群（ATC '23）也证实，无碎片感知的共享在 85%–90% 分配率即触顶，Cluster H 在 92% 分配率下仍有 500 张空卡无法调度[[2]](https://www.usenix.org/conference/atc23/presentation/weng)。
-- **池化选型的分水岭在于故障域而非灵活度**：MIG 硬件切分 SM、HBM、内存控制器与 L2 缓存，单实例 Xid 94 错误被隔断在本实例内[[6]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[21]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)。CUDA MPS 支持显存与线程上限，但同卡不可恢复异常会波及全部共享客户端并令服务端进入 `FAULT` 态拒收新连接[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[11]](https://docs.nvidia.com/deploy/mps/architecture.html)。Time-Slicing 无显存与故障隔离，单 Pod 泄漏即可连带受波及全卡 OOM[[13]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)。
-- **A100/H100 80GB 的 MIG 采用 7 SM × 8 HBM 不对称几何，均匀切分必有折损**：按 NVIDIA 官方表[[7]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)，`7×1g.10gb` 满占 7/7 SM 却搁浅 1/8（12.5%、10.0 GB）显存与带宽，A100 SXM 损 254.9 GB/s、H100 SXM 损 418.8 GB/s。`2×3g.40gb` 满占 80.0 GB 显存却搁浅 1/7（14.3%）SM，`3×2g.20gb` 双维搁浅 14.3% SM 与 25.0% 显存，`4×1g.20gb` 搁浅 42.9% SM。只有混切 `1×4g.40gb + 1×3g.40gb`、含 `3g.40gb` 的官方 `all-balanced`（`1×3g+1×2g+2×1g`）或 `1×3g+2×2g` 混切，以及整卡 `7g.80gb` 能让两维同时满载 100.0%。
-- **低占空比下 MPS 突发延迟远优于时间片，过载后会撞上上下文与 L2 拐点**：单卡 H100 80GB（80.0 GiB 预算基数）示意模型中，单副本 8.0 ms（20% SM）并跑 $`N=4\text{–}8`$ 副本时，MPS 突发 P99 为 9.1–16.5 ms，较 Time-Slicing（35.8–71.8 ms）压低 3.9–4.3 倍。$`N=12`$ 时 MPS 还可省 6.85 GiB 静态上下文显存；但超过 $`N=6`$（峰值 514.1 req/s）后，SM 饱和与 L2 竞争令吞吐回落[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[12]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
-- **默认打散在 12.5% 分配率即清零 8 卡容量，治理靠装箱、FGD 与分池**：64 节点 × 8 卡（512 卡）集群中，放入 64 个 1 卡任务（12.5% 分配、448 空卡）时，`LeastAllocated`（Spread）就将 8 卡容量清零（$`F_8 = 100.0\%`$）。37.5% 分配率（192 卡占、320 空卡）下，`MostAllocated`（Bin-packing）保住全部 40 个整机槽（$`F_8 = 0.0\%`$），Random 仅余 8.3 个（$`F_8 = 79.3\%`$）。动态仿真中，独立整机池配合装箱将 8 卡排队缩短 8.7 倍；FGD 在 6,200+ 卡生产评估中将未分配 GPU 最多压低 49%，盘活 290 张卡[[2]](https://www.usenix.org/conference/atc23/presentation/weng)。
+- **整卡独占在研发与小推理中必然闲置，粗放共享则会撞上碎片墙**：Alibaba PAI 6,742 卡生产集群（NSDI '22）实测单实例 SM 中位占用仅 0.042 卡，靠卡内共享平均节省 50% 请求卡数[[1]](https://www.usenix.org/conference/nsdi22/presentation/weng)。微软 Philly（ATC '19）在用 GPU 均值为 52%[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)；Acme 半年 LLM 轨迹（NSDI '24）剖析的 7B HumanEval 评测案例显示，模型加载与数据预处理耗去 29.5% 时长致 GPU 空等[[3]](https://www.usenix.org/conference/nsdi24/presentation/hu)。但 Alibaba PAI 6,200+ 卡共享集群（ATC '23）也证实，无碎片感知的共享在 85%–90% 分配率即触顶，Cluster H 在 92% 分配率下仍有 500 张空卡无法调度[[4]](https://www.usenix.org/conference/atc23/presentation/weng)。
+- **池化选型的分水岭在于故障域而非灵活度**：MIG 硬件切分 SM、HBM、内存控制器与 L2 缓存，单实例 Xid 94 错误被隔断在本实例内[[5]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[6]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)。CUDA MPS 支持显存与线程上限，但同卡不可恢复异常会波及全部共享客户端并令服务端进入 `FAULT` 态拒收新连接[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[8]](https://docs.nvidia.com/deploy/mps/architecture.html)。Time-Slicing 无显存与故障隔离，单 Pod 泄漏即可连带受波及全卡 OOM[[9]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)。
+- **A100/H100 80GB 的 MIG 采用 7 SM × 8 HBM 不对称几何，均匀切分必有折损**：按 NVIDIA 官方表[[10]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)，`7×1g.10gb` 满占 7/7 SM 却搁浅 1/8（12.5%、10.0 GB）显存与带宽，A100 SXM 损 254.9 GB/s、H100 SXM 损 418.8 GB/s。`2×3g.40gb` 满占 80.0 GB 显存却搁浅 1/7（14.3%）SM，`3×2g.20gb` 双维搁浅 14.3% SM 与 25.0% 显存，`4×1g.20gb` 搁浅 42.9% SM。只有混切 `1×4g.40gb + 1×3g.40gb`、含 `3g.40gb` 的官方 `all-balanced`（`1×3g+1×2g+2×1g`）或 `1×3g+2×2g` 混切，以及整卡 `7g.80gb` 能让两维同时满载 100.0%。
+- **低占空比下 MPS 突发延迟远优于时间片，过载后会撞上上下文与 L2 拐点**：单卡 H100 80GB（80.0 GiB 预算基数）示意模型中，单副本 8.0 ms（20% SM）并跑 $`N=4\text{–}8`$ 副本时，MPS 突发 P99 为 9.1–16.5 ms，较 Time-Slicing（35.8–71.8 ms）压低 3.9–4.3 倍。$`N=12`$ 时 MPS 还可省 6.85 GiB 静态上下文显存；但超过 $`N=6`$（峰值 514.1 req/s）后，SM 饱和与 L2 竞争令吞吐回落[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[11]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
+- **默认打散在 12.5% 分配率即清零 8 卡容量，治理靠装箱、FGD 与分池**：64 节点 × 8 卡（512 卡）集群中，放入 64 个 1 卡任务（12.5% 分配、448 空卡）时，`LeastAllocated`（Spread）就将 8 卡容量清零（$`F_8 = 100.0\%`$）。37.5% 分配率（192 卡占、320 空卡）下，`MostAllocated`（Bin-packing）保住全部 40 个整机槽（$`F_8 = 0.0\%`$），Random 仅余 8.3 个（$`F_8 = 79.3\%`$）。动态仿真中，独立整机池配合装箱将 8 卡排队缩短 8.7 倍；FGD 在 6,200+ 卡生产评估中将未分配 GPU 最多压低 49%，盘活 290 张卡[[4]](https://www.usenix.org/conference/atc23/presentation/weng)。
 
 本篇首次展开全书「算力与拓扑」维度，并贯通其余三轴。算力与拓扑建立从单卡 7×8 MIG 切片、MPS/时间片到 512 卡装箱的定量链条，机内硬件物理拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，驱动与设备插件见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)。时延与显存量化上下文静态开销与切换延迟（衔接 [AI-09](./09-inference-queueing-kv-memory.md)），正确性与韧性厘清 Xid 94/95、MPS `FAULT` 传染与 MIG 驱动重配漏洞，效能与经济性揭示不可调度空卡对单位成本的隐性吞噬（见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-02](./02-gang-scheduling-quotas.md) 讲 Gang Scheduling 与配额，[AI-03](./03-topology-aware-placement.md) 讲跨机拓扑，[AI-04](./04-train-infer-colocation.md) 讲训推混部。
 
@@ -32,14 +32,14 @@
 多份大规模集群实证轨迹一致印证了整卡独占在混合负载下的低效：
 
 1. **小任务占主导，SM 中位消费极低**：Weng 等人（NSDI '22）分析 Alibaba PAI 覆盖 6,742 张 GPU、1,800+ 台节点与 1,300 名用户的两月轨迹，发现单实例 SM 使用量中位数仅为 0.042 张 GPU，仅 3% 实例的 GPU 实际用量超过其请求量。通过卡内空间显存切分与时间复用，PAI 平均节省 50% 请求卡数，且高利用率 GPU 中仅 4.5% 存在潜在 SM 竞争[[1]](https://www.usenix.org/conference/nsdi22/presentation/weng)。
-2. **多租户训练集群的在用均值同样受拓扑制约**：Jeon 等人（ATC '19）在微软 Philly 集群两月追踪中测得在用 GPU 硬件均值仅 52%。多卡作业为缩减排队被迫跨机分散部署时，同步通信开销会进一步拖低利用率[[4]](https://www.usenix.org/conference/atc19/presentation/jeon)。
-3. **LLM 研发周期的非计算空窗**：Hu 等人（NSDI '24）对 Acme 集群六个月 LLM 轨迹分析表明，以 7B 模型运行 HumanEval 评测为例，进入 GPU 推理前的模型加载与数据预处理阶段耗时超 1 分钟，占总评测时长的 29.5%，另有 19.0% 用于 CPU 侧代码正确性测试，期间占用的整卡处于空等状态[[5]](https://www.usenix.org/conference/nsdi24/presentation/hu)。
+2. **多租户训练集群的在用均值同样受拓扑制约**：Jeon 等人（ATC '19）在微软 Philly 集群两月追踪中测得在用 GPU 硬件均值仅 52%。多卡作业为缩减排队被迫跨机分散部署时，同步通信开销会进一步拖低利用率[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)。
+3. **LLM 研发周期的非计算空窗**：Hu 等人（NSDI '24）对 Acme 集群六个月 LLM 轨迹分析表明，以 7B 模型运行 HumanEval 评测为例，进入 GPU 推理前的模型加载与数据预处理阶段耗时超 1 分钟，占总评测时长的 29.5%，另有 19.0% 用于 CPU 侧代码正确性测试，期间占用的整卡处于空等状态[[3]](https://www.usenix.org/conference/nsdi24/presentation/hu)。
 
 结合在线推理 Decode 阶段天生卡在 HBM 带宽斜坡（[AI-09](./09-inference-queueing-kv-memory.md)），只要集群承载小模型推理、评测与交互式开发，整卡独占必然沉淀过半算力。节点监控如何区分名义分配率与真实 `DCGM_FI_PROF_SM_ACTIVE` 见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)。
 
 ### 1.2 四条池化路线的能力边界：整卡、MIG、MPS 与 Time-Slicing
 
-面向 NVIDIA 数据中心 GPU 的容器池化落为四条路径：整卡独占、MIG、CUDA MPS 与 Time-Slicing，沿「硬件切分 → 代理上下文并发 → 驱动时间片轮转」逐级提升灵活度、逐级削弱隔离性[[6]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[13]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)。
+面向 NVIDIA 数据中心 GPU 的容器池化落为四条路径：整卡独占、MIG、CUDA MPS 与 Time-Slicing，沿「硬件切分 → 代理上下文并发 → 驱动时间片轮转」逐级提升灵活度、逐级削弱隔离性[[5]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[9]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)。
 
 | 对比维度 | 整卡独占 | MIG 硬件切片 | CUDA MPS | Time-Slicing |
 |---|---|---|---|---|
@@ -52,15 +52,15 @@
 
 ![四种 GPU 池化路线在隔离与弹性间不可兼得](assets/01-gpu-pooling-fragmentation/fig-02.svg)
 
-三条易忽略的工程边界：第一，NVIDIA Device Plugin 规定节点级 Time-Slicing 与 MPS 互斥，且 MPS 不能叠在 MIG 实例上，而 Time-Slicing 可以叠在 `mixed` 策略暴露的 MIG 实例上[[13]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)[[15]](https://github.com/NVIDIA/k8s-device-plugin)。第二，Time-Slicing 下 Pod 申请 `nvidia.com/gpu: 2` 并不会获得 2 倍算力，GPU 仅对同卡所有进程均分时间片，需配合 `failRequestsGreaterThanOne: true` 拦截误申请[[13]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)。第三，CUDA 显存分配默认不清零，非硬件隔离的共享池跨安全租户复用还存在残留显存与 L2 侧信道风险。
+三条易忽略的工程边界：第一，NVIDIA Device Plugin 规定节点级 Time-Slicing 与 MPS 互斥，且 MPS 不能叠在 MIG 实例上，而 Time-Slicing 可以叠在 `mixed` 策略暴露的 MIG 实例上[[9]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)[[12]](https://github.com/NVIDIA/k8s-device-plugin)。第二，Time-Slicing 下 Pod 申请 `nvidia.com/gpu: 2` 并不会获得 2 倍算力，GPU 仅对同卡所有进程均分时间片，需配合 `failRequestsGreaterThanOne: true` 拦截误申请[[9]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)。第三，CUDA 显存分配默认不清零，非硬件隔离的共享池跨安全租户复用还存在残留显存与 L2 侧信道风险。
 
 ### 1.3 故障域传染链：Xid 94/95 隔断、MPS `FAULT` 锁死与时间片 OOM 连带受波及
 
 决定共享技术能否进入核心在线池的硬标尺，是单租户异常时的爆炸半径：
 
-- **MIG 硬件切片（Xid 94 隔断 vs Xid 95 整卡重置）**：每个 GPU Instance（GI）独占物理 SM、HBM、内存控制器与 L2 分区[[6]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)。从 A100 起，驱动将硬件错误分为两级[[21]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)。Xid 94（`ROBUST_CHANNEL_CONTAINED_ERROR`）被隔断在故障 GI 内（日志标明 `GPU-I:xx`），仅重启故障实例进程，同卡邻居无感。Xid 95（`ROBUST_CHANNEL_UNCONTAINED_ERROR`）波及同卡多个应用或实例，受影响 GPU 需排空任务后执行 `RESET_GPU` 重置才可恢复；只有不支持在线 GPU Reset 的平台才需重启节点（硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）。
-- **CUDA MPS（广播报错 + `FAULT` 态阻塞恢复）**：尽管客户端拥有独立 GPU 虚拟地址空间，官方明确其错误隔离受限[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[11]](https://docs.nvidia.com/deploy/mps/architecture.html)。单客户端触发不可恢复的 GPU 异常时，服务端会向共享该卡的全部客户端广播报错且不指认肇事者，仅不可恢复内存错误会在服务端日志记录 PID。服务端随即由 `ACTIVE` 跌入 `FAULT` 态，拒绝所有新连接（`CUDA_ERROR_MPS_SERVER_NOT_READY`），直到受波及的旧客户端全部退出才重建上下文恢复[[11]](https://docs.nvidia.com/deploy/mps/architecture.html)。只要 1 个僵尸客户端捕获异常后卡死未退，整张卡就会长期锁死；未经同步强杀活跃客户端又可能令服务端与其他客户端挂起[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
-- **Time-Slicing（零显存与故障隔离）**：所有副本共用同一物理 HBM 池，任一 Pod 显存突增或泄漏即连带受波及同卡邻居在下次分配时触发 `CUDA out of memory`，不可恢复 Xid 同样直接波及全卡[[13]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)[[15]](https://github.com/NVIDIA/k8s-device-plugin)。
+- **MIG 硬件切片（Xid 94 隔断 vs Xid 95 整卡重置）**：每个 GPU Instance（GI）独占物理 SM、HBM、内存控制器与 L2 分区[[5]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)。从 A100 起，驱动将硬件错误分为两级[[6]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)。Xid 94（`ROBUST_CHANNEL_CONTAINED_ERROR`）被隔断在故障 GI 内（日志标明 `GPU-I:xx`），仅重启故障实例进程，同卡邻居无感。Xid 95（`ROBUST_CHANNEL_UNCONTAINED_ERROR`）波及同卡多个应用或实例，受影响 GPU 需排空任务后执行 `RESET_GPU` 重置才可恢复；只有不支持在线 GPU Reset 的平台才需重启节点（硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）。
+- **CUDA MPS（广播报错 + `FAULT` 态阻塞恢复）**：尽管客户端拥有独立 GPU 虚拟地址空间，官方明确其错误隔离受限[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[8]](https://docs.nvidia.com/deploy/mps/architecture.html)。单客户端触发不可恢复的 GPU 异常时，服务端会向共享该卡的全部客户端广播报错且不指认肇事者，仅不可恢复内存错误会在服务端日志记录 PID。服务端随即由 `ACTIVE` 跌入 `FAULT` 态，拒绝所有新连接（`CUDA_ERROR_MPS_SERVER_NOT_READY`），直到受波及的旧客户端全部退出才重建上下文恢复[[8]](https://docs.nvidia.com/deploy/mps/architecture.html)。只要 1 个僵尸客户端捕获异常后卡死未退，整张卡就会长期锁死；未经同步强杀活跃客户端又可能令服务端与其他客户端挂起[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
+- **Time-Slicing（零显存与故障隔离）**：所有副本共用同一物理 HBM 池，任一 Pod 显存突增或泄漏即连带受波及同卡邻居在下次分配时触发 `CUDA out of memory`，不可恢复 Xid 同样直接波及全卡[[9]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)[[12]](https://github.com/NVIDIA/k8s-device-plugin)。
 
 ![故障域决定共享卡能否承载跨租户在线业务](assets/01-gpu-pooling-fragmentation/fig-03.svg)
 
@@ -70,9 +70,9 @@
 
 ### 2.1 7 个计算切片 × 8 个显存切片的物理不对称
 
-据 NVIDIA MIG User Guide[[6]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[7]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)，Table 13 对应 H100 80GB，Table 15 对应 A100 并按 80GB 缩放命名。A100 80GB 与 H100 80GB 均将计算划为 7 份等额 SM 切片（$`1/7`$），将显存与内存控制器带宽划为 8 份等额切片（$`1/8`$）。每个 GI 绑定连续 SM、显存、L2 与拷贝引擎；GI 下可再拆 Compute Instance（CI），但同 GI 内 CI 共享显存与引擎，因此多租户隔离最小单元是 GI。此外需注意命名差异：`MIG 1g.10gb` 在 80GB 卡上是最小片（1/8 显存，最多 7 个），在 A100 40GB 上则是双倍显存片（2/8 显存，最多 4 个）[[7]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)。
+据 NVIDIA MIG User Guide[[5]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)[[10]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)，Table 13 对应 H100 80GB，Table 15 对应 A100 并按 80GB 缩放命名。A100 80GB 与 H100 80GB 均将计算划为 7 份等额 SM 切片（$`1/7`$），将显存与内存控制器带宽划为 8 份等额切片（$`1/8`$）。每个 GI 绑定连续 SM、显存、L2 与拷贝引擎；GI 下可再拆 Compute Instance（CI），但同 GI 内 CI 共享显存与引擎，因此多租户隔离最小单元是 GI。此外需注意命名差异：`MIG 1g.10gb` 在 80GB 卡上是最小片（1/8 显存，最多 7 个），在 A100 40GB 上则是双倍显存片（2/8 显存，最多 4 个）[[10]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)。
 
-容量与带宽口径说明：NVIDIA 官方标称 A100 80GB SXM 为 80 GB HBM2e、2,039 GB/s（PCIe 为 1,935 GB/s）[[8]](https://www.nvidia.com/en-us/data-center/a100/)；H100 80GB SXM 为 80 GB HBM3、3.35 TB/s（3,350 GB/s）[[9]](https://www.nvidia.com/en-us/data-center/h100/)。实机 `nvidia-smi` 约报 81,559 MiB（≈ 79.65 GiB），开启 MIG 后的绝对 SM 数也随 SKU 略有差异，上线以实机 `nvidia-smi mig -lgip` 为准。下文 `calc/01.py` 采用官方精确切片分数 $`k/7`$ 与 $`m/8`$，按 80.0 GB、2,039 GB/s 与 3,350 GB/s 折算绝对损益。
+容量与带宽口径说明：NVIDIA 官方标称 A100 80GB SXM 为 80 GB HBM2e、2,039 GB/s（PCIe 为 1,935 GB/s）[[13]](https://www.nvidia.com/en-us/data-center/a100/)；H100 80GB SXM 为 80 GB HBM3、3.35 TB/s（3,350 GB/s）[[14]](https://www.nvidia.com/en-us/data-center/h100/)。实机 `nvidia-smi` 约报 81,559 MiB（≈ 79.65 GiB），开启 MIG 后的绝对 SM 数也随 SKU 略有差异，上线以实机 `nvidia-smi mig -lgip` 为准。下文 `calc/01.py` 采用官方精确切片分数 $`k/7`$ 与 $`m/8`$，按 80.0 GB、2,039 GB/s 与 3,350 GB/s 折算绝对损益。
 
 ### 2.2 算例：A100 80GB / H100 80GB 常见 MIG 组合的显存与带宽折损
 
@@ -92,15 +92,15 @@
 
 四条落地判断：
 1. **`7 × 1g.10gb` 永久搁浅 12.5% 显存与带宽**：7 个实例用光 7/7 SM 后，第 8 块显存片（10.0 GB 与 254.9 / 418.8 GB/s 带宽）无 SM 可配对，512 卡纯 `1g.10gb` 池等价锁死 64 张卡的显存与带宽。
-2. **`3 × 2g.20gb` 是双维最重陷阱**：同时搁浅 14.3% SM 与 25.0%（20.0 GB）显存，H100 单卡白丢 837.5 GB/s 带宽。在余位补一个 `1g.10gb` 组成 `3×2g.20gb + 1×1g.10gb` 可收回 14.3% SM 与 10.0 GB 显存。若改切 `4 × 1g.20gb` 则搁浅 42.9% SM，且 H100 表 13 中 `1g.20gb` 仅分 1/8 L2，4 实例仅用 50.0% L2[[7]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)。
+2. **`3 × 2g.20gb` 是双维最重陷阱**：同时搁浅 14.3% SM 与 25.0%（20.0 GB）显存，H100 单卡白丢 837.5 GB/s 带宽。在余位补一个 `1g.10gb` 组成 `3×2g.20gb + 1×1g.10gb` 可收回 14.3% SM 与 10.0 GB 显存。若改切 `4 × 1g.20gb` 则搁浅 42.9% SM，且 H100 表 13 中 `1g.20gb` 仅分 1/8 L2，4 实例仅用 50.0% L2[[10]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)。
 3. **带宽受限推理优先 `2 × 3g.40gb` 或 `1 × 4g.40gb + 1 × 3g.40gb`**：`2 × 3g.40gb` 吃满 100.0% 显存、HBM 带宽与 L2 且规格对称。若节点混跑 Prefill/编码与 Decode 服务，混切 `4g.40gb + 3g.40gb` 是最简（双实例）且双维 100.0% 的零折损拆分；多实例零折损混切也可选 `1×3g.40gb + 2×2g.20gb` 或官方 `all-balanced` 组合 `1×3g.40gb + 1×2g.20gb + 2×1g.10gb`。
 4. **防范实例内部二次碎片**：7B 模型需 22 GB 显存时，塞 `2g.20gb` 会 OOM，升档 `3g.40gb` 又留白 45%；硬件折损与实例留白相乘才是真实利用率。
 
 ### 2.3 GPU Operator 的 `single` / `mixed` 策略与静态重配代价
 
-GPU Operator 通过 `nvidia-mig-manager` 监听 `nvidia.com/mig.config` 标签并调用 `mig-parted` 切分；从 `v26.3.0` 起启动时经 NVML 运行时生成 `<node-name>-mig-config` ConfigMap[[14]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。两种策略权衡明显：`single` 将所有 MIG 伪装成 `nvidia.com/gpu`，业务无需改资源名，但要求全节点所有卡采用同一 Profile，否则 GFD 标为 `<model>-MIG-INVALID`。`mixed` 按规格上报独立资源名，例如 `nvidia.com/mig-1g.10gb` 和 `nvidia.com/mig-3g.40gb`，支持混切，但会按资源种类裂变出新的碎片维度[[14]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。
+GPU Operator 通过 `nvidia-mig-manager` 监听 `nvidia.com/mig.config` 标签并调用 `mig-parted` 切分；从 `v26.3.0` 起启动时经 NVML 运行时生成 `<node-name>-mig-config` ConfigMap[[15]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。两种策略权衡明显：`single` 将所有 MIG 伪装成 `nvidia.com/gpu`，业务无需改资源名，但要求全节点所有卡采用同一 Profile，否则 GFD 标为 `<model>-MIG-INVALID`。`mixed` 按规格上报独立资源名，例如 `nvidia.com/mig-1g.10gb` 和 `nvidia.com/mig-3g.40gb`，支持混切，但会按资源种类裂变出新的碎片维度[[15]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。
 
-重配停机代价是静态 MIG 的主要短板。修改几何前目标 GPU 不能运行任何用户任务，MIG Manager 会临时停掉 Device Plugin、GFD 与 DCGM Exporter[[14]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。A100 开关 MIG 需 GPU Reset，部分云主机还需 `WITH_REBOOT=true` 重启节点[[14]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。H100 虽免 Reset，但模式不持久化至 InfoROM，重启后需重施加[[25]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/getting-started-with-mig.html)。因此静态 MIG 适合按周或按月规划推理子池，不适合追逐分钟级潮汐。
+重配停机代价是静态 MIG 的主要短板。修改几何前目标 GPU 不能运行任何用户任务，MIG Manager 会临时停掉 Device Plugin、GFD 与 DCGM Exporter[[15]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。A100 开关 MIG 需 GPU Reset，部分云主机还需 `WITH_REBOOT=true` 重启节点[[15]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)。H100 虽免 Reset，但模式不持久化至 InfoROM，重启后需重施加[[16]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/getting-started-with-mig.html)。因此静态 MIG 适合按周或按月规划推理子池，不适合追逐分钟级潮汐。
 
 ## 第 3 章 · MPS 与 Time-Slicing 共享算术：显存静态开销、上下文切换延迟与 Kubernetes DRA 演进
 
@@ -108,10 +108,10 @@ GPU Operator 通过 `nvidia-mig-manager` 监听 `nvidia.com/mig.config` 标签�
 
 ### 3.1 MPS 空间并发、上下文硬上限与显存缩放机制
 
-CUDA MPS 由 `nvidia-cuda-mps-control` 与 `nvidia-cuda-mps-server` 将多客户端 CUDA Stream 汇聚到同一硬件调度队列，使低占空比核函数并发填满空闲 SM[[11]](https://docs.nvidia.com/deploy/mps/architecture.html)。上线需盯三条硬约束：
-1. **单卡上下文硬上限**：默认 `CUDA_DEVICE_MAX_CONNECTIONS=2` 时，单卡 MPS Server 最多支持 60 个客户端 CUDA 上下文（早期 Volta 文档为 48 个）；调高连接数上限会成比例缩减最大客户端数，超限后 `cuCtxCreate()` 报错[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
-2. **显存与算力双上限**：`CUDA_MPS_PINNED_DEVICE_MEM_LIMIT` 封顶单客户端 CUDA 显存分配；`CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 限制可用 SM 线程比例（内核按硬件 SM 粒度向上取整）[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[12]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
-3. **缩窄线程比例可省静态显存**：NVIDIA 文档指出，每个 MPS 客户端独立分配的上下文存储随可用线程数缩放，默认 100% 开放会浪费大量上下文显存，收紧 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 可同时获得算力 QoS 与更小显存脚印[[10]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
+CUDA MPS 由 `nvidia-cuda-mps-control` 与 `nvidia-cuda-mps-server` 将多客户端 CUDA Stream 汇聚到同一硬件调度队列，使低占空比核函数并发填满空闲 SM[[8]](https://docs.nvidia.com/deploy/mps/architecture.html)。上线需盯三条硬约束：
+1. **单卡上下文硬上限**：默认 `CUDA_DEVICE_MAX_CONNECTIONS=2` 时，单卡 MPS Server 最多支持 60 个客户端 CUDA 上下文（早期 Volta 文档为 48 个）；调高连接数上限会成比例缩减最大客户端数，超限后 `cuCtxCreate()` 报错[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
+2. **显存与算力双上限**：`CUDA_MPS_PINNED_DEVICE_MEM_LIMIT` 封顶单客户端 CUDA 显存分配；`CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 限制可用 SM 线程比例（内核按硬件 SM 粒度向上取整）[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[11]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
+3. **缩窄线程比例可省静态显存**：NVIDIA 文档指出，每个 MPS 客户端独立分配的上下文存储随可用线程数缩放，默认 100% 开放会浪费大量上下文显存，收紧 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 可同时获得算力 QoS 与更小显存脚印[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
 
 ### 3.2 算例（示意）：MPS 与 Time-Slicing 共享单卡的显存开销与突发延迟模型
 
@@ -146,11 +146,11 @@ $$T_{\text{TS}}(N) = N T_0 + (N K - 1)\delta_{\text{cs}}, \qquad T_{\text{MPS}}(
 
 ### 3.3 从 Device Plugin 到 Kubernetes DRA：动态声明与按需切片
 
-传统 Device Plugin 只能上报不透明整数（`nvidia.com/gpu: 1`），调度器既看不到卡型和显存属性，也无法按需合并或拆分 MIG。Kubernetes Dynamic Resource Allocation（DRA，`resource.k8s.io/v1`）于 Kubernetes v1.34（2025 年 8 月）达 GA 并默认开启[[17]](https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/)，官方文档标注为自 v1.35 起全面 Stable[[16]](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)。它用四个标准对象重构调度流程：节点驱动发布带属性与容量的 `ResourceSlice`，管理员定义 `DeviceClass`，工作负载经 `ResourceClaim` 或 `ResourceClaimTemplate` 写 CEL 条件过滤。`kube-scheduler` 完成绑定后，由 `kubelet` 调用驱动 `NodePrepareResources` 并经 CDI 挂载进容器[[16]](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)。
+传统 Device Plugin 只能上报不透明整数（`nvidia.com/gpu: 1`），调度器既看不到卡型和显存属性，也无法按需合并或拆分 MIG。Kubernetes Dynamic Resource Allocation（DRA，`resource.k8s.io/v1`）于 Kubernetes v1.34（2025 年 8 月）达 GA 并默认开启[[17]](https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/)，官方文档标注为自 v1.35 起全面 Stable[[18]](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)。它用四个标准对象重构调度流程：节点驱动发布带属性与容量的 `ResourceSlice`，管理员定义 `DeviceClass`，工作负载经 `ResourceClaim` 或 `ResourceClaimTemplate` 写 CEL 条件过滤。`kube-scheduler` 完成绑定后，由 `kubelet` 调用驱动 `NodePrepareResources` 并经 CDI 挂载进容器[[18]](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)。
 
 ![Kubernetes DRA 用声明式对象取代整数资源计数](assets/01-gpu-pooling-fragmentation/fig-06.svg)
 
-DRA 池化生态有两块演进能力与明确边界。一是 v1.34 引入的 `DRAConsumableCapacity`（Alpha），允许驱动在 `ResourceSlice` 中设置 `AllowMultipleAllocations: true`，使单设备或切片在调度器配额保护下被多个 `ResourceClaim` 共享。该特性同时配合 Extended Resource Mapping（Alpha），让旧 Pod 语法平滑过渡[[17]](https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/)[[18]](https://kubernetes.io/blog/2025/09/18/kubernetes-v1-34-dra-consumable-capacity/)。二是迁入 Kubernetes SIGs 的 `kubernetes-sigs/dra-driver-nvidia-gpu` 提供的 `DynamicMIG`（Alpha，依赖 `DRAPartitionableDevices`），可按需创建销毁 MIG。启用该能力后需停用 `nvidia-mig-manager` 且不可与旧版 Device Plugin 同节点共存，同时因单物理卡独立发布 `ResourceSlice`，尚不能自动做到跨物理卡严格装箱[[19]](https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu)。
+DRA 池化生态有两块演进能力与明确边界。一是 v1.34 引入的 `DRAConsumableCapacity`（Alpha），允许驱动在 `ResourceSlice` 中设置 `AllowMultipleAllocations: true`，使单设备或切片在调度器配额保护下被多个 `ResourceClaim` 共享。该特性同时配合 Extended Resource Mapping（Alpha），让旧 Pod 语法平滑过渡[[17]](https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/)[[19]](https://kubernetes.io/blog/2025/09/18/kubernetes-v1-34-dra-consumable-capacity/)。二是迁入 Kubernetes SIGs 的 `kubernetes-sigs/dra-driver-nvidia-gpu` 提供的 `DynamicMIG`（Alpha，依赖 `DRAPartitionableDevices`），可按需创建销毁 MIG。启用该能力后需停用 `nvidia-mig-manager` 且不可与旧版 Device Plugin 同节点共存，同时因单物理卡独立发布 `ResourceSlice`，尚不能自动做到跨物理卡严格装箱[[20]](https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu)。
 
 ## 第 4 章 · 集群级 GPU 碎片算术：不可调度空卡率、装箱策略与碎片梯度下降
 
@@ -162,15 +162,15 @@ DRA 池化生态有两块演进能力与明确边界。一是 v1.34 引入的 `D
 
 $$F_8 = \frac{G_{\text{frag}}}{G_{\text{free}}} = \frac{\sum_{i=1}^{M} (f_i \bmod 8)}{\sum_{i=1}^{M} f_i} \qquad (G_{\text{free}} > 0)$$
 
-面对混合规格与 CPU/内存耦合，Weng 等人（ATC '23）定义了面向任务分布 $`\mathcal{M}`$（每类规格 $`m`$ 权重 $`p_m`$）的统计碎片量 $`F_n(\mathcal{M})`$。若节点 $`n`$ 余卡不足（Deficient），或因宿主 CPU/内存耗尽致空卡搁浅（Stranded）而装不下 $`m`$，则节点全部空卡 $`u_n`$ 对 $`m`$ 计为碎片[[2]](https://www.usenix.org/conference/atc23/presentation/weng)：
+面对混合规格与 CPU/内存耦合，Weng 等人（ATC '23）定义了面向任务分布 $`\mathcal{M}`$（每类规格 $`m`$ 权重 $`p_m`$）的统计碎片量 $`F_n(\mathcal{M})`$。若节点 $`n`$ 余卡不足（Deficient），或因宿主 CPU/内存耗尽致空卡搁浅（Stranded）而装不下 $`m`$，则节点全部空卡 $`u_n`$ 对 $`m`$ 计为碎片[[4]](https://www.usenix.org/conference/atc23/presentation/weng)：
 
 $$F_n(\mathcal{M}) = \sum_{m \in \mathcal{M}} p_m \cdot u_n \cdot \mathbb{I}\left(\text{node } n \text{ cannot fit } m\right), \qquad f_n(\mathcal{M}) = \frac{F_n(\mathcal{M})}{u_n}$$
 
-FGD（Fragmentation Gradient Descent）每次调度选择令节点碎片增量 $`\Delta F_n = F_n^{\text{after}} - F_n^{\text{before}}`$ 最小的节点，沿碎片梯度最陡下降方向装箱[[2]](https://www.usenix.org/conference/atc23/presentation/weng)[[3]](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023)。
+FGD（Fragmentation Gradient Descent）每次调度选择令节点碎片增量 $`\Delta F_n = F_n^{\text{after}} - F_n^{\text{before}}`$ 最小的节点，沿碎片梯度最陡下降方向装箱[[4]](https://www.usenix.org/conference/atc23/presentation/weng)[[21]](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023)。
 
 ### 4.2 算例：64 节点 × 8 卡（512 卡）集群的 Spread、Random 与 Bin-packing 对照
 
-Kubernetes `NodeResourcesFit` 默认采用 `LeastAllocated`（Spread），装箱需切换为 `MostAllocated` 或 `RequestedToCapacityRatio`[[20]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)。用 `calc/01.py` 对 64 节点 × 8 卡（512 卡）集群做静态扫描：32、64 卡档位为纯 1 卡任务；128 卡起按 1:1 数量比交替投入 1 卡与 2 卡任务，例如 192 卡为 64×1 卡加 64×2 卡：
+Kubernetes `NodeResourcesFit` 默认采用 `LeastAllocated`（Spread），装箱需切换为 `MostAllocated` 或 `RequestedToCapacityRatio`[[22]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)。用 `calc/01.py` 对 64 节点 × 8 卡（512 卡）集群做静态扫描：32、64 卡档位为纯 1 卡任务；128 卡起按 1:1 数量比交替投入 1 卡与 2 卡任务，例如 192 卡为 64×1 卡加 64×2 卡：
 
 | 零散占用卡数 | 分配率 | 空卡 | 理论 8 卡上限 | Spread 余 8 卡位 | Spread 搁浅 ($`F_8`$) | Random 余 8 卡位 | Random $`F_8`$ | Bin-packing 余 8 卡位 | Bin-packing $`F_8`$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -202,7 +202,7 @@ Kubernetes `NodeResourcesFit` 默认采用 `LeastAllocated`（Spread），装箱
 
 仿真揭示四点现实。其一，动态退出下 `binpack` 虽无法保持 0% 碎片（$`F_8=85.2\%`$），但把 8 卡排队较 `spread` 缩短 6.3 倍（4.74 vs 29.77 步），即刻调度率升至 38.8%。其二，纯 GPU 装箱把高 CPU 比 1 卡任务往同节点堆叠，CPU 搁浅空卡（28.4 张）反超 `spread`（24.2 张）。其三，`fgd` 拿到最低统计碎片（31.0 张）并将 CPU 搁浅压回 24.8 张，但在混跑池中为避搁浅偶尔会拆开干净整机。其四，34 台整机专属池与 30 台装箱共享池组成的 `subpool`（允许 8 卡借用共享池干净节点）拿到全场最优：89.0% 分配率、80.4% 最低 $`F_8`$、56.4% 即刻调度率与 3.42 步最短排队，较 `spread` 缩短 8.7 倍。
 
-落地第一步可在 `kube-scheduler` 的 `NodeResourcesFit` 启用 `MostAllocated` 并给 `nvidia.com/gpu` 设高权重（如 `10:1:1`）[[20]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)，再对大训池加 Taint 阻挡零散任务渗入：
+落地第一步可在 `kube-scheduler` 的 `NodeResourcesFit` 启用 `MostAllocated` 并给 `nvidia.com/gpu` 设高权重（如 `10:1:1`）[[22]](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)，再对大训池加 Taint 阻挡零散任务渗入：
 
 ```yaml
 apiVersion: kubescheduler.config.k8s.io/v1
@@ -228,19 +228,19 @@ profiles:
 
 ### 5.1 【厂商公告】Alibaba PAI 生产集群碎片搁浅实证（NSDI '22 & ATC '23）：92% 分配率下 500 张空卡无法调度
 
-Weng 等人联合 Alibaba Group 与香港科技大学在 NSDI '22 与 ATC '23 披露了 Alibaba PAI 生产 GPU 集群的一手测量[[1]](https://www.usenix.org/conference/nsdi22/presentation/weng)[[2]](https://www.usenix.org/conference/atc23/presentation/weng)。在 2020 年 6,742 卡集群启用共享压低单卡空转后，后续共享集群（`cluster-trace-gpu-v2023`）出现严重碎片墙：多集群分配率普遍在 85%–90%（极端超 80%）即开始任务积压[[2]](https://www.usenix.org/conference/atc23/presentation/weng)[[3]](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023)。高负载集群 Cluster H（1,200+ 节点、6,200+ GPU、107k CPU 核）在调度 7.6k+ 任务后 GPU 分配率达 92%（CPU 75%），已完全无法接入新任务，而全集群仍有 500 张 GPU 空闲。
+Weng 等人联合 Alibaba Group 与香港科技大学在 NSDI '22 与 ATC '23 披露了 Alibaba PAI 生产 GPU 集群的一手测量[[1]](https://www.usenix.org/conference/nsdi22/presentation/weng)[[4]](https://www.usenix.org/conference/atc23/presentation/weng)。在 2020 年 6,742 卡集群启用共享压低单卡空转后，后续共享集群（`cluster-trace-gpu-v2023`）出现严重碎片墙：多集群分配率普遍在 85%–90%（极端超 80%）即开始任务积压[[4]](https://www.usenix.org/conference/atc23/presentation/weng)[[21]](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023)。高负载集群 Cluster H（1,200+ 节点、6,200+ GPU、107k CPU 核）在调度 7.6k+ 任务后 GPU 分配率达 92%（CPU 75%），已完全无法接入新任务，而全集群仍有 500 张 GPU 空闲。
 
-拆解剩余资源可见两重失配：约 92% 节点剩余不足 1 张 GPU，而 49% 排队任务请求 ≥ 1 张整卡（Deficient GPU）；另有部分节点因宿主 CPU/内存耗尽令空卡搁浅（Stranded GPU）[[2]](https://www.usenix.org/conference/atc23/presentation/weng)。这与微软 Philly（ATC '19）在整卡多租户训练中记录的局部性-排队权衡形成呼应[[4]](https://www.usenix.org/conference/atc19/presentation/jeon)。上线 FGD 调度插件后，在 6,200+ 卡生产轨迹仿真中未分配 GPU 较经典基线减少 33%–49%（盘活 150–290 张 GPU）。在共享任务占比为 40%、60%、80%、100% 的系列测试中，FGD 的未分配率分别为 6.0%、8.7%、10.9%、13.4%，各档位均低于五种对比基线[[2]](https://www.usenix.org/conference/atc23/presentation/weng)。
+拆解剩余资源可见两重失配：约 92% 节点剩余不足 1 张 GPU，而 49% 排队任务请求 ≥ 1 张整卡（Deficient GPU）；另有部分节点因宿主 CPU/内存耗尽令空卡搁浅（Stranded GPU）[[4]](https://www.usenix.org/conference/atc23/presentation/weng)。这与微软 Philly（ATC '19）在整卡多租户训练中记录的局部性-排队权衡形成呼应[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)。上线 FGD 调度插件后，在 6,200+ 卡生产轨迹仿真中未分配 GPU 较经典基线减少 33%–49%（盘活 150–290 张 GPU）。在共享任务占比为 40%、60%、80%、100% 的系列测试中，FGD 的未分配率分别为 6.0%、8.7%、10.9%、13.4%，各档位均低于五种对比基线[[4]](https://www.usenix.org/conference/atc23/presentation/weng)。
 
 ### 5.2 【厂商公告】NVIDIA Linux 驱动 MIG 分区管理漏洞 CVE-2026-24197（2026 年 5 月）：重配置路径缺陷可挂起整卡
 
-2026 年 5 月 NVIDIA 安全公告（Bulletin 5821，MITRE/CNA 编号 CVE-2026-24197）表明硬件 MIG 隔离不覆盖内核驱动控制面重配路径[[22]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。NVIDIA Linux 显示驱动（含 Tesla 数据中心与 vGPU 分支）在 MIG 分区管理代码中存在内存子系统路由资源的不安全默认初始化缺陷（CWE-1188），在创建、销毁或变更 MIG 分区期间可触发数据损坏或 GPU 挂起导致拒绝服务（DoS）。该漏洞 CVSS v3.1 评分 6.5（Medium），向量为 `AV:L/AC:L/PR:L/UI:N/S:C/C:N/I:N/A:H`。其中 `Scope: Changed` 与 `Availability: High` 说明本地低权限触发即可波及整卡租户可用性，影响 R595 < 595.71.05、R580 < 580.159.03 与 R535 < 535.309.01 驱动分支[[22]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。生产多租户平台需将 MIG 分区变更权限收敛至高权限节点控制器并及时跟进驱动补丁。
+2026 年 5 月 NVIDIA 安全公告（Bulletin 5821，MITRE/CNA 编号 CVE-2026-24197）表明硬件 MIG 隔离不覆盖内核驱动控制面重配路径[[23]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。NVIDIA Linux 显示驱动（含 Tesla 数据中心与 vGPU 分支）在 MIG 分区管理代码中存在内存子系统路由资源的不安全默认初始化缺陷（CWE-1188），在创建、销毁或变更 MIG 分区期间可触发数据损坏或 GPU 挂起导致拒绝服务（DoS）。该漏洞 CVSS v3.1 评分 6.5（Medium），向量为 `AV:L/AC:L/PR:L/UI:N/S:C/C:N/I:N/A:H`。其中 `Scope: Changed` 与 `Availability: High` 说明本地低权限触发即可波及整卡租户可用性，影响 R595 < 595.71.05、R580 < 580.159.03 与 R535 < 535.309.01 驱动分支[[23]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。生产多租户平台需将 MIG 分区变更权限收敛至高权限节点控制器并及时跟进驱动补丁。
 
 ### 5.3 【公开事件·审计报告】NVIDIA `k8s-device-plugin` MPS 动态切换崩溃与副本溢出（Issue #1726 & #1118，2025–2026 年）
 
-NVIDIA Device Plugin 仍将 `sharing.mps` 标为实验性特性[[15]](https://github.com/NVIDIA/k8s-device-plugin)，社区两起一手 Issue 暴露了核心控制面与硬件配额风险：
-- **Issue #1726（2026 年 4 月，PR #1822 修复）**：GPU Operator `v26.3.0`（`k8s-device-plugin:v0.19.0`）通过节点标签将未切分节点动态切换至 MPS（如 `mps-10x`）时，`config-manager` 在 `findPidToSignal` 中遍历进程未校验切片长度即索引 `cmdline[0]`。叠加上游 `SyncableConfig.Get()` 指针竞态，进程触发 `index out of range [0] with length 0` panic 并进入 `CrashLoopBackOff`，前代 `v25.10.1` 则正常[[23]](https://github.com/NVIDIA/k8s-device-plugin/issues/1726)。
-- **Issue #1118（2025 年 1 月）**：跨卡型配置 MPS 副本时，A16 设 6 副本（5 副本正常）、T4 超 21 副本、A30 超 30 副本即报 `all CUDA-capable devices are busy or unavailable`。日志显示插件按副本数均分单客户端显存配额（A16 6 副本时为 2559M）与线程比例（16%）后在训练负载下触发 `Xid 69` 不可恢复错误。该 Issue 后因无后续活动自动关闭，未获官方定论，但提示实际可用副本数受单副本显存/线程配额与具体负载约束，可能远低于理论 60 上限，上线前需按目标卡型与负载逐档压测[[24]](https://github.com/NVIDIA/k8s-device-plugin/issues/1118)。
+NVIDIA Device Plugin 仍将 `sharing.mps` 标为实验性特性[[12]](https://github.com/NVIDIA/k8s-device-plugin)，社区两起一手 Issue 暴露了核心控制面与硬件配额风险：
+- **Issue #1726（2026 年 4 月，PR #1822 修复）**：GPU Operator `v26.3.0`（`k8s-device-plugin:v0.19.0`）通过节点标签将未切分节点动态切换至 MPS（如 `mps-10x`）时，`config-manager` 在 `findPidToSignal` 中遍历进程未校验切片长度即索引 `cmdline[0]`。叠加上游 `SyncableConfig.Get()` 指针竞态，进程触发 `index out of range [0] with length 0` panic 并进入 `CrashLoopBackOff`，前代 `v25.10.1` 则正常[[24]](https://github.com/NVIDIA/k8s-device-plugin/issues/1726)。
+- **Issue #1118（2025 年 1 月）**：跨卡型配置 MPS 副本时，A16 设 6 副本（5 副本正常）、T4 超 21 副本、A30 超 30 副本即报 `all CUDA-capable devices are busy or unavailable`。日志显示插件按副本数均分单客户端显存配额（A16 6 副本时为 2559M）与线程比例（16%）后在训练负载下触发 `Xid 69` 不可恢复错误。该 Issue 后因无后续活动自动关闭，未获官方定论，但提示实际可用副本数受单副本显存/线程配额与具体负载约束，可能远低于理论 60 上限，上线前需按目标卡型与负载逐档压测[[25]](https://github.com/NVIDIA/k8s-device-plugin/issues/1118)。
 
 ### 5.4 【示意】64 节点混跑集群默认 `LeastAllocated` 引发 8 卡饥饿与 MPS 故障连带受波及推演
 
@@ -285,53 +285,53 @@ NVIDIA Device Plugin 仍将 `sharing.mps` 标为实验性特性[[15]](https://gi
 
 [1] Qizhen Weng, Wencong Xiao, Yinghao Yu, Wei Wang, Cheng Wang, Jian He, Yong Li, Liping Zhang, Wei Lin, Yu Ding. MLaaS in the Wild: Workload Analysis and Scheduling in Large-Scale Heterogeneous GPU Clusters. USENIX NSDI '22 (2022) [https://www.usenix.org/conference/nsdi22/presentation/weng](https://www.usenix.org/conference/nsdi22/presentation/weng)
 
-[2] Qizhen Weng, Lingyun Yang, Yinghao Yu, Wei Wang, Xiaochuan Tang, Guodong Yang, Liping Zhang. Beware of Fragmentation: Scheduling GPU-Sharing Workloads with Fragmentation Gradient Descent. USENIX ATC '23 (2023) [https://www.usenix.org/conference/atc23/presentation/weng](https://www.usenix.org/conference/atc23/presentation/weng)
+[2] Myeongjae Jeon, Shivaram Venkataraman, Amar Phanishayee, Junjie Qian, Wencong Xiao, Fan Yang. Analysis of Large-Scale Multi-Tenant GPU Clusters for DNN Training Workloads. USENIX ATC '19 (2019) [https://www.usenix.org/conference/atc19/presentation/jeon](https://www.usenix.org/conference/atc19/presentation/jeon)
 
-[3] Alibaba Cluster Trace Program. Alibaba Cluster Trace GPU v2023 (FGD Simulator & Trace). GitHub (2023) [https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023)
+[3] Qinghao Hu, Zhisheng Ye, Zerui Wang, Guoteng Wang, Meng Zhang, Qiaoling Chen, Peng Sun, Dahua Lin, Xiaolin Wang, Yingwei Luo, Yonggang Wen, Tianwei Zhang. Characterization of Large Language Model Development in the Datacenter. USENIX NSDI '24 (2024) [https://www.usenix.org/conference/nsdi24/presentation/hu](https://www.usenix.org/conference/nsdi24/presentation/hu)
 
-[4] Myeongjae Jeon, Shivaram Venkataraman, Amar Phanishayee, Junjie Qian, Wencong Xiao, Fan Yang. Analysis of Large-Scale Multi-Tenant GPU Clusters for DNN Training Workloads. USENIX ATC '19 (2019) [https://www.usenix.org/conference/atc19/presentation/jeon](https://www.usenix.org/conference/atc19/presentation/jeon)
+[4] Qizhen Weng, Lingyun Yang, Yinghao Yu, Wei Wang, Xiaochuan Tang, Guodong Yang, Liping Zhang. Beware of Fragmentation: Scheduling GPU-Sharing Workloads with Fragmentation Gradient Descent. USENIX ATC '23 (2023) [https://www.usenix.org/conference/atc23/presentation/weng](https://www.usenix.org/conference/atc23/presentation/weng)
 
-[5] Qinghao Hu, Zhisheng Ye, Zerui Wang, Guoteng Wang, Meng Zhang, Qiaoling Chen, Peng Sun, Dahua Lin, Xiaolin Wang, Yingwei Luo, Yonggang Wen, Tianwei Zhang. Characterization of Large Language Model Development in the Datacenter. USENIX NSDI '24 (2024) [https://www.usenix.org/conference/nsdi24/presentation/hu](https://www.usenix.org/conference/nsdi24/presentation/hu)
+[5] NVIDIA. NVIDIA Multi-Instance GPU (MIG) User Guide: Concepts (2026) [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)
 
-[6] NVIDIA. NVIDIA Multi-Instance GPU (MIG) User Guide: Concepts (2026) [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)
+[6] NVIDIA. Xid Errors Catalog (Xid 94 / Xid 95) (2026) [https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)
 
-[7] NVIDIA. NVIDIA Multi-Instance GPU (MIG) User Guide: Supported MIG Profiles (2026) [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)
+[7] NVIDIA. Multi-Process Service (MPS): When to Use MPS & Limits (2026) [https://docs.nvidia.com/deploy/mps/when-to-use-mps.html](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)
 
-[8] NVIDIA. NVIDIA A100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/a100/](https://www.nvidia.com/en-us/data-center/a100/)
+[8] NVIDIA. Multi-Process Service (MPS): Architecture (2026) [https://docs.nvidia.com/deploy/mps/architecture.html](https://docs.nvidia.com/deploy/mps/architecture.html)
 
-[9] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
+[9] NVIDIA. GPU Operator Documentation: Time-Slicing GPUs in Kubernetes (2026) [https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)
 
-[10] NVIDIA. Multi-Process Service (MPS): When to Use MPS & Limits (2026) [https://docs.nvidia.com/deploy/mps/when-to-use-mps.html](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)
+[10] NVIDIA. NVIDIA Multi-Instance GPU (MIG) User Guide: Supported MIG Profiles (2026) [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html)
 
-[11] NVIDIA. Multi-Process Service (MPS): Architecture (2026) [https://docs.nvidia.com/deploy/mps/architecture.html](https://docs.nvidia.com/deploy/mps/architecture.html)
+[11] NVIDIA. Multi-Process Service (MPS): Environment Variables (2026) [https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)
 
-[12] NVIDIA. Multi-Process Service (MPS): Environment Variables (2026) [https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)
+[12] NVIDIA. NVIDIA Kubernetes Device Plugin README. GitHub (2026) [https://github.com/NVIDIA/k8s-device-plugin](https://github.com/NVIDIA/k8s-device-plugin)
 
-[13] NVIDIA. GPU Operator Documentation: Time-Slicing GPUs in Kubernetes (2026) [https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)
+[13] NVIDIA. NVIDIA A100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/a100/](https://www.nvidia.com/en-us/data-center/a100/)
 
-[14] NVIDIA. GPU Operator Documentation: GPU Operator with MIG (2026) [https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)
+[14] NVIDIA. NVIDIA H100 Tensor Core GPU Specifications (online documentation) [https://www.nvidia.com/en-us/data-center/h100/](https://www.nvidia.com/en-us/data-center/h100/)
 
-[15] NVIDIA. NVIDIA Kubernetes Device Plugin README. GitHub (2026) [https://github.com/NVIDIA/k8s-device-plugin](https://github.com/NVIDIA/k8s-device-plugin)
+[15] NVIDIA. GPU Operator Documentation: GPU Operator with MIG (2026) [https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html)
 
-[16] Kubernetes Authors. Dynamic Resource Allocation (DRA) — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
+[16] NVIDIA. NVIDIA Multi-Instance GPU (MIG) User Guide: Getting Started with MIG (2026) [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/getting-started-with-mig.html](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/getting-started-with-mig.html)
 
 [17] Kubernetes DRA Team. Kubernetes v1.34: DRA has graduated to GA. Kubernetes Blog (2025) [https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/](https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/)
 
-[18] Kubernetes Authors. Kubernetes v1.34: DRA Consumable Capacity. Kubernetes Blog (2025) [https://kubernetes.io/blog/2025/09/18/kubernetes-v1-34-dra-consumable-capacity/](https://kubernetes.io/blog/2025/09/18/kubernetes-v1-34-dra-consumable-capacity/)
+[18] Kubernetes Authors. Dynamic Resource Allocation (DRA) — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
 
-[19] Kubernetes SIGs. Kubernetes DRA Driver for NVIDIA GPUs (dra-driver-nvidia-gpu). GitHub (2026) [https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu](https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu)
+[19] Kubernetes Authors. Kubernetes v1.34: DRA Consumable Capacity. Kubernetes Blog (2025) [https://kubernetes.io/blog/2025/09/18/kubernetes-v1-34-dra-consumable-capacity/](https://kubernetes.io/blog/2025/09/18/kubernetes-v1-34-dra-consumable-capacity/)
 
-[20] Kubernetes Authors. Resource Bin Packing — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)
+[20] Kubernetes SIGs. Kubernetes DRA Driver for NVIDIA GPUs (dra-driver-nvidia-gpu). GitHub (2026) [https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu](https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu)
 
-[21] NVIDIA. Xid Errors Catalog (Xid 94 / Xid 95) (2026) [https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)
+[21] Alibaba Cluster Trace Program. Alibaba Cluster Trace GPU v2023 (FGD Simulator & Trace). GitHub (2023) [https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2023)
 
-[22] MITRE / NVIDIA CNA. CVE-2026-24197: NVIDIA Display Driver for Linux MIG Partition Management Vulnerability (2026) [https://cveawg.mitre.org/api/cve/CVE-2026-24197](https://cveawg.mitre.org/api/cve/CVE-2026-24197)
+[22] Kubernetes Authors. Resource Bin Packing — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/](https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/)
 
-[23] NVIDIA k8s-device-plugin Contributors. Issue #1726: Panic: index out of range [0] in config-manager when dynamically switching to MPS mode. GitHub (2026) [https://github.com/NVIDIA/k8s-device-plugin/issues/1726](https://github.com/NVIDIA/k8s-device-plugin/issues/1726)
+[23] MITRE / NVIDIA CNA. CVE-2026-24197: NVIDIA Display Driver for Linux MIG Partition Management Vulnerability (2026) [https://cveawg.mitre.org/api/cve/CVE-2026-24197](https://cveawg.mitre.org/api/cve/CVE-2026-24197)
 
-[24] NVIDIA k8s-device-plugin Contributors. Issue #1118: MPS use error: Failed to allocate device vector A (all CUDA-capable devices are busy or unavailable). GitHub (2025) [https://github.com/NVIDIA/k8s-device-plugin/issues/1118](https://github.com/NVIDIA/k8s-device-plugin/issues/1118)
+[24] NVIDIA k8s-device-plugin Contributors. Issue #1726: Panic: index out of range [0] in config-manager when dynamically switching to MPS mode. GitHub (2026) [https://github.com/NVIDIA/k8s-device-plugin/issues/1726](https://github.com/NVIDIA/k8s-device-plugin/issues/1726)
 
-[25] NVIDIA. NVIDIA Multi-Instance GPU (MIG) User Guide: Getting Started with MIG (2026) [https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/getting-started-with-mig.html](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/getting-started-with-mig.html)
+[25] NVIDIA k8s-device-plugin Contributors. Issue #1118: MPS use error: Failed to allocate device vector A (all CUDA-capable devices are busy or unavailable). GitHub (2025) [https://github.com/NVIDIA/k8s-device-plugin/issues/1118](https://github.com/NVIDIA/k8s-device-plugin/issues/1118)
 
 ---
 

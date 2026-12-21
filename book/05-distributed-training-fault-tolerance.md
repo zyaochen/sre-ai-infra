@@ -5,10 +5,10 @@
 ## 核心结论
 
 - **万卡同步作业的中断常态是小时级**：按 Meta Llama 3 405B 在 16,384 张 H100（2,048 台 8 卡节点）上 54 天记录的 419 次意外中断折算，单节点意外失效率 $`r_f = 3.789`$ 次/千节点天（年化 1.383 次/节点·年，单机 MTTF 263.9 天）[[1]](https://arxiv.org/abs/2407.21783)。128 / 1,024 / 16,384 卡的期望作业中断间隔（MTBI）依次为 395.91 h、49.49 h、3.09 h，对应 24 h 存活率 94.12%、61.57% 与 0.04%。在重载 Meta RSC-1（$`r_f = 6.50`$）与轻载 RSC-2（$`r_f = 2.34`$）下，16,384 卡 MTBI 分别为 1.80 h 与 5.01 h[[2]](https://arxiv.org/abs/2410.21680)。
-- **默认 600 秒看门狗放大十倍空等，定位挂起靠 Flight Recorder 对齐序号**：NCCL 2.23 起默认 `NCCL_IB_TIMEOUT=20`（单次 4.295 s）与 `NCCL_IB_RETRY_CNT=7`（约 30.06 s）即可报 RDMA 错[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。但 PyTorch `init_process_group` 对 NCCL 默认超时 600 s[[6]](https://docs.pytorch.org/docs/stable/distributed.html)，看门狗心跳监控 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC` 默认 480 s[[5]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)。16,384 卡日均 7.76 次中断下，600 s 检测空等每日消耗 21,188.0 GPU·h，压到 45 s 仅耗 1,589.1 GPU·h（日省 19,598.9 GPU·h）。开启 `TORCH_NCCL_TRACE_BUFFER_SIZE=2000` 与 `TORCH_NCCL_DUMP_ON_TIMEOUT=1`，用 `fr_trace.py` 对齐各 Rank 最后一个集合通信序号即可拆清 CPU 脱同步、真硬件故障与慢卡[[7]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)。
-- **自动自愈坚持先隔离再重排，并用 `podFailurePolicy` 豁免硬件驱逐**：Kubernetes 默认给 `node.kubernetes.io/not-ready` 与 `unreachable` 注入 `tolerationSeconds=300`[[17]](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)。将 Node Problem Detector（NPD）检测到的 Xid 或掉卡写入 `NodeCondition` 并立刻施加 `NoExecute` 污点，再由 `podFailurePolicy` 对 `DisruptionTarget` 执行 `Ignore`，可把硬件换机与代码错误明确分流[[18]](https://kubernetes.io/docs/concepts/workloads/controllers/job/)[[19]](https://github.com/kubernetes/node-problem-detector)。
+- **默认 600 秒看门狗放大十倍空等，定位挂起靠 Flight Recorder 对齐序号**：NCCL 2.23 起默认 `NCCL_IB_TIMEOUT=20`（单次 4.295 s）与 `NCCL_IB_RETRY_CNT=7`（约 30.06 s）即可报 RDMA 错[[3]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。但 PyTorch `init_process_group` 对 NCCL 默认超时 600 s[[4]](https://docs.pytorch.org/docs/stable/distributed.html)，看门狗心跳监控 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC` 默认 480 s[[5]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)。16,384 卡日均 7.76 次中断下，600 s 检测空等每日消耗 21,188.0 GPU·h，压到 45 s 仅耗 1,589.1 GPU·h（日省 19,598.9 GPU·h）。开启 `TORCH_NCCL_TRACE_BUFFER_SIZE=2000` 与 `TORCH_NCCL_DUMP_ON_TIMEOUT=1`，用 `fr_trace.py` 对齐各 Rank 最后一个集合通信序号即可拆清 CPU 脱同步、真硬件故障与慢卡[[6]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)。
+- **自动自愈坚持先隔离再重排，并用 `podFailurePolicy` 豁免硬件驱逐**：Kubernetes 默认给 `node.kubernetes.io/not-ready` 与 `unreachable` 注入 `tolerationSeconds=300`[[7]](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)。将 Node Problem Detector（NPD）检测到的 Xid 或掉卡写入 `NodeCondition` 并立刻施加 `NoExecute` 污点，再由 `podFailurePolicy` 对 `DisruptionTarget` 执行 `Ignore`，可把硬件换机与代码错误明确分流[[8]](https://kubernetes.io/docs/concepts/workloads/controllers/job/)[[9]](https://github.com/kubernetes/node-problem-detector)。
 - **热备池水位存在明确甜区，过低断崖缺机、过高反交闲置税**：对 8,192 卡（1,024 活跃节点）作业，在 Llama 3 失效率与 7 天 RMA 下均值同时在修 27.16 台（`calc/05.py`）。配 2%（20 台）热备时命中率仅 6.50%、期望等待 338.38 min、ETTR 51.58%、全群净有效率（NetEff）50.60%。配 4%（41 台）或 5%（51 台）时命中率达 99.21% 与 100.00%、等待 4.83 min 与 3.01 min、ETTR 96.16% 与 96.61%，NetEff 在 4% 触顶 92.46%（5% 为 92.03%）；堆到 10%（102 台）ETTR 封顶 96.62%，NetEff 反跌回 87.86%。14 天 RMA 下均值在修 54.31 台，5% 命中率跌至 30.82%，甜区右移到 7%（NetEff 89.50%）。
-- **入列前主动预检加两击隔离对间歇性毒节点投产比极高**：Meta RSC 用 7 项历史特征识别出占机群 1.2%–1.7% 的 40 台柠檬节点（>85% 硬件测试失败），把 512+ GPU 大作业失败率从 14% 压到 4%[[2]](https://arxiv.org/abs/2410.21680)。MegaScale（NSDI '24）靠轻量环回与机内/跨机 NCCL 自检将检测加诊断压在 10 min 内、15 min 内追平进度，守住 90% 以上有效训练时间[[4]](https://arxiv.org/abs/2402.15627)。算例显示，1,024 卡作业混入 1 台毒节点（25 min/次、426.67 GPU·h/次），无隔离 8 击损 3,413.33 GPU·h。叠加 45 s 全员预检（12.80 GPU·h）、单机 10 min DCGM L2 复检（1.33 GPU·h）与两击隔离，90% 检出率下总代价降至 59.87 GPU·h（降损 98.2%，ROI 259.3×）。
+- **入列前主动预检加两击隔离对间歇性毒节点投产比极高**：Meta RSC 用 7 项历史特征识别出占机群 1.2%–1.7% 的 40 台柠檬节点（>85% 硬件测试失败），把 512+ GPU 大作业失败率从 14% 压到 4%[[2]](https://arxiv.org/abs/2410.21680)。MegaScale（NSDI '24）靠轻量环回与机内/跨机 NCCL 自检将检测加诊断压在 10 min 内、15 min 内追平进度，守住 90% 以上有效训练时间[[10]](https://arxiv.org/abs/2402.15627)。算例显示，1,024 卡作业混入 1 台毒节点（25 min/次、426.67 GPU·h/次），无隔离 8 击损 3,413.33 GPU·h。叠加 45 s 全员预检（12.80 GPU·h）、单机 10 min DCGM L2 复检（1.33 GPU·h）与两击隔离，90% 检出率下总代价降至 59.87 GPU·h（降损 98.2%，ROI 259.3×）。
 
 本篇首次系统展开全书「正确性与韧性」维度，同时衔接其余三个维度：算力与拓扑量化热备水位与同步屏障对 ETTR 的硬约束（Gang 调度见 [AI-02](./02-gang-scheduling-quotas.md)，拓扑装箱见 [AI-03](./03-topology-aware-placement.md)）；时延与显存拆解多层超时对端到端步进的侵蚀；效能与经济性以 NetEff 统一对账备机闲置税与停训损耗。跨书边界：器件物理失效率与分域备机见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)，Young/Daly 检查点与慢卡控制论见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)，单机 Xid 内核处理见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)，底层 RDMA 拥塞与织网排障见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/) 与 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)。
 
@@ -29,9 +29,9 @@
 
 ### 1.1 单卡故障如何把整个 World Size 锁死在集合通信屏障
 
-大模型预训练普遍采用 TP × CP × PP × DP（FSDP/ZeRO）混合并行：机内 TP 在 NVLink 域内每层高频执行 `AllReduce` 或 `ReduceScatter`/`AllGather`；CP 传递长序列 KV 块；PP 按阶段执行点对点 `Send`/`Recv`；跨机 DP 每步执行梯度规约[[1]](https://arxiv.org/abs/2407.21783)[[4]](https://arxiv.org/abs/2402.15627)。Bulk-Synchronous Parallel（BSP）语义把故障传播缩进毫秒级：
+大模型预训练普遍采用 TP × CP × PP × DP（FSDP/ZeRO）混合并行：机内 TP 在 NVLink 域内每层高频执行 `AllReduce` 或 `ReduceScatter`/`AllGather`；CP 传递长序列 KV 块；PP 按阶段执行点对点 `Send`/`Recv`；跨机 DP 每步执行梯度规约[[1]](https://arxiv.org/abs/2407.21783)[[10]](https://arxiv.org/abs/2402.15627)。Bulk-Synchronous Parallel（BSP）语义把故障传播缩进毫秒级：
 
-1. **机内异常迅速外溢全局**：单卡触发 Xid 79（掉出 PCIe 总线）[[14]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)或 NVLink 断连，同机其余 7 卡立刻卡死在 TP 集合通信 kernel 中；下游流水线等不到激活、同 DP 组数百台节点等不到梯度片，整个 World Size 迅速停在同步屏障前。
+1. **机内异常迅速外溢全局**：单卡触发 Xid 79（掉出 PCIe 总线）[[11]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)或 NVLink 断连，同机其余 7 卡立刻卡死在 TP 集合通信 kernel 中；下游流水线等不到激活、同 DP 组数百台节点等不到梯度片，整个 World Size 迅速停在同步屏障前。
 2. **NVLink 静默停顿无清晰错误码**：Meta Llama 3 报告指出，跨机 RoCE 经 RDMA 队列对收发、断链能抛错，而机内 NVLink 通常由 CUDA kernel 直接发出 load/store 指令；远端 GPU 或 NVLink 异常时，常表现为 kernel 内 load/store 无限停顿而不返回明确错误码[[1]](https://arxiv.org/abs/2407.21783)。此时显存占满、进程存活、`nvidia-smi` 利用率甚至维持 100%（实为自旋），缺少外部看门狗就会一直空转。
 3. **软件脱同步呈现相同表象**：任意 1 个 Rank 因条件分支遗漏一次集合通信，或 DataLoader 读远端存储卡死，其余 $`W - 1`$ 个 Rank 同样挂死在通信屏障上，外部观测完全相同。
 
@@ -58,11 +58,11 @@ $$\Lambda_{\text{day}}(N) = \frac{N \cdot r_f}{1000}, \qquad \text{MTBI}(N) = \f
 
 ### 1.3 有效训练时间比（ETTR）与检测空等的隐蔽账单
 
-万卡集群无法靠硬件杜绝中断，核心被控指标是有效训练时间比（ETTR）[[1]](https://arxiv.org/abs/2407.21783)[[2]](https://arxiv.org/abs/2410.21680)[[4]](https://arxiv.org/abs/2402.15627)。扣除检测等待 $`D`$、换机等待 $`W_{\text{swap}}`$ 与检查点恢复回退 $`R_{\text{ckpt}}`$（单位分钟；检查点写盘阻塞与 Young/Daly 周期优化见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/) 与 [AI-07](./07-checkpoint-orchestration-ettr.md)）：
+万卡集群无法靠硬件杜绝中断，核心被控指标是有效训练时间比（ETTR）[[1]](https://arxiv.org/abs/2407.21783)[[2]](https://arxiv.org/abs/2410.21680)[[10]](https://arxiv.org/abs/2402.15627)。扣除检测等待 $`D`$、换机等待 $`W_{\text{swap}}`$ 与检查点恢复回退 $`R_{\text{ckpt}}`$（单位分钟；检查点写盘阻塞与 Young/Daly 周期优化见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/) 与 [AI-07](./07-checkpoint-orchestration-ettr.md)）：
 
 $$\text{ETTR} \approx \frac{\text{MTBI}}{\text{MTBI} + \frac{D + W_{\text{swap}} + R_{\text{ckpt}}}{60}}$$
 
-把 16,384 卡日均 7.76 次中断代入 `calc/05.py` 做最坏上界核算：若每次中断均为未抛底层错误的静默挂起，并等满 PyTorch `init_process_group` 对 NCCL 的默认 600 s（10 min）看门狗超时[[6]](https://docs.pytorch.org/docs/stable/distributed.html)，每天仅检测空等上界就达 21,188.0 GPU·h。将静默检测压缩到 45 s 后降至 1,589.1 GPU·h/天，日净省上限 19,598.9 GPU·h（约合 817 张满载 GPU 一整天的算力）。
+把 16,384 卡日均 7.76 次中断代入 `calc/05.py` 做最坏上界核算：若每次中断均为未抛底层错误的静默挂起，并等满 PyTorch `init_process_group` 对 NCCL 的默认 600 s（10 min）看门狗超时[[4]](https://docs.pytorch.org/docs/stable/distributed.html)，每天仅检测空等上界就达 21,188.0 GPU·h。将静默检测压缩到 45 s 后降至 1,589.1 GPU·h/天，日净省上限 19,598.9 GPU·h（约合 817 张满载 GPU 一整天的算力）。
 
 ## 第 2 章 · NCCL 看门狗、超时链路与 Flight Recorder 诊断
 
@@ -70,15 +70,15 @@ $$\text{ETTR} \approx \frac{\text{MTBI}}{\text{MTBI} + \frac{D + W_{\text{swap}}
 
 ### 2.1 三层超时链条：IB Verbs、PyTorch Watchdog 与心跳监控
 
-1. **传输层（InfiniBand / RoCE Verbs 超时）**：NVIDIA NCCL 由 `NCCL_IB_TIMEOUT` 与 `NCCL_IB_RETRY_CNT` 控制底层 RDMA 重试[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。单次 Local Ack Timeout 公式为 $`4.096\,\mu\text{s} \times 2^{\text{timeout}}`$。自 NCCL 2.23 起默认 `NCCL_IB_TIMEOUT=20`（单次约 4.295 s；2.14–2.22 为 18，更早为 14，设 0 或 `>= 32` 则无限超时）。配合默认 `NCCL_IB_RETRY_CNT=7`，对端失联时约 30.06 s（7 × 4.3 s）即从 `ibv_poll_cq` 报出错误码 12[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。超大拥塞网络可调至 21–22 防瞬时拥塞误报，避免盲目拉高到 24 以上。
-2. **进程组看门狗层（`ProcessGroupNCCL` Watchdog）**：PyTorch `init_process_group(backend="nccl")` 默认超时 10 分钟（600 s；其他后端 30 分钟）[[6]](https://docs.pytorch.org/docs/stable/distributed.html)。因为 CUDA 异步执行，主线程提交集合通信 kernel 后即返回，由后台 watchdog 线程轮询完成事件。遇到 NVLink load/store 静默停顿、CPU 死锁或未抛底层错误的卡死时，传输层 30 s 机制不会触发，整个作业硬等满 600 s。
+1. **传输层（InfiniBand / RoCE Verbs 超时）**：NVIDIA NCCL 由 `NCCL_IB_TIMEOUT` 与 `NCCL_IB_RETRY_CNT` 控制底层 RDMA 重试[[3]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。单次 Local Ack Timeout 公式为 $`4.096\,\mu\text{s} \times 2^{\text{timeout}}`$。自 NCCL 2.23 起默认 `NCCL_IB_TIMEOUT=20`（单次约 4.295 s；2.14–2.22 为 18，更早为 14，设 0 或 `>= 32` 则无限超时）。配合默认 `NCCL_IB_RETRY_CNT=7`，对端失联时约 30.06 s（7 × 4.3 s）即从 `ibv_poll_cq` 报出错误码 12[[3]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。超大拥塞网络可调至 21–22 防瞬时拥塞误报，避免盲目拉高到 24 以上。
+2. **进程组看门狗层（`ProcessGroupNCCL` Watchdog）**：PyTorch `init_process_group(backend="nccl")` 默认超时 10 分钟（600 s；其他后端 30 分钟）[[4]](https://docs.pytorch.org/docs/stable/distributed.html)。因为 CUDA 异步执行，主线程提交集合通信 kernel 后即返回，由后台 watchdog 线程轮询完成事件。遇到 NVLink load/store 静默停顿、CPU 死锁或未抛底层错误的卡死时，传输层 30 s 机制不会触发，整个作业硬等满 600 s。
 3. **监控心跳备用保障层（Monitoring Thread）**：当 watchdog 线程自身因驱动或 GPU 掉线卡死在 `cudaEventQuery` 或 `ncclCommAbort` 等 API 内时，需由独立监控线程备用保障。设置 `TORCH_NCCL_ENABLE_MONITORING=1` 后，监控线程会在超过 `TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC`（默认 480 s）未收到心跳时强行中止进程[[5]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)，防止坏机锁死僵尸作业。
 
 ![默认 600 秒看门狗让故障后的万卡集群空等十倍时间](assets/05-distributed-training-fault-tolerance/fig-03.svg)
 
 ### 2.2 关键 `TORCH_NCCL_*` 环境变量的真实行为与配置陷阱
 
-对照 PyTorch 官方 `ProcessGroupNCCL` 文档整理生产核心参数，旧前缀 `NCCL_ASYNC_ERROR_HANDLING` 与 `NCCL_BLOCKING_WAIT` 已被 `TORCH_NCCL_*` 取代[[5]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)[[7]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)：
+对照 PyTorch 官方 `ProcessGroupNCCL` 文档整理生产核心参数，旧前缀 `NCCL_ASYNC_ERROR_HANDLING` 与 `NCCL_BLOCKING_WAIT` 已被 `TORCH_NCCL_*` 取代[[5]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)[[6]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)：
 
 | 环境变量 | 可选值与默认值 | 真实机制与生产取舍 |
 |---|---|---|
@@ -96,7 +96,7 @@ $$\text{ETTR} \approx \frac{\text{MTBI}}{\text{MTBI} + \frac{D + W_{\text{swap}}
 
 ### 2.3 Flight Recorder 实战：区分真故障、慢卡与 CPU 脱同步
 
-常驻 `NCCL_DEBUG=INFO` 在万卡规模下会打爆本地盘且难以跨节点拼图[[10]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)[[11]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。PyTorch 内置的 NCCL Flight Recorder 已在 Llama 3 405B 16,384 卡预训练中大规模验证[[1]](https://arxiv.org/abs/2407.21783)[[7]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)。它平时仅向各 Rank 内存环形缓冲写入元数据，超时或向 `TORCH_NCCL_DEBUG_INFO_PIPE_FILE` 命名管道写入信号时通过 `TCPStore` 触发全员落盘，再用 `fr_trace.py`（或 `torchfrtrace`）对齐分析[[7]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)：
+常驻 `NCCL_DEBUG=INFO` 在万卡规模下会打爆本地盘且难以跨节点拼图[[3]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)[[12]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。PyTorch 内置的 NCCL Flight Recorder 已在 Llama 3 405B 16,384 卡预训练中大规模验证[[1]](https://arxiv.org/abs/2407.21783)[[6]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)。它平时仅向各 Rank 内存环形缓冲写入元数据，超时或向 `TORCH_NCCL_DEBUG_INFO_PIPE_FILE` 命名管道写入信号时通过 `TCPStore` 触发全员落盘，再用 `fr_trace.py`（或 `torchfrtrace`）对齐分析[[6]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)：
 
 ```bash
 export TORCH_NCCL_TRACE_BUFFER_SIZE=2000
@@ -126,9 +126,9 @@ python3 -m torch.distributed.flight_recorder.fr_trace /mnt/shared/fr_dumps/job_2
 
 Kubernetes 平台上有三个默认行为直接拖慢甚至破坏训练自愈：
 
-1. **默认 300 秒 `not-ready` 容忍白烧 5 分钟**：节点控制器在失联时施加 `node.kubernetes.io/not-ready:NoExecute` 与 `unreachable:NoExecute` 污点，API Server 默认自动注入 `tolerationSeconds=300`[[17]](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)。万卡训练 Pod 需显式将其缩至 30–60 s，并由健康控制器施加训练 Pod 不容忍的自定义硬件故障 `NoExecute` 污点实现零秒驱逐[[17]](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)。
-2. **Node Problem Detector（NPD）只报不修**：NPD 以 `DaemonSet` 运行 `SystemLogMonitor`（监控 `NVRM: Xid`）与 `CustomPluginMonitor`（周期核查 DCGM/IB），把持久硬件故障写为 `NodeCondition`、瞬态异常写为 `Event`[[19]](https://github.com/kubernetes/node-problem-detector)。NPD 本身不做 cordon/drain，需配下游节点自愈控制器（如 `MachineHealthCheck` 或 GPU Remediator），在 10 s 内依次完成 `cordon`、打 `gpu.ai/hardware-fault=true:NoExecute` 污点与触发离线复检。
-3. **用 `podFailurePolicy` 拆分硬件驱逐与软件退出**：Kubernetes 自 v1.31 稳定提供 `podFailurePolicy` 与 `DisruptionTarget` Pod Condition[[18]](https://kubernetes.io/docs/concepts/workloads/controllers/job/)。Taint Manager 驱逐 Pod 时附加 `type: DisruptionTarget`，Job 规则配置 `action: Ignore` 即不消耗 `backoffLimit`，同时可对确定性配置退出码配置 `FailJob` 立刻止损：
+1. **默认 300 秒 `not-ready` 容忍白烧 5 分钟**：节点控制器在失联时施加 `node.kubernetes.io/not-ready:NoExecute` 与 `unreachable:NoExecute` 污点，API Server 默认自动注入 `tolerationSeconds=300`[[7]](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)。万卡训练 Pod 需显式将其缩至 30–60 s，并由健康控制器施加训练 Pod 不容忍的自定义硬件故障 `NoExecute` 污点实现零秒驱逐[[7]](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)。
+2. **Node Problem Detector（NPD）只报不修**：NPD 以 `DaemonSet` 运行 `SystemLogMonitor`（监控 `NVRM: Xid`）与 `CustomPluginMonitor`（周期核查 DCGM/IB），把持久硬件故障写为 `NodeCondition`、瞬态异常写为 `Event`[[9]](https://github.com/kubernetes/node-problem-detector)。NPD 本身不做 cordon/drain，需配下游节点自愈控制器（如 `MachineHealthCheck` 或 GPU Remediator），在 10 s 内依次完成 `cordon`、打 `gpu.ai/hardware-fault=true:NoExecute` 污点与触发离线复检。
+3. **用 `podFailurePolicy` 拆分硬件驱逐与软件退出**：Kubernetes 自 v1.31 稳定提供 `podFailurePolicy` 与 `DisruptionTarget` Pod Condition[[8]](https://kubernetes.io/docs/concepts/workloads/controllers/job/)。Taint Manager 驱逐 Pod 时附加 `type: DisruptionTarget`，Job 规则配置 `action: Ignore` 即不消耗 `backoffLimit`，同时可对确定性配置退出码配置 `FailJob` 立刻止损：
 
 ```yaml
 apiVersion: batch/v1
@@ -191,7 +191,7 @@ $$\text{NetEff}(S) = \frac{N_{\text{active}}}{N_{\text{active}} + S} \times \tex
 
 热备偶发耗尽或跑在潮汐池时，需要弹性重配置在不退回全局排队队列的前提下动态协商成员：
 
-1. **PyTorch Elastic (`torchrun`) 与 `C10dRendezvousBackend`**：`DynamicRendezvousHandler` 默认采用内置 `c10d` 后端（基于 `TCPStore`，不依赖外部 `etcd`）。它同时保证动态屏障（凑齐 `min`–`max` 节点）、排他性（Exclusivity，杜绝迟到节点裂脑成第二组）、全局一致的 `WORLD_SIZE`/`RANK` 分配与故障重协商[[8]](https://docs.pytorch.org/docs/stable/elastic/rendezvous.html)[[9]](https://docs.pytorch.org/docs/stable/elastic/run.html)：
+1. **PyTorch Elastic (`torchrun`) 与 `C10dRendezvousBackend`**：`DynamicRendezvousHandler` 默认采用内置 `c10d` 后端（基于 `TCPStore`，不依赖外部 `etcd`）。它同时保证动态屏障（凑齐 `min`–`max` 节点）、排他性（Exclusivity，杜绝迟到节点裂脑成第二组）、全局一致的 `WORLD_SIZE`/`RANK` 分配与故障重协商[[13]](https://docs.pytorch.org/docs/stable/elastic/rendezvous.html)[[14]](https://docs.pytorch.org/docs/stable/elastic/run.html)：
 
 ```bash
 torchrun \
@@ -203,8 +203,8 @@ torchrun \
 
 在并行拓扑边界上，纯 DDP/FSDP 改变节点数只需同步调整梯度累积步数保持 Global Batch Size 不变；3D 并行（TP × PP × DP）则需按整组 `TP × PP` 的整数倍调整 `DP` 维度，或优先用热备等量替换维持固定 World Size 避免检查点重分片。
 
-2. **Kubeflow Training Operator `PyTorchJob` `elasticPolicy`**：该项目现为 `kubeflow/trainer`，其 legacy v1 API 公告于 2027-06-04 EOL。v1 `PyTorchJob` 通过 `spec.elasticPolicy` 配置 `rdzvBackend: c10d`、`minReplicas`、`maxReplicas`、`maxRestarts` 及可选 HPA `metrics`，由控制器自动映射 `PET_*` 变量驱动 `torchrun`[[16]](https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go)。但 CRD 迁移期存在真实缺陷（第 5.3 节复盘的 Issue #1947 与 PR #2320[[22]](https://github.com/kubeflow/trainer/issues/1947)[[23]](https://github.com/kubeflow/trainer/pull/2320)），上线前需用故障注入实测验证环境变量与 Webhook 校验。
-3. **Kubernetes 原生自愈 + NVIDIA Resiliency Extension（NVRx）**：千卡以上集群普遍解耦「平台级节点自愈（NPD + Taint + `podFailurePolicy` + 热备）」与「作业内快恢」。NVRx 提供区段级挂起检测与协调式作业内重启（`ft_launcher`）[[15]](https://github.com/NVIDIA/nvidia-resiliency-ext)。NVRx 曾在早期提供进程内重启（`inprocess`），但在 v0.6.0 宣布弃用、v0.7.0 保持弃用，并于 v0.7.1（2026 年 11 月，PR #453）正式移除 `nvidia_resiliency_ext.inprocess` 包，官方迁移指引统一转向基于 `ft_launcher` 的多进程作业内重启（InJob restart）[[15]](https://github.com/NVIDIA/nvidia-resiliency-ext)。从工程边界看，一旦硬件 Xid 或 ECC 异常破坏原进程 CUDA 上下文，干净销毁并重建进程也比进程内恢复更稳健。
+2. **Kubeflow Training Operator `PyTorchJob` `elasticPolicy`**：该项目现为 `kubeflow/trainer`，其 legacy v1 API 公告于 2027-06-04 EOL。v1 `PyTorchJob` 通过 `spec.elasticPolicy` 配置 `rdzvBackend: c10d`、`minReplicas`、`maxReplicas`、`maxRestarts` 及可选 HPA `metrics`，由控制器自动映射 `PET_*` 变量驱动 `torchrun`[[15]](https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go)。但 CRD 迁移期存在真实缺陷（第 5.3 节复盘的 Issue #1947 与 PR #2320[[16]](https://github.com/kubeflow/trainer/issues/1947)[[17]](https://github.com/kubeflow/trainer/pull/2320)），上线前需用故障注入实测验证环境变量与 Webhook 校验。
+3. **Kubernetes 原生自愈 + NVIDIA Resiliency Extension（NVRx）**：千卡以上集群普遍解耦「平台级节点自愈（NPD + Taint + `podFailurePolicy` + 热备）」与「作业内快恢」。NVRx 提供区段级挂起检测与协调式作业内重启（`ft_launcher`）[[18]](https://github.com/NVIDIA/nvidia-resiliency-ext)。NVRx 曾在早期提供进程内重启（`inprocess`），但在 v0.6.0 宣布弃用、v0.7.0 保持弃用，并于 v0.7.1（2026 年 11 月，PR #453）正式移除 `nvidia_resiliency_ext.inprocess` 包，官方迁移指引统一转向基于 `ft_launcher` 的多进程作业内重启（InJob restart）[[18]](https://github.com/NVIDIA/nvidia-resiliency-ext)。从工程边界看，一旦硬件 Xid 或 ECC 异常破坏原进程 CUDA 上下文，干净销毁并重建进程也比进程内恢复更稳健。
 
 ![三种弹性编排在依赖、容错边界与扩缩粒度上各有取舍](assets/05-distributed-training-fault-tolerance/fig-07.svg)
 
@@ -220,7 +220,7 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 ### 4.2 分级主动健康预检体系：DCGM L1–L4、`nccl-tests` 与 Xid 分级动作
 
-将毒节点挡在训练门外需按三道关卡匹配耗时与覆盖深度。NVIDIA DCGM Active Diagnostics（`dcgmi diag -r <level>`）在 Hopper 系统的官方实测耗时如下[[13]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html)：
+将毒节点挡在训练门外需按三道关卡匹配耗时与覆盖深度。NVIDIA DCGM Active Diagnostics（`dcgmi diag -r <level>`）在 Hopper 系统的官方实测耗时如下[[19]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html)：
 
 | 预检关卡 | 工具与命令 | 官方参考耗时（Hopper 8 卡） | 覆盖故障类型 | 处置动作 |
 |---|---|---|---|---|
@@ -230,9 +230,9 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 | 返修/交付验收 | `dcgmi diag -r 4 -j` + AzureHPC NHC 全套检验 | < 2.25 h（4 卡 < 45 min） | 长周期 HBM `memtest`、输入功耗脉冲（`pulse` / Input EDPp） | 新交付与 RMA 换卡归队前全量过校验机制 |
 
 主动预检还需补齐跨机互联与 Xid 精细分类：
-- **NCCL 带宽与环回基准**：用 `nccl-tests` 的 `all_reduce_perf` 核查 `busbw`[[12]](https://github.com/NVIDIA/nccl-tests)。MegaScale（NSDI '24）采用两段轻量自检：先跑宿主机内 RNIC 到内存/GPU 的全网格 Loopback 与 RNIC-to-RNIC 测试查 PCIe 降速，再跑机内 GPU `all-to-all` 验 NVLink，最后与同 ToR 邻居节点跑跨机 `all-reduce` 验 RDMA[[4]](https://arxiv.org/abs/2402.15627)。
-- **开源预检套件**：Microsoft AzureHPC Node Health Checks（`aznhc`）容器化封装了 `check_gpu_xid`、`check_nvsmi_healthmon`、`check_gpu_clock_throttling`、ECC/Row Remap（`check_gpu_ecc`）、STREAM 内存带宽（`check_cpu_stream`）与 InfiniBand 活跃链路检查。任一检查失败即返回非零退出码，供编排侧拦截或摘除问题节点[[20]](https://github.com/Azure/azurehpc-health-checks)。
-- **Xid 分级动作**（对照 NVIDIA 官方 Xid 目录[[14]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)）：Xid 63 为 ECC 内存错误触发的行重映射或页退役事件，官方推荐动作 `RESET_GPU_DEFERRED`，记录计数并排入计划维护复位。Xid 48 + Xid 94（收敛于单应用的不可纠正 ECC 错）重启应用并核查重映射；Xid 95（波及多应用的非收敛错误）与 Xid 64（行重映射失败）立刻隔离执行 `RESET_GPU` 并过 L3/L4，重映射耗尽即报修。Xid 79（`GPU has fallen off the bus`）立刻 Cordon + `NoExecute` 驱逐，冷重启后需通过 L3 烤机，复发直进 RMA。
+- **NCCL 带宽与环回基准**：用 `nccl-tests` 的 `all_reduce_perf` 核查 `busbw`[[20]](https://github.com/NVIDIA/nccl-tests)。MegaScale（NSDI '24）采用两段轻量自检：先跑宿主机内 RNIC 到内存/GPU 的全网格 Loopback 与 RNIC-to-RNIC 测试查 PCIe 降速，再跑机内 GPU `all-to-all` 验 NVLink，最后与同 ToR 邻居节点跑跨机 `all-reduce` 验 RDMA[[10]](https://arxiv.org/abs/2402.15627)。
+- **开源预检套件**：Microsoft AzureHPC Node Health Checks（`aznhc`）容器化封装了 `check_gpu_xid`、`check_nvsmi_healthmon`、`check_gpu_clock_throttling`、ECC/Row Remap（`check_gpu_ecc`）、STREAM 内存带宽（`check_cpu_stream`）与 InfiniBand 活跃链路检查。任一检查失败即返回非零退出码，供编排侧拦截或摘除问题节点[[21]](https://github.com/Azure/azurehpc-health-checks)。
+- **Xid 分级动作**（对照 NVIDIA 官方 Xid 目录[[11]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)）：Xid 63 为 ECC 内存错误触发的行重映射或页退役事件，官方推荐动作 `RESET_GPU_DEFERRED`，记录计数并排入计划维护复位。Xid 48 + Xid 94（收敛于单应用的不可纠正 ECC 错）重启应用并核查重映射；Xid 95（波及多应用的非收敛错误）与 Xid 64（行重映射失败）立刻隔离执行 `RESET_GPU` 并过 L3/L4，重映射耗尽即报修。Xid 79（`GPU has fallen off the bus`）立刻 Cordon + `NoExecute` 驱逐，冷重启后需通过 L3 烤机，复发直进 RMA。
 
 ### 4.3 毒节点连环重启损耗与健康预检 ROI 算术
 
@@ -263,9 +263,9 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 ### 5.2 【公开事故】MegaScale（NSDI '24）万卡生产训练：心跳检测、多层轻量自检与 15 分钟内追平进度
 
-- **来源与规模**：Ziheng Jiang 等人《MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs》（USENIX NSDI '24，arXiv:2402.15627）报告了 12,288 张 GPU 训练 175B 参数模型的数周生产容错实践，实测达 55.2% MFU，较 Megatron-LM 提升 1.34×[[3]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)[[4]](https://arxiv.org/abs/2402.15627)。
-- **控制面自愈**：系统采用 Driver–Executor–Robust Training Daemon 架构，每节点常驻守护进程周期上报心跳。一旦 Driver 察觉进程异常或心跳超时，即挂起全部 Executor 并触发轻量自检：先执行宿主机内 RNIC-GPU/内存全网格 Loopback 与 RNIC-to-RNIC 测试，再跑机内 GPU `all-to-all` 与同 ToR 跨机 `all-reduce`[[4]](https://arxiv.org/abs/2402.15627)。锁定故障节点后，Driver 将封锁 IP 与 Pod 清单提交定制 Kubernetes 驱逐，换入通过自检的等量健康热备机，并从两阶段异步检查点（先数秒写入锁页宿主机内存，后台异步落盘 HDFS）恢复训练[[4]](https://arxiv.org/abs/2402.15627)。
-- **实测成效**：数周生产故障记录中超过 90% 的异常（含 CUDA 错误与段错误）完成自动检测、定位与恢复；平均检测加诊断耗时低于 10 分钟，15 分钟内追平崩溃前训练进度，有效训练时间率保持在 90% 以上。团队同时通过 CUDA Event 计时揪出前向计算耗时偏慢约 10% 的少数计算慢宿主机（热力图显示异常主机约占 0.5%）并隔离，使 MFU 提升约 0.7%[[4]](https://arxiv.org/abs/2402.15627)。
+- **来源与规模**：Ziheng Jiang 等人《MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs》（USENIX NSDI '24，arXiv:2402.15627）报告了 12,288 张 GPU 训练 175B 参数模型的数周生产容错实践，实测达 55.2% MFU，较 Megatron-LM 提升 1.34×[[22]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)[[10]](https://arxiv.org/abs/2402.15627)。
+- **控制面自愈**：系统采用 Driver–Executor–Robust Training Daemon 架构，每节点常驻守护进程周期上报心跳。一旦 Driver 察觉进程异常或心跳超时，即挂起全部 Executor 并触发轻量自检：先执行宿主机内 RNIC-GPU/内存全网格 Loopback 与 RNIC-to-RNIC 测试，再跑机内 GPU `all-to-all` 与同 ToR 跨机 `all-reduce`[[10]](https://arxiv.org/abs/2402.15627)。锁定故障节点后，Driver 将封锁 IP 与 Pod 清单提交定制 Kubernetes 驱逐，换入通过自检的等量健康热备机，并从两阶段异步检查点（先数秒写入锁页宿主机内存，后台异步落盘 HDFS）恢复训练[[10]](https://arxiv.org/abs/2402.15627)。
+- **实测成效**：数周生产故障记录中超过 90% 的异常（含 CUDA 错误与段错误）完成自动检测、定位与恢复；平均检测加诊断耗时低于 10 分钟，15 分钟内追平崩溃前训练进度，有效训练时间率保持在 90% 以上。团队同时通过 CUDA Event 计时揪出前向计算耗时偏慢约 10% 的少数计算慢宿主机（热力图显示异常主机约占 0.5%）并隔离，使 MFU 提升约 0.7%[[10]](https://arxiv.org/abs/2402.15627)。
 
 ![三套万卡系统均靠自动隔离压缩停训，Llama 3 与 MegaScale ETTR 超 90%](assets/05-distributed-training-fault-tolerance/fig-09.svg)
 
@@ -273,8 +273,8 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 开源容错栈自身的边界缺陷同样会打断恢复流程：
 
-1. **PyTorch Issue #126544（2024-05-17）**：当 NCCL 集合通信在途期间 CUDA 上下文损坏时，`ProcessGroupNCCL::WorkNCCL::finishedGPUExecutionInternal` 调用 `cudaEventQuery` 经 `c10_cuda_check_implementation` 抛出异常。此时 `ncclCommWatchdog` 直接调用 `abort` 强杀 Python 进程，忽略用户设置的 `TORCH_NCCL_ASYNC_ERROR_HANDLING=0`（NoHandling）、2（CleanUpOnly）及 `TORCH_NCCL_ENABLE_MONITORING=0`，阻断框架侧优雅清理与错误通告[[21]](https://github.com/pytorch/pytorch/issues/126544)。这印证了第 3.3 节的结论：面对受损 CUDA 上下文，生产容错需以进程级/Pod 级隔离重拉为备用保障防线。
-2. **Kubeflow Trainer Issue #1947 与 PR #2320**：Issue #1947（2023-11-17 报告，2023-11-22 关闭）披露，弃用 `elasticPolicy.nProcPerNode` 改用顶层 `spec.nprocPerNode: "2"` 并配 2 个 Worker 副本后，弹性模式将 `WORLD_SIZE` 错设为 `replicas`（2）而非 `replicas * nprocPerNode`（4）[[22]](https://github.com/kubeflow/trainer/issues/1947)。PR #2320（2024-11-04 提交，2024-12-05 合入）则修复了配置 `elasticPolicy` 但省略 `Worker` 规格（仅留 `Master`）导致 `pytorch_defaults.go` 空指针崩溃的缺陷，并在 Validating Webhook 中补齐至少定义 1 个 Worker 副本的校验[[23]](https://github.com/kubeflow/trainer/pull/2320)。升级训练编排组件前需以多机多卡故障注入实测 `WORLD_SIZE` 与驱逐替换链路。
+1. **PyTorch Issue #126544（2024-05-17）**：当 NCCL 集合通信在途期间 CUDA 上下文损坏时，`ProcessGroupNCCL::WorkNCCL::finishedGPUExecutionInternal` 调用 `cudaEventQuery` 经 `c10_cuda_check_implementation` 抛出异常。此时 `ncclCommWatchdog` 直接调用 `abort` 强杀 Python 进程，忽略用户设置的 `TORCH_NCCL_ASYNC_ERROR_HANDLING=0`（NoHandling）、2（CleanUpOnly）及 `TORCH_NCCL_ENABLE_MONITORING=0`，阻断框架侧优雅清理与错误通告[[23]](https://github.com/pytorch/pytorch/issues/126544)。这印证了第 3.3 节的结论：面对受损 CUDA 上下文，生产容错需以进程级/Pod 级隔离重拉为备用保障防线。
+2. **Kubeflow Trainer Issue #1947 与 PR #2320**：Issue #1947（2023-11-17 报告，2023-11-22 关闭）披露，弃用 `elasticPolicy.nProcPerNode` 改用顶层 `spec.nprocPerNode: "2"` 并配 2 个 Worker 副本后，弹性模式将 `WORLD_SIZE` 错设为 `replicas`（2）而非 `replicas * nprocPerNode`（4）[[16]](https://github.com/kubeflow/trainer/issues/1947)。PR #2320（2024-11-04 提交，2024-12-05 合入）则修复了配置 `elasticPolicy` 但省略 `Worker` 规格（仅留 `Master`）导致 `pytorch_defaults.go` 空指针崩溃的缺陷，并在 Validating Webhook 中补齐至少定义 1 个 Worker 副本的校验[[17]](https://github.com/kubeflow/trainer/pull/2320)。升级训练编排组件前需以多机多卡故障注入实测 `WORLD_SIZE` 与驱逐替换链路。
 
 ### 5.4 【示意】单颗间歇性 Xid 79 毒节点绕过裸机启动自检，在 1,024 卡作业引发 8 轮连环重启
 
@@ -322,47 +322,47 @@ Meta 分析 RSC-1（2,000 节点）与 RSC-2（1,000 节点）跨 11 个月、40
 
 [2] Apostolos Kokolis, Michael Kuchnik, John Hoffman, Adithya Kumar, Parth Malani, Faye Ma, Zachary DeVito, Shubho Sengupta, Kalyan Saladi, Carole-Jean Wu. Revisiting Reliability in Large-Scale Machine Learning Research Clusters. arXiv:2410.21680 (2025) [https://arxiv.org/abs/2410.21680](https://arxiv.org/abs/2410.21680)
 
-[3] Ziheng Jiang, Haibin Lin, Yinmin Zhong, Qi Huang, Yangrui Chen, Zhi Zhang, Yanghua Peng, Xiang Li, Cong Xie, Shibiao Nong, Yulu Jia, Sun He, Hongmin Chen, Zhihao Bai, Qi Hou, Shipeng Yan, Ding Zhou, Yiyao Sheng, Zhuo Jiang, Haohan Xu, Haoran Wei, Zhang Zhang, Pengfei Nie, Leqi Zou, Sida Zhao, Liang Xiang, Zherui Liu, Zhe Li, Xiaoying Jia, Jianxi Ye, Xin Jin, Xin Liu. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs. USENIX NSDI '24 (2024) [https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)
+[3] NVIDIA. Environment Variables — NVIDIA NCCL User Guide (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)
 
-[4] Ziheng Jiang et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs (Full Paper). arXiv:2402.15627 (2024) [https://arxiv.org/abs/2402.15627](https://arxiv.org/abs/2402.15627)
+[4] PyTorch Authors. Distributed communication package — torch.distributed — PyTorch Stable Documentation (2026) [https://docs.pytorch.org/docs/stable/distributed.html](https://docs.pytorch.org/docs/stable/distributed.html)
 
 [5] PyTorch Authors. ProcessGroupNCCL Environment Variables — PyTorch Stable Documentation (2026) [https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)
 
-[6] PyTorch Authors. Distributed communication package — torch.distributed — PyTorch Stable Documentation (2026) [https://docs.pytorch.org/docs/stable/distributed.html](https://docs.pytorch.org/docs/stable/distributed.html)
+[6] PyTorch Authors. Flight Recorder for Debugging Stuck Jobs — PyTorch Tutorials (2026) [https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)
 
-[7] PyTorch Authors. Flight Recorder for Debugging Stuck Jobs — PyTorch Tutorials (2026) [https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)
+[7] Kubernetes Authors. Taints and Tolerations (Taint-based Evictions) — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)
 
-[8] PyTorch Authors. Rendezvous — PyTorch Distributed Elastic Documentation (2026) [https://docs.pytorch.org/docs/stable/elastic/rendezvous.html](https://docs.pytorch.org/docs/stable/elastic/rendezvous.html)
+[8] Kubernetes Authors. Jobs (Pod Failure Policy) — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/workloads/controllers/job/](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
 
-[9] PyTorch Authors. torchrun (Elastic Launch) — PyTorch Distributed Elastic Documentation (2026) [https://docs.pytorch.org/docs/stable/elastic/run.html](https://docs.pytorch.org/docs/stable/elastic/run.html)
+[9] Kubernetes SIG Node. Node Problem Detector. GitHub Repository (2026) [https://github.com/kubernetes/node-problem-detector](https://github.com/kubernetes/node-problem-detector)
 
-[10] NVIDIA. Environment Variables — NVIDIA NCCL User Guide (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)
+[10] Ziheng Jiang et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs (Full Paper). arXiv:2402.15627 (2024) [https://arxiv.org/abs/2402.15627](https://arxiv.org/abs/2402.15627)
 
-[11] NVIDIA. Troubleshooting — NVIDIA NCCL User Guide (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)
+[11] NVIDIA. Analyzing Xid Errors Catalog — NVIDIA Xid Errors Documentation (2026) [https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)
 
-[12] NVIDIA. nccl-tests: NCCL Performance and Correctness Benchmarks. GitHub Repository (2026) [https://github.com/NVIDIA/nccl-tests](https://github.com/NVIDIA/nccl-tests)
+[12] NVIDIA. Troubleshooting — NVIDIA NCCL User Guide (2026) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)
 
-[13] NVIDIA. DCGM Diagnostics — NVIDIA Data Center GPU Manager Documentation (2026) [https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html)
+[13] PyTorch Authors. Rendezvous — PyTorch Distributed Elastic Documentation (2026) [https://docs.pytorch.org/docs/stable/elastic/rendezvous.html](https://docs.pytorch.org/docs/stable/elastic/rendezvous.html)
 
-[14] NVIDIA. Analyzing Xid Errors Catalog — NVIDIA Xid Errors Documentation (2026) [https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)
+[14] PyTorch Authors. torchrun (Elastic Launch) — PyTorch Distributed Elastic Documentation (2026) [https://docs.pytorch.org/docs/stable/elastic/run.html](https://docs.pytorch.org/docs/stable/elastic/run.html)
 
-[15] NVIDIA. NVIDIA Resiliency Extension (NVRx). GitHub Repository (2026) [https://github.com/NVIDIA/nvidia-resiliency-ext](https://github.com/NVIDIA/nvidia-resiliency-ext)
+[15] Kubeflow Authors. PyTorchJob v1 API (`ElasticPolicy` definition) — kubeflow/trainer `release-1.9` (`pytorch_types.go`) (2025) [https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go](https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go)
 
-[16] Kubeflow Authors. PyTorchJob v1 API (`ElasticPolicy` definition) — kubeflow/trainer `release-1.9` (`pytorch_types.go`) (2025) [https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go](https://github.com/kubeflow/trainer/blob/release-1.9/pkg/apis/kubeflow.org/v1/pytorch_types.go)
+[16] Kubeflow Trainer Contributors. Issue #1947: The WORLD_SIZE environment variable for elastic policy is not getting set correctly. GitHub (2023) [https://github.com/kubeflow/trainer/issues/1947](https://github.com/kubeflow/trainer/issues/1947)
 
-[17] Kubernetes Authors. Taints and Tolerations (Taint-based Evictions) — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)
+[17] Kubeflow Trainer Contributors. PR #2320: Validate pytorchjob workers are configured when elasticpolicy is configured. GitHub (2024) [https://github.com/kubeflow/trainer/pull/2320](https://github.com/kubeflow/trainer/pull/2320)
 
-[18] Kubernetes Authors. Jobs (Pod Failure Policy) — Kubernetes Documentation (2026) [https://kubernetes.io/docs/concepts/workloads/controllers/job/](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
+[18] NVIDIA. NVIDIA Resiliency Extension (NVRx). GitHub Repository (2026) [https://github.com/NVIDIA/nvidia-resiliency-ext](https://github.com/NVIDIA/nvidia-resiliency-ext)
 
-[19] Kubernetes SIG Node. Node Problem Detector. GitHub Repository (2026) [https://github.com/kubernetes/node-problem-detector](https://github.com/kubernetes/node-problem-detector)
+[19] NVIDIA. DCGM Diagnostics — NVIDIA Data Center GPU Manager Documentation (2026) [https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html)
 
-[20] Microsoft Azure. AzureHPC Node Health Checks (aznhc). GitHub Repository (2026) [https://github.com/Azure/azurehpc-health-checks](https://github.com/Azure/azurehpc-health-checks)
+[20] NVIDIA. nccl-tests: NCCL Performance and Correctness Benchmarks. GitHub Repository (2026) [https://github.com/NVIDIA/nccl-tests](https://github.com/NVIDIA/nccl-tests)
 
-[21] PyTorch Contributors. Issue #126544: ncclCommWatchdog always terminates the process and prevents error handling if CUDA context is corrupted. GitHub (2024) [https://github.com/pytorch/pytorch/issues/126544](https://github.com/pytorch/pytorch/issues/126544)
+[21] Microsoft Azure. AzureHPC Node Health Checks (aznhc). GitHub Repository (2026) [https://github.com/Azure/azurehpc-health-checks](https://github.com/Azure/azurehpc-health-checks)
 
-[22] Kubeflow Trainer Contributors. Issue #1947: The WORLD_SIZE environment variable for elastic policy is not getting set correctly. GitHub (2023) [https://github.com/kubeflow/trainer/issues/1947](https://github.com/kubeflow/trainer/issues/1947)
+[22] Ziheng Jiang, Haibin Lin, Yinmin Zhong, Qi Huang, Yangrui Chen, Zhi Zhang, Yanghua Peng, Xiang Li, Cong Xie, Shibiao Nong, Yulu Jia, Sun He, Hongmin Chen, Zhihao Bai, Qi Hou, Shipeng Yan, Ding Zhou, Yiyao Sheng, Zhuo Jiang, Haohan Xu, Haoran Wei, Zhang Zhang, Pengfei Nie, Leqi Zou, Sida Zhao, Liang Xiang, Zherui Liu, Zhe Li, Xiaoying Jia, Jianxi Ye, Xin Jin, Xin Liu. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs. USENIX NSDI '24 (2024) [https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)
 
-[23] Kubeflow Trainer Contributors. PR #2320: Validate pytorchjob workers are configured when elasticpolicy is configured. GitHub (2024) [https://github.com/kubeflow/trainer/pull/2320](https://github.com/kubeflow/trainer/pull/2320)
+[23] PyTorch Contributors. Issue #126544: ncclCommWatchdog always terminates the process and prevents error handling if CUDA context is corrupted. GitHub (2024) [https://github.com/pytorch/pytorch/issues/126544](https://github.com/pytorch/pytorch/issues/126544)
 
 ---
 

@@ -6,9 +6,9 @@
 
 - **25 份正文清单共 300 项，全书 324 项**：正文 25 篇（AI-01..20 与 AI-23..27）合计 998,482 字符、225 张配图，每篇末章均配 12 项 Runbook；加上本篇第 7 章与 [AI-22](./22-ai-arithmetic.md) 各 12 项，全书 324 项。
 - **案例库共 102 例，76 起为公开一手来源**：含 18 起【公开事故】、16 起【厂商公告】、42 起【公开事件·审计报告】与 26 组【示意】推演；开源调度器、推理引擎、网关与 Agent 框架的社区复现占公开案例 55.3%（42/76）。
-- **静默劣化是 AI 栈最隐蔽的失效形态**：Meta 18 个月检出数百颗 SDC 芯片[[7]](https://arxiv.org/abs/2102.11245)；Cloudflare GLM-5.3 暴露 155 条跨请求响应[[10]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)；vLLM H100 FP8 KV 128K 捞针由 91% 落至 13%[[16]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)；Anthropic 2025-08/09 三起重叠缺陷峰值影响 16% Sonnet 4 请求与约 30% 活跃 Claude Code 用户[[15]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
-- **高频中断、前缀失效与控制面瘫痪把小扰动拖成长损耗**：Meta Llama 3 405B 16,384 卡 54 天录得 419 次意外中断（MTBI 3.09 h）[[4]](https://arxiv.org/abs/2407.21783)。Anthropic Claude Code 思维链状态未复位持续 15 天（03-26 至 04-10），导致每轮缓存未命中并加速耗尽订阅用量配额[[13]](https://www.anthropic.com/engineering/april-23-postmortem)。OpenAI 2024-12-11 控制面与 DNS 失效历时 4 小时 22 分钟[[14]](https://status.openai.com/incidents/ctrsv3lwd797)；AWS `us-east-1` 2025-10-20 新机拉起中断 8 小时 11 分钟[[19]](https://aws.amazon.com/message/101925/)。
-- **缺消费硬顶与季度演练会让限制停在纸面**：METR 通用密钥暴露三周耗尽约 60 万美元（USD 600,000）赠予额度[[18]](https://metr.org/blog/2026-08-31-security-update/)；LangGraph 等值判别吞掉步数上限直冲 9,999 步[[25]](https://github.com/langchain-ai/langgraph/issues/9416)。只有把案例改成带 `tools/arith.py` 预期的演练题，才能验证防线真生效。
+- **静默劣化是 AI 栈最隐蔽的失效形态**：Meta 18 个月检出数百颗 SDC 芯片[[1]](https://arxiv.org/abs/2102.11245)；Cloudflare GLM-5.3 暴露 155 条跨请求响应[[2]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)；vLLM H100 FP8 KV 128K 捞针由 91% 落至 13%[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)；Anthropic 2025-08/09 三起重叠缺陷峰值影响 16% Sonnet 4 请求与约 30% 活跃 Claude Code 用户[[4]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。
+- **高频中断、前缀失效与控制面瘫痪把小扰动拖成长损耗**：Meta Llama 3 405B 16,384 卡 54 天录得 419 次意外中断（MTBI 3.09 h）[[5]](https://arxiv.org/abs/2407.21783)。Anthropic Claude Code 思维链状态未复位持续 15 天（03-26 至 04-10），导致每轮缓存未命中并加速耗尽订阅用量配额[[6]](https://www.anthropic.com/engineering/april-23-postmortem)。OpenAI 2024-12-11 控制面与 DNS 失效历时 4 小时 22 分钟[[7]](https://status.openai.com/incidents/ctrsv3lwd797)；AWS `us-east-1` 2025-10-20 新机拉起中断 8 小时 11 分钟[[8]](https://aws.amazon.com/message/101925/)。
+- **缺消费硬顶与季度演练会让限制停在纸面**：METR 通用密钥暴露三周耗尽约 60 万美元（USD 600,000）赠予额度[[9]](https://metr.org/blog/2026-08-31-security-update/)；LangGraph 等值判别吞掉步数上限直冲 9,999 步[[10]](https://github.com/langchain-ai/langgraph/issues/9416)。只有把案例改成带 `tools/arith.py` 预期的演练题，才能验证防线真生效。
 
 本篇在全书四维上的位置：第 1 章把 25 份正文清单映射到「算力与拓扑」「时延与显存」「正确性与韧性」「效能与经济性」与五个使用时机；第 2 章提取每份清单的首条命令；第 3–5 章把 102 个案例按架构层锚定到各篇；第 6 章的六类共同放大器横跨四个维度，串联硬件、引擎、网关、Agent 与云控。
 
@@ -157,11 +157,11 @@ Agent 与 AI 经济性 17:12 18:12 19:12 20:12 小计 48
 
 ### 3.1 【厂商公告】Alibaba PAI 生产集群碎片搁浅（NSDI '22 & ATC '23）
 
-Cluster H（1,200+ 节点、6,200+ GPU）在 92% GPU 分配率（CPU 75%）下已无法接新任务，但全集群仍有 500 张空卡；约 92% 节点剩余不足 1 卡而 49% 排队任务请求整卡，叠加 CPU/内存耗尽搁浅，FGD 算法最高降未分配 GPU 49%（盘活 290 卡）[[1]](https://www.usenix.org/conference/atc23/presentation/weng)。失效机制：总分配率掩盖整卡碎片与多维搁浅（[AI-01](./01-gpu-pooling-fragmentation.md) 第 5.1 节）。
+Cluster H（1,200+ 节点、6,200+ GPU）在 92% GPU 分配率（CPU 75%）下已无法接新任务，但全集群仍有 500 张空卡；约 92% 节点剩余不足 1 卡而 49% 排队任务请求整卡，叠加 CPU/内存耗尽搁浅，FGD 算法最高降未分配 GPU 49%（盘活 290 卡）[[11]](https://www.usenix.org/conference/atc23/presentation/weng)。失效机制：总分配率掩盖整卡碎片与多维搁浅（[AI-01](./01-gpu-pooling-fragmentation.md) 第 5.1 节）。
 
 ### 3.2 【厂商公告】NVIDIA Linux 驱动 MIG 分区漏洞 CVE-2026-24197（2026-05）
 
-Bulletin 5821（CVSS 6.5，CWE-1188，影响 R595 < 595.71.05、R580 < 580.159.03、R535 < 535.309.01）指出 MIG 分区重配置存在内存路由初始化缺陷，可致数据损坏或整卡挂起 DoS[[2]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。失效机制：硬件数据面隔离不覆盖内核重配路径（AI-01 第 5.2 节）。
+Bulletin 5821（CVSS 6.5，CWE-1188，影响 R595 < 595.71.05、R580 < 580.159.03、R535 < 535.309.01）指出 MIG 分区重配置存在内存路由初始化缺陷，可致数据损坏或整卡挂起 DoS[[12]](https://cveawg.mitre.org/api/cve/CVE-2026-24197)。失效机制：硬件数据面隔离不覆盖内核重配路径（AI-01 第 5.2 节）。
 
 ### 3.3 【公开事件·审计报告】NVIDIA `k8s-device-plugin` MPS 切换崩溃与副本溢出（2025–2026）
 
@@ -169,7 +169,7 @@ Issue #1726（GPU Operator `v26.3.0`，PR #1822 修复）动态热切 MPS 时 `c
 
 ### 3.4 【公开事件·审计报告】Kueue Fair Sharing 无限抢占-再准入循环（2026-08 至 2026-10）
 
-Issue #16666（Kueue `v0.19.0`，PR #16738 修复）在双子 Cohort 共享 24 张双卡型 GPU 时，抢占按全局多 Flavor DRS 判定而再准入按同卡型非借用锦标赛判定，形成死循环[[22]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Issue #14543 记录 `fillBackWorkloads` 抬高 DRS 引发跨队列循环。失效机制：抢占与准入口径分裂（[AI-02](./02-gang-scheduling-quotas.md) 第 5.1 节）。
+Issue #16666（Kueue `v0.19.0`，PR #16738 修复）在双子 Cohort 共享 24 张双卡型 GPU 时，抢占按全局多 Flavor DRS 判定而再准入按同卡型非借用锦标赛判定，形成死循环[[13]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Issue #14543 记录 `fillBackWorkloads` 抬高 DRS 引发跨队列循环。失效机制：抢占与准入口径分裂（[AI-02](./02-gang-scheduling-quotas.md) 第 5.1 节）。
 
 ### 3.5 【公开事件·审计报告】Volcano v1.15.1 Gang 永久搁浅与 `Spec.Deserved` 失效（2026-07 至 2026-08）
 
@@ -185,7 +185,7 @@ Issue #9210（PR #9211 修复）记录 `node1` 变 `NotReady` 后若旧 `Termina
 
 ### 3.8 【厂商公告】Meta RoCE 跨 AI Zone 过订阅与最小割调度（2024-08）
 
-Meta 配合 SIGCOMM '24 披露训练跨单 AI Zone 经由过订阅 ATSW 汇聚层时，调度器按服务器逻辑拓扑求解最小割并推荐 rank 映射，将高频通信留在区内[[3]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。失效机制与对策：未对齐逻辑 rank 与物理域会把集合通信砸向过订阅链路（AI-03 第 5.3 节）。
+Meta 配合 SIGCOMM '24 披露训练跨单 AI Zone 经由过订阅 ATSW 汇聚层时，调度器按服务器逻辑拓扑求解最小割并推荐 rank 映射，将高频通信留在区内[[14]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。失效机制与对策：未对齐逻辑 rank 与物理域会把集合通信砸向过订阅链路（AI-03 第 5.3 节）。
 
 ### 3.9 【公开事件·审计报告】Karpenter GPU Spot 中断因 PDB 滞留僵尸态（2023-02 至 2023-05）
 
@@ -197,11 +197,11 @@ Issue #9484（PR #9499 修复）在驱动 615.71.09、50% MPS 限额下复现：
 
 ### 3.11 【公开事故】Meta Llama 3 405B 与 RSC 万卡容错及柠檬节点治理（2024–2025）
 
-16,384 张 H100 在 54 天录得 466 次中断（419 次意外、MTBI 3.09 h），约 78% 源于硬件问题；靠常驻 NCCL Flight Recorder 应对 NVLink 静默停顿，54 天仅 3 次需大量人工介入，ETTR 保持 > 90%[[4]](https://arxiv.org/abs/2407.21783)。Meta RSC 治理 40 台柠檬节点把 512+ GPU 作业失败率从 14% 压至 4%[[5]](https://arxiv.org/abs/2410.21680)。失效机制：万卡规模下缺自动诊断与柠檬剔除将直接吞噬 ETTR（[AI-05](./05-distributed-training-fault-tolerance.md) 第 5.1 节）。
+16,384 张 H100 在 54 天录得 466 次中断（419 次意外、MTBI 3.09 h），约 78% 源于硬件问题；靠常驻 NCCL Flight Recorder 应对 NVLink 静默停顿，54 天仅 3 次需大量人工介入，ETTR 保持 > 90%[[5]](https://arxiv.org/abs/2407.21783)。Meta RSC 治理 40 台柠檬节点把 512+ GPU 作业失败率从 14% 压至 4%[[15]](https://arxiv.org/abs/2410.21680)。失效机制：万卡规模下缺自动诊断与柠檬剔除将直接吞噬 ETTR（[AI-05](./05-distributed-training-fault-tolerance.md) 第 5.1 节）。
 
 ### 3.12 【公开事故】MegaScale 万卡训练自愈与多层轻量自检（NSDI '24）
 
-12,288 卡 175B 预训练（55.2% MFU）靠心跳守护加多层轻量自检（RNIC-GPU Loopback、机内 `all-to-all`、同 ToR `all-reduce`），自动恢复 > 90% 异常，平均检测加诊断 < 10 分钟、15 分钟内追平进度[[6]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)。失效机制与对策：空载探活漏检、全量压测太慢，需分层快速定界（AI-05 第 5.2 节）。
+12,288 卡 175B 预训练（55.2% MFU）靠心跳守护加多层轻量自检（RNIC-GPU Loopback、机内 `all-to-all`、同 ToR `all-reduce`），自动恢复 > 90% 异常，平均检测加诊断 < 10 分钟、15 分钟内追平进度[[16]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)。失效机制与对策：空载探活漏检、全量压测太慢，需分层快速定界（AI-05 第 5.2 节）。
 
 ### 3.13 【公开事件·审计报告】PyTorch #126544 与 Kubeflow Trainer #1947 / #2320 容错栈缺陷（2023–2024）
 
@@ -209,7 +209,7 @@ PyTorch #126544 中损坏 CUDA 上下文令 `ncclCommWatchdog` 绕过 `ASYNC_ERR
 
 ### 3.14 【公开事故】Meta 机群 SDC、Google 瞬态错误与 Llama 3 慢卡实证（2021–2024）
 
-Meta 18 个月在数十万台服务器检出数百颗跨代 SDC 芯片[[7]](https://arxiv.org/abs/2102.11245)；Google 披露逃逸出厂测试的微架构瞬态计算错误；Llama 3 405B 54 天录得 6 次 GPU SDC 与 1%–2% 昼夜 DVFS 波动[[4]](https://arxiv.org/abs/2407.21783)。失效机制：硬件非严格 Fail-Stop，慢卡与 SDC 无硬件告警（[AI-06](./06-stragglers-silent-corruption.md) 第 5.1 节）。
+Meta 18 个月在数十万台服务器检出数百颗跨代 SDC 芯片[[1]](https://arxiv.org/abs/2102.11245)；Google 披露逃逸出厂测试的微架构瞬态计算错误；Llama 3 405B 54 天录得 6 次 GPU SDC 与 1%–2% 昼夜 DVFS 波动[[5]](https://arxiv.org/abs/2407.21783)。失效机制：硬件非严格 Fail-Stop，慢卡与 SDC 无硬件告警（[AI-06](./06-stragglers-silent-corruption.md) 第 5.1 节）。
 
 ### 3.15 【公开事件·审计报告】云坏节点实测与门级 GPU 注入 SDC 审计（2025–2026）
 
@@ -217,15 +217,15 @@ ACL '25 借助淘汰坏节点跑 XLA 确定性对照，证实各子模块失配�
 
 ### 3.16 【公开事故】OPT-175B Loss 发散与灰色慢节点治理（2022–2025）
 
-OPT-175B（992 张 A100）发散前动态 Loss Scale 跌零且末层激活 $`L_2`$ 范数骤升，需回滚更早健康快照并收紧梯度裁剪（1.0 → 0.3）[[8]](https://arxiv.org/abs/2205.01068)；结合 FAST '18 101 起 Fail-Slow 故障转换规律与 MegaScale 步内追踪，证实底层纠错把显性坏件转化为慢卡。失效机制：异常跨检查点潜伏放大回滚损耗（AI-06 第 5.3 节）。
+OPT-175B（992 张 A100）发散前动态 Loss Scale 跌零且末层激活 $`L_2`$ 范数骤升，需回滚更早健康快照并收紧梯度裁剪（1.0 → 0.3）[[17]](https://arxiv.org/abs/2205.01068)；结合 FAST '18 101 起 Fail-Slow 故障转换规律与 MegaScale 步内追踪，证实底层纠错把显性坏件转化为慢卡。失效机制：异常跨检查点潜伏放大回滚损耗（AI-06 第 5.3 节）。
 
 ### 3.17 【公开事故】Meta OPT-175B 预训练重启与多版本检查点回滚（2021-11 至 2022-01）
 
-992 张 A100 约 2 个月预训练发生 ≥ 35 次人工重启、超 100 台宿主机轮换与推算 70+ 次自动硬件重启；人工排障拉长 $`R`$，发散迫使跨多版本回滚[[8]](https://arxiv.org/abs/2205.01068)。失效机制：人工诊断拉长恢复窗，单份快照难抵跨步潜伏损坏（[AI-07](./07-checkpoint-orchestration-ettr.md) 第 5.1 节）。
+992 张 A100 约 2 个月预训练发生 ≥ 35 次人工重启、超 100 台宿主机轮换与推算 70+ 次自动硬件重启；人工排障拉长 $`R`$，发散迫使跨多版本回滚[[17]](https://arxiv.org/abs/2205.01068)。失效机制：人工诊断拉长恢复窗，单份快照难抵跨步潜伏损坏（[AI-07](./07-checkpoint-orchestration-ettr.md) 第 5.1 节）。
 
 ### 3.18 【厂商公告】Meta 与 Crusoe 1,856 张 H200 异步 DCP 实测（2025-04）
 
-1,856 卡 H200 启用线程异步 DCP 后 GPU 阻塞压至 0.78 s，但后台线程争抢 GIL 令吞吐二次下跌、后台耗约 436 s；切 Cached Save Plans 加进程隔离压至约 67 s（约 6.5× 提速）[[9]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。失效机制：共享 GIL 让后台线程在 CPU 侧拖慢 GPU 发射（AI-07 第 5.2 节）。
+1,856 卡 H200 启用线程异步 DCP 后 GPU 阻塞压至 0.78 s，但后台线程争抢 GIL 令吞吐二次下跌、后台耗约 436 s；切 Cached Save Plans 加进程隔离压至约 67 s（约 6.5× 提速）[[18]](https://pytorch.org/blog/6x-faster-async-checkpointing/)。失效机制：共享 GIL 让后台线程在 CPU 侧拖慢 GPU 发射（AI-07 第 5.2 节）。
 
 ### 3.19 【公开事件·审计报告】PyTorch DCP `async_save` 三类并发与滞留缺陷（2024–2026）
 
@@ -251,15 +251,15 @@ OPT-175B（992 张 A100）发散前动态 Loss Scale 跌零且末层激活 $`L_2
 
 ### 4.1 【公开事故】Cloudflare Workers AI GLM-5.3 跨请求 KV 暴露（2026-08 至 2026-09）
 
-08-27 至 09-09（10-26 披露），`@cf/zai-org/glm-5.3` 共 155 条响应混入他客片段，全部来自超 681,280 Token 提示[[10]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)[[11]](https://www.lmsys.org/blog/2026-10-26-cf-security)。配置上下文 1,048,576 Token 但实际 Prefill KV 池仅 681,280 Token，超池提示在 SGLang 分离拒绝路径状态字段分歧漏过准入检查并读取未清零复用页。失效机制：KV 池小于上下文上限叠加拒绝状态机缺陷（[AI-09](./09-inference-queueing-kv-memory.md) 第 5.1 节）。
+08-27 至 09-09（10-26 披露），`@cf/zai-org/glm-5.3` 共 155 条响应混入他客片段，全部来自超 681,280 Token 提示[[2]](https://blog.cloudflare.com/kv-cache-exposure-remediation/)[[19]](https://www.lmsys.org/blog/2026-10-26-cf-security)。配置上下文 1,048,576 Token 但实际 Prefill KV 池仅 681,280 Token，超池提示在 SGLang 分离拒绝路径状态字段分歧漏过准入检查并读取未清零复用页。失效机制：KV 池小于上下文上限叠加拒绝状态机缺陷（[AI-09](./09-inference-queueing-kv-memory.md) 第 5.1 节）。
 
 ### 4.2 【公开事件·审计报告】vLLM V1 #25538 与 #18115 分块恢复活锁与满池断崖（2025-07 至 2025-10）
 
-#25538 恢复被抢占长 Prefill 时仅按单步 `token_budget` 申请槽位致「恢复 → 算一块 → 池满 → 再抢占」活锁[[23]](https://github.com/vllm-project/vllm/issues/25538)；#18115 实测近 100% KV 水位下生成吞吐由 237.6 跌至 9.1–11.2 tok/s。失效机制：局部准入未对账整条剩余需求（AI-09 第 5.2 节）。
+#25538 恢复被抢占长 Prefill 时仅按单步 `token_budget` 申请槽位致「恢复 → 算一块 → 池满 → 再抢占」活锁[[20]](https://github.com/vllm-project/vllm/issues/25538)；#18115 实测近 100% KV 水位下生成吞吐由 237.6 跌至 9.1–11.2 tok/s。失效机制：局部准入未对账整条剩余需求（AI-09 第 5.2 节）。
 
 ### 4.3 【厂商公告】SGLang / LMSYS 异步 RDMA 中止竞态与 Deferred Release（2026-10）
 
-已投递网卡的单边 RDMA 写不可撤回；中止请求 A 后 Decode 立即释放槽位给 B，迟到抵达的 A 写入静默覆写 B 的 KV 页；v0.5.21 引入 `ABORT_ACK` 排空隔离修复[[11]](https://www.lmsys.org/blog/2026-10-26-cf-security)。失效机制：异步 DMA 生命周期长于控制面释放周期（[AI-10](./10-prefill-decode-disaggregation.md) 第 5.1 节）。
+已投递网卡的单边 RDMA 写不可撤回；中止请求 A 后 Decode 立即释放槽位给 B，迟到抵达的 A 写入静默覆写 B 的 KV 页；v0.5.21 引入 `ABORT_ACK` 排空隔离修复[[19]](https://www.lmsys.org/blog/2026-10-26-cf-security)。失效机制：异步 DMA 生命周期长于控制面释放周期（[AI-10](./10-prefill-decode-disaggregation.md) 第 5.1 节）。
 
 ### 4.4 【公开事件·审计报告】vLLM `MooncakeConnector` Decode 滞留与 HBM 泄漏（2026-03）
 
@@ -291,11 +291,11 @@ L1 配额 255 GB 按 0.98 水位与 0.2 比例单次仅腾 51 GB，装不下 1 �
 
 ### 4.11 【厂商公告】KServe `LLMInferenceService` 移除冗余 `storageInitializer` 阻塞（2026-01）
 
-PR #4970 将默认注入的 `storageInitializer` 改为可选，消除与 Model Streamer 流式直灌叠加造成的双倍百 GB 落盘与临时盘耗尽[[12]](https://github.com/kserve/kserve/pull/4970)。失效机制与对策：平台默认 InitContainer 与引擎加载路径重复 I/O（AI-12 第 5.3 节）。
+PR #4970 将默认注入的 `storageInitializer` 改为可选，消除与 Model Streamer 流式直灌叠加造成的双倍百 GB 落盘与临时盘耗尽[[21]](https://github.com/kserve/kserve/pull/4970)。失效机制与对策：平台默认 InitContainer 与引擎加载路径重复 I/O（AI-12 第 5.3 节）。
 
 ### 4.12 【公开事故】Anthropic Claude Code 思维链缓存失效烧光配额（2026-03 至 2026-04）
 
-03-26 上线的 `clear_thinking_20251015` 空闲优化因状态未复位，令会话跨过 1 小时后每轮清除旧思考块、持续引发 Prompt Cache 未命中并加速耗尽订阅用量配额，于 04-10（v2.1.101，持续 15 天）修复（其余两起变更至 04-20 全部收口），04-23 重置全部订阅用户用量配额[[13]](https://www.anthropic.com/engineering/april-23-postmortem)。失效机制：状态未复位持续破坏缓存前缀（[AI-13](./13-llm-slo-token-rate-limiting.md) 第 5.1 节）。
+03-26 上线的 `clear_thinking_20251015` 空闲优化因状态未复位，令会话跨过 1 小时后每轮清除旧思考块、持续引发 Prompt Cache 未命中并加速耗尽订阅用量配额，于 04-10（v2.1.101，持续 15 天）修复（其余两起变更至 04-20 全部收口），04-23 重置全部订阅用户用量配额[[6]](https://www.anthropic.com/engineering/april-23-postmortem)。失效机制：状态未复位持续破坏缓存前缀（[AI-13](./13-llm-slo-token-rate-limiting.md) 第 5.1 节）。
 
 ### 4.13 【公开事件·审计报告】LiteLLM 流式 TPM 漏计与并发会话预算绕过（2026-07 至 2026-12）
 
@@ -307,11 +307,11 @@ Envoy #45611 中动态覆写 `RateLimit.Override` 与按成本扣减 `hits_adden
 
 ### 4.15 【公开事故】OpenAI 2024-12-11 全网遥测配置压垮控制面与 DNS
 
-15:16 至 19:38 PST（4 小时 22 分钟），新遥测配置在全球数百 K8s 集群引发节点高开销 API 操作压垮控制面。20 分钟本地 DNS 缓存掩护放大发布，过期后全部 9 个 API 与 5 个 ChatGPT 组件瘫痪[[14]](https://status.openai.com/incidents/ctrsv3lwd797)。失效机制：全局推送且修复路径依赖故障控制面（[AI-14](./14-model-gateway-routing-fallback.md) 第 5.1 节）。
+15:16 至 19:38 PST（4 小时 22 分钟），新遥测配置在全球数百 K8s 集群引发节点高开销 API 操作压垮控制面。20 分钟本地 DNS 缓存掩护放大发布，过期后全部 9 个 API 与 5 个 ChatGPT 组件瘫痪[[7]](https://status.openai.com/incidents/ctrsv3lwd797)。失效机制：全局推送且修复路径依赖故障控制面（[AI-14](./14-model-gateway-routing-fallback.md) 第 5.1 节）。
 
 ### 4.16 【公开事故】Anthropic 2025-08/09 1M 池误路由与粘性会话放大
 
-08-05 起短上下文 Sonnet 4 请求误入 1M 上下文池（初 0.8%），08-29 负载均衡变更将其推至 08-31 峰值 16%、波及约 30% 活跃 Claude Code 用户；粘性会话把受害者锁定在错池上，5xx 熔断完全失明[[15]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。失效机制：粘性锁定局部劣化，缺少在线语义探针（AI-14 第 5.2 节）。
+08-05 起短上下文 Sonnet 4 请求误入 1M 上下文池（初 0.8%），08-29 负载均衡变更将其推至 08-31 峰值 16%、波及约 30% 活跃 Claude Code 用户；粘性会话把受害者锁定在错池上，5xx 熔断完全失明[[4]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。失效机制：粘性锁定局部劣化，缺少在线语义探针（AI-14 第 5.2 节）。
 
 ### 4.17 【公开事件·审计报告】LiteLLM 流式故障转移三联缺陷（2026-08 至 2026-11）
 
@@ -319,11 +319,11 @@ Envoy #45611 中动态覆写 `RateLimit.Override` 与按成本扣减 `hits_adden
 
 ### 4.18 【公开事故】Anthropic 2025-08/09 TPU 字符损坏与 XLA 近似 Top-K 误编译
 
-08-25 TPU 配置变更致英文回复偶混泰文/中文；08-26 采样重写为根治此前 `xla_allow_excess_precision=true` 下的 BF16/FP32 精度分歧（偶发丢最高概率词）移除了旧补丁，反而暴露被其掩盖的特定批大小下 XLA 近似 Top-K 误编译[[15]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。失效机制：编译器隐式精度升格与近似算子边界致静默损坏（[AI-15](./15-quantization-drift-eval-gates.md) 第 5.1 节）。
+08-25 TPU 配置变更致英文回复偶混泰文/中文；08-26 采样重写为根治此前 `xla_allow_excess_precision=true` 下的 BF16/FP32 精度分歧（偶发丢最高概率词）移除了旧补丁，反而暴露被其掩盖的特定批大小下 XLA 近似 Top-K 误编译[[4]](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)。失效机制：编译器隐式精度升格与近似算子边界致静默损坏（[AI-15](./15-quantization-drift-eval-gates.md) 第 5.1 节）。
 
 ### 4.19 【厂商公告】vLLM Hopper FlashAttention-3 128K FP8 KV 精度跌落（2026-04）
 
-H100 开 `--kv-cache-dtype fp8` 后 128K 大海捞针准确率从 BF16 的 91% 落至 13% 且零报错，源于 > 100K 规约维中间累加器漂移；FA3 两级累加定期冲刷至 FP32 后恢复至 89%[[16]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。失效机制：短窗测试掩盖长规约维硬件累加误差（AI-15 第 5.2 节）。
+H100 开 `--kv-cache-dtype fp8` 后 128K 大海捞针准确率从 BF16 的 91% 落至 13% 且零报错，源于 > 100K 规约维中间累加器漂移；FA3 两级累加定期冲刷至 FP32 后恢复至 89%[[3]](https://vllm.ai/blog/2026-04-22-fp8-kvcache)。失效机制：短窗测试掩盖长规约维硬件累加误差（AI-15 第 5.2 节）。
 
 ### 4.20 【公开事件·审计报告】开源引擎量化核函数三联静默损坏（2023–2026）
 
@@ -331,7 +331,7 @@ vLLM PR #34577 Marlin BF16 小尺度反量化下溢约 $`2^{-112}`$ 归零乱码
 
 ### 4.21 【公开事件·审计报告】LiteLLM 精确缓存跨租户泄露与 API 表面串味（2026-10 至 2026-12）
 
-#49313（v1.106.6）证实精确缓存未绑定虚拟密钥/团队且允许请求体覆写 `cache.namespace` 致跨租户泄露[[24]](https://github.com/BerriAI/litellm/issues/49313)；#56205 因 `get_cache_key` 漏 API 表面致 `/v1/messages` 返回 OpenAI 体。失效机制：缓存键缺租户与协议维度且信任客户端入参（[AI-16](./16-semantic-cache-structured-output.md) 第 5.1 节）。
+#49313（v1.106.6）证实精确缓存未绑定虚拟密钥/团队且允许请求体覆写 `cache.namespace` 致跨租户泄露[[22]](https://github.com/BerriAI/litellm/issues/49313)；#56205 因 `get_cache_key` 漏 API 表面致 `/v1/messages` 返回 OpenAI 体。失效机制：缓存键缺租户与协议维度且信任客户端入参（[AI-16](./16-semantic-cache-structured-output.md) 第 5.1 节）。
 
 ### 4.22 【公开事件·审计报告】vLLM 文法编译池 CFS 饥饿与 XGrammar 吐 25 万空格（2026-07 至 2026-09）
 
@@ -349,7 +349,7 @@ vLLM PR #34577 Marlin BF16 小尺度反量化下溢约 $`2^{-112}`$ 归零乱码
 
 ### 5.1 【厂商公告】vLLM 镜像多模态缓存失步 GHSA-ph3r-5jfg-f84f（2026-09）
 
-CVE-2026-105753（CVSS 6.5，CWE-617，影响 < 0.28.0）：超长带图请求写入前端 P0 哈希后因超 `max_model_len` 被拒未达引擎 P1，后续同图命中 P0 发 `None` 占位符触发 P1 断言崩溃[[17]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。失效机制：镜像缓存拒绝路径未回滚前端写入（[AI-17](./17-multimodal-serving-pipelines.md) 第 5.1 节）。
+CVE-2026-105753（CVSS 6.5，CWE-617，影响 < 0.28.0）：超长带图请求写入前端 P0 哈希后因超 `max_model_len` 被拒未达引擎 P1，后续同图命中 P0 发 `None` 占位符触发 P1 断言崩溃[[23]](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)。失效机制：镜像缓存拒绝路径未回滚前端写入（[AI-17](./17-multimodal-serving-pipelines.md) 第 5.1 节）。
 
 ### 5.2 【公开事件·审计报告】vLLM #49317 与 PR #49608 同步图像预处理锁死事件循环（2026-07 至 2026-08）
 
@@ -361,7 +361,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 < 0.28.0）：超长带图请求�
 
 ### 5.4 【公开事件·审计报告】LangGraph #9416 / PR #9417 魔数判等吞掉 `recursion_limit`（2026-03 至 2026-10）
 
-构图绑定 9999 步而 `merge_configs` 在传入值等于 `LANGGRAPH_DEFAULT_RECURSION_LIMIT`（如 1,000）时静默丢弃，遗留 9,999 步上限[[25]](https://github.com/langchain-ai/langgraph/issues/9416)；按 AI-18 `calc/18.py` 算例，128K 滑窗敞口由 USD 372.94 推高至 USD 3,869.05。失效机制：魔数判等取代哨兵对象区分显式入参（[AI-18](./18-agent-runtime-reliability.md) 第 5.1 节）。
+构图绑定 9999 步而 `merge_configs` 在传入值等于 `LANGGRAPH_DEFAULT_RECURSION_LIMIT`（如 1,000）时静默丢弃，遗留 9,999 步上限[[10]](https://github.com/langchain-ai/langgraph/issues/9416)；按 AI-18 `calc/18.py` 算例，128K 滑窗敞口由 USD 372.94 推高至 USD 3,869.05。失效机制：魔数判等取代哨兵对象区分显式入参（[AI-18](./18-agent-runtime-reliability.md) 第 5.1 节）。
 
 ### 5.5 【公开事件·审计报告】E2B JS SDK 回调泄流绕过超时与默认销毁约定（2026-10 至 2026-11）
 
@@ -373,7 +373,7 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 < 0.28.0）：超长带图请求�
 
 ### 5.7 【公开事故】METR API 密钥暴露与无消费硬顶（2026-03，披露 2026-08）
 
-个人 EC2 上的 Agent 编排面板因 fail-open 认证缺陷公网暴露通用 API 密钥；高频评测限流噪声掩盖异常、看板缺限流数据且赠予额度无硬消费顶，三周耗尽商业价值约 60 万美元（USD 600,000）额度[[18]](https://metr.org/blog/2026-08-31-security-update/)。失效机制：鉴权、可观测与消费封顶三层同时失守（[AI-19](./19-ai-finops-unit-economics.md) 第 5.1 节）。
+个人 EC2 上的 Agent 编排面板因 fail-open 认证缺陷公网暴露通用 API 密钥；高频评测限流噪声掩盖异常、看板缺限流数据且赠予额度无硬消费顶，三周耗尽商业价值约 60 万美元（USD 600,000）额度[[9]](https://metr.org/blog/2026-08-31-security-update/)。失效机制：鉴权、可观测与消费封顶三层同时失守（[AI-19](./19-ai-finops-unit-economics.md) 第 5.1 节）。
 
 ### 5.8 【公开事件·审计报告】LiteLLM 缓存计费双向失真致预算失控（2026-04 至 2026-05）
 
@@ -385,11 +385,11 @@ CVE-2026-105753（CVSS 6.5，CWE-617，影响 < 0.28.0）：超长带图请求�
 
 ### 5.10 【公开事故】AWS `us-east-1` DNS 竞态与 EC2 新机中断 8 小时（2025-10-19 至 2025-10-20）
 
-全事件约 14.5 小时：DynamoDB DNS 竞态留下空记录致 EC2 DWFM 拥塞崩塌，02:25–10:36 PDT 长达 8 小时 11 分钟无法拉起新机；NLB 健康检查抖动触发自动故障切换放大负载，09:36 人工关闭才稳住[[19]](https://aws.amazon.com/message/101925/)。失效机制：云控瘫痪使按需扩容失效，无迟滞切换放大过载（[AI-20](./20-gpu-fleet-capacity-planning.md) 第 5.1 节）。
+全事件约 14.5 小时：DynamoDB DNS 竞态留下空记录致 EC2 DWFM 拥塞崩塌，02:25–10:36 PDT 长达 8 小时 11 分钟无法拉起新机；NLB 健康检查抖动触发自动故障切换放大负载，09:36 人工关闭才稳住[[8]](https://aws.amazon.com/message/101925/)。失效机制：云控瘫痪使按需扩容失效，无迟滞切换放大过载（[AI-20](./20-gpu-fleet-capacity-planning.md) 第 5.1 节）。
 
 ### 5.11 【公开事故】Google Cloud 全局策略故障与 Cloudflare Workers AI 级联中断（2025-06-12）
 
-空字段配额策略数秒经 Spanner 全球复制，触发 Service Control 崩溃循环与全球 503，核心持续 3 小时，其中 `us-central1` 因重启惊群耗 2 小时 40 分钟[[20]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。底层依赖该云商存储的 Cloudflare Workers KV / Workers AI 全球中断 2 小时 28 分钟[[21]](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)。失效机制：策略数据秒级全局复制，底层云同源引发跨商级联（AI-20 第 5.2 节）。
+空字段配额策略数秒经 Spanner 全球复制，触发 Service Control 崩溃循环与全球 503，核心持续 3 小时，其中 `us-central1` 因重启惊群耗 2 小时 40 分钟[[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。底层依赖该云商存储的 Cloudflare Workers KV / Workers AI 全球中断 2 小时 28 分钟[[25]](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)。失效机制：策略数据秒级全局复制，底层云同源引发跨商级联（AI-20 第 5.2 节）。
 
 ### 5.12 【公开事件·审计报告】Kubernetes MultiKueue 跨集群回退与推理迁移空窗（2025-07 至 2026-07）
 
@@ -537,55 +537,55 @@ total_input_tokens=2,037,500, final_ctx=77,500, amplification=26.29x
 
 ## 参考文献
 
-[1] Qizhen Weng, Lingyun Yang, Yinghao Yu, et al. Beware of Fragmentation: Scheduling GPU-Sharing Workloads with Fragmentation Gradient Descent. USENIX ATC '23 (2023) [https://www.usenix.org/conference/atc23/presentation/weng](https://www.usenix.org/conference/atc23/presentation/weng)
+[1] Harish Dattatraya Dixit, Sneha Pendharkar, Matt Beadon, et al. Silent Data Corruptions at Scale. arXiv:2102.11245 (2021) [https://arxiv.org/abs/2102.11245](https://arxiv.org/abs/2102.11245)
 
-[2] MITRE / NVIDIA CNA. CVE-2026-24197: NVIDIA Display Driver for Linux MIG Partition Management Vulnerability (2026) [https://cveawg.mitre.org/api/cve/CVE-2026-24197](https://cveawg.mitre.org/api/cve/CVE-2026-24197)
+[2] Kevin Flansburg, Michelle Chen. Cross-request KV cache exposure in the GLM-5.3 Workers AI model, and our remediation with SGLang. Cloudflare Blog (2026) [https://blog.cloudflare.com/kv-cache-exposure-remediation/](https://blog.cloudflare.com/kv-cache-exposure-remediation/)
 
-[3] Adi Gangidi, James Hongyi Zeng (Meta). RoCE networks for distributed AI training at scale. Engineering at Meta (2024) [https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)
+[3] Jonas Kübler, Eldar Kurtić, Lucas Wilkinson, et al. The State of FP8 KV-Cache and Attention Quantization in vLLM. vLLM Blog (2026) [https://vllm.ai/blog/2026-04-22-fp8-kvcache](https://vllm.ai/blog/2026-04-22-fp8-kvcache)
 
-[4] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+[4] Anthropic Engineering. A postmortem of three recent issues (2025) [https://www.anthropic.com/research/a-postmortem-of-three-recent-issues](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)
 
-[5] Apostolos Kokolis, Michael Kuchnik, John Hoffman, et al. Revisiting Reliability in Large-Scale Machine Learning Research Clusters. arXiv:2410.21680 (2025) [https://arxiv.org/abs/2410.21680](https://arxiv.org/abs/2410.21680)
+[5] Meta Llama Team. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
-[6] Ziheng Jiang, Haibin Lin, Yinmin Zhong, et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs. USENIX NSDI '24 (2024) [https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)
+[6] Anthropic Engineering. An update on recent Claude Code quality reports (2026-04-23) [https://www.anthropic.com/engineering/april-23-postmortem](https://www.anthropic.com/engineering/april-23-postmortem)
 
-[7] Harish Dattatraya Dixit, Sneha Pendharkar, Matt Beadon, et al. Silent Data Corruptions at Scale. arXiv:2102.11245 (2021) [https://arxiv.org/abs/2102.11245](https://arxiv.org/abs/2102.11245)
+[7] OpenAI Status. API, ChatGPT & Sora Facing Issues — December 11, 2024 Outage Post-mortem (2024) [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
 
-[8] Susan Zhang, Stephen Roller, Naman Goyal, et al. OPT: Open Pre-trained Transformer Language Models. arXiv:2205.01068 (2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
+[8] Amazon Web Services. Summary of the Amazon DynamoDB Service Disruption in the Northern Virginia (US-EAST-1) Region. AWS Post-Event Summaries (2025) [https://aws.amazon.com/message/101925/](https://aws.amazon.com/message/101925/)
 
-[9] Less Wright, Meet Vadakkanchery, Saurabh Mishra, et al. 6x faster Async Checkpointing in PyTorch, using Cached Plans, no GIL contention. PyTorch Blog (2025) [https://pytorch.org/blog/6x-faster-async-checkpointing/](https://pytorch.org/blog/6x-faster-async-checkpointing/)
+[9] METR. Update on Security at METR (2026) [https://metr.org/blog/2026-08-31-security-update/](https://metr.org/blog/2026-08-31-security-update/)
 
-[10] Kevin Flansburg, Michelle Chen. Cross-request KV cache exposure in the GLM-5.3 Workers AI model, and our remediation with SGLang. Cloudflare Blog (2026) [https://blog.cloudflare.com/kv-cache-exposure-remediation/](https://blog.cloudflare.com/kv-cache-exposure-remediation/)
+[10] LangGraph Contributors. Issue #9416: `Pregel.with_config` silently ignores `recursion_limit` when it equals `LANGGRAPH_DEFAULT_RECURSION_LIMIT`. GitHub (2026) [https://github.com/langchain-ai/langgraph/issues/9416](https://github.com/langchain-ai/langgraph/issues/9416)
 
-[11] SGLang Team. SGLang security update: improving request isolation. LMSYS Org Blog (2026) [https://www.lmsys.org/blog/2026-10-26-cf-security](https://www.lmsys.org/blog/2026-10-26-cf-security)
+[11] Qizhen Weng, Lingyun Yang, Yinghao Yu, et al. Beware of Fragmentation: Scheduling GPU-Sharing Workloads with Fragmentation Gradient Descent. USENIX ATC '23 (2023) [https://www.usenix.org/conference/atc23/presentation/weng](https://www.usenix.org/conference/atc23/presentation/weng)
 
-[12] KServe Contributors. Pull Request #4970: feat: make LLMInferenceService storageInitializer optional. GitHub (2026) [https://github.com/kserve/kserve/pull/4970](https://github.com/kserve/kserve/pull/4970)
+[12] MITRE / NVIDIA CNA. CVE-2026-24197: NVIDIA Display Driver for Linux MIG Partition Management Vulnerability (2026) [https://cveawg.mitre.org/api/cve/CVE-2026-24197](https://cveawg.mitre.org/api/cve/CVE-2026-24197)
 
-[13] Anthropic Engineering. An update on recent Claude Code quality reports (2026-04-23) [https://www.anthropic.com/engineering/april-23-postmortem](https://www.anthropic.com/engineering/april-23-postmortem)
+[13] Kueue Contributors. Issue #16666: Infinite preemption/admission loop with fair-share and hierarchical cohorts. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/16666](https://github.com/kubernetes-sigs/kueue/issues/16666)
 
-[14] OpenAI Status. API, ChatGPT & Sora Facing Issues — December 11, 2024 Outage Post-mortem (2024) [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
+[14] Adi Gangidi, James Hongyi Zeng (Meta). RoCE networks for distributed AI training at scale. Engineering at Meta (2024) [https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)
 
-[15] Anthropic Engineering. A postmortem of three recent issues (2025) [https://www.anthropic.com/research/a-postmortem-of-three-recent-issues](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)
+[15] Apostolos Kokolis, Michael Kuchnik, John Hoffman, et al. Revisiting Reliability in Large-Scale Machine Learning Research Clusters. arXiv:2410.21680 (2025) [https://arxiv.org/abs/2410.21680](https://arxiv.org/abs/2410.21680)
 
-[16] Jonas Kübler, Eldar Kurtić, Lucas Wilkinson, et al. The State of FP8 KV-Cache and Attention Quantization in vLLM. vLLM Blog (2026) [https://vllm.ai/blog/2026-04-22-fp8-kvcache](https://vllm.ai/blog/2026-04-22-fp8-kvcache)
+[16] Ziheng Jiang, Haibin Lin, Yinmin Zhong, et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs. USENIX NSDI '24 (2024) [https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)
 
-[17] vLLM Security Team. GHSA-ph3r-5jfg-f84f (CVE-2026-105753): Mirrored multimodal IPC caches desync after a rejected request. GitHub Security Advisories (2026) [https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)
+[17] Susan Zhang, Stephen Roller, Naman Goyal, et al. OPT: Open Pre-trained Transformer Language Models. arXiv:2205.01068 (2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
 
-[18] METR. Update on Security at METR (2026) [https://metr.org/blog/2026-08-31-security-update/](https://metr.org/blog/2026-08-31-security-update/)
+[18] Less Wright, Meet Vadakkanchery, Saurabh Mishra, et al. 6x faster Async Checkpointing in PyTorch, using Cached Plans, no GIL contention. PyTorch Blog (2025) [https://pytorch.org/blog/6x-faster-async-checkpointing/](https://pytorch.org/blog/6x-faster-async-checkpointing/)
 
-[19] Amazon Web Services. Summary of the Amazon DynamoDB Service Disruption in the Northern Virginia (US-EAST-1) Region. AWS Post-Event Summaries (2025) [https://aws.amazon.com/message/101925/](https://aws.amazon.com/message/101925/)
+[19] SGLang Team. SGLang security update: improving request isolation. LMSYS Org Blog (2026) [https://www.lmsys.org/blog/2026-10-26-cf-security](https://www.lmsys.org/blog/2026-10-26-cf-security)
 
-[20] Google Cloud. Incident Report: Multiple GCP products are experiencing Service issues (2025-06-12 Service Control Outage). Google Cloud Service Health (2025) [https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)
+[20] vLLM Contributors. Issue #25538: [Bug]: performance regression caused by frequently preempting and resuming a request. GitHub (2025) [https://github.com/vllm-project/vllm/issues/25538](https://github.com/vllm-project/vllm/issues/25538)
 
-[21] Jeremy Hartman, CJ Desai. Cloudflare service outage June 12, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)
+[21] KServe Contributors. Pull Request #4970: feat: make LLMInferenceService storageInitializer optional. GitHub (2026) [https://github.com/kserve/kserve/pull/4970](https://github.com/kserve/kserve/pull/4970)
 
-[22] Kueue Contributors. Issue #16666: Infinite preemption/admission loop with fair-share and hierarchical cohorts. GitHub (2026) [https://github.com/kubernetes-sigs/kueue/issues/16666](https://github.com/kubernetes-sigs/kueue/issues/16666)
+[22] LiteLLM Contributors. Issue #49313: Exact-match cache is shared across virtual keys and teams. GitHub (2026) [https://github.com/BerriAI/litellm/issues/49313](https://github.com/BerriAI/litellm/issues/49313)
 
-[23] vLLM Contributors. Issue #25538: [Bug]: performance regression caused by frequently preempting and resuming a request. GitHub (2025) [https://github.com/vllm-project/vllm/issues/25538](https://github.com/vllm-project/vllm/issues/25538)
+[23] vLLM Security Team. GHSA-ph3r-5jfg-f84f (CVE-2026-105753): Mirrored multimodal IPC caches desync after a rejected request. GitHub Security Advisories (2026) [https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f](https://github.com/vllm-project/vllm/security/advisories/GHSA-ph3r-5jfg-f84f)
 
-[24] LiteLLM Contributors. Issue #49313: Exact-match cache is shared across virtual keys and teams. GitHub (2026) [https://github.com/BerriAI/litellm/issues/49313](https://github.com/BerriAI/litellm/issues/49313)
+[24] Google Cloud. Incident Report: Multiple GCP products are experiencing Service issues (2025-06-12 Service Control Outage). Google Cloud Service Health (2025) [https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)
 
-[25] LangGraph Contributors. Issue #9416: `Pregel.with_config` silently ignores `recursion_limit` when it equals `LANGGRAPH_DEFAULT_RECURSION_LIMIT`. GitHub (2026) [https://github.com/langchain-ai/langgraph/issues/9416](https://github.com/langchain-ai/langgraph/issues/9416)
+[25] Jeremy Hartman, CJ Desai. Cloudflare service outage June 12, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/](https://blog.cloudflare.com/cloudflare-service-outage-june-12-2025/)
 
 ---
 
