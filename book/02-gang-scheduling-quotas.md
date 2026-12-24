@@ -10,7 +10,7 @@
 - **单维 GPU 配额会在混合负载下锁死 87.50% 的 GPU，加权 DRF 将装填率拉至 85.94%**：Alibaba 6,000+ GPU 集群研究指出 CPU 易成为异构集群隐性瓶颈[[8]](https://www.usenix.org/conference/nsdi22/presentation/weng)。在 64 GPU / 512 CPU / 4,096 GiB RAM / 64 RDMA NIC 混合池中，单维 GPU 配额让 ETL 租户仅占 8 卡（12.50%）便吃光 512 核 CPU，锁死 56 张 GPU；静态三等分仅用出 40.62% GPU（26/64 卡）。引入 NSDI 2011 DRF[[9]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)后，等权（1:1:1）达 75.00% GPU（48/64 卡）与 100.00% RAM，加权 DRF（2:1:1）达 85.94% GPU（55/64 卡）。
 - **优雅等待受规模比 $`R = G_p / G_v`$ 强约束，且公平调度在多卡型与节点修复下有已知退化**：优雅落盘盈亏上限为 $`t_{\text{save}}^* = \min(1, 1/R)\cdot(T_{\text{ckpt}}/2)`$，60 min 周期下 128 卡抢 8 卡（$`R=16\times`$）时上限仅 112.5 s。Kueue Issue #16666 与 #14543 暴露多 Flavor 与 `fillBackWorkloads` 引发的无限抢占循环[[10]](https://github.com/kubernetes-sigs/kueue/issues/14543)[[11]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Volcano Issue #5805 揭示节点修复后 `drf` 将残缺 Gang 压在 0 份额新任务之后、且默认 `proportion` 忽略 `Queue.Spec.Deserved`[[12]](https://github.com/volcano-sh/volcano/issues/5805)。
 
-本篇处于全书「算力与拓扑」维度的集群编排中枢，并串联其余三维度。算力与拓扑承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片算术，推进到跨节点原子配额（下游网络拓扑见 [AI-03](./03-topology-aware-placement.md)，节点调度见 SYS-14）。时延与显存覆盖排队等待与 CPU/RAM/RDMA 协同，正确性与韧性聚焦死锁规避、防震荡与维护自愈，效能与经济性以扣除重算损耗的 Goodput 衡量借用收益并衔接 [AI-07](./07-checkpoint-orchestration-ettr.md) 检查点编排。
+本篇处于全书「算力与拓扑」维度的集群编排中枢，并串联其余三维度。算力与拓扑承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片算术，推进到跨节点原子配额（下游网络拓扑见 [AI-03](./03-topology-aware-placement.md)）。时延与显存覆盖排队等待与 CPU/RAM/RDMA 协同，正确性与韧性聚焦死锁规避、防震荡与维护自愈，效能与经济性以扣除重算损耗的 Goodput 衡量借用收益并衔接 [AI-07](./07-checkpoint-orchestration-ettr.md) 检查点编排。
 
 ![配额准入、Gang 绑定与优雅抢占构成三层防线](assets/02-gang-scheduling-quotas/fig-01.svg)
 
@@ -78,7 +78,7 @@ $$P_{\text{deadlock}}(N, k) = 1 - \frac{2 \binom{k}{k}\binom{k}{N-k}}{\binom{2k}
 
 ### 1.4 准入层与放置层的双层协同：防备配额与物理容量的投影失真
 
-仅部署 Kueue 而底层沿用逐 Pod 调度，在坏卡维修或节点碎片期仍会互锁。原因在于标量配额视图与物理拓扑之间存在投影失真：Kueue 按标量 `nominalQuota`（如 48 卡）放行作业，但物理池可能因节点 Xid 故障被自动 cordon（[AI-05](./05-distributed-training-fault-tolerance.md)、SYS-20）或因零散小作业切碎 8 卡整机（[AI-01](./01-gpu-pooling-fragmentation.md)），导致放行后的 Pod 无法凑齐整机并在 `waitForPodsReady.timeout` 内持续空等。生产架构采取双层协同：Kueue 管多租户队列配额、借用与退避，底层配原生 WAS（v1.37+）或 Volcano / `coscheduling` 保绑定原子性，并将预热训练池的 `waitForPodsReady.timeout` 从 30 分钟压至 5–10 分钟作最后保险丝。
+仅部署 Kueue 而底层沿用逐 Pod 调度，在坏卡维修或节点碎片期仍会互锁。原因在于标量配额视图与物理拓扑之间存在投影失真：Kueue 按标量 `nominalQuota`（如 48 卡）放行作业，但物理池可能因节点 Xid 故障被自动 cordon或因零散小作业切碎 8 卡整机（[AI-01](./01-gpu-pooling-fragmentation.md)），导致放行后的 Pod 无法凑齐整机并在 `waitForPodsReady.timeout` 内持续空等。生产架构采取双层协同：Kueue 管多租户队列配额、借用与退避，底层配原生 WAS（v1.37+）或 Volcano / `coscheduling` 保绑定原子性，并将预热训练池的 `waitForPodsReady.timeout` 从 30 分钟压至 5–10 分钟作最后保险丝。
 
 ## 第 2 章 · 多租户配额与借用动力学：CohortTree、回收边界与潮汐算术
 

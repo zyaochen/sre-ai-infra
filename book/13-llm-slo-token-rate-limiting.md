@@ -10,7 +10,7 @@
 - **预测预扣 + 流尾结算 + 双校验机制兼得高利用与零透支**：改按 P80–P90 预测值 700 tok 预扣并流尾退补（同 LiteLLM PR #54311[[7]](https://github.com/BerriAI/litellm/pull/54311)），4.2 req/s 下零误拒、实得 OTPM 113,116（94.3%）；2× 突发透支压至 1,750 tok（2.9%）。串联并发上限 40 槽位与 Gateway API Inference Extension 饱和弃载[[8]](https://gateway-api-inference-extension.sigs.k8s.io/)[[9]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)后实现 0 tok 透支。
 - **流式联合错误预算按 Boole 上界切分并配 MWMBR 告警**：四项子不良率各 0.40%（单项 > 99.6%）时，独立联合不良率 1.590%、Boole 上界 1.60%（1.600%），相对 99.0% Goodput SLO 烧毁率 1.60×，18.8 天烧光 30 天预算。子预算和压至 ≤ 1.00%（0.10%/0.40%/0.40%/0.10%）并配 SRE Workbook 14.4×（1h/5m）与 6×（6h/30m）双窗告警[[10]](https://sre.google/workbook/alerting-on-slos/)，可兼顾快检与高精度。
 
-本篇承接在线推理动力学（[AI-09](./09-inference-queueing-kv-memory.md)–[AI-12](./12-model-weight-distribution-scaling.md)），进入「模型网关与治理」阶段。时延与显存维度把 Prefill/Decode/KV 转译为四维流式 SLI 与并发校验机制；算力与拓扑维度以缓存豁免、VTC 公平调度与 EPP 饱和路由护住共享池；正确性与韧性维度剖析 Anthropic、LiteLLM 与 Envoy 真实缺陷；效能与经济性维度以 1:4 成本加权对齐单位 Token 成本（路由降级见 [AI-14](./14-model-gateway-routing-fallback.md)，FinOps 见 [AI-19](./19-ai-finops-unit-economics.md)）。通用 SLO、并发与弃载见 SRE-02、CTL-05、CTL-06，遥测埋点见 OBS-19。
+本篇承接在线推理动力学（[AI-09](./09-inference-queueing-kv-memory.md)–[AI-12](./12-model-weight-distribution-scaling.md)），进入「模型网关与治理」阶段。时延与显存维度把 Prefill/Decode/KV 转译为四维流式 SLI 与并发校验机制；算力与拓扑维度以缓存豁免、VTC 公平调度与 EPP 饱和路由护住共享池；正确性与韧性维度剖析 Anthropic、LiteLLM 与 Envoy 真实缺陷；效能与经济性维度以 1:4 成本加权对齐单位 Token 成本（路由降级见 [AI-14](./14-model-gateway-routing-fallback.md)，FinOps 见 [AI-19](./19-ai-finops-unit-economics.md)）。
 
 ![流式体验、加权配额与并发双桶构成四层网关治理栈](assets/13-llm-slo-token-rate-limiting/fig-01.svg)
 

@@ -10,7 +10,7 @@
 - **权重同步路径与共置休眠决定切换损耗与双端显存安全**：Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）走 S3 检查点中转耗 26.81 s，相对 60 s 推训主体外加同步总步长占 30.9%。RDMA NCCL 广播可压至 3.15 s（5.0%），共置 HybridFlow 3D-HybridEngine NVLink 重分片仅 0.74 s（1.2%）[[15]](https://arxiv.org/abs/2409.19256)。共置 80 GiB HBM 卡直接常驻双引擎以 118.86 GiB OOM，vLLM Sleep Mode Level 2 与分步唤醒将训练期残留显存压至 1.40 GiB、主机缓冲约 2.0 GiB[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[17]](https://vllm.ai/blog/2025-10-26-sleep-mode)（旧版曾漏备份非参数缓冲致唤醒乱码，需升级至修复版本或手动回填[[18]](https://github.com/vllm-project/vllm/issues/16564)）。
 - **长周期 Agent 强化学习把显存天花板传回训练端 Logits**：多轮 Agent 轨迹达 32K–65K Token、词表 248,320 时，训练端全量 `[seq_len, vocab]` 转 FP32 单张量即占 30.3–60.6 GiB，叠梯度达 121 GiB。这会使 178.34 GiB B200 在 ZeRO-3、micro-batch 1 下直接 OOM[[19]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
 
-本篇贯通全书四维：算力与拓扑量化喂数带宽与推训卡池对 MFU 和 ETTR 的约束；时延与显存拆解预取队列、重尾步长、Sleep Mode 双水位与大词表 Logits；正确性与韧性覆盖续读确定性、Level 2 缓冲保护、微批归零死锁与陈旧度上限；效能与经济性以有效生成利用率与同步占比取代原始吞吐。对象存储与数据湖见 DATA-18、DATA-19，单节点 I/O 见 SYS-19，检查点承接 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理队列衔接 [AI-09](./09-inference-queueing-kv-memory.md)。
+本篇贯通全书四维：算力与拓扑量化喂数带宽与推训卡池对 MFU 和 ETTR 的约束；时延与显存拆解预取队列、重尾步长、Sleep Mode 双水位与大词表 Logits；正确性与韧性覆盖续读确定性、Level 2 缓冲保护、微批归零死锁与陈旧度上限；效能与经济性以有效生成利用率与同步占比取代原始吞吐。检查点承接 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理队列衔接 [AI-09](./09-inference-queueing-kv-memory.md)。
 
 ![训练数据与后训练编排在四个节点拖垮集群有效算力](assets/08-training-data-pipeline-posttrain/fig-01.svg)
 
@@ -56,7 +56,7 @@ $$T_{\text{step}} = \max(T_{\text{comp}}, T_{\text{data}}), \qquad \text{MFU}_{\
 
 $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}_{k-Q}\right) + d_k, \qquad t^{\text{gpu\_start}}_k = \max\!\left(t^{\text{gpu\_end}}_{k-1},\; t^{\text{prod}}_k\right)$$
 
-队列满时生产者被迫停等，队列被 5.41 s 毛刺掏空时 GPU 立停，且同步训练中任意 1 个 Rank 饥饿都会借 AllReduce 屏障拖住全群（慢节点放大机制见 [AI-06](./06-stragglers-silent-corruption.md) 与 NET-18）。不同队列深度 $`Q`$ 的稳态仿真结果如下：
+队列满时生产者被迫停等，队列被 5.41 s 毛刺掏空时 GPU 立停，且同步训练中任意 1 个 Rank 饥饿都会借 AllReduce 屏障拖住全群。不同队列深度 $`Q`$ 的稳态仿真结果如下：
 
 | 预取队列深度 $`Q`$（批次数） | 实测均值 I/O (s) | P99 I/O (s) | 稳态步时 (s) | 触发等待步占比 | 稳态等待时间占比 | 有效 MFU |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -69,7 +69,7 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 
 无预取（$`Q=0`$）使步时翻倍至 2.404 s，有效 MFU 折半到 24.0%；浅队列 $`Q=2`$ 仍有 16.0% 的步触发等待（时间占比 14.1%），有效 MFU 停在 41.2%，比 48.0% 净损 6.8 个百分点；加深至 $`Q=4, 8, 16`$ 后 MFU 逐级回升至 44.0%、45.8%、46.9%（此时等待降至 2.4%、平均步时 1.229 s）；再翻倍到 $`Q=32`$ 仅多收回 0.5 个百分点（47.4%、等待 1.2%），内存开销却翻倍。
 
-工程经验上，队列深度至少覆盖单次毛刺消费批数 $`\lceil T_{\text{spike}} / T_{\text{comp}} \rceil`$ 并留 2×–3× 余量（本例取 $`Q=12\text{–}16`$）。同时要核算宿主机内存：单批解压张量 1.5 GiB、8 卡节点各持 $`Q=16`$ 批锁页内存（`pin_memory=True`）即占 192 GiB 不可换出内存，叠加写时复制与异步检查点易触发宿主机 OOM（SYS-18、[AI-07](./07-checkpoint-orchestration-ettr.md)）。此外，未开 `persistent_workers=True` 会在每轮结尾重建全部 Worker 进程，周期性制造饥饿槽口[[4]](https://docs.pytorch.org/docs/stable/data.html)。
+工程经验上，队列深度至少覆盖单次毛刺消费批数 $`\lceil T_{\text{spike}} / T_{\text{comp}} \rceil`$ 并留 2×–3× 余量（本例取 $`Q=12\text{–}16`$）。同时要核算宿主机内存：单批解压张量 1.5 GiB、8 卡节点各持 $`Q=16`$ 批锁页内存（`pin_memory=True`）即占 192 GiB 不可换出内存，叠加写时复制与异步检查点易触发宿主机 OOM。此外，未开 `persistent_workers=True` 会在每轮结尾重建全部 Worker 进程，周期性制造饥饿槽口[[4]](https://docs.pytorch.org/docs/stable/data.html)。
 
 ![浅预取队列在 3% 限流抖动下仍吃掉 6.8 个百分点 MFU](assets/08-training-data-pipeline-posttrain/fig-02.svg)
 

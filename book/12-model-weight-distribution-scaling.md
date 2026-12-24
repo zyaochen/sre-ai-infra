@@ -10,7 +10,7 @@
 - **冷启动每慢 1 分钟，Warm Pool 冗余成本刚性膨胀**：检测滞后 $`T_{\text{detect}} = 30\text{ s}`$、安全水位 80%、流量增速 10%/min 时，最小热池满足 $`h_{\min} = \alpha T_{\text{eff}}`$。T1（543.2 s，$`T_{\text{eff}} = 9.55\text{ min}`$）需 95.5% 热池（触发水位 40.9%），20 活跃副本机群（80×H100）要多养 80 张空卡（按 3 USD/卡时示意月耗 172,800 USD）。压到 T5（55.1 s，1.42 min）后热池缩至 14.2%（触发 70.1%），仅需 12 张卡（25,920 USD/月），净省 68 卡。
 - **CPU/算力 HPA 全程哑火，KV 水位叠加等待队列双信号守住 TTFT SLO**：在 32→74 req/s 五分钟爬坡仿真（$`T_{\text{boot}} = 71.2\text{ s}`$）中，CPU 封顶 33.3%、Tensor Core 封顶 46.0%，70% HPA 全程 0 次触发，TTFT 冲至 383.70 s、破线 423 s。仅靠 `vllm:num_requests_waiting >= 2` 要等到 $`t = 180\text{ s}`$ 才触发，峰值 TTFT 38.11 s。改用 `vllm:kv_cache_usage_perc >= 65%` 提前 75 s 于 $`t = 105\text{ s}`$ 触发并叠加队列幅值，峰值 TTFT 压至 10.57 s；再配 16.7% 热池（14 副本），全程最高 TTFT 0.63 s、破线 0 s。
 
-本篇落在全书四个核心维度上：时延与显存把 [AI-09](./09-inference-queueing-kv-memory.md) 的 KV 池上限转化为扩缩提前量与 TTFT 保护公式；算力与拓扑说明本地 NVMe 亲和与 TP=4 调度对扩容落地的约束；正确性与韧性剖析编译缓存哈希漂移、惊群与探针重启循环；效能与经济性把冷启动秒数直接换算为 Warm Pool 空卡成本。通用 HPA 与预测缓冲见 CTL-09 与 CTL-10，制品库与容器存储底层见 PLT-06 与 SYS-12。
+本篇落在全书四个核心维度上：时延与显存把 [AI-09](./09-inference-queueing-kv-memory.md) 的 KV 池上限转化为扩缩提前量与 TTFT 保护公式；算力与拓扑说明本地 NVMe 亲和与 TP=4 调度对扩容落地的约束；正确性与韧性剖析编译缓存哈希漂移、惊群与探针重启循环；效能与经济性把冷启动秒数直接换算为 Warm Pool 空卡成本。
 
 ![推理弹性完整链路由四层衔接，任一层拖慢都吃掉热池余量](assets/12-model-weight-distribution-scaling/fig-01.svg)
 

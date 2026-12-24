@@ -10,7 +10,7 @@
 - **16k Prefill 叠 2 次超时重试在 94% 负载处令 Goodput 归零**：Llama 3.1 70B 单条 16,384 Token Prefill 耗 2,663.7 TFLOPs，4×H100（1,978.0 TFLOPS 有效算力）需 1.347 s（2k 的 9.05 倍）。10 副本额定 7.43 req/s，7.0 req/s 时无重试守 6.67 req/s，而网关重试 2 次（3.00×）或叠客户端重试（6.00×）均把 Goodput 打至 0.00 req/s。接入 Google SRE 10% 重试预算[[7]](https://sre.google/sre-book/handling-overload/)、有界队列与分层弃载后，128% 过载（9.5 req/s）仍保 6.71 req/s Goodput、99.8% 核心达标与 2,761 ms TTFT P99。
 - **预判式多级路由降本 77.5%–89.5%，高误判级联反噬延迟与费用**：RouteLLM（arXiv:2406.18665）在 MT Bench 仅送 13.40% 请求往强模型即达 95% GPT-4 质量、降本超 2×[[8]](https://arxiv.org/abs/2406.18665)；FrugalGPT 级联最高降本 98%[[9]](https://arxiv.org/abs/2305.05176)。月千万次请求下，80/20 两级路由把月账单从 180,000 降至 40,420 USD（省 77.5%、4.45×，E2E 7,186 ms），三级路由 B（80/15/5）降至 18,820 USD（省 89.5%、9.56×）；而 50% 误判级联使月账单反弹至 112,420 USD、E2E 爬回 13,566 ms。
 
-本篇落在全书「模型网关与治理」阶段，把四条维度收束到入口控制面。算力与拓扑将自建池（经 Gateway API Inference Extension `ext-proc` 接入[[10]](https://gateway-api-inference-extension.sigs.k8s.io/)）与多云 API 抽象为统一池；时延与显存阻断长 Prefill 孤儿重试；正确性与韧性划定 SSE 切流边界并防 HTTP 200 误路由；效能与经济性以动态路由换取更高 Goodput/USD。通用重试与熔断见 CTL-07、CTL-08，普通 HTTP 网关见 NET-16。
+本篇落在全书「模型网关与治理」阶段，把四条维度收束到入口控制面。算力与拓扑将自建池（经 Gateway API Inference Extension `ext-proc` 接入[[10]](https://gateway-api-inference-extension.sigs.k8s.io/)）与多云 API 抽象为统一池；时延与显存阻断长 Prefill 孤儿重试；正确性与韧性划定 SSE 切流边界并防 HTTP 200 误路由；效能与经济性以动态路由换取更高 Goodput/USD。
 
 ![模型网关用四层控制面承接多商路由与降级保护机制](assets/14-model-gateway-routing-fallback/fig-01.svg)
 

@@ -284,7 +284,7 @@ SGLang 经多项 PR 完成端到端回收：PR #27372 由 Decode 向全部 Prefi
 - [ ] **9. 检查延迟槽位预留与 Bootstrap 超时**：SGLang Mooncake 在满足约束时启用 `--disaggregation-decode-allocation-policy prefill_complete`；vLLM Mooncake 大宿主机段启动报注册超时时，调大 `VLLM_MOONCAKE_CONNECTOR_TIMEOUT`（默认 30.0 s）并查 `VLLM_MOONCAKE_BOOTSTRAP_PORT`（默认 8998）连通性。
 - [ ] **10. 审计异构卡型 TP 与 GPU Staging Buffer**：异构上线前跑 `python3 calc/10.py` 核对单百万输出成本，规避「A100 TP4 反贵 18.8%」与「H200 TP2 净余缩水」；跨 TP 时校验 GQA KV 头整除性并在 SGLang Mooncake 启用 GPU Staging Buffer。
 - [ ] **11. 演练 RDMA 断链降级回合设熔断**：跨机 RDMA 失败率 > 5% 持续 2 分钟时，由网关切流至备用 Chunked Prefill 合设池或将同构 Flex 池切回本地合设，以短时放宽 ITL 保住可用性，避免失败重试诱发显存泄漏。
-- [ ] **12. 对账五段单请求 Trace 埋点**：对照 OBS-19 校验同一 `request_id` 贯通「Prefill 排队 / Prefill 计算 / KV 传输 / Decode 排队 / 首 Token 生成」五段时间戳，防止把网络 Incast 误判为 GPU 算力不足。
+- [ ] **12. 对账五段单请求 Trace 埋点**：校验同一 `request_id` 贯通「Prefill 排队 / Prefill 计算 / KV 传输 / Decode 排队 / 首 Token 生成」五段时间戳，防止把网络 Incast 误判为 GPU 算力不足。
 
 ## 延伸阅读
 

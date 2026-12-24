@@ -10,7 +10,7 @@
 - **在线推理四层保底把跨区冗余卡数减半**：三区域各 16 台 8×H100 节点（384 活跃 GPU，示意按 4.00 USD/GPU-h、32.00 USD/节点-h 年化折算），承受单区失联的全量 N+1 热备需每区多备 8 节点、三区共 192 张冗余 GPU（50.00%），年冗余成本 6.728M USD。20% 流量降档至 4× 轻量模型可降至 168 卡（5.887M USD）。改用「每区 4 节点薄热备 + 跨区路由 + 40% 流量降档 + 20% 峰值外部 API 溢出」四层保底后，三区仅需 96 张冗余 GPU（25.00%），硬件加年 24 小时溢出费（6,144 USD，约 6.1k USD）合计 3.370M USD，较全量 N+1 节省 49.9%（年省 3.358M USD，约 3.36M USD），盈亏平衡拐点高达 3,285.0 小时/年。
 - **训推同构联合缓冲池可省 12.2% 机群并拉高利用率**：推理（日峰 320 卡、夜谷 144 卡，加 80 卡缓冲）与训练（阶梯峰 256 卡、占空比 65.0%）孤岛部署共需 656 GPU，综合利用率 63.0%，年成本 22.986M USD。同构合并为「320 推理基座 + 80 共享缓冲 + 176 训练底盘」后降至 576 GPU（省 80 卡，年成本 20.183M USD，年省 2.803M USD），综合利用率升至 71.7%，夜间可为训练释放至多 432 卡弹性算力。
 
-本篇收束全书四个核心维度。算力与拓扑把单集群池化与潮汐混部（[AI-02](./02-gang-scheduling-quotas.md)、[AI-03](./03-topology-aware-placement.md)、[AI-04](./04-train-infer-colocation.md)）延伸到跨区配额池与联合缓冲架构；时延与显存将 KV 水位红线（[AI-09](./09-inference-queueing-kv-memory.md)）与冷启动耗时（[AI-12](./12-model-weight-distribution-scaling.md)）转化为跨区接管速率边界；正确性与韧性承接训练检查点（[AI-07](./07-checkpoint-orchestration-ettr.md)）与多商网关降级（[AI-14](./14-model-gateway-routing-fallback.md)），直面全局控制面单点；效能与经济性衔接 [AI-19](./19-ai-finops-unit-economics.md)，量化硬件冗余与降档体验的成本曲线。跨书边界上，电网接入与变压器交期见 FAC-19，通用容灾与切流见 SRE-11、SRE-12、SRE-13，通用容量模型与区域冷启动见 PLT-13、PLT-20。
+本篇收束全书四个核心维度。算力与拓扑把单集群池化与潮汐混部（[AI-02](./02-gang-scheduling-quotas.md)、[AI-03](./03-topology-aware-placement.md)、[AI-04](./04-train-infer-colocation.md)）延伸到跨区配额池与联合缓冲架构；时延与显存将 KV 水位红线（[AI-09](./09-inference-queueing-kv-memory.md)）与冷启动耗时（[AI-12](./12-model-weight-distribution-scaling.md)）转化为跨区接管速率边界；正确性与韧性承接训练检查点（[AI-07](./07-checkpoint-orchestration-ettr.md)）与多商网关降级（[AI-14](./14-model-gateway-routing-fallback.md)），直面全局控制面单点；效能与经济性衔接 [AI-19](./19-ai-finops-unit-economics.md)，量化硬件冗余与降档体验的成本曲线。
 
 ![GPU 容量与多区容灾由四层约束与保底完整链路构成](assets/20-gpu-fleet-capacity-planning/fig-01.svg)
 
@@ -31,7 +31,7 @@
 
 现代 AI 基础设施已演进为高密强耦合系统。Meta 在 2024 年 3 月披露了两套 24,576 GPU 规模的训练集群，并在 2024 年底路线图中规划部署 350,000 张 NVIDIA H100 及相当于近 600,000 张 H100 的总算力[[10]](https://engineering.fb.com/2024/03/12/data-center-engineering/building-metas-genai-infrastructure/)。公有云侧，单台 AWS `p5.48xlarge` 封装 8 张 H100（640 GB HBM3）、192 vCPU、2 TiB 内存、900 GB/s NVSwitch 机内互联与 3,200 Gbps EFA 网络，多机依托无阻塞 UltraCluster 织网共置[[11]](https://aws.amazon.com/ec2/instance-types/p5/)。
 
-极高功率密度与专用互联把供给拉成数月到数年的物理链条。园区上游的发电项目并网接入（中位数 61 个月）与大型变压器（80–210 周）详见 FAC-19，单机柜供配电改造详见 FAC-17；即便在既有合规机房内新增整机柜或兑现云厂商大额预留合同，从立项签单、芯片与光模块齐套到织网验收，交付周期仍常落在 3 至 12 个月。受此制约，云厂商不会在单可用区长期空置数百台旗舰 GPU 裸机等待按需客户应急拉起；当单区突发事故引发全区租户同时向邻区扩容时，公共按需池在数秒内耗尽，指望「零热备、出事靠 Auto Scaling 补齐」的方案立刻撞上 `InsufficientInstanceCapacity` 或 `AllocationFailed`。
+极高功率密度与专用互联把供给拉成数月到数年的物理链条。即便在既有合规机房内新增整机柜或兑现云厂商大额预留合同，从立项签单、芯片与光模块齐套到织网验收，交付周期仍常落在 3 至 12 个月。受此制约，云厂商不会在单可用区长期空置数百台旗舰 GPU 裸机等待按需客户应急拉起；当单区突发事故引发全区租户同时向邻区扩容时，公共按需池在数秒内耗尽，指望「零热备、出事靠 Auto Scaling 补齐」的方案立刻撞上 `InsufficientInstanceCapacity` 或 `AllocationFailed`。
 
 ### 1.2 配额审批与物理锁卡的双层脱钩：三大云 GPU 预留机制对照
 
@@ -62,7 +62,7 @@
 
 ### 2.1 从静态 80% 阈值到动态扩容触发线
 
-设当前峰值 GPU 需求为 $`D_0`$，现有就绪容量为 $`C_{\text{curr}}`$，当前利用率 $`u_0 = D_0 / C_{\text{curr}}`$。按月复利增速 $`g`$ 增长，在经过交付提前期 $`L`$ 个月、新卡刚好通电验收时，需求达到 $`D(L) = D_0 (1 + g)^L`$。为使新卡抵达时不超过现役容量（$`D(L) = C_{\text{curr}}`$），确定性扩容触发利用率如下（该式与 FAC-19 的电力提前量公式同构，此处应用于月度 GPU 机群滚动订货）：
+设当前峰值 GPU 需求为 $`D_0`$，现有就绪容量为 $`C_{\text{curr}}`$，当前利用率 $`u_0 = D_0 / C_{\text{curr}}`$。按月复利增速 $`g`$ 增长，在经过交付提前期 $`L`$ 个月、新卡刚好通电验收时，需求达到 $`D(L) = D_0 (1 + g)^L`$。为使新卡抵达时不超过现役容量（$`D(L) = C_{\text{curr}}`$），确定性扩容触发利用率如下：
 
 $$u_{\text{det}}^* = \frac{D_0}{C_{\text{curr}}} = (1 + g)^{-L}$$
 
