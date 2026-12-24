@@ -684,10 +684,6 @@ arith.py selftest OK (28 formulas + 25 chapter scripts)
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)
 - [AI-21｜索引｜AI 基础设施 Runbook 总表与公开事故案例库](./21-ai-runbook-index.md)
-- [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-control/22-control-arithmetic/)
-- [FAC-22｜索引｜设施工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-facility/22-facility-arithmetic/)
-- [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)
-- [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)
 
 ## 参考文献
 

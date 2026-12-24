@@ -10,7 +10,7 @@
 - **千卡训练集群里，ETTR 每一个百分点都是等比例现金**：1,024×H100（MFU 40%）完成 1,200 ZFLOPs 有效算力，将 ETTR 从 75% 提到 92%（对齐 Meta Llama 3 405B 论文 >90% 工程线[[7]](https://arxiv.org/abs/2407.21783)），单位有效算力成本下降 18.5%（AWS 按需由 USD 6,441.22 降至 USD 5,251.00 / ZFLOP），单任务直接省 USD 1,428,271 并提前 8.45 天交付；自建口径下亦省 USD 537,678。
 - **TPOT SLO 锁死低带宽旧卡的并发上限，高带宽新卡反而更便宜**：在 Llama 3.1 70B（TP=4、4K 上下文、AWS 按需价）下，4×L40S（864 GB/s，USD 10.49/h）仅读 70.55 GB FP8 权重加 PCIe 开销就耗 32.7 ms，35 ms 线下单价达 USD 12.71 / 1M，20 ms 线下不可达。4×H200 仅比 4×H100 贵 15.0%（USD 31.65 对 USD 27.52/h）却把 20 ms 线压到 USD 0.69 / 1M；4×B200（FP4）进一步降至 USD 0.56 / 1M（较 4×A100 的 USD 1.59 降本 64.8%）。MLPerf Inference v5.0 公开数据同样证实：8×B200（FP4）在 Llama 2 70B Server 达 98,443 tok/s，是 8×H200（33,072 tok/s）的 2.98 倍，而 AWS 节点租金比仅 1.80 倍，实测硬件租金每百万 Token 从 USD 0.53 降至 USD 0.32（降幅 39.5%）[[8]](https://developer.nvidia.com/blog/nvidia-blackwell-delivers-massive-performance-leaps-in-mlperf-inference-v5-0/)。
 
-本篇首次完整展开全书「效能与经济性」维度，并收束其余三维到同一套现金尺度。算力与拓扑层面，将多租户集群实证低效[[9]](https://www.usenix.org/conference/atc19/presentation/jeon)与卡型带宽拓扑折算为小时折旧；时延与显存层面，承接 [AI-09](./09-inference-queueing-kv-memory.md) 的 4×H100 Llama 3.1 70B 吞吐与 KV 池硬上限，量化 TPOT SLO 对允许批大小与单价的约束；正确性与韧性层面，将 [AI-07](./07-checkpoint-orchestration-ettr.md) 的 ETTR、网关缓存错算与无顶密钥失窃折算为现金风险。机房供电与 PUE 边界见 [FAC-19](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/) 与 [FAC-20](https://zyaochen.github.io/sre-facility/20-efficiency-sustainability/)，通用云账单治理见 [PLT-16](https://zyaochen.github.io/sre-platform/16-cloud-finops-unit-economics/)，后续 [AI-20](./20-gpu-fleet-capacity-planning.md) 承接多区域容量规划。
+本篇首次完整展开全书「效能与经济性」维度，并收束其余三维到同一套现金尺度。算力与拓扑层面，将多租户集群实证低效[[9]](https://www.usenix.org/conference/atc19/presentation/jeon)与卡型带宽拓扑折算为小时折旧；时延与显存层面，承接 [AI-09](./09-inference-queueing-kv-memory.md) 的 4×H100 Llama 3.1 70B 吞吐与 KV 池硬上限，量化 TPOT SLO 对允许批大小与单价的约束；正确性与韧性层面，将 [AI-07](./07-checkpoint-orchestration-ettr.md) 的 ETTR、网关缓存错算与无顶密钥失窃折算为现金风险。机房供电与 PUE 边界见 FAC-19 与 FAC-20，通用云账单治理见 PLT-16，后续 [AI-20](./20-gpu-fleet-capacity-planning.md) 承接多区域容量规划。
 
 ![每百万 Token 成本由单价、有效吞吐与利用率三层决定](assets/19-ai-finops-unit-economics/fig-01.svg)
 
@@ -41,7 +41,7 @@ Microsoft Research 在 USENIX ATC '19 对 Philly 多租户 GPU 集群轨迹的�
 
 ### 1.2 四维真实硬件信号：DCGM Profiling 计数、板卡功耗与 MFU
 
-剥离虚荣利用率需要切入硬件性能计数器层。NVIDIA DCGM Profiling 模块（采集管线见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）经由低开销周期计数提供四个核心信号[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[11]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)：
+剥离虚荣利用率需要切入硬件性能计数器层。NVIDIA DCGM Profiling 模块经由低开销周期计数提供四个核心信号[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[11]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)：
 
 - **`DCGM_FI_PROF_SM_ACTIVE`（Field ID 1002）**：采样期内所有 SM 上至少有一个 warp 活跃的时间比例均值。NVIDIA 官方文档指出两点边界：等待显存返回的 warp 同样计为活跃，且 0.8 及以上仅是有效使用 GPU 的必要非充分条件，低于 0.5 通常意味并行度严重不足[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
 - **`DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field ID 1004）**：Tensor Core 矩阵乘累加流水线处于活跃态的周期占比[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)[[11]](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html)。该指标能一眼区分训练前反向计算、Prefill 与 NCCL 自旋等待；文档同时提醒如 0.2 的读数既可能指全 SM 20% 占空比也可能指 20% SM 满跑，需配合 `SM_ACTIVE` 联合判读[[2]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
@@ -87,9 +87,9 @@ $$\text{Cost}_{\text{ZFLOP}} = \frac{C_{\text{gpu,hr}}}{P_{\text{peak}} \cdot \t
 
 1. **服务器 CapEx 折旧（含资金成本）**：整机示意采购价 USD 280,000，乘以 4 年期 1.15 资金折算系数（合 USD 322,000），摊至 USD 9.19/node·h（占名义成本 52.1%）。
 2. **高速网络与共享存储分摊**：含每卡 400 Gbps IB/RoCE 网卡、光模块、叶脊交换机与并行存储分摊（[AI-03](./03-topology-aware-placement.md)、[AI-10](./10-prefill-decode-disaggregation.md)），示意 CapEx USD 56,000（含资金系数 USD 64,400），合 USD 1.84/node·h（10.4%）。
-3. **电力消耗（含 PUE）**：单卡 H100 TDP 最高 700 W[[12]](https://www.nvidia.com/en-us/data-center/h100/)，整机满载额定 IT 功率 10.2 kW；按运行期 0.80 负载因子计平均 8.16 kW，乘以机房 PUE 1.25（口径见 [FAC-20](https://zyaochen.github.io/sre-facility/20-efficiency-sustainability/)）与工业电价 USD 0.10/kWh，得 USD 1.02/node·h（5.8%）。
-4. **机柜托管与液冷配额**：机房按额定 10.2 kW 配电配额计费，覆盖配电、UPS、柴发与液冷折旧（[FAC-19](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/)）；按示意 USD 170/kW·月（730 h/月）折算，合 USD 2.38/node·h（13.5%）。
-5. **运维人力与 RMA 备件池**：涵盖硬件巡检、坏卡/光模块备件池（失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）与平台 SRE 人力分摊，示意 USD 3.20/node·h（18.2%）。
+3. **电力消耗（含 PUE）**：单卡 H100 TDP 最高 700 W[[12]](https://www.nvidia.com/en-us/data-center/h100/)，整机满载额定 IT 功率 10.2 kW；按运行期 0.80 负载因子计平均 8.16 kW，乘以机房 PUE 1.25与工业电价 USD 0.10/kWh，得 USD 1.02/node·h（5.8%）。
+4. **机柜托管与液冷配额**：机房按额定 10.2 kW 配电配额计费，覆盖配电、UPS、柴发与液冷折旧；按示意 USD 170/kW·月（730 h/月）折算，合 USD 2.38/node·h（13.5%）。
+5. **运维人力与 RMA 备件池**：涵盖硬件巡检、坏卡/光模块备件池与平台 SRE 人力分摊，示意 USD 3.20/node·h（18.2%）。
 
 五项汇总得名义满时成本 USD 17.62/node·h（USD 2.20/GPU·h）。扣除硬件维修、固件升级与跨区冗余消耗的 15% 机时（85% 有效可调度时间），自建 8×H100 的全口径有效成本为 USD 20.73/node·h（USD 2.59/GPU·h）。裸机折旧仅占名义成本的 52.1%，计入冗余后的实际有效小时支出（USD 20.73/node·h）达到裸机折旧（USD 9.19/node·h）的 2.26 倍；只算裸机折旧会漏算 55.7% 的真实支出。
 
@@ -299,17 +299,12 @@ METR 复盘诚实拆解了三周未察觉的三层 FinOps 盲区[[21]](https://m
 ## 延伸阅读
 
 - [AI-04｜算力池化与调度｜潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离](./04-train-infer-colocation.md)：数据合规限制外部 API 溢出时，用 Spot 弹性与夜间混部填谷的工程实现。
-- [LLM-75｜系统｜GPU 利用率与 AI 成本治理：从指标失真、算力弹性到 Token 预算完整链路](https://zyaochen.github.io/llm-atlas/75-gpu-util-cost-governance/)：本篇 FinOps 视角的姊妹篇，按口径 → 池化 → Token 三层把利用率治理与账单治理连起来，并按章给出业界对照（LLaMA-3 故障画像 / Koordinator 与 Kueue / KEDA 与 Karpenter 与 SkyPilot / Kubecost 与 FOCUS 1.0 / AWS SP 与 Reserved 与短租 / Anthropic 与 OpenAI 与 Bedrock 缓存定价）。
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：通过异步检查点与最优保存周期把千卡 ETTR 推过 92%。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：本篇 4×H100 Llama 3.1 70B 吞吐基线、KV 安全水位与重算损耗的来源。
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)：通过 Prefill 算力池与 Decode 带宽池异构分工进一步压低单位 Goodput 成本。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：把输入/输出与缓存 Token 权重转化为多租户限流与配额控制。
 - [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)：多步 Agent 死循环的二次方 Token 膨胀与步数/成本熔断设计。
 - [AI-20｜Agent 与 AI 经济性｜GPU 机群容量规划与多区域容灾：交付周期、配额枯竭、跨区流量切换与架构演进](./20-gpu-fleet-capacity-planning.md)：从单集群单位经济学迈向跨区域、长交付周期的机群容量规划。
-- [FAC-19｜AI 设施｜电力容量与供应链：电网接入、交付周期、选址约束与容量规划提前量](https://zyaochen.github.io/sre-facility/19-power-capacity-supply-chain/)：自建集群 TCO 中机柜电力配额与变压器交付周期的物理约束。
-- [FAC-20｜AI 设施｜能效与可持续：PUE、WUE、碳强度口径与需求响应](https://zyaochen.github.io/sre-facility/20-efficiency-sustainability/)：PUE 边界口径、液冷能耗权衡与柔性算力参与电网需求响应。
-- [PLT-16｜容量与经济性｜云平台 FinOps 与可靠性成本权衡：跨 AZ 流量费、预留承诺优化与单位业务成本](https://zyaochen.github.io/sre-platform/16-cloud-finops-unit-economics/)：通用云账单治理、预留实例组合优化与跨可用区流量成本控制。
-- [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：DCGM Profiling 计数器、高频功率采样与硬件遥测采集管线细节。
 
 ## 参考文献
 

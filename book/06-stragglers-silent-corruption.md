@@ -10,7 +10,7 @@
 - **GPU 静默数据损坏真实存在且极度隐蔽，`NaN` 检测只覆盖 1%**：Dixit 等人（2021）在 18 个月机群测试中检出数百颗跨代缺陷 CPU[[8]](https://arxiv.org/abs/2102.11245)，Hochschild 等人（HotOS '21）记录了逃逸出厂测试的瞬态计算错误[[9]](https://research.google/pubs/cores-that-dont-count/)，Llama 3 405B 54 天预训练记录了 6 次 GPU SDC 意外中断（1.4%）[[2]](https://arxiv.org/abs/2407.21783)。Tung 等人（DSN-S '26）超 300 万仿真小时的门级注入表明 `NaN`/`±INF` 合计仅占 6 亿次损坏的 1.01%（0.39% / 0.49% / 0.13%），单比特翻转不足 40%[[10]](https://arxiv.org/abs/2605.04213)；Ma 等人（ACL '25）在真实云坏节点上证实标准矩阵乘 ABFT 无法同时兼顾高精确率与高召回率[[11]](https://arxiv.org/abs/2502.12340)。
 - **SDC 防御的经济最优解是「落盘前 1 秒轻量巡检 + 语义校验机制 + 定向重算」**：16,384 卡集群按 Llama 3 实测 SDC 率（0.111 次/天）测算，被动等待潜伏 $`K=2{,}000`$ 步（66.7 min）触发 Loss Spike 单次回滚浪费 25,031.1 GPU·h，日均折损 0.707%（2,781.2 GPU·h/天）。每次 30 min 落盘前执行 1.0 s 确定性探针（算力税 0.056%、假设检出率 85%）可将日损压低 40.1% 至 0.424%（1,667.2 GPU·h/天），并拦截绝大多数脏检查点落盘。全时 7% ABFT[[12]](https://arxiv.org/abs/2410.11720)在基准率下日损高达 7.036%（27,665 GPU·h/天），仅适用于极高故障场景。
 
-本篇承接 [AI-05](./05-distributed-training-fault-tolerance.md) 的显式宕机容错，展开全书「正确性与韧性」维度中更隐蔽的灰色故障面，并联动其余三个维度。算力与拓扑维度用精确次序统计量与 1F1B 仿真量化慢卡对有效训练时间与 MFU 的非线性侵蚀；时延与显存维度拆解 PCIe 退化、同步屏障反转与流水线尾级传播；效能与经济性维度以单位 GPU 小时损耗统一衡量定位耗时与 SDC 巡检税。跨书边界：板级功率与热降频见 [CTL-18](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)，作业级重启预算与 Young/Daly 公式见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)，DCGM 高频采集与底层 RDMA 计数器见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)，机群硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)，单节点 Xid/ECC 驱动自愈见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)，万卡网络与光模块闪断见 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)。
+本篇承接 [AI-05](./05-distributed-training-fault-tolerance.md) 的显式宕机容错，展开全书「正确性与韧性」维度中更隐蔽的灰色故障面，并联动其余三个维度。算力与拓扑维度用精确次序统计量与 1F1B 仿真量化慢卡对有效训练时间与 MFU 的非线性侵蚀；时延与显存维度拆解 PCIe 退化、同步屏障反转与流水线尾级传播；效能与经济性维度以单位 GPU 小时损耗统一衡量定位耗时与 SDC 巡检税。跨书边界：板级功率与热降频见 CTL-18，作业级重启预算与 Young/Daly 公式见 CTL-19，DCGM 高频采集与底层 RDMA 计数器见 OBS-18，机群硬件失效率见 FAC-18，单节点 Xid/ECC 驱动自愈见 SYS-20，万卡网络与光模块闪断见 NET-20。
 
 ![掉队节点与静默损坏需四层防线拦截才能守住 Goodput](assets/06-stragglers-silent-corruption/fig-01.svg)
 
@@ -56,9 +56,9 @@ $$t_q(N) = F^{-1}\!\left(q^{1/N}\right)$$
 
 相比每步随机换人的背景抖动，生产集群更具破坏力的是硬件进入「缓衰（Fail-Slow）」状态的确定性慢卡[[1]](https://www.usenix.org/conference/fast18/presentation/gunawi)。节点依然响应心跳、不抛 CUDA 报错、不触发 NCCL 超时，却持续把单步时间锁在高位。在万卡训练中，最常见的四类物理根因如下：
 
-1. **热限频与供电降额**：单张 GPU 导热界面老化、液冷冷板微堵或机柜风道回流导致核心温度触及热墙，触发 NVML 热保护降频；或者带外 BMC 功率封顶未解封，使实际生效上限低于软件设定值（板级仲裁回路见 [CTL-18](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)）。Meta Llama 3 405B 预训练在 54 天内记录了 6 次 GPU 热界面与传感器故障中断（1.4%），并观察到风冷机房正午升温触发 GPU DVFS 造成的 1%–2% 昼夜吞吐起伏[[2]](https://arxiv.org/abs/2407.21783)。
+1. **热限频与供电降额**：单张 GPU 导热界面老化、液冷冷板微堵或机柜风道回流导致核心温度触及热墙，触发 NVML 热保护降频；或者带外 BMC 功率封顶未解封，使实际生效上限低于软件设定值。Meta Llama 3 405B 预训练在 54 天内记录了 6 次 GPU 热界面与传感器故障中断（1.4%），并观察到风冷机房正午升温触发 GPU DVFS 造成的 1%–2% 昼夜吞吐起伏[[2]](https://arxiv.org/abs/2407.21783)。
 2. **PCIe 链路代际与通道宽度退化**：主板槽位接触不良、Riser 卡损耗或高误码触发链路重训练，使单卡 PCIe 从 Gen5 x16 静默回落到 Gen3 x8 甚至更低。在跨机 RDMA 经由主机 PCIe 根复合体或共享 PCIe Switch 收发梯度的拓扑里，有效吞吐下降接近一个数量级，节点既不离线也不触发 Xid 79，却在每轮 AllReduce 上拖垮全群。
-3. **RoCEv2 ECN 误标与光模块软误码**：交换机单端口缓冲区阈值错配持续打 ECN 标记触发 DCQCN 降速，或单根光模块收光劣化造成高频链路层重传（协议细节见 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。
+3. **RoCEv2 ECN 误标与光模块软误码**：交换机单端口缓冲区阈值错配持续打 ECN 标记触发 DCQCN 降速，或单根光模块收光劣化造成高频链路层重传。
 4. **宿主机 CPU 争抢与 NUMA 漂移**：单台节点的后台日志采集、内核内存规整或 Python GC 停顿拉长了 DataLoader 与 kernel 下发，使该节点 GPU 出现间歇性空窗。
 
 将上述物理退化代入 `calc/06.py` 的 10,000 卡同步集群算例：基准单步 $`T_0 = 2.00\text{ s}`$，拆分为计算段 $`T_{\text{comp}} = 1.40\text{ s}`$ 与非重叠通信段 $`T_{\text{comm}} = 0.60\text{ s}`$。当单卡步时拉长至 $`T_{\text{slow}} = T_0(1+\delta)`$ 时，集群有效算力留存率为 $`\eta = 1/(1+\delta)`$，空转浪费比例为 $`w = \delta/(1+\delta)`$，每日浪费 $`W_{\text{day}} = 10{,}000 \times 24 \times w`$ GPU·h：
@@ -129,7 +129,7 @@ Megatron-LM 原文用气泡与有效计算时间之比 $`(P-1)/M`$ 度量，折�
 
 ### 2.2 同步屏障反转陷阱与在线定位三类手段
 
-面对「1 条流水线慢卡拖慢全群 16,384 张卡」的现象，最容易走偏的排障直觉是去查哪张卡的 NCCL 通信耗时最高。在同步训练中，这恰恰掉进了屏障反转（Barrier Inversion）陷阱：当 Rank $`r_{\text{slow}}`$ 的前反向计算比同组慢了 400 ms 时，其余健康 Rank 准时算完后提前进入 `ncclAllReduce` 屏障空等 400 ms，监控面板上 99.9% 的健康卡通信算子耗时都会拉长。反而是迟到 400 ms 入障的真慢卡进入通信核函数后数据早已齐备，通信等待耗时接近零（单机硬件自旋监控误报机制见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）。
+面对「1 条流水线慢卡拖慢全群 16,384 张卡」的现象，最容易走偏的排障直觉是去查哪张卡的 NCCL 通信耗时最高。在同步训练中，这恰恰掉进了屏障反转（Barrier Inversion）陷阱：当 Rank $`r_{\text{slow}}`$ 的前反向计算比同组慢了 400 ms 时，其余健康 Rank 准时算完后提前进入 `ncclAllReduce` 屏障空等 400 ms，监控面板上 99.9% 的健康卡通信算子耗时都会拉长。反而是迟到 400 ms 入障的真慢卡进入通信核函数后数据早已齐备，通信等待耗时接近零。
 
 Meta Llama 3 团队指出，单颗缓衰慢卡往往表现为「通信正常运作但极慢」，极难靠粗粒度告警定位；他们通过按进程组优先级排查头部嫌疑组来收敛目标[[2]](https://arxiv.org/abs/2407.21783)。MegaScale（NSDI '24）同样发现，万卡规模下相同配置的不同运行任务会出现 MFU 差异与持续衰减，而单机离线 GEMM 微基准却测不出明显差异，因而开发了轻量 CUDA Event 监控器，在线记录各 Rank 关键代码段的执行耗时并在 3D 并行拓扑视图中可视化对齐[[13]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)。综合 NVRx[[4]](https://nvidia.github.io/nvidia-resiliency-ext/straggler_det/usage_guide.html)、Minder（NSDI '25）[[5]](https://arxiv.org/abs/2411.01791) 与 Mycroft（2025）[[6]](https://arxiv.org/abs/2509.03018) 的生产实践，万卡慢节点在线归因落地为三类手段：
 
@@ -224,7 +224,7 @@ $$W_{\text{passive}}(K) = K + \frac{C_{\text{ckpt}}}{2} + R_{\text{step}}, \qqua
 
 $$L(I) = \frac{c_{\text{chk}}}{I} + \lambda_{\text{step}} \left[ p_d \left(\frac{I}{2} + \frac{C_{\text{ckpt}}}{2} + R_{\text{step}}\right) + (1 - p_d)\left(K + \frac{C_{\text{ckpt}}}{2} + R_{\text{step}}\right) \right]$$
 
-对巡检间隔 $`I`$ 求一阶导数置零，立得与检查点 Young/Daly 公式（见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/) 与 [AI-07](./07-checkpoint-orchestration-ettr.md)）同构的最优巡检周期闭式解：
+对巡检间隔 $`I`$ 求一阶导数置零，立得与检查点 Young/Daly 公式（见 CTL-19 与 [AI-07](./07-checkpoint-orchestration-ettr.md)）同构的最优巡检周期闭式解：
 
 $$I^* = \sqrt{\frac{2 c_{\text{chk}}}{p_d \cdot \lambda_{\text{step}}}}$$
 
@@ -310,9 +310,9 @@ U 型损耗曲线的平底区间给出了明确的落地策略：在 Llama 3 基
 以下 12 条量化检查项覆盖慢卡在线定位、硬件降级核验、SDC 落盘前巡检与异常回滚处置。算例重算统一执行 `python3 calc/06.py`（全书收口后亦可通过 `python3 tools/arith.py` 调用）。
 
 - [ ] **1. 用步内滑动窗口中位数识别慢卡（取代单步最慢告警）**：在训练脚本接入 `nvidia-resiliency-ext`（NVRx）`Detector.detection_section` 包裹前向/反向纯计算段，执行 `report.identify_stragglers()`[[4]](https://nvidia.github.io/nvidia-resiliency-ext/straggler_det/usage_guide.html)。任一 Rank 连续 2 个汇报窗口出现相对分或个体分 < 0.75（对应慢化 > 33%）即标为高优嫌疑节点，进入第 2 项硬件核验，避免被万卡重尾 P99 噪声淹没。
-- [ ] **2. 排查 GPU 异常降频与生效功率上限漂移**：在嫌疑节点执行 `dcgmi dmon -e 112,240,241,100,150,155 -c 10`，依次采集 `DCGM_FI_DEV_CLOCKS_EVENT_REASONS`、`POWER_VIOLATION`、`THERMAL_VIOLATION`、SM 频率、GPU 温度与功率[[7]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)。同时运行 `nvidia-smi --query-gpu=power.limit,enforced.power.limit,clocks.current.sm --format=csv`。若 `enforced.power.limit < power.limit` 或 `Field 112` 持续命中非 `0x04` 硬件热/供电保护位（`0x08`/`0x20`/`0x40`/`0x80`，详判见 [CTL-18](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)），立即封锁节点并转热备顶替。
+- [ ] **2. 排查 GPU 异常降频与生效功率上限漂移**：在嫌疑节点执行 `dcgmi dmon -e 112,240,241,100,150,155 -c 10`，依次采集 `DCGM_FI_DEV_CLOCKS_EVENT_REASONS`、`POWER_VIOLATION`、`THERMAL_VIOLATION`、SM 频率、GPU 温度与功率[[7]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)。同时运行 `nvidia-smi --query-gpu=power.limit,enforced.power.limit,clocks.current.sm --format=csv`。若 `enforced.power.limit < power.limit` 或 `Field 112` 持续命中非 `0x04` 硬件热/供电保护位，立即封锁节点并转热备顶替。
 - [ ] **3. 核查 PCIe 代际/通道宽度退化与重传风暴**：在嫌疑节点执行 `dcgmi dmon -e 235,236,237,238,202 -c 5`[[7]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)，并核对 `nvidia-smi --query-gpu=pcie.link.gen.max,pcie.link.gen.current,pcie.link.width.max,pcie.link.width.current --format=csv`（新版改用 `pcie.link.gen.gpucurrent`）。在训练满载活跃态（P0）下只要 `current < max`（如 Gen5 跌至 Gen3 或 x16 跌至 x8，P8 空闲降回 Gen1 属正常省电），或 `DCGM_FI_DEV_PCIE_REPLAY_TOTAL`（Field 202）1 分钟增量 > 100，立即标为不可调度并在本轮检查点后隔离。
-- [ ] **4. 核查 NVLink CRC 误码与跨机 RDMA 慢边**：执行 `dcgmi dmon -e 409 -c 5`（Field 409 汇总全部 NVLink 通道 `CRC_FLIT_ERROR_TOTAL`，400–403 仅覆盖 L0–L3）[[7]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)与 `nvidia-smi nvlink -e`。网卡侧用 `ethtool -S` 查 `rx_prio<n>_pause`，用 `rdma statistic show` 或 `/sys/class/infiniband/mlx5_*/ports/*/hw_counters/` 核对 `np_cnp_sent` 与 `packet_seq_err`（阈值见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/) 与 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。若单机 NVLink CRC Flit 错误持续递增且同机 TP 组耗时偏高，直接按整机故障摘除。
+- [ ] **4. 核查 NVLink CRC 误码与跨机 RDMA 慢边**：执行 `dcgmi dmon -e 409 -c 5`（Field 409 汇总全部 NVLink 通道 `CRC_FLIT_ERROR_TOTAL`，400–403 仅覆盖 L0–L3）[[7]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)与 `nvidia-smi nvlink -e`。网卡侧用 `ethtool -S` 查 `rx_prio<n>_pause`，用 `rdma statistic show` 或 `/sys/class/infiniband/mlx5_*/ports/*/hw_counters/` 核对 `np_cnp_sent` 与 `packet_seq_err`。若单机 NVLink CRC Flit 错误持续递增且同机 TP 组耗时偏高，直接按整机故障摘除。
 - [ ] **5. 启用 PyTorch Flight Recorder 破除屏障反转**：作业启动前注入 `TORCH_NCCL_TRACE_BUFFER_SIZE=2000`、`TORCH_NCCL_DUMP_ON_TIMEOUT=1` 与 `TORCH_NCCL_ENABLE_TIMING=1`[[14]](https://docs.pytorch.org/docs/stable/torch_nccl_environment_variables.html)。出现全局步时突增但计算段均正常时，按 TP、PP、DP 三个进程组分别求通信耗时离群集合并取交集；交集落在单台节点即定位通信慢源，无需停训全群跑离线压测。
 - [ ] **6. 对未知通信灰障执行 7 轮通信域二分定位**：若单 DP 域（如 128 节点）集体通信带宽跌落超过 20% 且缺少带内入障时间戳，临时切出该域执行对半拆分 `all_reduce_perf` 二分验证（$`\log_2 128 = 7`$ 轮，约 14 分钟），每轮丢弃正常半区、仅保留低带宽半区，直至锁定故障节点对并隔离送检。
 - [ ] **7. 审计流水线慢 Stage 的位置敏感度与微批上限**：作业步时突增而单卡算力未跌落超 25% 时，按 PP Stage 编号聚合各 Stage 纯计算与 P2P 等待耗时。若末级 Stage（如 Stage 7）计算耗时高于其余 Stage > 15%，优先排查该 Stage 节点热降频及词表输出层负载不均，不要盲目继续调大微批数 $`M`$（`calc/06.py` 已证明 $`M`$ 无法稀释慢 Stage 气泡）。
@@ -327,12 +327,6 @@ U 型损耗曲线的平底区间给出了明确的落地策略：在 Llama 3 基
 - [AI-05｜大规模训练运维｜大规模分布式训练容错：NCCL 挂起、弹性重配置、健康预检与坏卡自动隔离](./05-distributed-training-fault-tolerance.md)：万卡显式硬件中断频率、热备池水位甜区与坏卡自动替换控制面。
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：与本篇落盘前 SDC 巡检校验机制紧密耦合的检查点周期、异步落盘与 ETTR 总算术。
 - [AI-08｜大规模训练运维｜训练数据供给与后训练编排：DataLoader 饥饿、RLHF/RLVR 异步生成-训练耦合与长尾步](./08-training-data-pipeline-posttrain.md)：非硬件根因（数据加载饥饿与 RL 长尾生成）引发的同步步时抖动与解耦治理。
-- [CTL-18｜算力与流量保护｜GPU 功耗墙与热降频：功率上限、时钟调节与同步训练中的慢节点放大](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)：单卡板级功率仲裁、温度裕度、位图掩码 `0xE8` 判读与多环协同降频。
-- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：作业级控制环视角的 Young/Daly 最优周期与重启预算模型。
-- [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：DCGM PMU 剖析指标 1001–1012、50 ms 环存采集与底层 RDMA 计数器联动。
-- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：大规模 GPU 机群物理故障分布与 RMA 备机统计基准。
-- [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)：单节点驱动、内核与容器层面对 Xid/ECC 与行重映射的隔离动作。
-- [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)：高速互联光模块误码、ECN/PFC 拥塞导致的网络侧慢节点根因排障。
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **逐位接受率配 SPRT / CUSUM 可亚秒捕获漂移并驱动步降**：基于 vLLM `vllm:spec_decode_num_accepted_tokens_per_pos` 与 `verified_tokens_per_pos`[[8]](https://docs.vllm.ai/en/stable/usage/metrics/)，针对 $`\alpha_0=0.78 \to \alpha_1=0.62`$ 偏移，Wald 伯努利 SPRT 均值 67.3 词（$`B=16, K=3`$ 约 1.4 步）报警，误报 0.77%、功效 95.85%。Page 下侧 CUSUM（$`k=0.50, h=6.0`$）4.64 步（约 0.12 s）检出、稳态 `ARL0=2,266` 步，联动 SGLang 自适应步长[[9]](https://docs.sglang.ai/advanced_features/adaptive_speculative_decoding.html)或 vLLM 自适应验证[[10]](https://docs.vllm.ai/en/stable/features/speculative_decoding/)自动按 $`K: 4 \to 2 \to 1 \to 0`$ 步降。
 - **跨层耦合与组合缺陷是线上主风险**：32 卡 PD 集群（8P:24D）在 Decode 池提速 1.8× 后不重调配比，整群吞吐被 Prefill 锁死在 1.00×，重配 12P:20D 才得 1.50×（`calc/23.py`）。2026 年 vLLM 生产审计相继暴露四类组合缺陷：EAGLE-2/3 叠加前缀缓存 12 小时未就绪块退化（#41838，AL 4.47→3.49）[[11]](https://github.com/vllm-project/vllm/issues/41838)、混合模型 MTP+前缀缓存静默掉点 ~20%（#43559）[[12]](https://github.com/vllm-project/vllm/issues/43559)、MTP+思维链+JSON Schema 漏检 `</think>`（#34650）[[13]](https://github.com/vllm-project/vllm/issues/34650)，以及 FP8 长窗假 100% 接受率崩溃（#40756）[[14]](https://github.com/vllm-project/vllm/issues/40756)。
 
-本篇位于「时延与显存」「正确性与韧性」与「效能与经济性」三轴交汇处：沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的 Roofline 与 KV 面积口径，衔接 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离、[AI-11](./11-kv-cache-prefix-routing.md) 前缀缓存、[AI-15](./15-quantization-drift-eval-gates.md) 量化校验与 [AI-16](./16-semantic-cache-structured-output.md) 结构化输出；序贯理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)，埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
+本篇位于「时延与显存」「正确性与韧性」与「效能与经济性」三轴交汇处：沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的 Roofline 与 KV 面积口径，衔接 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离、[AI-11](./11-kv-cache-prefix-routing.md) 前缀缓存、[AI-15](./15-quantization-drift-eval-gates.md) 量化校验与 [AI-16](./16-semantic-cache-structured-output.md) 结构化输出；序贯理论见 CTL-15，埋点见 OBS-19。
 
 ![投机解码线上化靠草稿选型、算术边界与漂移校验机制完整链路](assets/23-speculative-decoding-sre/fig-01.svg)
 
@@ -188,7 +188,7 @@ sum by (instance, position) (rate(vllm:spec_decode_num_accepted_tokens_per_pos_t
  / clamp_min(sum by (instance) (rate(vllm:spec_decode_num_verified_tokens_per_pos_total[30s])), 1e-6)) > 0.995
 ```
 
-为避免反复偷看固定窗口拉爆误报（[AI-15](./15-quantization-drift-eval-gates.md) 第 3 章、[CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)），`calc/23.py` 针对 $`\alpha_0=0.78 \to \alpha_1=0.62`$（$`K=3`$ 下 `AL 2.863 → 2.243`）给出两套序贯检出器：
+为避免反复偷看固定窗口拉爆误报（[AI-15](./15-quantization-drift-eval-gates.md) 第 3 章、CTL-15），`calc/23.py` 针对 $`\alpha_0=0.78 \to \alpha_1=0.62`$（$`K=3`$ 下 `AL 2.863 → 2.243`）给出两套序贯检出器：
 
 - **Wald 伯努利 SPRT**：接受增量 $`\ln(\alpha_1/\alpha_0) = -0.2296`$、拒绝增量 $`\ln((1-\alpha_1)/(1-\alpha_0)) = +0.5465`$；1% 误报、5% 漏报对应 $`\ln A = 4.554, \ln B = -2.986`$。理论期望 63.9 词，4,000 次蒙特卡洛复算实测均值 67.3 词（$`B=16, K=3`$ 约 1.4 步）、功效 95.85%、误报 0.77%。
 - **Page 下侧 CUSUM**：每步聚合 $`B=16`$ 条序列批均值 $`\overline{\text{AL}}_t`$（标准误 0.307，偏移 $`2.02\sigma`$），递推 $`S_t = \max(0, S_{t-1} + (\mu_0 - \overline{\text{AL}}_t)/\sigma_{\bar{x},0} - k)`$。取 $`k=0.50, h=6.0`$，2,000 次仿真得 `ARL1 = 4.64` 步（约 0.12 s）、健康 `ARL0 = 2,266.3` 步。对耗时数小时的慢漂移（如 #41838），按分钟聚合帧喂入同套 CUSUM 可在首小时即捕获（推断，依据是 CUSUM 对持续小偏移的累积特性）。
@@ -318,8 +318,6 @@ vllm serve /models/Target-70B-FP8 \
 - [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md)：FP8/INT4 显存累加边界、批不变性与 Golden Eval / 影子校验机制。
 - [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：结构化输出状态机与推理链边界治理。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：Goodput 导向的单位 Token 成本拆解。
-- [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)：Wald SPRT 与序贯检验统计证明。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：推理遥测指标与请求级追踪约定。
 
 ## 参考文献
 

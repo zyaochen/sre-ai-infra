@@ -10,7 +10,7 @@
 - **冷启动每慢 1 分钟，Warm Pool 冗余成本刚性膨胀**：检测滞后 $`T_{\text{detect}} = 30\text{ s}`$、安全水位 80%、流量增速 10%/min 时，最小热池满足 $`h_{\min} = \alpha T_{\text{eff}}`$。T1（543.2 s，$`T_{\text{eff}} = 9.55\text{ min}`$）需 95.5% 热池（触发水位 40.9%），20 活跃副本机群（80×H100）要多养 80 张空卡（按 3 USD/卡时示意月耗 172,800 USD）。压到 T5（55.1 s，1.42 min）后热池缩至 14.2%（触发 70.1%），仅需 12 张卡（25,920 USD/月），净省 68 卡。
 - **CPU/算力 HPA 全程哑火，KV 水位叠加等待队列双信号守住 TTFT SLO**：在 32→74 req/s 五分钟爬坡仿真（$`T_{\text{boot}} = 71.2\text{ s}`$）中，CPU 封顶 33.3%、Tensor Core 封顶 46.0%，70% HPA 全程 0 次触发，TTFT 冲至 383.70 s、破线 423 s。仅靠 `vllm:num_requests_waiting >= 2` 要等到 $`t = 180\text{ s}`$ 才触发，峰值 TTFT 38.11 s。改用 `vllm:kv_cache_usage_perc >= 65%` 提前 75 s 于 $`t = 105\text{ s}`$ 触发并叠加队列幅值，峰值 TTFT 压至 10.57 s；再配 16.7% 热池（14 副本），全程最高 TTFT 0.63 s、破线 0 s。
 
-本篇落在全书四个核心维度上：时延与显存把 [AI-09](./09-inference-queueing-kv-memory.md) 的 KV 池上限转化为扩缩提前量与 TTFT 保护公式；算力与拓扑说明本地 NVMe 亲和与 TP=4 调度对扩容落地的约束；正确性与韧性剖析编译缓存哈希漂移、惊群与探针重启循环；效能与经济性把冷启动秒数直接换算为 Warm Pool 空卡成本。通用 HPA 与预测缓冲见 [CTL-09](https://zyaochen.github.io/sre-control/09-autoscaling-loops/) 与 [CTL-10](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)，制品库与容器存储底层见 [PLT-06](https://zyaochen.github.io/sre-platform/06-artifact-registry-image-distribution/) 与 [SYS-12](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)。
+本篇落在全书四个核心维度上：时延与显存把 [AI-09](./09-inference-queueing-kv-memory.md) 的 KV 池上限转化为扩缩提前量与 TTFT 保护公式；算力与拓扑说明本地 NVMe 亲和与 TP=4 调度对扩容落地的约束；正确性与韧性剖析编译缓存哈希漂移、惊群与探针重启循环；效能与经济性把冷启动秒数直接换算为 Warm Pool 空卡成本。通用 HPA 与预测缓冲见 CTL-09 与 CTL-10，制品库与容器存储底层见 PLT-06 与 SYS-12。
 
 ![推理弹性完整链路由四层衔接，任一层拖慢都吃掉热池余量](assets/12-model-weight-distribution-scaling/fig-01.svg)
 
@@ -31,7 +31,7 @@
 
 依据 Meta Llama 3.1 70B Instruct 的 `config.json`[[1]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)（口径对齐 [AI-09](./09-inference-queueing-kv-memory.md)），模型含 80 层、`hidden_size=8192`、64 查询头、8 组 GQA 键值头、中间层 28,672 与 128,256 词表，精确参数量 70,553,706,496（70.55B），BF16 权重总计 141.11 GB（十进制）即 131.42 GiB（二进制）。4×H100 SXM（TP=4）实例除 141.11 GB 权重外，还需拉取含 CUDA、NCCL、PyTorch、FlashAttention 与 vLLM 的容器镜像；压缩通常 12–25 GB、解压 30–55 GB，`calc/12.py` 取 18.0 GB / 42.0 GB 基准。
 
-体量跃升之外，推理副本还包含两类常规微服务不存在的重型初始化：一是按 TP=4 跨卡切片并经主机内存与 PCIe 写入每卡 32.85 GiB HBM（节点拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；二是 vLLM V1 默认启用 `torch.compile` 算子融合、显存探针（Profile Run）与数十档批大小的 CUDA Graph 预捕获[[11]](https://docs.vllm.ai/en/stable/design/torch_compile/)[[12]](https://github.com/vllm-project/vllm/issues/19824)。未优化集群里这五段严格串行，前一段未结束则后一段无法开始，直接累加为漫长的纯滞后 $`T_{\text{boot}}`$。
+体量跃升之外，推理副本还包含两类常规微服务不存在的重型初始化：一是按 TP=4 跨卡切片并经主机内存与 PCIe 写入每卡 32.85 GiB HBM；二是 vLLM V1 默认启用 `torch.compile` 算子融合、显存探针（Profile Run）与数十档批大小的 CUDA Graph 预捕获[[11]](https://docs.vllm.ai/en/stable/design/torch_compile/)[[12]](https://github.com/vllm-project/vllm/issues/19824)。未优化集群里这五段严格串行，前一段未结束则后一段无法开始，直接累加为漫长的纯滞后 $`T_{\text{boot}}`$。
 
 ### 1.2 从触发扩容到 Ready 的五阶段端到端预算
 
@@ -69,7 +69,7 @@ $$\text{desiredReplicas} = \left\lceil \text{currentReplicas} \times \frac{\text
 
 套用到 LLM 推理 Pod 上，三类常规硬件信号全部失真：
 - **CPU 利用率长期低位**：CPU 仅承担 HTTP 解析、分词与调度循环。在 `calc/12.py` 仿真里，即使副本已满 111 条活跃并发、外部排队 1,149.1 条、TTFT 达 383.70 s，CPU 峰值仍仅 33.3%，永远触不到 70% HPA 线。
-- **GPU Duty Cycle（`DCGM_FI_DEV_GPU_UTIL`）二值化饱和**：该指标只统计采样期内是否有任意 Kernel 在跑（遥测口径见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)），1 条流式请求就足以将其顶到 90%–100%，完全分辨不出 1 并发与 100 并发。
+- **GPU Duty Cycle（`DCGM_FI_DEV_GPU_UTIL`）二值化饱和**：该指标只统计采样期内是否有任意 Kernel 在跑，1 条流式请求就足以将其顶到 90%–100%，完全分辨不出 1 并发与 100 并发。
 - **Tensor Core 活跃度（`DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`）被带宽墙压低**：[AI-09](./09-inference-queueing-kv-memory.md) Roofline 算例已证，4×H100 跑 70B Decode 满池时算术强度仅 58.4 FLOP/B，实得算力仅占有效屋顶 26.0%。在 `calc/12.py` 仿真中，Tensor Core 峰值止步 46.0%，70% 目标全程哑火；若按低利用率缩容，反会在高并发 Decode 期误杀健康副本。
 
 推理集群的真实饱和度由引擎内部指标 `vllm:kv_cache_usage_perc` 与 `vllm:num_requests_waiting` 直接刻画[[14]](https://docs.vllm.ai/en/stable/usage/metrics/)。
@@ -80,7 +80,7 @@ $$\text{desiredReplicas} = \left\lceil \text{currentReplicas} \times \frac{\text
 
 ### 2.1 镜像惰性加载的适用边界：eStargz、SOCI 与并行拉取
 
-默认 containerd `overlayfs` 串行拉取加单核 gzip 解压（底层见 [SYS-12](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)），18.0 GB 压缩 / 42.0 GB 解压在 1.0 GB/s 网络与 0.6 GB/s 解压下耗 88.0 s。社区两条懒加载路线分别是改写层格式的 containerd `stargz-snapshotter`（eStargz）[[15]](https://github.com/containerd/stargz-snapshotter) 与不改动原镜像、外挂 zTOC 索引的 AWS `soci-snapshotter`（SOCI）[[16]](https://github.com/awslabs/soci-snapshotter)。
+默认 containerd `overlayfs` 串行拉取加单核 gzip 解压，18.0 GB 压缩 / 42.0 GB 解压在 1.0 GB/s 网络与 0.6 GB/s 解压下耗 88.0 s。社区两条懒加载路线分别是改写层格式的 containerd `stargz-snapshotter`（eStargz）[[15]](https://github.com/containerd/stargz-snapshotter) 与不改动原镜像、外挂 zTOC 索引的 AWS `soci-snapshotter`（SOCI）[[16]](https://github.com/awslabs/soci-snapshotter)。
 
 但在 LLM 推理镜像上，纯 FUSE 懒加载常适得其反：常规服务启动仅读 5%–15% 镜像字节，而 vLLM/SGLang 启动 `import torch` 并加载 CUDA/cuBLAS/FlashAttention/NCCL 动态库时，几秒内会密集扫过绝大部分文件。FUSE 把顺序本地读拆成数千次同步 HTTP Range 请求，反倒拖慢冷启动。AWS `soci-snapshotter` 因此在 2025 年 6 月 v0.11.0 引入非懒加载 `parallel_pull_unpack` 模式[[5]](https://github.com/awslabs/soci-snapshotter/blob/main/docs/parallel-mode.md)[[6]](https://github.com/awslabs/soci-snapshotter/releases/tag/v0.11.0)。该模式先以多连接分块并发下载落本地缓冲文件，再多核并行解压多层，将 88.0 s 压至 22.2 s（快 3.96×）且运行期零 FUSE 开销，前提是临时盘写带宽不设低上限。
 
@@ -96,7 +96,7 @@ volumes:
 
 ### 2.2 并发扩容的惊群效应与 P2P/RDMA 网格分发
 
-单节点测速容易掩盖大规模扩容的源站惊群（制品库与对象存储限流见 [PLT-06](https://zyaochen.github.io/sre-platform/06-artifact-registry-image-distribution/)、[DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）。`calc/12.py` 对照 40 Gbps 共享源站（5.0 GB/s 有效）直拉与 100 Gbps（8.75 GB/s 有效）集群内 P2P 网格：
+单节点测速容易掩盖大规模扩容的源站惊群。`calc/12.py` 对照 40 Gbps 共享源站（5.0 GB/s 有效）直拉与 100 Gbps（8.75 GB/s 有效）集群内 P2P 网格：
 
 | 同时扩容 $`K`$ | 直拉单副本带宽 | 直拉耗时 | 源站总出口 | P2P 冷源首拉 | P2P 集群热种 | 源站出口节省 |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -108,7 +108,7 @@ volumes:
 
 ![四条镜像与权重分发路线在扩容并发与运维成本上分化](assets/12-model-weight-distribution-scaling/fig-04.svg)
 
-直拉越过 $`K=4`$ 后带宽按 $`1/K`$ 坍塌：$`K=16`$ 拖到 451.5 s、流出 2.26 TB；$`K=32`$ 退化至 0.16 GB/s、903.1 s（15.05 min）与 4.52 TB。CNCF 毕业项目 Dragonfly 通过 Seed Peer 从源站仅拉 1 份并经 `dfdaemon` 分片流式扩散[[3]](https://github.com/dragonflyoss/dragonfly)；Uber Kraken 在繁忙生产集群中日分发超 100 万个 Blob（含 10 万个 1 GB+ 对象），峰值 30 s 内分发 20,000 个 100 MB–1 GB 对象[[4]](https://github.com/uber/kraken)。算例中 P2P 冷源首拉仅出 0.14 TB（16 / 32 副本省 93.75% / 96.88%），32 副本稳在 142.9 s；发布前预热热种节点后，100 Gbps 东西向或 RDMA 网络（拥塞隔离见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）互传仅需 21.3–22.6 s。部署时需给 P2P 设独立带宽限速，避免冲刷在途 PD 分离 KV 传输网（[AI-10](./10-prefill-decode-disaggregation.md)）。
+直拉越过 $`K=4`$ 后带宽按 $`1/K`$ 坍塌：$`K=16`$ 拖到 451.5 s、流出 2.26 TB；$`K=32`$ 退化至 0.16 GB/s、903.1 s（15.05 min）与 4.52 TB。CNCF 毕业项目 Dragonfly 通过 Seed Peer 从源站仅拉 1 份并经 `dfdaemon` 分片流式扩散[[3]](https://github.com/dragonflyoss/dragonfly)；Uber Kraken 在繁忙生产集群中日分发超 100 万个 Blob（含 10 万个 1 GB+ 对象），峰值 30 s 内分发 20,000 个 100 MB–1 GB 对象[[4]](https://github.com/uber/kraken)。算例中 P2P 冷源首拉仅出 0.14 TB（16 / 32 副本省 93.75% / 96.88%），32 副本稳在 142.9 s；发布前预热热种节点后，100 Gbps 东西向或 RDMA 网络互传仅需 21.3–22.6 s。部署时需给 P2P 设独立带宽限速，避免冲刷在途 PD 分离 KV 传输网（[AI-10](./10-prefill-decode-disaggregation.md)）。
 
 ![并发扩容到 32 副本，源站直拉拖至 903.1 s 而 P2P 稳在 22.6 s](assets/12-model-weight-distribution-scaling/fig-05.svg)
 
@@ -122,7 +122,7 @@ volumes:
 
 ### 3.1 从 `safetensors` 单流 `mmap` 到并行流式直灌 GPU
 
-Hugging Face `safetensors` 避免了 `pickle` 的安全隐患并支持零拷贝映射[[19]](https://huggingface.co/docs/safetensors/en/index)，但在 NFS/Lustre 上默认懒 `mmap` 会退化为浅队列随机小读（底层 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)），而串联落盘再单流切分拷 HBM（64.1 s）还容易抬高容器 RSS 触发 OOM。三条机内加速路径如下：
+Hugging Face `safetensors` 避免了 `pickle` 的安全隐患并支持零拷贝映射[[19]](https://huggingface.co/docs/safetensors/en/index)，但在 NFS/Lustre 上默认懒 `mmap` 会退化为浅队列随机小读，而串联落盘再单流切分拷 HBM（64.1 s）还容易抬高容器 RSS 触发 OOM。三条机内加速路径如下：
 - **Run:ai Model Streamer（`--load-format runai_streamer`）**：原生直读 `safetensors`，多线程并发经受控 CPU 环形缓冲流式灌入 GPU，支持本地盘与 S3/GCS/Azure Blob 及分布式流式[[7]](https://docs.vllm.ai/en/stable/models/extensions/runai_model_streamer/)。配合 KServe PR #4970 关闭冗余 `storageInitializer` InitContainer[[10]](https://github.com/kserve/kserve/pull/4970)，网络与 HBM 流水线重叠（T3 56.4 s + 4.0 s 收尾，合计 60.4 s）：
 
 ```bash
@@ -143,7 +143,7 @@ vLLM V1 默认启用 `torch.compile`[[11]](https://docs.vllm.ai/en/stable/design
 
 ![机内加速用流式加载与缓存复用，把 194.1 s 压到 48.1 s](assets/12-model-weight-distribution-scaling/fig-06.svg)
 
-若需进入 20 s 以内（T6 17.0 s），可将温备或混部实例置于休眠态：把权重卸载至锁页主机 DRAM、保留已编译图与 CUDA 上下文，按 35.0 GB/s 跨 4 条 PCIe 4.0 s 拷回 + 6.0 s 唤醒校验（混部与休眠缺陷边界见 [AI-04](./04-train-infer-colocation.md) 与 [AI-08](./08-training-data-pipeline-posttrain.md) 5.2 节）。同时 `startupProbe` 预算需覆盖实测 P99 冷启动的 1.5 倍以上，防探针误杀循环（[RT-17](https://zyaochen.github.io/sre-runtime/17-graceful-shutdown-startup-probes/)）。
+若需进入 20 s 以内（T6 17.0 s），可将温备或混部实例置于休眠态：把权重卸载至锁页主机 DRAM、保留已编译图与 CUDA 上下文，按 35.0 GB/s 跨 4 条 PCIe 4.0 s 拷回 + 6.0 s 唤醒校验（混部与休眠缺陷边界见 [AI-04](./04-train-infer-colocation.md) 与 [AI-08](./08-training-data-pipeline-posttrain.md) 5.2 节）。同时 `startupProbe` 预算需覆盖实测 P99 冷启动的 1.5 倍以上，防探针误杀循环。
 
 ## 第 4 章 · 推理专属自动伸缩：信号提前量、Warm Pool 算术与防抖控制环
 
@@ -151,7 +151,7 @@ vLLM V1 默认启用 `torch.compile`[[11]](https://docs.vllm.ai/en/stable/design
 
 ### 4.1 流量爬坡与冷启动滞后下的最小 Warm Pool 算术
 
-设检测滞后为 $`T_{\text{detect}}`$（如 15 s 抓取 + 15 s 控制同步 = 30 s），有效总滞后为 $`T_{\text{eff}} = T_{\text{detect}} + T_{\text{boot}}`$（通用推导见 [CTL-09](https://zyaochen.github.io/sre-control/09-autoscaling-loops/)、[CTL-10](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)）。安全 KV 水位取 $`u_{\text{safe}} = 80\%`$（[AI-09](./09-inference-queueing-kv-memory.md)），流量相对增速为 $`\alpha`$（%/min），则不越红线所需的最小热池余量 $`h_{\min}`$ 与最高扩容触发水位 $`u_{\text{trigger}}`$ 为：
+设检测滞后为 $`T_{\text{detect}}`$（如 15 s 抓取 + 15 s 控制同步 = 30 s），有效总滞后为 $`T_{\text{eff}} = T_{\text{detect}} + T_{\text{boot}}`$。安全 KV 水位取 $`u_{\text{safe}} = 80\%`$（[AI-09](./09-inference-queueing-kv-memory.md)），流量相对增速为 $`\alpha`$（%/min），则不越红线所需的最小热池余量 $`h_{\min}`$ 与最高扩容触发水位 $`u_{\text{trigger}}`$ 为：
 
 $$T_{\text{eff}} = T_{\text{detect}} + T_{\text{boot}}, \qquad h_{\min} = \alpha \cdot \frac{T_{\text{eff}}}{60}, \qquad u_{\text{trigger}} = \frac{u_{\text{safe}}}{1 + h_{\min}}$$
 
@@ -236,7 +236,7 @@ spec:
 
 - **Ray Serve 队列扩缩**：Ray Serve 以 `target_ongoing_requests` 和 `max_ongoing_requests` 控制应用层副本[[23]](https://docs.ray.io/en/latest/serve/autoscaling-guide.html)，其中 `num_replicas="auto"` 时默认 `target=2`、`min_replicas=1`、`max_replicas=100`。重尾长上下文场景下，建议叠加自定义策略引入 KV 水位防止仅看请求数低估显存压力。
 - **Gateway API Inference Extension 路由联动**：Kubernetes 官方 Gateway API Inference Extension 通过 Envoy `ext-proc` 挂载 Endpoint Picker（EPP），按各副本实时 KV 占用、等待队列与 Prefix 能力选址[[24]](https://gateway-api-inference-extension.sigs.k8s.io/)（前缀路由见 [AI-11](./11-kv-cache-prefix-routing.md)），让新就绪空副本在十几秒内快速承接增量、拉低老副本水位。
-- **缩容防抖与长连接排空**：HPA 默认缩容稳定窗口仅 300 s 且单次可缩 100% 副本[[13]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。缩容即丢弃 131.42 GiB 已加载权重与 CUDA Graph，波浪流量下极易振荡（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)）；生产常将稳定窗口拉至 600–900 s、单次步长限 10%–15% / 5 min，并将 `terminationGracePeriodSeconds` 设在 180–300 s 覆写长生成排空。
+- **缩容防抖与长连接排空**：HPA 默认缩容稳定窗口仅 300 s 且单次可缩 100% 副本[[13]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。缩容即丢弃 131.42 GiB 已加载权重与 CUDA Graph，波浪流量下极易振荡；生产常将稳定窗口拉至 600–900 s、单次步长限 10%–15% / 5 min，并将 `terminationGracePeriodSeconds` 设在 180–300 s 覆写长生成排空。
 
 ## 第 5 章 · 典型故障与公开事故：冷启动黑盒、编译缓存漂移与初始化阻塞
 
@@ -292,13 +292,6 @@ KServe 传统模式默认注入 `storage-initializer` InitContainer 先将权重
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：配合 EPP 路由器做前缀感知选址，防扩容冲散缓存命中率。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：冷启动窗口内通过入口 Token 限流与弃载为弹性扩容备用保障。
 - [AI-20｜Agent 与 AI 经济性｜GPU 机群容量规划与多区域容灾：交付周期、配额枯竭、跨区流量切换与架构演进](./20-gpu-fleet-capacity-planning.md)：单区 GPU 配额枯竭使冷节点拉起失败时的跨区容量与切换方案。
-- [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](https://zyaochen.github.io/sre-control/09-autoscaling-loops/)：HPA/KEDA 通用相位滞后、死区与稳定窗口控制论。
-- [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)：周期波峰的预测提前量与回退保护。
-- [PLT-06｜交付与自依赖｜制品库、镜像分发与大规模拉取风暴：OCI Registry 高可用、限流熔断与 P2P 加速](https://zyaochen.github.io/sre-platform/06-artifact-registry-image-distribution/)：OCI 制品库高可用、限流熔断与拉取风暴治理。
-- [SYS-12｜容器运行时｜镜像存储与运行时链路：OverlayFS、按需拉取、containerd、runc 与 PLEG](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)：containerd 快照器、OverlayFS 与按需拉取存储栈底层。
-- [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：NVMe、并行文件系统与 GDS 高带宽数据路径。
-- [DATA-18｜AI 数据基础设施｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：对象存储出口限流、并发读放大与缓存预热。
-- [RT-17｜韧性与诊断｜优雅启动、预热与零中断停机：JIT 预热、端点收敛竞态、SIGTERM 排空预算与探针陷阱](https://zyaochen.github.io/sre-runtime/17-graceful-shutdown-startup-probes/)：探针预算、编译预热与优雅停机排空防线。
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **跨代朴素同步混跑触发 68.5% 木桶空等，推理适合按模型分池**：H100 与 A100 稠密 BF16 算力比 3.17×（989 vs 312 TFLOPS）[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[12]](https://www.nvidia.com/en-us/data-center/a100/)。12×H100 + 4×A100 朴素均分微批同步 DP 时，H100 空等 68.5%，实得算力 2,153.7 TFLOPS（与 16×A100 相同，保留率 36.5%）；算力加权微批或 Metis 类异构并行（ATC '24 加速 1.05×–8.43×[[13]](https://www.usenix.org/conference/atc24/presentation/um)）可拉回至 87.6%（5,171.5 TFLOPS）。推理侧将 8B 落到 48 GB L40S[[14]](https://www.nvidia.com/en-us/data-center/l40s/)、70B/405B 落到 H100/H200（141 GB、4.80 TB/s）[[15]](https://www.nvidia.com/en-us/data-center/h200/)，可免跨机 TP 并保留 102.6–171.0 GB 净余 KV 空间。
 - **水位保护单向溢出兼得低排队与新卡保护**：精确 Erlang-C 显示，两座 16 节点池合并为 32 节点池后，85% 利用率下平均排队从 16.2 降至 5.3 分钟（-67.4%），92% 时从 46.6 降至 19.2 分钟（-58.9%）。在 A100 90% 高载、H100 80% 中高载的非对称仿真中，保留 3 节点余量的单向溢出仅让 7.8% 的 A100 作业借用 H100，就把 A100 均值从 43.6 压至 5.7 分钟（P95 175.9 → 37.7 分钟）、全局均值从 19.3 压至 6.6 分钟，而 H100 均值仅由 5.7 微升至 7.0 分钟。
 
-本篇落在全书「算力与拓扑」核心维度，承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片装箱与 [AI-02](./02-gang-scheduling-quotas.md) Gang 配额，衔接 [AI-05](./05-distributed-training-fault-tolerance.md) 训练容错替换、[AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md) 推理池规划，以及 [AI-19](./19-ai-finops-unit-economics.md) 单位算力经济性。单机硬件拓扑外链 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，RDMA 与 Clos 协议外链 [NET-18](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)、[NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)、[NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)，排队通式外链 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)。
+本篇落在全书「算力与拓扑」核心维度，承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片装箱与 [AI-02](./02-gang-scheduling-quotas.md) Gang 配额，衔接 [AI-05](./05-distributed-training-fault-tolerance.md) 训练容错替换、[AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md) 推理池规划，以及 [AI-19](./19-ai-finops-unit-economics.md) 单位算力经济性。单机硬件拓扑外链 SYS-18，RDMA 与 Clos 协议外链 NET-18、NET-19、NET-20，排队通式外链 CTL-02。
 
 ![GPU 拓扑四层带宽阶梯决定并行维度落点](assets/03-topology-aware-placement/fig-01.svg)
 
@@ -29,7 +29,7 @@ GPU 集群与通用 CPU 集群的核心物理分界，在于节点内与节点�
 
 ### 1.1 单机内 Scale-Up 域：NVLink/NVSwitch 与机柜级域扩张
 
-在 HGX / DGX 节点中，GPU 通过高速专用互联组成 Scale-Up 域（硬件微架构与锁页内存见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。核对硬件规格需区分两套口径：HBM 显存按二进制（JEDEC）口径制造，标称 80 GB、141 GB 实对应 80 GiB、141 GiB。扣除 ECC 与固件预留后，`nvidia-smi` 在 H100 上报约 `81,559 MiB ≈ 79.65 GiB`，而十进制 80 GB 仅约 74.51 GiB。互联与显存带宽则采用十进制且 NVLink 标称为双向合计，Ring AllReduce 在全双工链路上同时收发，上限由单向带宽决定。
+在 HGX / DGX 节点中，GPU 通过高速专用互联组成 Scale-Up 域。核对硬件规格需区分两套口径：HBM 显存按二进制（JEDEC）口径制造，标称 80 GB、141 GB 实对应 80 GiB、141 GiB。扣除 ECC 与固件预留后，`nvidia-smi` 在 H100 上报约 `81,559 MiB ≈ 79.65 GiB`，而十进制 80 GB 仅约 74.51 GiB。互联与显存带宽则采用十进制且 NVLink 标称为双向合计，Ring AllReduce 在全双工链路上同时收发，上限由单向带宽决定。
 
 - **H100 / H200 8 卡机内域**：DGX H100 配备 8 张 H100 SXM（80 GB HBM3、3.35 TB/s 显存带宽）与 4 颗第三代 NVSwitch，每卡 18 条第四代 NVLink 链路提供 900 GB/s 双向（450 GB/s 单向）互联带宽，整机聚合双向 7.2 TB/s[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。HGX H200 保持 900 GB/s NVLink 与 989 TFLOPS 稠密 BF16 算力，将显存扩至 141 GB HBM3e、带宽提至 4.80 TB/s[[15]](https://www.nvidia.com/en-us/data-center/h200/)。
 - **A100 8 卡机内域与 PCIe 卡型**：A100 SXM 80GB 采用第三代 NVLink（600 GB/s 双向、300 GB/s 单向）与 2,039 GB/s HBM2e[[12]](https://www.nvidia.com/en-us/data-center/a100/)。PCIe A100 与无 NVLink 的 L40S 仅靠 PCIe Gen4 x16（64 GB/s 双向、32 GB/s 单向），机内跨卡带宽低一个量级[[12]](https://www.nvidia.com/en-us/data-center/a100/)[[14]](https://www.nvidia.com/en-us/data-center/l40s/)。
@@ -47,7 +47,7 @@ GPU1    NV18   X    NV18  NV18  NV18  NV18  NV18  NV18  SYS   PIX  ...
 
 ### 1.2 跨机 Scale-Out 织网：Rail-Optimized 拓扑、NCCL PXN 与拓扑层次演进
 
-跨出机内域后，DGX H100 配置 8 路 400 Gbps ConnectX-7 NDR InfiniBand/RoCE 计算网口（1:1 对应 GPU），单卡理论单向带宽仅 $`400\text{ Gbps}/8 = 50\text{ GB/s}`$，是机内 NVLink 单向 450 GB/s 的 1/9。节点另配 2 块双口 ConnectX-7 隔离存储与管理流量[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。生产大规模织网主要围绕三类层次演进（底层 RDMA/PFC/ECN 见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)，运维排障见 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）：
+跨出机内域后，DGX H100 配置 8 路 400 Gbps ConnectX-7 NDR InfiniBand/RoCE 计算网口（1:1 对应 GPU），单卡理论单向带宽仅 $`400\text{ Gbps}/8 = 50\text{ GB/s}`$，是机内 NVLink 单向 450 GB/s 的 1/9。节点另配 2 块双口 ConnectX-7 隔离存储与管理流量[[2]](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html)。生产大规模织网主要围绕三类层次演进：
 
 - **Rail-Optimized Fat-Tree（DGX SuperPOD）**：按 32 节点（256 卡）为 1 个可扩展单元（SU）的轨道架构设计，每 SU 配 8 台 64 端口 400G 叶交换机。参考架构中须留出 1 个计算节点位用于 UFM 接入，因此单 SU 实配 31 台 DGX（248 卡），4 SU 实配 127 台（1,016 卡）。每台节点的 `NIC k` 统一接入 `Leaf k`（Rail k），使 SU 内任意两台节点的同号 GPU 仅经 1 跳叶交换机直达，仅跨号（跨轨）或跨 SU 流量才上行脊层走 3 跳[[3]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)。SuperPOD 文档要求即便机房未插满 32 台节点，也按完整 SU 铺设线缆留空位以保持路径对称[[3]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html)。
 - **NCCL PXN 经机内 NVLink 规避跨轨 3 跳**：针对 MoE All-to-All 等跨卡号通信，NCCL 2.12 引入 PXN（PCI × NVLink）[[4]](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)。节点 A 的 `GPU 1` 给节点 B 的 `GPU 0` 发包时，先经机内 NVLink 写到本机 `GPU 0` 缓冲，再由 `NIC 0` 经 `Leaf 0` 1 跳直达。同时 PXN 可聚合最多 8 张本地卡发往同一目标轨的消息，避免跨 CPU Socket 与 3 跳脊层拥塞。但若碎片让节点只剩 1 张卡，机内无代理卡可用，PXN 便会失效。
@@ -217,7 +217,7 @@ Kubernetes 侧的 Volcano 以统一 CRD `HyperNode` 表达树形网络性能域�
 
 ### 4.1 独立池 vs 合并池的精确 Erlang-C 对比
 
-以单台 8 卡节点为 1 个服务台，到达率 $`\lambda`$、平均时长 $`1/\mu`$、话务强度 $`a = \lambda/\mu`$、利用率 $`\rho = a/c < 1`$，M/M/c Erlang-C 公式（推导见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)）为：
+以单台 8 卡节点为 1 个服务台，到达率 $`\lambda`$、平均时长 $`1/\mu`$、话务强度 $`a = \lambda/\mu`$、利用率 $`\rho = a/c < 1`$，M/M/c Erlang-C 公式为：
 
 $$C(c, a) = \frac{\dfrac{a^c}{c!} \cdot \dfrac{c}{c - a}}{\displaystyle\sum_{k=0}^{c-1} \frac{a^k}{k!} + \frac{a^c}{c!} \cdot \frac{c}{c - a}}, \qquad W_q = \frac{C(c, a)}{c\mu - \lambda}$$
 
@@ -314,11 +314,11 @@ Meta 在 2024 年 8 月配合 ACM SIGCOMM 2024 论文发布的工程报告中披
 
 值班遇「有空卡却长期 `Pending`」或「同规模作业步时翻倍、MFU 明显跌破基线」时，按以下 12 项逐条定界：
 
-- [ ] **检查 1：核验节点内 NVLink 健康**：在节点执行 `nvidia-smi topo -m` 与 `nvidia-smi nvlink -s`，确认 8 卡间全为 `NV18`（H100/H200）或 `NV12`（A100）且无 `Inactive` 链路。若退化为 `SYS`/`PHB` 或断链，立即打 taint 摘除转报修（硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）。
+- [ ] **检查 1：核验节点内 NVLink 健康**：在节点执行 `nvidia-smi topo -m` 与 `nvidia-smi nvlink -s`，确认 8 卡间全为 `NV18`（H100/H200）或 `NV12`（A100）且无 `Inactive` 链路。若退化为 `SYS`/`PHB` 或断链，立即打 taint 摘除转报修。
 - [ ] **检查 2：核验节点拓扑标签完整度**：执行 `kubectl get nodes -L topology.ai/su,topology.ai/rack,nvidia.com/gpu.clique,nvidia.com/gpu.product`（Slurm 用 `scontrol show topology`）。可调度 GPU 节点缺失任意层级标签数量 > 0 时，暂停入池并修复标签同步。
 - [ ] **检查 3：排查 8 卡 TP 作业跨节点拆分**：执行 `kubectl get pods -l job-name=<job> -o wide`。若 TP=8 落于 > 1 台节点（如 `4+4`、`2+2+4`，通信占比超 62.3%–79.5%），核查是否误配 `podset-preferred-topology`，改为 `podset-required-topology: kubernetes.io/hostname` 后重排。
 - [ ] **检查 4：排查多机作业跨 SU 过订阅边界**：关联 Pod 所在节点的 `topology.ai/su` 标签（Slurm 用 `squeue -j <jobid> -O NodeList`）。16–256 卡作业无最小割映射而跨多 SU 时，评估 1.22×–3.29× 步时损耗，启用 `topology/block` 或上调 `required` 层级。
-- [ ] **检查 5：核验 Rail 端口与 NCCL PXN**：执行 `ibstat` / `rdma link` 确认 8 口均 `Active` 且 400 Gbps；核对容器未设 `NCCL_PXN_DISABLE=1` 且 `NCCL_DEBUG=INFO` 显示走 IB/RoCE 与 PXN。实测跨机单向 busbw < 35 GB/s 时，转 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/) 查丢包、PFC 与哈希碰撞。
+- [ ] **检查 5：核验 Rail 端口与 NCCL PXN**：执行 `ibstat` / `rdma link` 确认 8 口均 `Active` 且 400 Gbps；核对容器未设 `NCCL_PXN_DISABLE=1` 且 `NCCL_DEBUG=INFO` 显示走 IB/RoCE 与 PXN。实测跨机单向 busbw < 35 GB/s 时，转 NET-20 查丢包、PFC 与哈希碰撞。
 - [ ] **检查 6：复测机内与跨机 AllReduce 带宽**：运行 `nccl-tests`，单机用 `all_reduce_perf -b 64M -e 64M -g 8`，双机加 `-np 16`，并对照 `python3 calc/03.py` 输出。H100 机内 < 300 GB/s 或跨机同 Rail < 35 GB/s 即判定物理互联劣化。
 - [ ] **检查 7：定位有空卡却 `Pending` 与悬空准入**：查 `kubectl describe workload <name>` 与节点空卡直方图。若全局空卡达标却无单域满足，或已准入但 Pod 永久 `Pending`（类 Issue #5243），确认 `TASResidualPodAccounting` 已启并清理或重排零散低优任务腾出整机。
 - [ ] **检查 8：核查跨队列 Fair Sharing 回收停滞**：高优整块作业在低优队列超额借用下长期 `Pending` 时，检索 Kueue 事件与日志中的 `topology-fit`/`quota-shortage` 阻塞及节点 taint 排除记录。同时核查版本是否包含 PR #10193（v0.15.8+）修复（类 Issue #10815），必要时临时下调借用队列 `borrowingLimit` 或定向驱逐同一拓扑块内的借用作业。
@@ -333,12 +333,6 @@ Meta 在 2024 年 8 月配合 ACM SIGCOMM 2024 论文发布的工程报告中披
 - [AI-02｜算力池化与调度｜Gang Scheduling 与多租户配额：Kueue、Volcano、抢占公平性与死锁规避](./02-gang-scheduling-quotas.md)
 - [AI-04｜算力池化与调度｜潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离](./04-train-infer-colocation.md)
 - [AI-10｜在线推理集群｜Prefill 与 Decode 分离部署：PD 池配比算术、KV 传输拥塞与异构卡型分工](./10-prefill-decode-disaggregation.md)
-- [NET-18｜AI 基础设施｜AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)
-- [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)
-- [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)
-- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)
-- [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)
-- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)
 
 ## 参考文献
 

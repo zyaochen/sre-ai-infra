@@ -530,10 +530,6 @@ total_input_tokens=2,037,500, final_ctx=77,500, amplification=26.29x
 
 - [AI-22｜索引｜AI 基础设施可靠性算术速查：池化、ETTR、KV 显存与成本公式](./22-ai-arithmetic.md)：`tools/arith.py` 全部 28 条公式的推导、边界与参数评审清单。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：全书试点样板篇，展开 KV 池算术与 RECOMPUTE 亚稳态。
-- [CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](https://zyaochen.github.io/sre-control/21-control-runbook-index/)：通用控制论视角的重试放大、全局推送与互锁案例库。
-- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：GPU 硬件失效率与备机比例底层统计。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：流式分位埋点与 Agent 长链路 Trace 规范。
-- [SRE-23｜AI 时代｜AI 基础设施的可靠性：GPU 集群、训练作业、推理服务](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/) 与 [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：系列总论导引与通用 Runbook 索引。
 
 ## 参考文献
 

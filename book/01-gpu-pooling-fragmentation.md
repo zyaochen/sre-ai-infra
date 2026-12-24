@@ -10,7 +10,7 @@
 - **低占空比下 MPS 突发延迟远优于时间片，过载后会撞上上下文与 L2 拐点**：单卡 H100 80GB（80.0 GiB 预算基数）示意模型中，单副本 8.0 ms（20% SM）并跑 $`N=4\text{–}8`$ 副本时，MPS 突发 P99 为 9.1–16.5 ms，较 Time-Slicing（35.8–71.8 ms）压低 3.9–4.3 倍。$`N=12`$ 时 MPS 还可省 6.85 GiB 静态上下文显存；但超过 $`N=6`$（峰值 514.1 req/s）后，SM 饱和与 L2 竞争令吞吐回落[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[11]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
 - **默认打散在 12.5% 分配率即清零 8 卡容量，治理靠装箱、FGD 与分池**：64 节点 × 8 卡（512 卡）集群中，放入 64 个 1 卡任务（12.5% 分配、448 空卡）时，`LeastAllocated`（Spread）就将 8 卡容量清零（$`F_8 = 100.0\%`$）。37.5% 分配率（192 卡占、320 空卡）下，`MostAllocated`（Bin-packing）保住全部 40 个整机槽（$`F_8 = 0.0\%`$），Random 仅余 8.3 个（$`F_8 = 79.3\%`$）。动态仿真中，独立整机池配合装箱将 8 卡排队缩短 8.7 倍；FGD 在 6,200+ 卡生产评估中将未分配 GPU 最多压低 49%，盘活 290 张卡[[4]](https://www.usenix.org/conference/atc23/presentation/weng)。
 
-本篇首次展开全书「算力与拓扑」维度，并贯通其余三轴。算力与拓扑建立从单卡 7×8 MIG 切片、MPS/时间片到 512 卡装箱的定量链条，机内硬件物理拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，驱动与设备插件见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)。时延与显存量化上下文静态开销与切换延迟（衔接 [AI-09](./09-inference-queueing-kv-memory.md)），正确性与韧性厘清 Xid 94/95、MPS `FAULT` 传染与 MIG 驱动重配漏洞，效能与经济性揭示不可调度空卡对单位成本的隐性吞噬（见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-02](./02-gang-scheduling-quotas.md) 讲 Gang Scheduling 与配额，[AI-03](./03-topology-aware-placement.md) 讲跨机拓扑，[AI-04](./04-train-infer-colocation.md) 讲训推混部。
+本篇首次展开全书「算力与拓扑」维度，并贯通其余三轴。算力与拓扑建立从单卡 7×8 MIG 切片、MPS/时间片到 512 卡装箱的定量链条，机内硬件物理拓扑见 SYS-18，驱动与设备插件见 SYS-20。时延与显存量化上下文静态开销与切换延迟（衔接 [AI-09](./09-inference-queueing-kv-memory.md)），正确性与韧性厘清 Xid 94/95、MPS `FAULT` 传染与 MIG 驱动重配漏洞，效能与经济性揭示不可调度空卡对单位成本的隐性吞噬（见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-02](./02-gang-scheduling-quotas.md) 讲 Gang Scheduling 与配额，[AI-03](./03-topology-aware-placement.md) 讲跨机拓扑，[AI-04](./04-train-infer-colocation.md) 讲训推混部。
 
 ![算力池化决定四层隔离边界与碎片上限](assets/01-gpu-pooling-fragmentation/fig-01.svg)
 
@@ -35,7 +35,7 @@
 2. **多租户训练集群的在用均值同样受拓扑制约**：Jeon 等人（ATC '19）在微软 Philly 集群两月追踪中测得在用 GPU 硬件均值仅 52%。多卡作业为缩减排队被迫跨机分散部署时，同步通信开销会进一步拖低利用率[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)。
 3. **LLM 研发周期的非计算空窗**：Hu 等人（NSDI '24）对 Acme 集群六个月 LLM 轨迹分析表明，以 7B 模型运行 HumanEval 评测为例，进入 GPU 推理前的模型加载与数据预处理阶段耗时超 1 分钟，占总评测时长的 29.5%，另有 19.0% 用于 CPU 侧代码正确性测试，期间占用的整卡处于空等状态[[3]](https://www.usenix.org/conference/nsdi24/presentation/hu)。
 
-结合在线推理 Decode 阶段天生卡在 HBM 带宽斜坡（[AI-09](./09-inference-queueing-kv-memory.md)），只要集群承载小模型推理、评测与交互式开发，整卡独占必然沉淀过半算力。节点监控如何区分名义分配率与真实 `DCGM_FI_PROF_SM_ACTIVE` 见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)。
+结合在线推理 Decode 阶段天生卡在 HBM 带宽斜坡（[AI-09](./09-inference-queueing-kv-memory.md)），只要集群承载小模型推理、评测与交互式开发，整卡独占必然沉淀过半算力。节点监控如何区分名义分配率与真实 `DCGM_FI_PROF_SM_ACTIVE` 见 OBS-18。
 
 ### 1.2 四条池化路线的能力边界：整卡、MIG、MPS 与 Time-Slicing
 
@@ -58,7 +58,7 @@
 
 决定共享技术能否进入核心在线池的硬标尺，是单租户异常时的爆炸半径：
 
-- **MIG 硬件切片（Xid 94 隔断 vs Xid 95 整卡重置）**：每个 GPU Instance（GI）独占物理 SM、HBM、内存控制器与 L2 分区[[5]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)。从 A100 起，驱动将硬件错误分为两级[[6]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)。Xid 94（`ROBUST_CHANNEL_CONTAINED_ERROR`）被隔断在故障 GI 内（日志标明 `GPU-I:xx`），仅重启故障实例进程，同卡邻居无感。Xid 95（`ROBUST_CHANNEL_UNCONTAINED_ERROR`）波及同卡多个应用或实例，受影响 GPU 需排空任务后执行 `RESET_GPU` 重置才可恢复；只有不支持在线 GPU Reset 的平台才需重启节点（硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)）。
+- **MIG 硬件切片（Xid 94 隔断 vs Xid 95 整卡重置）**：每个 GPU Instance（GI）独占物理 SM、HBM、内存控制器与 L2 分区[[5]](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/concepts.html)。从 A100 起，驱动将硬件错误分为两级[[6]](https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html)。Xid 94（`ROBUST_CHANNEL_CONTAINED_ERROR`）被隔断在故障 GI 内（日志标明 `GPU-I:xx`），仅重启故障实例进程，同卡邻居无感。Xid 95（`ROBUST_CHANNEL_UNCONTAINED_ERROR`）波及同卡多个应用或实例，受影响 GPU 需排空任务后执行 `RESET_GPU` 重置才可恢复；只有不支持在线 GPU Reset 的平台才需重启节点。
 - **CUDA MPS（广播报错 + `FAULT` 态阻塞恢复）**：尽管客户端拥有独立 GPU 虚拟地址空间，官方明确其错误隔离受限[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[8]](https://docs.nvidia.com/deploy/mps/architecture.html)。单客户端触发不可恢复的 GPU 异常时，服务端会向共享该卡的全部客户端广播报错且不指认肇事者，仅不可恢复内存错误会在服务端日志记录 PID。服务端随即由 `ACTIVE` 跌入 `FAULT` 态，拒绝所有新连接（`CUDA_ERROR_MPS_SERVER_NOT_READY`），直到受波及的旧客户端全部退出才重建上下文恢复[[8]](https://docs.nvidia.com/deploy/mps/architecture.html)。只要 1 个僵尸客户端捕获异常后卡死未退，整张卡就会长期锁死；未经同步强杀活跃客户端又可能令服务端与其他客户端挂起[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)。
 - **Time-Slicing（零显存与故障隔离）**：所有副本共用同一物理 HBM 池，任一 Pod 显存突增或泄漏即连带受波及同卡邻居在下次分配时触发 `CUDA out of memory`，不可恢复 Xid 同样直接波及全卡[[9]](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html)[[12]](https://github.com/NVIDIA/k8s-device-plugin)。
 
@@ -276,10 +276,6 @@ NVIDIA Device Plugin 仍将 `sharing.mps` 标为实验性特性[[12]](https://gi
 - [AI-04｜算力池化与调度｜潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离](./04-train-infer-colocation.md)：潮汐回收与训推混部进一步拉高有效算力占比。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：单推理实例内部 KV Cache 显存池与 HBM 带宽并发上限。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：把碎片率与切分折损折算成单位 Token 现金成本。
-- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：单节点内部 PCIe、NVLink、NUMA 与内核驱动机制。
-- [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)：节点侧设备插件、CDI/DRA 驱动层与 Xid 94/95 自愈。
-- [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：区分分配率与真实 `DCGM_FI_PROF_SM_ACTIVE` 的遥测口径。
-- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：GPU 硬件失效率与 Xid/ECC 统计实证。
 
 ## 参考文献
 
