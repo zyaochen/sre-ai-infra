@@ -10,7 +10,7 @@
 - **异构分工取决于「带宽 × 净余 KV」，低价卡配错 TP 反而更贵**：H200 SXM 与 H100 SXM 算力同为 989 TFLOPS 稠密，但 HBM3e 增至 141 GB（+76%）、带宽升至 4.80 TB/s（+43%）[[4]](https://www.nvidia.com/en-us/data-center/h100/)[[5]](https://www.nvidia.com/en-us/data-center/h200/)。1:2 思考（2K/4K、TPOT ≤ 40 ms）下，H100(TP4) + H200(TP4) 将 Decode 净余 KV 扩至 360.18 GiB、单卡输出提至 1,635.8 tok/s，单百万输出成本从 1.040 降到 0.671 USD（-35.4%）、能耗从 291.2 降至 154.7 Wh；反之 H100(TP4) 配 A100(TP4) 受 2,039 GB/s 带宽制约[[6]](https://www.nvidia.com/en-us/data-center/a100/)成本反涨 18.8% 至 1.236 USD，扩至 A100(TP8)（412.58 GiB、213 并发）才转省 31.7%（0.711 USD）。
 - **异步 RDMA 搬运带来三类独有故障面：早释放覆写、无限等待泄漏与租约过期乱码**：已投递 NIC 的单边 RDMA WRITE/READ 无法撤回，LMSYS 于 2026 年 10 月披露 SGLang 中止竞态并在 v0.5.21 默认开启 Deferred KVCache Release[[7]](https://www.lmsys.org/blog/2026-10-26-cf-security)。vLLM 0.16.0 Issue #35943 暴露 Mooncake D 端缺少超时赋值致 `WAITING_FOR_REMOTE_KVS` 永久滞留[[8]](https://github.com/vllm-project/vllm/issues/35943)，1% 失败率 18.7 分钟即可打满 80% HBM。Dynamo Issue #19329 与 #17757 则记录了 Decode 预处理超过 30 s 租约引发旧 KV 乱码与失败预填充悬空交接[[9]](https://github.com/ai-dynamo/dynamo/issues/19329)[[10]](https://github.com/ai-dynamo/dynamo/issues/17757)。
 
-本篇承接 [AI-09](./09-inference-queueing-kv-memory.md)，把「时延与显存」推进到跨池数据面，并贯通其余三轴：算力与拓扑展开不对称 TP/EP 与轨道对齐 400G 互联（协议见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)、[NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）；正确性与韧性剖析单边 RDMA 生命周期、租约续期与降级回合设；效能与经济性给出多代卡单位输出成本与能耗算术（全局成本见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用，[AI-12](./12-model-weight-distribution-scaling.md) 讲双池扩缩，[AI-17](./17-multimodal-serving-pipelines.md) 扩展至多模态 EPD 流水线。
+本篇承接 [AI-09](./09-inference-queueing-kv-memory.md)，把「时延与显存」推进到跨池数据面，并贯通其余三轴：算力与拓扑展开不对称 TP/EP 与轨道对齐 400G 互联；正确性与韧性剖析单边 RDMA 生命周期、租约续期与降级回合设；效能与经济性给出多代卡单位输出成本与能耗算术（全局成本见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用，[AI-12](./12-model-weight-distribution-scaling.md) 讲双池扩缩，[AI-17](./17-multimodal-serving-pipelines.md) 扩展至多模态 EPD 流水线。
 
 ![PD 分离把算力、带宽与 KV 传输拆成三条控制环](assets/10-prefill-decode-disaggregation/fig-01.svg)
 
@@ -160,7 +160,7 @@ $$\text{TTFT}_{\text{pipe}} = \max\!\left(T_{\text{pf}} + \frac{T_{\text{xfer}}^
 
 ### 3.3 多对一 Incast 拥塞、PFC 暂停帧与传输扇入控制
 
-运维最易陷入「均值带宽误判」：1 台 4×H100 Prefill 在 80% 稳态下处理 4K（10,732 tok/s）出向仅 28.1 Gbps，处理 16K（9,718 tok/s）更仅 25.5 Gbps。但实际传输属于毫秒级 400G 线速喷射；一旦 $`M`$ 个 Prefill 在同窗口把各自 5.00 GiB KV 灌向同一台 Decode 的单张 400G NIC，交换机浅缓冲会立刻溢出并发出 RoCEv2 PFC 暂停帧，触发多对一 Incast 拥塞（协议与交换机调优见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/) 与 [NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)）。`calc/10.py`（1×400G 有效 42.50 GB/s，含 PFC 衰减）实算如下：
+运维最易陷入「均值带宽误判」：1 台 4×H100 Prefill 在 80% 稳态下处理 4K（10,732 tok/s）出向仅 28.1 Gbps，处理 16K（9,718 tok/s）更仅 25.5 Gbps。但实际传输属于毫秒级 400G 线速喷射；一旦 $`M`$ 个 Prefill 在同窗口把各自 5.00 GiB KV 灌向同一台 Decode 的单张 400G NIC，交换机浅缓冲会立刻溢出并发出 RoCEv2 PFC 暂停帧，触发多对一 Incast 拥塞。`calc/10.py`（1×400G 有效 42.50 GB/s，含 PFC 衰减）实算如下：
 
 | 并发扇入 $`M`$ | RoCEv2/PFC 衰减 | 单流带宽 (GB/s) | 16K 传输耗时 (ms) | 端到端 TTFT (ms) | 相对 $`M=1`$ |
 |---:|---:|---:|---:|---:|---:|
@@ -274,9 +274,9 @@ SGLang 经多项 PR 完成端到端回收：PR #27372 由 Decode 向全部 Prefi
 以下 12 条检查项以 64×H100 跑 Llama 3.1 70B BF16 及 vLLM / SGLang PD 部署为基线；换模型或卡型前先运行 `python3 calc/10.py`（收口后亦可通过 `python3 tools/arith.py` 调用）重算配比与传输预算。
 
 - [ ] **1. 立项前核验双 SLO 拐点**：运行 `python3 calc/10.py` 代入目标 TTFT/ITL 与长度分布。中等/宽松 SLO 下 PD 相对合设低于 1.0×（如 16K/1K 在 1.6 s / 28 ms 下仅 0.87×），或小于 16 卡短提示集群，拦截拆池并沿用 [AI-09](./09-inference-queueing-kv-memory.md) 合设方案。
-- [ ] **2. 核对跨节点物理带宽与轨道绑定**：执行 `ibstat` / `rdma link show` 与 `nvidia-smi topo -m`，确认至少 1×400G（推荐轨道对齐 4×400G 或 NVLink 域直连）。若探测降速至 100G/25G（16K 串行分别达 538.9 ms 与 2,149.5 ms）或跨 NUMA 走 PCIe，先修拓扑再放量（[SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。
+- [ ] **2. 核对跨节点物理带宽与轨道绑定**：执行 `ibstat` / `rdma link show` 与 `nvidia-smi topo -m`，确认至少 1×400G（推荐轨道对齐 4×400G 或 NVLink 域直连）。若探测降速至 100G/25G（16K 串行分别达 538.9 ms 与 2,149.5 ms）或跨 NUMA 走 PCIe，先修拓扑再放量。
 - [ ] **3. 监测 P/D 水位剪刀差以捕获配比漂移**：对比 Prefill 排队/算力占比与 Decode `vllm:kv_cache_usage_perc`。连续 5 分钟出现一侧 > 85% 且另一侧 < 55%（典型 2× 漂移，静态损约 25%），触发 Flex 弹性池切换角色（P 满转 P、D 满转 D）并保留 10 分钟滞回。
-- [ ] **4. 监控 KV 传输 P99 与 Incast 扇入**：PromQL 查询 `vllm:nixl_xfer_time_seconds_bucket` 或 `vllm:mooncake_xfer_time_seconds` 的 2 分钟 P99，并联动交换机 PFC 暂停帧计数（[OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）。400G 上 16K 传输 P99 超 200 ms 时，将路由器单 Decode 最大入向扇入压至 $`M \le 2`$。SGLang 侧同步收敛 `SGLANG_DISAGGREGATION_QUEUE_SIZE`（默认 4）与 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`，超长上下文可按需设置正值 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES`。
+- [ ] **4. 监控 KV 传输 P99 与 Incast 扇入**：PromQL 查询 `vllm:nixl_xfer_time_seconds_bucket` 或 `vllm:mooncake_xfer_time_seconds` 的 2 分钟 P99，并联动交换机 PFC 暂停帧计数。400G 上 16K 传输 P99 超 200 ms 时，将路由器单 Decode 最大入向扇入压至 $`M \le 2`$。SGLang 侧同步收敛 `SGLANG_DISAGGREGATION_QUEUE_SIZE`（默认 4）与 `SGLANG_DISAGGREGATION_THREAD_POOL_SIZE`，超长上下文可按需设置正值 `SGLANG_MOONCAKE_MAX_TRANSFER_BATCH_INDICES`。
 - [ ] **5. 排查传输失败与 Decode 等待态泄漏**：PromQL 查 `rate(vllm:nixl_num_failed_transfers[1m])`、`vllm:mooncake_num_failed_transfers` 与 `vllm:mooncake_num_failed_recvs`。若失败率持续 > 0.5% 超 3 分钟，或出现「活跃生成减少、KV 占用单调攀升」背离（vLLM #35943），立即摘流重启受影响 Decode 实例止损并核对 D 端超时回收补丁。
 - [ ] **6. 监控 NIXL/Mooncake KV 租约过期计数**：PromQL 查 5 分钟窗口内 `vllm:nixl_num_kv_expired_reqs`、`vllm:nixl_num_declined_expired_reads`、`vllm:nixl_num_notifications_after_expiry` 与 `vllm:mooncake_num_kv_expired_reqs` 速率。持续非零说明 Decode 排队或预处理超过 `kv_lease_duration`（默认 30 s）：优先排查入口阻塞（尤其多模态视频解码，见 Dynamo #19329），其次 P/D 同步调大 `kv_lease_duration`（如 60 s）。
 - [ ] **7. 审计 `kv_load_failure_policy` 与失败交接校验**：检查 `--kv-transfer-config`，保持 `kv_load_failure_policy="fail"` 而非 `"recompute"`（防 D 端重算 Prefill 推高 ITL）。Dynamo 编排层须校验 Prefill 响应 `finish_reason == "length"`（对应 vLLM 的 `FINISHED_LENGTH_CAPPED`）后再广播 `do_remote_prefill=true`（规避 #17757）。
@@ -284,7 +284,7 @@ SGLang 经多项 PR 完成端到端回收：PR #27372 由 Decode 向全部 Prefi
 - [ ] **9. 检查延迟槽位预留与 Bootstrap 超时**：SGLang Mooncake 在满足约束时启用 `--disaggregation-decode-allocation-policy prefill_complete`；vLLM Mooncake 大宿主机段启动报注册超时时，调大 `VLLM_MOONCAKE_CONNECTOR_TIMEOUT`（默认 30.0 s）并查 `VLLM_MOONCAKE_BOOTSTRAP_PORT`（默认 8998）连通性。
 - [ ] **10. 审计异构卡型 TP 与 GPU Staging Buffer**：异构上线前跑 `python3 calc/10.py` 核对单百万输出成本，规避「A100 TP4 反贵 18.8%」与「H200 TP2 净余缩水」；跨 TP 时校验 GQA KV 头整除性并在 SGLang Mooncake 启用 GPU Staging Buffer。
 - [ ] **11. 演练 RDMA 断链降级回合设熔断**：跨机 RDMA 失败率 > 5% 持续 2 分钟时，由网关切流至备用 Chunked Prefill 合设池或将同构 Flex 池切回本地合设，以短时放宽 ITL 保住可用性，避免失败重试诱发显存泄漏。
-- [ ] **12. 对账五段单请求 Trace 埋点**：对照 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) 校验同一 `request_id` 贯通「Prefill 排队 / Prefill 计算 / KV 传输 / Decode 排队 / 首 Token 生成」五段时间戳，防止把网络 Incast 误判为 GPU 算力不足。
+- [ ] **12. 对账五段单请求 Trace 埋点**：对照 OBS-19 校验同一 `request_id` 贯通「Prefill 排队 / Prefill 计算 / KV 传输 / Decode 排队 / 首 Token 生成」五段时间戳，防止把网络 Incast 误判为 GPU 算力不足。
 
 ## 延伸阅读
 
@@ -293,11 +293,6 @@ SGLang 经多项 PR 完成端到端回收：PR #27372 由 Decode 向全部 Prefi
 - [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：双池独立扩缩、Flex 角色切换滞回与权重加载加速。
 - [AI-17｜Agent 与 AI 经济性｜多模态与扩散模型推理运维：视觉编码器、视频/图像长任务队列与异构流水线背压](./17-multimodal-serving-pipelines.md)：含视觉编码器的 EPD 三段分离与视频解码背压治理。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：结合折旧、电力与多代卡拐点的单位经济学拆解。
-- [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)：RoCEv2 Incast、PFC 暂停帧与轨道拓扑协议层详解。
-- [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)：PD 分离 KV 传输网络的 Fabric 规划与排障。
-- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：机内 NVLink、PCIe 与 NIC 亲和拓扑。
-- [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：毫秒级 PFC 微突发与 RDMA 拥塞遥测。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：跨 P/D 节点的五段延迟 Trace 口径。
 
 ## 参考文献
 

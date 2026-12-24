@@ -10,7 +10,7 @@
 - **重启加载卡在关键路径，单副本读加树状广播把读风暴压低 95.6%**：1,024 节点加载 4 TiB 检查点时，DP=16 朴素直读（总读 64 TiB）叠 50% 并发折损在 200 GB/s 存储上耗时 703.7 s（总 $`R=823.7\text{ s}`$）。这会把 `MTBI = 1 h` 的 ETTR 压至 75.75%（20 min 跌至 43.98%）。采用 MegaScale（NSDI '24）单副本读取加集群高速广播[[8]](https://arxiv.org/abs/2402.15627)，4 跳 400G RDMA 流水线广播仅 3.2 s，200 GB/s 加载压至 30.7 s（ETTR 91.32%），1 TB/s 压至 8.7 s（ETTR 91.88%）。
 - **异步化完成后瓶颈迁移，故障率与重启耗时取代写盘成为主导**：8,192 GPU 同步基线（ETTR 78.38%）下检查点阻塞 $`\delta`$ 恶化 2 倍冲击 -11.57 pp；异步基线（95.27%）下 $`\delta \times 2`$ 仅损 -0.64 pp，头号与次要瓶颈转为故障率 $`\lambda`$（-3.91 pp）与重启 $`R`$（-2.61 pp）。五阶段演进（`MTBI = 1 h`、200 GB/s）将总损耗 40.12%（ETTR 59.88%）压低至 6.54%（ETTR 93.46%），年化有效算力从 42.97M 增至 67.07M GPU·h。
 
-本篇将全书四个核心维度落到大规模训练的状态持久化与恢复编排层：算力与拓扑量化保存周期、后台争抢与 DP 重切分对 ETTR 的约束（故障检测与热备见 [AI-05](./05-distributed-training-fault-tolerance.md)，慢卡见 [AI-06](./06-stragglers-silent-corruption.md)）；时延与显存核算 D2H 暂存、6.6× 主机内存水线与跨线程释放滞留；正确性与韧性剖析 `async_save` 并发损坏、原子提交与多版本回滚；效能与经济性以年化有效 GPU·h 评估升级回报。跨书边界：单机 I/O 栈、GDS 与并行文件系统内部见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，步级控制环见 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)，对象存储纠删码见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)，硬件失效率见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)；本篇专注集群级编排、最优周期数学、恢复风暴抑制与 ETTR 优化。
+本篇将全书四个核心维度落到大规模训练的状态持久化与恢复编排层：算力与拓扑量化保存周期、后台争抢与 DP 重切分对 ETTR 的约束（故障检测与热备见 [AI-05](./05-distributed-training-fault-tolerance.md)，慢卡见 [AI-06](./06-stragglers-silent-corruption.md)）；时延与显存核算 D2H 暂存、6.6× 主机内存水线与跨线程释放滞留；正确性与韧性剖析 `async_save` 并发损坏、原子提交与多版本回滚；效能与经济性以年化有效 GPU·h 评估升级回报。跨书边界：单机 I/O 栈、GDS 与并行文件系统内部见 SYS-19，步级控制环见 CTL-19，对象存储纠删码见 DATA-18，硬件失效率见 FAC-18；本篇专注集群级编排、最优周期数学、恢复风暴抑制与 ETTR 优化。
 
 ![同步写叠恢复风暴，吃掉千卡作业四成有效算力](assets/07-checkpoint-orchestration-ettr/fig-01.svg)
 
@@ -166,7 +166,7 @@ def maybe_async_checkpoint(step, state_dict, ckpt_root, target_s=150.0):
 
 - **Tier-1（本机 Pinned DRAM / Ramdisk / NVMe）**：承接 GPU 0.78–2 s D2H 暂存，延迟与集群规模解耦。
 - **Tier-2（集群对等节点内存/SSD 复制）**：GEMINI（ACM SOSP '23）用近最优对等放置与网络流量交错调度将检查点存于对等主机 CPU 内存，实现超 13 倍故障恢复加速[[6]](https://www.amazon.science/publications/gemini-fast-failure-recovery-in-distributed-training-with-in-memory-checkpoints)。工程上，NVIDIA NVRx `LocalCheckpointManager` 支持本地 SSD/内存盘加跨机对等复制，重启时以 `find_latest` 定位最新完整版本并补齐缺失分片[[15]](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/usage_guide.html)；Google GKE Multi-Tier Checkpointing（需 GKE `1.32.4-gke.1415000`+）由节点 Replicator 与 CSI 内存盘串联本机 RAM、对等节点与 Cloud Storage，应用通过 `replicator.yaml` 动态控制备份节奏[[7]](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/machine-learning/training/multi-tier-checkpointing)。
-- **Tier-3（并行文件系统 / 对象存储）**：以 15–30 min 粗粒度异步归档，备用保障整机柜掉电、多机关联故障与训练后评测（存储引擎见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/) 与 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）。
+- **Tier-3（并行文件系统 / 对象存储）**：以 15–30 min 粗粒度异步归档，备用保障整机柜掉电、多机关联故障与训练后评测。
 
 ![分层检查点把高频暂存与远端备用保障拆成三条独立路径](assets/07-checkpoint-orchestration-ettr/fig-05.svg)
 
@@ -241,7 +241,7 @@ Llama 3 16,384 卡集群虽配有 2 TB/s 持续、7 TB/s 峰值存储织网，�
 
 ### 3.3 单副本读取、RDMA 树状广播与全分片拓扑缓解
 
-训练节点内部配有远超外部存储网的 400 Gbps RDMA 计算织网（见 [NET-18](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)），恢复风暴治理的核心是用集群内高速计算网承接扇出复制。MegaScale（Jiang 等人，USENIX NSDI '24 第 4.4 节）在每个共享状态分片的 DP 组内仅指定 1 名 Worker 读 HDFS，使存储读负载按副本数线性下降，再由该 Worker 向组内其余节点广播[[8]](https://arxiv.org/abs/2402.15627)；Google Orbax 亦提供同源单副本恢复，流式分块广播以防 HBM OOM。
+训练节点内部配有远超外部存储网的 400 Gbps RDMA 计算织网，恢复风暴治理的核心是用集群内高速计算网承接扇出复制。MegaScale（Jiang 等人，USENIX NSDI '24 第 4.4 节）在每个共享状态分片的 DP 组内仅指定 1 名 Worker 读 HDFS，使存储读负载按副本数线性下降，再由该 Worker 向组内其余节点广播[[8]](https://arxiv.org/abs/2402.15627)；Google Orbax 亦提供同源单副本恢复，流式分块广播以防 HBM OOM。
 
 在算例 2 的 C1 中，仅 64 台主读节点访问共享存储（元数据并发降 16 倍、有效利用率维持 $`\eta=0.80`$），每节点读 64.0 GiB（68.72 GB），200 GB/s 存储读取 4,398.05 GB 仅需 27.5 s（精确 27.49 s，1 TB/s 下 5.5 s）。随后 16 个 DP 副本组经 4 跳（$`\log_2 16 = 4`$）400G RDMA（有效 40 GB/s）以 64 MiB 流水线分块广播：
 
@@ -250,7 +250,7 @@ $$T_{\text{bcast,pipe}} = \frac{68.72}{40.0} + (4 - 1)\frac{0.064 \times 1.0737}
 即便非流水线 4 跳串行树广播也仅 6.87 s。合并读取与流水线广播（约 3.2 s），200 GB/s 总加载 30.7 s，1 TB/s 仅 8.7 s。按并行拓扑分流治理：
 - **3D 并行 / HSDP（有 DP 冗余）**：单副本读加 RDMA 树广播，并由 Rank 0 单点读 `.metadata` 后广播，消除 8,192 进程同开一文件的 MDS 热点。
 - **全群 ZeRO-3 / FSDP（无 DP 冗余）**：单机故障重启时由 1,023 台健康节点直接校验并复用本地 NVMe/RAM 分片，仅新替补节点拉取 4–64 GiB 缺失分片，逼近 D1 的 2.7 s（精确 2.72 s）热恢复；全群冷启动则按机柜分批错峰 `open()`。
-- **读风暴快筛口径**：出口带宽打满且总读量远超单份体积属 DP 重复读；出口带宽低于标称 30% 且 MDS 队列高企属元数据惊群；Rank 加载 P50 15 s 而 P99 180 s 属单 OST 或 NIC 掉队（见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/) 与 [AI-06](./06-stragglers-silent-corruption.md)）。
+- **读风暴快筛口径**：出口带宽打满且总读量远超单份体积属 DP 重复读；出口带宽低于标称 30% 且 MDS 队列高企属元数据惊群；Rank 加载 P50 15 s 而 P99 180 s 属单 OST 或 NIC 掉队（见 SYS-19 与 [AI-06](./06-stragglers-silent-corruption.md)）。
 
 ![单副本读加四跳 RDMA 广播，避免千节点打垮元数据](assets/07-checkpoint-orchestration-ettr/fig-07.svg)
 
@@ -373,11 +373,6 @@ Meta AI 在 OPT-175B 论文中完整披露了在 992 张 80 GB A100 GPU 上历�
 - [AI-05｜大规模训练运维｜大规模分布式训练容错：NCCL 挂起、弹性重配置、健康预检与坏卡自动隔离](./05-distributed-training-fault-tolerance.md)：串联 MTBI 算术、热备池排队等待与坏卡自愈控制面，对应 ETTR 公式里的故障率 $`\lambda`$ 与队列等待 $`Q`$。
 - [AI-06｜大规模训练运维｜掉队节点、降频与静默数据损坏：木桶效应放大、SDC 检出与在线巡检](./06-stragglers-silent-corruption.md)：慢卡拖长单步时间 $`t_{\text{step}}`$ 与加载尾延迟，以及静默损坏如何倒逼多版本检查点回滚。
 - [AI-08｜大规模训练运维｜训练数据供给与后训练编排：DataLoader 饥饿、RLHF/RLVR 异步生成-训练耦合与长尾步](./08-training-data-pipeline-posttrain.md)：承接 Resumable DataLoader 状态一致性与后训练异步架构中的权重同步与状态持久化。
-- [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：单机 Linux 存储栈、GPUDirect Storage（GDS）PCIe P2P 零拷贝与 Lustre/`3FS` 并行文件系统内部工程。
-- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：从反馈控制环视角剖析步级控制、Young-Daly 自适应调整与自动重启熔断预算。
-- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：万卡集群硬件故障分布、器件失效率与机房物理层 RMA 周期。
-- [DATA-18｜AI 数据基础设施｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：Tier-3 远端对象存储前缀限流、元数据扩展性与缓存预热架构。
-- [NET-18｜AI 基础设施｜AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)：支撑单副本树状广播与对等内存复制的 RDMA 集合通信平面特征。
 
 ## 参考文献
 

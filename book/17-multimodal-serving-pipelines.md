@@ -10,7 +10,7 @@
 - **长任务同步超时加未排空中止，会把 GPU 烧成僵尸计算**：15 s 文生图（8 卡容量 0.533 req/s）挂 30 s 同步网关时，0.55 req/s 下超时率跳至 89.1%、僵尸 GPU 占比 89.1%、Goodput 跌至 0.059 req/s；90 s 视频挂 60 s 网关恒定 100.0% 超时。切换 HTTP 202 异步队列、派发前排空中止（对应 vLLM-Omni #11852[[13]](https://github.com/vllm-project/vllm-omni/issues/11852)）与弹性池（8→12 卡），可在 0.65 req/s 守住 0.0% 超时与 0.654 req/s Goodput。
 - **三级异构流水线按木桶定上限，欠配下游数分钟内 OOM**：目标 1.20 req/s 的扩散三级流水线（0.25 s → 12.0 s → 1.50 s），全 H100 混部需 21 卡（USD 73.50/hr）；欠配为 `2:18:1` 会锁死在 0.667 req/s（约 0.67 req/s），无背压下 32 GiB 缓冲在 16.0 min（64 MiB 图）或 2.0 min（512 MiB 视频）内 OOM。补齐为 `2:18:3` 并设在途背压后，上限达 1.500 req/s，成本降至 USD 66.90/hr（省 9.0%，约 9%）。阶段 3 单级限 8 条在途；单组 Triton Ensemble 因 `max_inflight_requests` 对每步统一生效，须设不低于 18（如 24）以免饿死 18 张 H100[[14]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/ensemble_models.html)。
 
-本篇将全书四维延伸至多模态与扩散管线：「时延与显存」扩展 [AI-09](./09-inference-queueing-kv-memory.md) 至视觉 Token、ViT 二次注意力与 CFG 激活；「算力与拓扑」覆盖 EPD、CFG/USP 与异构配比（节点见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；「正确性与韧性」拆解缓存失步、事件循环阻塞与中止竞态；「效能与经济性」以异步 Goodput、NIRVANA 缓存与分池衔接 [AI-18](./18-agent-runtime-reliability.md) 和 [AI-19](./19-ai-finops-unit-economics.md)。
+本篇将全书四维延伸至多模态与扩散管线：「时延与显存」扩展 [AI-09](./09-inference-queueing-kv-memory.md) 至视觉 Token、ViT 二次注意力与 CFG 激活；「算力与拓扑」覆盖 EPD、CFG/USP 与异构配比；「正确性与韧性」拆解缓存失步、事件循环阻塞与中止竞态；「效能与经济性」以异步 Goodput、NIRVANA 缓存与分池衔接 [AI-18](./18-agent-runtime-reliability.md) 和 [AI-19](./19-ai-finops-unit-economics.md)。
 
 ![多模态与扩散推理把前端解码、编码器和后处理变成新瓶颈](assets/17-multimodal-serving-pipelines/fig-01.svg)
 
@@ -86,7 +86,7 @@ $$\text{FLOPs}_{\text{ViT}}(P) = 2 N_{\text{ViT}} P + 4 L_{\text{ViT}} d_{\text{
 
 客户端通过 OpenAI Vision 格式传入远程图像或视频 URL 时，推理服务器被迫充当 HTTP 下载客户端与媒体转码节点，立刻引入三类风险：
 
-1. **SSRF 与重定向穿透**：未受控 URL 拉取允许探测容器私网元数据或借 302 跳转绕过白名单。vLLM 文档建议配 `--allowed-media-domains` 白名单、`VLLM_MEDIA_URL_ALLOW_REDIRECTS=0` 禁重定向、本地读取经 `--allowed-local-media-path` 沙箱化[[4]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。更稳妥的做法由前置媒体网关在独立 DMZ 池完成下载与转码，再经对象存储私网地址或预签名 URI（[DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）交推理层。
+1. **SSRF 与重定向穿透**：未受控 URL 拉取允许探测容器私网元数据或借 302 跳转绕过白名单。vLLM 文档建议配 `--allowed-media-domains` 白名单、`VLLM_MEDIA_URL_ALLOW_REDIRECTS=0` 禁重定向、本地读取经 `--allowed-local-media-path` 沙箱化[[4]](https://docs.vllm.ai/en/stable/features/multimodal_inputs/)。更稳妥的做法由前置媒体网关在独立 DMZ 池完成下载与转码，再经对象存储私网地址或预签名 URI交推理层。
 2. **单进程异步事件循环被 CPU 解码锁死**：Pillow / OpenCV / Hugging Face `ImageProcessor` 的解码与缩放均为 CPU 同步操作。在 `asyncio` 事件循环线程内直接调用会令多图并发在进入 `EngineCore` 前串行堵死并阻塞心跳（第 5.2 节 vLLM #49317 / PR #49608）。上线前用 `--limit-mm-per-prompt`（如 `image=4,video=1`）封顶单请求媒体数，并用 `--api-server-count` 扩展预处理进程。
 3. **视频帧解码打满 CPU 配额与跨池重解码风险**：1 条 1080p 30 fps、60 s 视频抽 32–64 帧，在 4–8 核容器下软件解码即耗数百毫秒至数秒。vLLM 2026 年 EPD 演进引入 GPU 硬件 NVDEC 视频解码路径[[9]](https://vllm.ai/blog/2026-11-11-encoder-disaggregation-epd)，并以元数据透传（metadata-only）避免编码与预填充/解码节点重复解码。PD 分离下 Decode 端重跑视频解码还会超出 NIXL 默认 30 s KV 租约造成乱码（完整复盘见 [AI-10](./10-prefill-decode-disaggregation.md) 第 5.3 节 NVIDIA Dynamo #19329），因此媒体解码与视觉编码必须只执行一次。
 
@@ -182,7 +182,7 @@ Ho & Salimans（2022）的 Classifier-Free Guidance（CFG）在每一步同时�
 仿真结论清晰明确：
 
 1. **同步 HTTP 只有 15 s 排队缓冲，过载 3% 即坍塌**：T2I 在 $`\lambda = 0.48\text{ req/s}`$（90% 利用率）时超时 7.7%；升至 0.55 req/s（仅超 8 卡容量 3.1%），排队 P95 跳至 89.5 s，超时与僵尸 GPU 均升至 89.1%，Goodput 跌至 0.059 req/s；0.65 req/s 时归零。T2V 在 60 s 网关恒定 100.0% 失败，120 s 网关在 0.042 req/s 仍有 63.1% 超时与 63.2% 僵尸浪费。
-2. **异步约定配步级回调是稳态解**：入口落持久化队列即返 `HTTP 202` 与 `job_id`，再经 SSE、WebSocket 或 gRPC 双向流推送步级进度。Triton Decoupled 模型在 C API 中用 `TRITONSERVER_RESPONSE_COMPLETE_FINAL` 标志、在流式 gRPC 中用 `triton_final_response` 参数标定完结[[22]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。8 卡异步加有界准入（超 SLA 返 429，见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）可在 0.55–0.65 req/s 守住 0.533 req/s 的满载上限；弹性池（8→12 卡）在 0.65 req/s 达 0.654 req/s、排队 P95 5.9 s、0.0% 超时。
+2. **异步约定配步级回调是稳态解**：入口落持久化队列即返 `HTTP 202` 与 `job_id`，再经 SSE、WebSocket 或 gRPC 双向流推送步级进度。Triton Decoupled 模型在 C API 中用 `TRITONSERVER_RESPONSE_COMPLETE_FINAL` 标志、在流式 gRPC 中用 `triton_final_response` 参数标定完结[[22]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/decoupled_models.html)。8 卡异步加有界准入可在 0.55–0.65 req/s 守住 0.533 req/s 的满载上限；弹性池（8→12 卡）在 0.65 req/s 达 0.654 req/s、排队 P95 5.9 s、0.0% 超时。
 3. **双优先级队列吸收潮汐**：拆出高优 Fast 队列（严格 SLA 与热池）与低优 Relax 队列（填充空闲与 Spot GPU，见 [AI-04](./04-train-infer-colocation.md)），兼顾体验与利用率。
 
 ## 第 4 章 · 三级异构流水线隔离、背压与最优副本配比
@@ -195,13 +195,13 @@ Ho & Salimans（2022）的 Classifier-Free Guidance（CFG）在每一步同时�
 
 - **阶段 1（媒体预处理与文本编码）**：下载参考媒体、CPU 缩放抽帧、运行 T5-XXL / CLIP 文本编码器。耗时短（约 0.25 s），吃 CPU、网络带宽与 7–10 GiB 静态权重显存，适合 L4/A10G 或高核 CPU 节点。
 - **阶段 2（DiT 多步去噪主干）**：耗时最长（图像 10–15 s，视频 60–120 s），纯 BF16/FP8 Tensor Core 算力密集，依赖 H100/H200 及机内 NVLink 跑 CFG/USP 并行。混部不仅占掉 7.75 GiB 辅权重显存，还令每张 H100 在每单里空等 1.75 s 非主干工作。
-- **阶段 3（VAE 解码、转码与对象存储写入）**：将潜变量还原为高清像素或 48 帧视频，完成 PNG/H.264 编码并上传对象存储（见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）。耗时中等（约 1.50 s），存在高分辨率显存尖峰（常需 Tiled VAE）与编码 CPU/I/O 开销，适合独立 L4/A10G + CPU 池。
+- **阶段 3（VAE 解码、转码与对象存储写入）**：将潜变量还原为高清像素或 48 帧视频，完成 PNG/H.264 编码并上传对象存储。耗时中等（约 1.50 s），存在高分辨率显存尖峰（常需 Tiled VAE）与编码 CPU/I/O 开销，适合独立 L4/A10G + CPU 池。
 
 ![三级异构流水线按 2:18:3 配比，把 H100 完整留给 DiT 主干](assets/17-multimodal-serving-pipelines/fig-07.svg)
 
 ### 4.2 算例 3：吞吐木桶、无背压 OOM 倒计时与最优副本配比
 
-设三级单副本服务时间与示意小时单价为：阶段 1 $`t_1 = 0.25\text{ s}`$（$`\mu_1 = 4.000\text{ req/s}`$，L4/CPU 节点 USD 0.60/hr）、阶段 2 $`t_2 = 12.0\text{ s}`$（$`\mu_2 = 0.0833\text{ req/s}`$，H100 节点 USD 3.50/hr）、阶段 3 $`t_3 = 1.50\text{ s}`$（$`\mu_3 = 0.6667\text{ req/s}`$，L4 节点 USD 0.90/hr）。目标稳态吞吐 $`\lambda = 1.20\text{ req/s}`$（72 图/分钟），各阶段安全利用率封顶 $`\rho_{\max} = 0.80`$（排队论依据见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)）。
+设三级单副本服务时间与示意小时单价为：阶段 1 $`t_1 = 0.25\text{ s}`$（$`\mu_1 = 4.000\text{ req/s}`$，L4/CPU 节点 USD 0.60/hr）、阶段 2 $`t_2 = 12.0\text{ s}`$（$`\mu_2 = 0.0833\text{ req/s}`$，H100 节点 USD 3.50/hr）、阶段 3 $`t_3 = 1.50\text{ s}`$（$`\mu_3 = 0.6667\text{ req/s}`$，L4 节点 USD 0.90/hr）。目标稳态吞吐 $`\lambda = 1.20\text{ req/s}`$（72 图/分钟），各阶段安全利用率封顶 $`\rho_{\max} = 0.80`$。
 
 串联流水线的系统容量与最优副本数为：
 
@@ -305,7 +305,7 @@ vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两
 - [ ] **4. 核查多模态镜像缓存漏洞版本**：查 `vllm.__version__` 与 `--mm-processor-cache-type`。凡 < 0.28.0 且用默认 `lru` 镜像缓存的共享实例存在 `GHSA-ph3r-5jfg-f84f`（CVE-2026-105753）断言风险，升级 `>= 0.28.0`，临时止损切 `--mm-processor-cache-type shm` 或设 `--mm-processor-cache-gb 0` 禁用缓存（`processor_only` 非有效 CLI 枚举值）。
 - [ ] **5. 长视频启用编码后剪枝与帧率封顶**：单请求视频视觉 Token P95 > 6,000（32 帧 `672×672` 占 9,216 Token，并发跌至 45）且精度达标时，对实现 `SupportsMultiModalPruning` 的模型（如 Qwen2.5-VL / Qwen3-VL；Qwen2-VL 不支持，启动会报错）开 `--video-pruning-rate 0.5 --video-pruning-method evs`，压缩约 50% Prefill 与 KV（同规格 72B 并发升至 87）。不支持剪枝的模型在入口限制抽帧数与分辨率上限。
 - [ ] **6. 评估 EPD 分离与共享缓存配比**：多图请求拖累纯文本 P99 TTFT > 30% 或单请求 ViT > 80 ms 时，拆独立 `E` 池（`--mm-encoder-only --disable-prefix-caching`）与 `PD` 池，经 Mooncake/NIXL 传嵌入并按 `python3 calc/17.py` 配 `E:PD`（`2×1080p` 0% 缓存 `3:8`，50% 缓存 `2:8`）。
-- [ ] **7. 确认跨池零重复媒体解码**：查 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) Trace 中同一 `request_id` 的解码 Span 数。出现双次解码（[AI-10](./10-prefill-decode-disaggregation.md) 5.3 节 Dynamo #19329）即启用 metadata-only 透传，并确保 NIXL KV 租约 > 3× 跨阶段交接 P99。
+- [ ] **7. 确认跨池零重复媒体解码**：查 OBS-19 Trace 中同一 `request_id` 的解码 Span 数。出现双次解码（[AI-10](./10-prefill-decode-disaggregation.md) 5.3 节 Dynamo #19329）即启用 metadata-only 透传，并确保 NIXL KV 租约 > 3× 跨阶段交接 P99。
 - [ ] **8. 清查扩散同步 HTTP 与超时红线**：单次去噪 P95 > 5 s 且同步网关超时 ≤ 60 s（90 s 视频 100% 超时；15 s 图像过 90% 利用率即断崖）时，改 `HTTP 202` 异步提交 + `job_id` 或 SSE/gRPC 步级回调。
 - [ ] **9. 监控并阻断扩散僵尸去噪算力**：按 `1 - (rate(diffusion_jobs_delivered_total[5m]) / rate(diffusion_jobs_executed_total[5m]))` 监控僵尸占比；超 5% 核查批准入窗口唤醒前是否排空 `abort` 队列（vLLM-Omni #11852），并在步边界查取消标记。
 - [ ] **10. 校验 CFG 显存峰值与多卡并行**：上线前用 `python3 calc/17.py` 按 $`B_{\text{eff}} = 2B`$ 核算激活。单卡总显存超 90%（H100 为 72.0 GiB，720p×48 帧单卡已达 65.74 GiB）或耗时超 SLA 时，开 2 卡 CFG 并行或 4 卡 `CFG2+USP2`（xDiT），勿盲调 `batch_size`。
@@ -319,11 +319,6 @@ vLLM 默认镜像 LRU 多模态缓存（`mm_processor_cache_type="lru"`）跨两
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：文本前缀复用与编码器缓存（EC Cache）协同降 TTFT。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：将视觉 Token 与扩散 GPU 秒纳入成本加权配额限流。
 - [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)：多模态与生成工具接入 Agent 循环时的步数与预算熔断。
-- [DATA-18｜AI 数据基础设施｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：多模态输入拉取与扩散产出持久化的对象存储后端。
-- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：利特尔定律、80% 拐点与串联排队推导。
-- [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：异步长任务入口估算等待弃载与优先级分级。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：跨阶段媒体解码、视觉编码与扩散作业的链路追踪。
-- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：H100 NVLink、PCIe 与 NVDEC 硬件解码拓扑。
 
 ## 参考文献
 

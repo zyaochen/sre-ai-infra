@@ -92,25 +92,6 @@ GPU 算力池化、万卡同步训练、自回归在线推理、多模型网关�
 | RL / GRPO 后训练因为少数 32K 长思维链造成整群 Rollout 空转、权重同步卡顿或代码沙箱超时雪崩 | AI-29 | AI-08、AI-04 |
 | 值班定界要找第一条命令，或者做容量与参数评审要一键复算 | AI-21、AI-22 | 对应正文末章与 `calc/NN.py` |
 
-## 与系列其他书的分工
-
-本书专注 GPU 算力层以上的 AI 生产平台 SRE：池化调度、训练控制面、在线推理引擎与集群、模型网关、多模态/Agent 运行时与 AI 单位经济学。下表是正文中外链交给兄弟书展开的部分。
-
-| 主题 | 在这里 | 在别处 |
-|---|---|---|
-| AI 基础设施可靠性与 AIOps/Agent 运维总论、通用 SLO 与容灾概念 | 引用 RB-02、RB-11–13、RB-23、RB-24 的结论，展开为 AI 平台专著 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
-| 高密 GPU 机柜供电与电网振荡、GPU/HBM/光模块物理失效率与 RMA、机房电力供应链与 PUE | AI-05、AI-06、AI-19、AI-20 只引用失效率、供电周期与能效口径，推导作业容错、单位成本与多区规划 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) FAC-17、FAC-18、FAC-19、FAC-20 |
-| 集合通信流量特征、RoCEv2/InfiniBand PFC/ECN 拥塞控制与 GPU Fabric 网络运维 | AI-03、AI-05、AI-10 只讲调度器拓扑感知、NCCL 故障编排与 PD 分离传输超时 | [SRE-Network](https://zyaochen.github.io/sre-network/) NET-18、NET-19、NET-20 |
-| 单节点 HGX/NVL72 PCIe/NVLink/NUMA 拓扑、并行文件系统检查点 I/O 栈与单机驱动/容器基础设施 | AI-01、AI-07、AI-09 聚焦多节点编排、Young-Daly 周期与集群级显存动力学 | [SRE-System](https://zyaochen.github.io/sre-system/) SYS-18、SYS-19、SYS-20 |
-| 对象存储 EC、Lakehouse 训练数据湖存储格式与向量数据库 HNSW/IVF 引擎 | AI-08、AI-11、AI-16 聚焦运行时 DataLoader 供给、前缀卸载盈亏与语义缓存误召回保护机制 | [SRE-Data](https://zyaochen.github.io/sre-data/) DATA-18、DATA-19、DATA-20 |
-| GPU 机密计算、模型权重供应链安全与 Agent 提示注入/沙箱安全边界 | AI-18 聚焦 Agent 步数/Token 预算熔断、状态持久化与沙箱池可用性 | [SRE-Security](https://zyaochen.github.io/sre-security/) SEC-18、SEC-19、SEC-20 |
-| DCGM/RDMA 遥测采集管线与 OpenTelemetry GenAI 链路规范 | AI-06、AI-13、AI-15、AI-19 聚焦基于信号建立慢卡归因、流式 SLO 与 FinOps 决策 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-18、OBS-19 |
-| 通用排队论、亚稳态控制论模型、通用 HPA、金丝雀序贯统计、GPU 功率热限频完整链路与步级作业控制 | AI-05–09、AI-12、AI-15 引用通用控制结论并展开 AI 平台工程 | [SRE-Control](https://zyaochen.github.io/sre-control/) CTL-02、CTL-03、CTL-09、CTL-15、CTL-18、CTL-19 |
-| 通用语言运行时（JVM/Go/Python/Node.js）与通用 IaC/CI/CD/GitOps/多集群平台 | 本书专注 GPU 异构算力与 AI 训练/推理/Agent 运行时 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/)、[SRE-Platform](https://zyaochen.github.io/sre-platform/) |
-| 全球边缘接入与多 CDN 编排、多级缓存护源、边缘计算与移动端弱网/离线韧性 | 本书聚焦中心 GPU 集群与大模型训练推理平台，机房墙外全球边缘与客户端韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
-| Transformer 算法原理与 GPU 微架构教学 | 本书不重复注意力推导或 CUDA 编程，只写生产运维与容量成本决策 | [Zero to LLM](https://zyaochen.github.io/zero-to-llm/)、[Zero to GPU](https://zyaochen.github.io/zero-to-gpu/) |
-| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链五卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
-
 ## 限制
 
 - 事实与数字只取公开资料：顶会论文（OSDI、SOSP、NSDI、ATC、ISCA、EuroSys、FAST、MLSys、NeurIPS、SC 等）、开源推理与调度项目文档及 GitHub 一手 Issue/PR（vLLM、SGLang、Kueue、Volcano、PyTorch、NVIDIA Dynamo、LMCache、LiteLLM、LangGraph 等）、硬件官方规格书，以及公开事故复盘。正文每个事实附内联引用，可逐条点开核对。

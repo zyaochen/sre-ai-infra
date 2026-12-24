@@ -10,7 +10,7 @@
 - **纯前缀哈希抵御不了热键倾斜，有界负载与实时复合评分缺一不可**：Mirrokni 等人指出无上界一致性哈希会产生 $`\Theta(\log n / \log\log n)`$ 倾斜[[6]](https://arxiv.org/abs/1608.01350)。在 16 副本、32 req/s、单热前缀占 40% 流量仿真中，纯哈希命中率虽达 95.2%，却把 43.9% 流量灌入单副本（利用率 100.0%），将 TTFT P99 推到 83,866 ms（83.9 s）、Goodput 跌至 56.1%；有界负载（$`c=1.25\text{–}2.00`$）将热前缀自动溢出到多副本，P99 压回 1,824–2,065 ms、Goodput 恢复 98.7%–99.3%；实时 EPP 复合评分可压至 1,144 ms（Goodput 100.0%），但 1.5 s 遥测滞后会引发羊群效应，把 P99 拉回 5,835 ms。
 - **前缀缓存与卸载层的线上缺陷高度隐蔽，多数返回 HTTP 200 却静默出错**：2026 年公开的 vLLM PR #51899/#59335[[7]](https://github.com/vllm-project/vllm/pull/51899)[[8]](https://github.com/vllm-project/vllm/pull/59335)暴露了 `extra_keys` 未加源标签碰撞与同名 LoRA 重载污染。SGLang PR #24198[[9]](https://github.com/sgl-project/sglang/pull/24198)记录了 RadixCache 切分路径漏传 FP8 缩放因子致次次请求静默乱码；LMCache Issue #7340[[10]](https://github.com/LMCache/LMCache/issues/7340)则记录了 L1 主机内存近满时 L2 加载静默退化重算并丢弃写入分块。
 
-本篇沿全书四个核心维度衔接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md)：在「时延与显存」维度建立从单卡 HBM 到分布式 KV 池的容量、带宽与 TTFT 边界；在「算力与拓扑」维度把单副本缓存池拼成集群协同池，并分析 PCIe/RDMA 争抢约束（机内互联见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，无损 RDMA 见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）；在「正确性与韧性」维度拆解哈希碰撞、FP8 缩放漏传、暂存失压与热键队爆四类失效；在「效能与经济性」维度量化 Prefill GPU·s 节省与卸载回本线。底层 Redis 与分布式 KV 引擎内部见 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，语义缓存见 [AI-16](./16-semantic-cache-structured-output.md)，链路埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
+本篇沿全书四个核心维度衔接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md)：在「时延与显存」维度建立从单卡 HBM 到分布式 KV 池的容量、带宽与 TTFT 边界；在「算力与拓扑」维度把单副本缓存池拼成集群协同池，并分析 PCIe/RDMA 争抢约束；在「正确性与韧性」维度拆解哈希碰撞、FP8 缩放漏传、暂存失压与热键队爆四类失效；在「效能与经济性」维度量化 Prefill GPU·s 节省与卸载回本线。底层 Redis 与分布式 KV 引擎内部见 DATA-14 与 DATA-20，语义缓存见 [AI-16](./16-semantic-cache-structured-output.md)，链路埋点见 OBS-19。
 
 ![前缀复用把 KV 从单卡瞬时状态变成四层分级路由系统](assets/11-kv-cache-prefix-routing/fig-01.svg)
 
@@ -132,7 +132,7 @@ $$C_{\text{rep}} = \left\lfloor \frac{98.41\text{ GiB}}{2.50\text{ GiB}} \right\
 
 主流系统将 KV 缓存组织为四层介质：L1 GPU HBM3（原地零拷贝，9,380 GB/s 有效带宽）；L2 主机 DRAM（PCIe Gen4/Gen5 DMA）；L2.5 本地 NVMe SSD（常需多盘 RAID-0 或 GPUDirect Storage）；L3 跨机分布式 KV 池（RDMA 或 TCP）。
 
-USENIX ATC 2024 的 CachedAttention 提出逐层异步预取与回写流水线（算第 $`l`$ 层时经 PCIe 预载第 $`l+1`$ 层 KV）及位置编码解耦截断，在多轮对话上将 TTFT 降幅推至最高 87%、Prefill 吞吐提至最高 7.8 倍[[16]](https://arxiv.org/abs/2403.19708)。SGLang HiCache 将 GPU 显存、主机内存与分布式存储分别定为 L1、L2、L3，并明确 `--hicache-ratio` / `--hicache-size` 只扩大单机私有 L2，跨实例复用依赖 `--hicache-storage-backend` 接入的 L3[[14]](https://docs.sglang.io/docs/advanced_features/hicache_design)。Moonshot AI 与清华大学在 USENIX FAST 2025（最佳论文）发表的 Mooncake 将集群闲置 CPU、DRAM、SSD 与网卡池化为全局分布式 KVCache，在 Kimi 真实生产轨迹测试中把满足 SLO 的有效请求容量提升 59%–498%[[17]](https://www.usenix.org/conference/fast25/presentation/qin)[[18]](https://arxiv.org/abs/2407.00079)。LMCache 则作为引擎无关 KV 管理层，提供进程内（in-process）与独立守护进程（multiprocess）两种接入模式，后端支持 `/dev/dax`、文件系统、原生 Redis/Valkey（RESP）、S3 与 CacheGen[[15]](https://docs.lmcache.ai/)[[19]](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)。底层 Redis/Valkey 与分布式 KV 存储引擎细节外链 [DATA-14](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/) 与 [DATA-20](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)，无损 RDMA 网络见 [NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)。
+USENIX ATC 2024 的 CachedAttention 提出逐层异步预取与回写流水线（算第 $`l`$ 层时经 PCIe 预载第 $`l+1`$ 层 KV）及位置编码解耦截断，在多轮对话上将 TTFT 降幅推至最高 87%、Prefill 吞吐提至最高 7.8 倍[[16]](https://arxiv.org/abs/2403.19708)。SGLang HiCache 将 GPU 显存、主机内存与分布式存储分别定为 L1、L2、L3，并明确 `--hicache-ratio` / `--hicache-size` 只扩大单机私有 L2，跨实例复用依赖 `--hicache-storage-backend` 接入的 L3[[14]](https://docs.sglang.io/docs/advanced_features/hicache_design)。Moonshot AI 与清华大学在 USENIX FAST 2025（最佳论文）发表的 Mooncake 将集群闲置 CPU、DRAM、SSD 与网卡池化为全局分布式 KVCache，在 Kimi 真实生产轨迹测试中把满足 SLO 的有效请求容量提升 59%–498%[[17]](https://www.usenix.org/conference/fast25/presentation/qin)[[18]](https://arxiv.org/abs/2407.00079)。LMCache 则作为引擎无关 KV 管理层，提供进程内（in-process）与独立守护进程（multiprocess）两种接入模式，后端支持 `/dev/dax`、文件系统、原生 Redis/Valkey（RESP）、S3 与 CacheGen[[15]](https://docs.lmcache.ai/)[[19]](https://docs.lmcache.ai/kv_cache/storage_backends/index.html)。底层 Redis/Valkey 与分布式 KV 存储引擎细节外链 DATA-14 与 DATA-20，无损 RDMA 网络见 NET-19。
 
 ### 3.2 算例 2：带宽-算力盈亏平衡公式与四类模型拐点
 
@@ -186,7 +186,7 @@ Mirrokni、Thorup 与 Zadimoghaddam 证明，经典一致性哈希在负载均�
 
 $$\rho_{\text{hot}} = \frac{14.0}{8.70} = 1.61 > 1$$
 
-按排队论基本规律（见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)），$`\rho > 1`$ 令热副本队列无限发散，而其余 15 台副本仅承接 1.2 req/s、大半闲置。
+按排队论基本规律，$`\rho > 1`$ 令热副本队列无限发散，而其余 15 台副本仅承接 1.2 req/s、大半闲置。
 
 ### 4.2 算例 3：40% 热键倾斜下五种路由策略的离散事件仿真
 
@@ -269,7 +269,7 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 - [ ] **5. 排查 EPP 遥测滞后羊群效应**：比对网关路由日志与 `vllm:num_requests_waiting` 波形。若多副本交替出现 1–2 秒周期排队尖刺且 P99 超 P50 五倍以上，将指标刷新压至 ≤ 200 ms，并在路由器本地启用「派发即递增在途计数」实时抵扣。
 - [ ] **6. 核对单副本空闲前缀预算与活跃 KV 水位**：核算 `70% × 净余 KV 池 / 单前缀体积`（4×H100 70B 约 39 个 8K 前缀），监测 `max by (instance) (vllm:kv_cache_usage_perc)`。活跃占用长期超 80% 会急剧缩短前缀驻留窗口，联动 [AI-09](./09-inference-queueing-kv-memory.md) 收敛 `max_num_seqs` 或扩容副本。
 - [ ] **7. 启用多级卸载前做带宽-算力盈亏对账**：运行 `python3 calc/11.py` 算出 P50/P90 提示长度下的 $`\text{BW}_{\min}(S)`$（70B BF16 4K 需 4.42 GB/s、MoE-16B FP8 4K 需 29.91 GB/s），再多并发压测目标介质的单流有效吞吐。实测低于 $`1.3 \times \text{BW}_{\min}(S)`$ 时，关闭该介质低长度卸载并设最小卸载长度门槛（如 ≥ 16K/32K）。
-- [ ] **8. 监控外部缓存命中率与拉取退化**：PromQL 对比 `vllm:external_prefix_cache_hits / vllm:external_prefix_cache_queries`[[21]](https://docs.vllm.ai/en/stable/usage/metrics/) 与 `vllm:request_prefill_time_seconds` P99。外部命中高但 Prefill P99 超越本地重算基线时，排查网卡丢包、PFC 暂停帧（[NET-19](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)）或单 NIC 并发争抢，必要时降级关闭远端拉取。
+- [ ] **8. 监控外部缓存命中率与拉取退化**：PromQL 对比 `vllm:external_prefix_cache_hits / vllm:external_prefix_cache_queries`[[21]](https://docs.vllm.ai/en/stable/usage/metrics/) 与 `vllm:request_prefill_time_seconds` P99。外部命中高但 Prefill P99 超越本地重算基线时，排查网卡丢包、PFC 暂停帧或单 NIC 并发争抢，必要时降级关闭远端拉取。
 - [ ] **9. 审计多级卸载暂存层容量与驱逐步长**：检查主机内存配额与 `eviction_trigger_watermark × eviction_ratio` 单次释放量，确保单次释放 ≥ 2 × 最大单请求 KV 体积、空闲区覆盖全部并发预取加在途写回；为日志 `l1_alloc_failed` 与 `Failed to batched allocate` 配硬告警（防第 5.3 节 Issue #7340 静默退化）。
 - [ ] **10. 审计跨租户与 LoRA 哈希隔离及升级窗口**：核查 `--prefix-caching-hash-algo` 为 `sha256` 或 `sha256_cbor`（跨机共享优先 `sha256_cbor`）[[13]](https://docs.vllm.ai/en/stable/design/prefix_caching/)；多租户网关注入不可伪造 `cache_salt`；确认版本含源标签（PR #51899）与 LoRA 路径（PR #59335）修复，动态更新 LoRA 换新版本号路径不原地覆写，升级变更块哈希前预留冷缓存余量。
 - [ ] **11. 执行双请求冷热一致质量回归校验机制**：启用 `--kv-cache-dtype fp8`、升级 FlashInfer 或部署混合 Mamba 模型前，对同一共享长前缀连发两次请求（首冷未命中、次热命中且 `cached_tokens > 0`），校验输出一致（拦截第 5.2 节 SGLang PR #24198 一类静默乱码）。
@@ -282,11 +282,6 @@ $`c`$ 过紧（1.05–1.15）触发过度溢出，温前缀反复在冷副本未
 - [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：弹性扩缩触发哈希环重映射时的冷启动防护与队列扩缩信号。
 - [AI-15｜模型网关与治理｜量化、推理引擎升级与线上质量漂移：FP8/INT4 数值退化、非确定性复现与发布评测校验](./15-quantization-drift-eval-gates.md)：启用 FP8 KV Cache 降带宽扩池容前的数值精度回归校验机制。
 - [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：精确 Token 级 KV 前缀缓存与应用层语义缓存的边界分工。
-- [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：LMCache 对接 Redis/Valkey 后端时的内存大 Key、热 Key 与淘汰机制。
-- [DATA-20｜AI 数据基础设施｜向量检索索引与推理 KV 存储池：HNSW/DiskANN 内存算术、过滤召回退化与跨机分布式 KV 缓存池](https://zyaochen.github.io/sre-data/20-vector-db-kv-store/)：跨机分布式 KV 缓存存储池的底层持久层与索引架构。
-- [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](https://zyaochen.github.io/sre-network/19-rdma-rocev2-pfc/)：L3 分布式 KV 池高速 RDMA 传输的拥塞控制与无损网络运维。
-- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：决定 L2 主机 DRAM 卸载上限的 PCIe Gen5、NUMA 与锁页内存路径。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：KV Cache 命中率、外部缓存命中与分阶段 TTFT 的链路埋点口径。
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **权重同步路径与共置休眠决定切换损耗与双端显存安全**：Llama 3.1 70B（BF16 141.11 GB / 131.42 GiB）走 S3 检查点中转耗 26.81 s，相对 60 s 推训主体外加同步总步长占 30.9%。RDMA NCCL 广播可压至 3.15 s（5.0%），共置 HybridFlow 3D-HybridEngine NVLink 重分片仅 0.74 s（1.2%）[[15]](https://arxiv.org/abs/2409.19256)。共置 80 GiB HBM 卡直接常驻双引擎以 118.86 GiB OOM，vLLM Sleep Mode Level 2 与分步唤醒将训练期残留显存压至 1.40 GiB、主机缓冲约 2.0 GiB[[16]](https://docs.vllm.ai/en/stable/features/sleep_mode/)[[17]](https://vllm.ai/blog/2025-10-26-sleep-mode)（旧版曾漏备份非参数缓冲致唤醒乱码，需升级至修复版本或手动回填[[18]](https://github.com/vllm-project/vllm/issues/16564)）。
 - **长周期 Agent 强化学习把显存天花板传回训练端 Logits**：多轮 Agent 轨迹达 32K–65K Token、词表 248,320 时，训练端全量 `[seq_len, vocab]` 转 FP32 单张量即占 30.3–60.6 GiB，叠梯度达 121 GiB。这会使 178.34 GiB B200 在 ZeRO-3、micro-batch 1 下直接 OOM[[19]](https://github.com/OpenRLHF/OpenRLHF/issues/1422)。
 
-本篇贯通全书四维：算力与拓扑量化喂数带宽与推训卡池对 MFU 和 ETTR 的约束；时延与显存拆解预取队列、重尾步长、Sleep Mode 双水位与大词表 Logits；正确性与韧性覆盖续读确定性、Level 2 缓冲保护、微批归零死锁与陈旧度上限；效能与经济性以有效生成利用率与同步占比取代原始吞吐。对象存储与数据湖见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)、[DATA-19](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)，单节点 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，检查点承接 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理队列衔接 [AI-09](./09-inference-queueing-kv-memory.md)。
+本篇贯通全书四维：算力与拓扑量化喂数带宽与推训卡池对 MFU 和 ETTR 的约束；时延与显存拆解预取队列、重尾步长、Sleep Mode 双水位与大词表 Logits；正确性与韧性覆盖续读确定性、Level 2 缓冲保护、微批归零死锁与陈旧度上限；效能与经济性以有效生成利用率与同步占比取代原始吞吐。对象存储与数据湖见 DATA-18、DATA-19，单节点 I/O 见 SYS-19，检查点承接 [AI-07](./07-checkpoint-orchestration-ettr.md)，推理队列衔接 [AI-09](./09-inference-queueing-kv-memory.md)。
 
 ![训练数据与后训练编排在四个节点拖垮集群有效算力](assets/08-training-data-pipeline-posttrain/fig-01.svg)
 
@@ -56,7 +56,7 @@ $$T_{\text{step}} = \max(T_{\text{comp}}, T_{\text{data}}), \qquad \text{MFU}_{\
 
 $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}_{k-Q}\right) + d_k, \qquad t^{\text{gpu\_start}}_k = \max\!\left(t^{\text{gpu\_end}}_{k-1},\; t^{\text{prod}}_k\right)$$
 
-队列满时生产者被迫停等，队列被 5.41 s 毛刺掏空时 GPU 立停，且同步训练中任意 1 个 Rank 饥饿都会借 AllReduce 屏障拖住全群（慢节点放大机制见 [AI-06](./06-stragglers-silent-corruption.md) 与 [NET-18](https://zyaochen.github.io/sre-network/18-ai-collective-traffic/)）。不同队列深度 $`Q`$ 的稳态仿真结果如下：
+队列满时生产者被迫停等，队列被 5.41 s 毛刺掏空时 GPU 立停，且同步训练中任意 1 个 Rank 饥饿都会借 AllReduce 屏障拖住全群（慢节点放大机制见 [AI-06](./06-stragglers-silent-corruption.md) 与 NET-18）。不同队列深度 $`Q`$ 的稳态仿真结果如下：
 
 | 预取队列深度 $`Q`$（批次数） | 实测均值 I/O (s) | P99 I/O (s) | 稳态步时 (s) | 触发等待步占比 | 稳态等待时间占比 | 有效 MFU |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -69,13 +69,13 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 
 无预取（$`Q=0`$）使步时翻倍至 2.404 s，有效 MFU 折半到 24.0%；浅队列 $`Q=2`$ 仍有 16.0% 的步触发等待（时间占比 14.1%），有效 MFU 停在 41.2%，比 48.0% 净损 6.8 个百分点；加深至 $`Q=4, 8, 16`$ 后 MFU 逐级回升至 44.0%、45.8%、46.9%（此时等待降至 2.4%、平均步时 1.229 s）；再翻倍到 $`Q=32`$ 仅多收回 0.5 个百分点（47.4%、等待 1.2%），内存开销却翻倍。
 
-工程经验上，队列深度至少覆盖单次毛刺消费批数 $`\lceil T_{\text{spike}} / T_{\text{comp}} \rceil`$ 并留 2×–3× 余量（本例取 $`Q=12\text{–}16`$）。同时要核算宿主机内存：单批解压张量 1.5 GiB、8 卡节点各持 $`Q=16`$ 批锁页内存（`pin_memory=True`）即占 192 GiB 不可换出内存，叠加写时复制与异步检查点易触发宿主机 OOM（[SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)、[AI-07](./07-checkpoint-orchestration-ettr.md)）。此外，未开 `persistent_workers=True` 会在每轮结尾重建全部 Worker 进程，周期性制造饥饿槽口[[4]](https://docs.pytorch.org/docs/stable/data.html)。
+工程经验上，队列深度至少覆盖单次毛刺消费批数 $`\lceil T_{\text{spike}} / T_{\text{comp}} \rceil`$ 并留 2×–3× 余量（本例取 $`Q=12\text{–}16`$）。同时要核算宿主机内存：单批解压张量 1.5 GiB、8 卡节点各持 $`Q=16`$ 批锁页内存（`pin_memory=True`）即占 192 GiB 不可换出内存，叠加写时复制与异步检查点易触发宿主机 OOM（SYS-18、[AI-07](./07-checkpoint-orchestration-ettr.md)）。此外，未开 `persistent_workers=True` 会在每轮结尾重建全部 Worker 进程，周期性制造饥饿槽口[[4]](https://docs.pytorch.org/docs/stable/data.html)。
 
 ![浅预取队列在 3% 限流抖动下仍吃掉 6.8 个百分点 MFU](assets/08-training-data-pipeline-posttrain/fig-02.svg)
 
 ### 1.3 对象存储前缀限流算术：为什么 4.47 GB/s 就触发 503 SlowDown
 
-限流毛刺最常见的源头，是多模态或图文语料以「单样本一文件」散存在同一对象存储前缀下，再由数百张 GPU 随机 `GET`。AWS 官方文档指出，Amazon S3 对单个已分区前缀支持至少 3,500 req/s 的写请求或 11,000 req/s 的 `GET/HEAD` 请求（历史基准为 5,500 GET/s），流量攀升会自动分区扩容，但拆分完成前会返回 `503 SlowDown` 迫使客户端退避重试[[3]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html)（对象存储分区与缓存预热详见 [DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）。
+限流毛刺最常见的源头，是多模态或图文语料以「单样本一文件」散存在同一对象存储前缀下，再由数百张 GPU 随机 `GET`。AWS 官方文档指出，Amazon S3 对单个已分区前缀支持至少 3,500 req/s 的写请求或 11,000 req/s 的 `GET/HEAD` 请求（历史基准为 5,500 GET/s），流量攀升会自动分区扩容，但拆分完成前会返回 `503 SlowDown` 迫使客户端退避重试[[3]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html)。
 
 用 `calc/08.py` 对比三种对象粒度：设每卡每步 64 样本、步时 1.20 s、单条压缩样本 128 KiB。64 卡时吞吐 3,413.3 samples/s、带宽 0.45 GB/s；扩至 640 卡时聚合读带宽仍仅 4.47 GB/s，但每秒请求率分化出三个数量级：
 
@@ -85,7 +85,7 @@ $$t^{\text{prod}}_k = \max\!\left(t^{\text{prod}}_{k-1},\; t^{\text{gpu\_start}}
 | 中等分片（4 MiB/对象） | 32 | 106.7 | 1,066.7 | 0.10× | 1 |
 | 标准顺序分片（64 MiB/对象） | 512 | 6.7 | 66.7 | 0.01× | 1 |
 
-640 卡直读 128 KiB 小文件制造 34,133.3 req/s，超 S3 单前缀 11,000 GET/s 基准 3.1 倍（至少需 4 个独立热前缀分摊），同时大量小请求叠加元数据查找与首字节抖动。合并为 4 MiB 分片（32 样本）即可将 640 卡 QPS 降至 1,066.7 req/s；按主流 WebDataset / MDS / Parquet 惯例打成 64 MiB 顺序分片（512 样本），请求率直接压低 512 倍至 66.7 req/s，同时获得顺序大块读吞吐优势（语料格式与小文件合并见 [DATA-19](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)）。
+640 卡直读 128 KiB 小文件制造 34,133.3 req/s，超 S3 单前缀 11,000 GET/s 基准 3.1 倍（至少需 4 个独立热前缀分摊），同时大量小请求叠加元数据查找与首字节抖动。合并为 4 MiB 分片（32 样本）即可将 640 卡 QPS 降至 1,066.7 req/s；按主流 WebDataset / MDS / Parquet 惯例打成 64 MiB 顺序分片（512 样本），请求率直接压低 512 倍至 66.7 req/s，同时获得顺序大块读吞吐优势。
 
 ![128 KiB 随机小文件请求率超 S3 单前缀基准 3.1 倍](assets/08-training-data-pipeline-posttrain/fig-03.svg)
 
@@ -280,7 +280,7 @@ $$M_{\text{logits,fp32}}(L) = \frac{L \times 248{,}320 \times 4\text{ B}}{1024^3
 以下 12 条检查项覆盖喂数饥饿、对象存储限流、续读校验、RLHF/RLVR 长尾步与显存约束。核心物理边界与算例可运行 `python3 calc/08.py` 按实际集群参数重算（长尾气泡公式也已集成到 `python3 tools/arith.py rollout_bubble`），其余百分比警戒线为工程经验值。
 
 - [ ] **1. 拆分步时数据等待占比**：采集 `wait_frac = data_loading_time_s / step_total_time_s`，连续 5 分钟超 5% 预警、超 10% 判定饥饿（13.0% 等待损 6.3 个百分点 MFU）；核查 `num_workers=0`、`pin_memory=False` 与 `persistent_workers=False`。
-- [ ] **2. 监控对象存储 503 与单前缀 QPS**：按 `QPS = (N_gpus * samples_per_gpu_per_step / step_s) / samples_per_obj` 核对（`python3 calc/08.py`）；单前缀超 `8,000 GET/s` 或 503 超 0.5% 时改用 32–128 MiB 顺序分片并打散前缀或接入缓存层（[DATA-18](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)）。
+- [ ] **2. 监控对象存储 503 与单前缀 QPS**：按 `QPS = (N_gpus * samples_per_gpu_per_step / step_s) / samples_per_obj` 核对（`python3 calc/08.py`）；单前缀超 `8,000 GET/s` 或 503 超 0.5% 时改用 32–128 MiB 顺序分片并打散前缀或接入缓存层。
 - [ ] **3. 按 I/O P99 校准预取深度与内存上限**：按 `Q >= ceil(2.5 * P99_io_s / T_comp_s)` 核定 `prefetch_factor * num_workers`（`5.41 s / 1.20 s` 取 $`Q=12\text{–}16`$）；校验 `gpus_per_node * Q * unpacked_batch_gib + checkpoint_staging_gib < 0.70 * host_ram_gib` 防宿主机 OOM。
 - [ ] **4. 执行有状态续读逐样本哈希对账（含二次落盘）**：CI 对照「连续 2 epoch + 10 步」与「落盘 → 加载 → 未迭代二次落盘 → 重启续跑」，任意 1 批样本 ID 哈希不符即拦截。排查重点包括 `set_epoch`（`accelerate#4195`）、共享 `Generator`（`data#1561`）与重存丢位（`data#1555`）。
 - [ ] **5. 弹性扩缩容核查算术分片与本地盘 LRU**：涉及 Spot 回收或改卡数时停用本地游标加载器，切至算术分片（如 MDS `StreamingDataset`），校验 `cache_limit` 不超 NVMe 可用空间 75%。
@@ -299,10 +299,6 @@ $$M_{\text{logits,fp32}}(L) = \frac{L \times 248{,}320 \times 4\text{ B}}{1024^3
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：检查点与数据游标落盘、主机内存争抢与 ETTR。
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：Rollout 引擎内部连续批、KV 池与抢占动力学。
 - [AI-18｜Agent 与 AI 经济性｜Agent 运行时可靠性与防失控：工具调用循环、步数/成本熔断、状态持久化与沙箱池化](./18-agent-runtime-reliability.md)：多轮 Agent RL 的沙箱池化与长轨迹边界。
-- [DATA-18｜AI 数据基础设施｜超大规模对象存储与缓存加速：纠删码重建带宽、强一致元数据、前缀限流与 JuiceFS/Alluxio 预热](https://zyaochen.github.io/sre-data/18-object-storage-ec-cache/)：对象存储前缀分裂、503 退避与缓存预热。
-- [DATA-19｜AI 数据基础设施｜数据湖仓与训练语料供给：Parquet/Lance 列式布局、Iceberg 小文件合并、百 TB Shuffle 与样本可复现](https://zyaochen.github.io/sre-data/19-lakehouse-training-data/)：列式分片格式、百 TB 洗牌与可复现。
-- [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：单节点存储栈、锁页内存与直通路径。
-- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：步级训练控制环与恢复预算。
 
 ## 参考文献
 

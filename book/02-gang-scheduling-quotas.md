@@ -10,7 +10,7 @@
 - **单维 GPU 配额会在混合负载下锁死 87.50% 的 GPU，加权 DRF 将装填率拉至 85.94%**：Alibaba 6,000+ GPU 集群研究指出 CPU 易成为异构集群隐性瓶颈[[8]](https://www.usenix.org/conference/nsdi22/presentation/weng)。在 64 GPU / 512 CPU / 4,096 GiB RAM / 64 RDMA NIC 混合池中，单维 GPU 配额让 ETL 租户仅占 8 卡（12.50%）便吃光 512 核 CPU，锁死 56 张 GPU；静态三等分仅用出 40.62% GPU（26/64 卡）。引入 NSDI 2011 DRF[[9]](https://www.usenix.org/legacy/events/nsdi11/tech/techAbstracts.html#Ghodsi)后，等权（1:1:1）达 75.00% GPU（48/64 卡）与 100.00% RAM，加权 DRF（2:1:1）达 85.94% GPU（55/64 卡）。
 - **优雅等待受规模比 $`R = G_p / G_v`$ 强约束，且公平调度在多卡型与节点修复下有已知退化**：优雅落盘盈亏上限为 $`t_{\text{save}}^* = \min(1, 1/R)\cdot(T_{\text{ckpt}}/2)`$，60 min 周期下 128 卡抢 8 卡（$`R=16\times`$）时上限仅 112.5 s。Kueue Issue #16666 与 #14543 暴露多 Flavor 与 `fillBackWorkloads` 引发的无限抢占循环[[10]](https://github.com/kubernetes-sigs/kueue/issues/14543)[[11]](https://github.com/kubernetes-sigs/kueue/issues/16666)；Volcano Issue #5805 揭示节点修复后 `drf` 将残缺 Gang 压在 0 份额新任务之后、且默认 `proportion` 忽略 `Queue.Spec.Deserved`[[12]](https://github.com/volcano-sh/volcano/issues/5805)。
 
-本篇处于全书「算力与拓扑」维度的集群编排中枢，并串联其余三维度。算力与拓扑承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片算术，推进到跨节点原子配额（下游网络拓扑见 [AI-03](./03-topology-aware-placement.md)，节点调度见 [SYS-14](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)）。时延与显存覆盖排队等待与 CPU/RAM/RDMA 协同，正确性与韧性聚焦死锁规避、防震荡（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)）与维护自愈，效能与经济性以扣除重算损耗的 Goodput 衡量借用收益并衔接 [AI-07](./07-checkpoint-orchestration-ettr.md) 检查点编排。
+本篇处于全书「算力与拓扑」维度的集群编排中枢，并串联其余三维度。算力与拓扑承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片算术，推进到跨节点原子配额（下游网络拓扑见 [AI-03](./03-topology-aware-placement.md)，节点调度见 SYS-14）。时延与显存覆盖排队等待与 CPU/RAM/RDMA 协同，正确性与韧性聚焦死锁规避、防震荡与维护自愈，效能与经济性以扣除重算损耗的 Goodput 衡量借用收益并衔接 [AI-07](./07-checkpoint-orchestration-ettr.md) 检查点编排。
 
 ![配额准入、Gang 绑定与优雅抢占构成三层防线](assets/02-gang-scheduling-quotas/fig-01.svg)
 
@@ -78,7 +78,7 @@ $$P_{\text{deadlock}}(N, k) = 1 - \frac{2 \binom{k}{k}\binom{k}{N-k}}{\binom{2k}
 
 ### 1.4 准入层与放置层的双层协同：防备配额与物理容量的投影失真
 
-仅部署 Kueue 而底层沿用逐 Pod 调度，在坏卡维修或节点碎片期仍会互锁。原因在于标量配额视图与物理拓扑之间存在投影失真：Kueue 按标量 `nominalQuota`（如 48 卡）放行作业，但物理池可能因节点 Xid 故障被自动 cordon（[AI-05](./05-distributed-training-fault-tolerance.md)、[SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)）或因零散小作业切碎 8 卡整机（[AI-01](./01-gpu-pooling-fragmentation.md)），导致放行后的 Pod 无法凑齐整机并在 `waitForPodsReady.timeout` 内持续空等。生产架构采取双层协同：Kueue 管多租户队列配额、借用与退避，底层配原生 WAS（v1.37+）或 Volcano / `coscheduling` 保绑定原子性，并将预热训练池的 `waitForPodsReady.timeout` 从 30 分钟压至 5–10 分钟作最后保险丝。
+仅部署 Kueue 而底层沿用逐 Pod 调度，在坏卡维修或节点碎片期仍会互锁。原因在于标量配额视图与物理拓扑之间存在投影失真：Kueue 按标量 `nominalQuota`（如 48 卡）放行作业，但物理池可能因节点 Xid 故障被自动 cordon（[AI-05](./05-distributed-training-fault-tolerance.md)、SYS-20）或因零散小作业切碎 8 卡整机（[AI-01](./01-gpu-pooling-fragmentation.md)），导致放行后的 Pod 无法凑齐整机并在 `waitForPodsReady.timeout` 内持续空等。生产架构采取双层协同：Kueue 管多租户队列配额、借用与退避，底层配原生 WAS（v1.37+）或 Volcano / `coscheduling` 保绑定原子性，并将预热训练池的 `waitForPodsReady.timeout` 从 30 分钟压至 5–10 分钟作最后保险丝。
 
 ## 第 2 章 · 多租户配额与借用动力学：CohortTree、回收边界与潮汐算术
 
@@ -236,11 +236,11 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 
 ### 4.3 抢占级联、准入抖动与四道防震荡机制
 
-被驱逐作业若立即重排回队首，极易引发连锁回收并压垮控制面（[CTL-04](https://zyaochen.github.io/sre-control/04-oscillation-stability/)、[CTL-11](https://zyaochen.github.io/sre-control/11-k8s-control-plane-overload/)）。以下四道机制用于掐断震荡：
+被驱逐作业若立即重排回队首，极易引发连锁回收并压垮控制面。以下四道机制用于掐断震荡：
 
 1. **指数退避重排**：在 Kueue `waitForPodsReady.requeuingStrategy` 配 `backoffBaseSeconds: 60`、`backoffMaxSeconds: 3600`、`backoffLimitCount: 5` 与 `timestamp: Eviction`，阻断坏作业反复抢占重排。
 2. **收窄跨队列借用抢占面**：通过 `ClusterQueue.spec.preemption` 区分 `reclaimWithinCohort`、`withinClusterQueue` 与 Classic 模式专用的 `borrowWithinCohort.maxPriorityThreshold`。Kueue 三项默认值均为 `Never` 且 Fair Sharing 不支持 `borrowWithinCohort`，策略上建议仅在额定归队时跨队列驱逐。
-3. **离散优先级分层与借出封顶**：把在线推理、预训练、精调与离线评估划入离散 `WorkloadPriorityClass`，核心队列设 `lendingLimit` 防借用穿透（[PLT-11](https://zyaochen.github.io/sre-platform/11-multi-tenancy-noisy-neighbors/)）。
+3. **离散优先级分层与借出封顶**：把在线推理、预训练、精调与离线评估划入离散 `WorkloadPriorityClass`，核心队列设 `lendingLimit` 防借用穿透。
 4. **以抢占与驱逐速率作控制面主信号**：持续观测 `kueue_preempted_workloads_total`、`kueue_evicted_workloads_total`、`kueue_admission_cycle_preemption_skips`、`kueue_cluster_queue_weighted_share` 与 `kueue_pending_workloads`。若无外部新提交而抢占率持续非零，应优先排查策略死循环。
 
 ## 第 5 章 · 典型故障与公开事故：公平抢占死循环、节点修复后永久搁浅与强杀倒挂
@@ -318,10 +318,6 @@ $$t_{\text{save}}^* = \frac{G_v}{\max(G_p, G_v)} \cdot T_{\text{lost}} = \min\!\
 - [AI-03｜算力池化与调度｜拓扑感知调度与异构集群：NVLink 域、Rail 对齐与多代 GPU 混跑](./03-topology-aware-placement.md)：在 Gang 放置上叠加 NVLink 域、Rail 对齐与多代混跑约束。
 - [AI-04｜算力池化与调度｜潮汐弹性与训推混部：Spot GPU 回收、空闲算力回收与内存/PCIe 干扰隔离](./04-train-infer-colocation.md)：将 Cohort 借用延伸到 Spot 回收与训推跨池混部。
 - [AI-07｜大规模训练运维｜检查点编排与有效训练时间算术：最优周期、异步持久化、恢复风暴与 ETTR 优化](./07-checkpoint-orchestration-ettr.md)：`SIGTERM` 90 s 优雅落盘的异步持久化管线与检查点周期优化。
-- [SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)：`kube-scheduler` 扩展点与节点 NUMA 对齐机制。
-- [PLT-11｜多集群平台｜多租户平台隔离与噪声邻居治理：APF 优先级公平、配额超卖、Namespace 边界与虚拟集群](https://zyaochen.github.io/sre-platform/11-multi-tenancy-noisy-neighbors/)：GPU 调度器之外的多租户隔离、APF 与超卖治理。
-- [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](https://zyaochen.github.io/sre-control/04-oscillation-stability/)：抢占循环、迟滞冷却与多控制器互扰的控制论分析。
-- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：将抢占驱逐与故障重启纳入训练步级控制环。
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **vLLM V1 固定 RECOMPUTE，越过 KV 拐点后重算与重试会锁死亚稳态**：vLLM V1 较 V0 吞吐提升最高 1.7 倍[[12]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)，并固定采用 RECOMPUTE 抢占[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[14]](https://github.com/vllm-project/vllm/issues/18115)。重尾仿真越过 4.0 req/s 拐点到 5.0 req/s，无准入保护的实例触发 613 次抢占、重算 +145.0%、最大 ITL P99 升至 3,401.9 ms（约 3.4 s），Goodput 从 2.87 跌至 1.57 req/s；叠加 4 s 超时 1 次重试，30 秒 7.5 req/s 突发退回 3.6 req/s 后仍把实例锁在 0.57–0.87 req/s 谷底长达 180 秒，符合 OSDI 2022 亚稳态触发-维持循环[[15]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)。
 - **KV 水位准入加有界排队提前弃载，是守住 Goodput 的最小代价**：加上 82% KV 水位封顶、`max_num_seqs=140` 与长度 3 的有界队列后，5.0 req/s 下零抢占、最大 ITL P99 稳守 75.7 ms、Goodput 保持 2.63 req/s（达标率 96.9%）；同一 30 秒突发中，189 次快速拒绝换回 0 抢占、2 次超时与 2.81 req/s 全周期 Goodput。
 
-本篇首次系统展开全书「时延与显存」维度，同时衔接另外三个维度：时延与显存建立从单 Token KV 字节数、Roofline 算术强度到 TTFT/ITL 尾延迟的定量链条；算力与拓扑用 TP=2/4/8 净余算术说明卡数切分对并发上限的非线性影响（节点拓扑见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）；正确性与韧性拆解抢占活锁、亚稳态崩塌与 KV 池失配的多租户隔离边界；效能与经济性以 Goodput 取代原始吞吐。后续 [AI-10](./10-prefill-decode-disaggregation.md) 承接 PD 分离，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用与卸载，[AI-12](./12-model-weight-distribution-scaling.md) 讲队列扩缩，[AI-13](./13-llm-slo-token-rate-limiting.md) 讲 Token 限流；通用排队与亚稳态理论见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/) 与 [CTL-03](https://zyaochen.github.io/sre-control/03-metastable-failures/)。
+本篇首次系统展开全书「时延与显存」维度，同时衔接另外三个维度：时延与显存建立从单 Token KV 字节数、Roofline 算术强度到 TTFT/ITL 尾延迟的定量链条；算力与拓扑用 TP=2/4/8 净余算术说明卡数切分对并发上限的非线性影响；正确性与韧性拆解抢占活锁、亚稳态崩塌与 KV 池失配的多租户隔离边界；效能与经济性以 Goodput 取代原始吞吐。后续 [AI-10](./10-prefill-decode-disaggregation.md) 承接 PD 分离，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用与卸载，[AI-12](./12-model-weight-distribution-scaling.md) 讲队列扩缩，[AI-13](./13-llm-slo-token-rate-limiting.md) 讲 Token 限流；通用排队与亚稳态理论见 CTL-02 与 CTL-03。
 
 ![显存线性增长把排队、批处理与抢占耦合成一个完整链路](assets/09-inference-queueing-kv-memory/fig-01.svg)
 
@@ -29,7 +29,7 @@
 
 ### 1.1 M/M/c 的三条假设在自回归推理中同时瓦解
 
-经典多服务台排队模型（详见 [CTL-02](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)）默认每条请求占 1 个独立服务台、服务时长 $`S`$ 与在途并发无关、单请求内存占用恒定。自回归推理同时瓦解这三条假设：
+经典多服务台排队模型默认每条请求占 1 个独立服务台、服务时长 $`S`$ 与在途并发无关、单请求内存占用恒定。自回归推理同时瓦解这三条假设：
 
 1. **服务时长事前未知**：单条请求的总耗时取决于输入长度 $`S_{\text{in}}`$ 和输出长度 $`L_{\text{out}}`$，而 $`L_{\text{out}}`$ 只有在吐出 EOS 终止符或触及 `max_tokens` 时才揭晓。相同长度的两条提示，一条可能 60 字结束，另一条可能展开 3,500 字推理链。调度器在准入时无法执行精确短作业优先（SJF），FastServe 才需要按已生成 Token 数构建跳级多级反馈队列（Skip-Join MLFQ）做逐 Token 抢占[[16]](https://arxiv.org/abs/2305.05920)。
 2. **批内耦合使服务速率依赖并发**：GPU 将 $`B`$ 条在途请求拼成同一轮前向传播（Iteration），单步耗时 $`\Delta t(B, \sum S_{\text{ctx}})`$ 随批大小和总上下文长度递增。新准入请求会直接拉长批内其余 $`B-1`$ 条在途请求的每一个后续 Token 间隔（ITL）。
@@ -205,7 +205,7 @@ vLLM V1 官方文档与维护者在 Issue #18115 中确认，V1 固定采用 REC
 
 ### 4.3 突发脉冲实验：30 秒尖峰锁死实例 180 秒
 
-Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指出其核心在于短暂触发事件撤除后，维持效应仍把系统扣留在坏状态[[15]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)（控制论分析见 [CTL-03](https://zyaochen.github.io/sre-control/03-metastable-failures/)）。用 `calc/09.py` 构造 300 s 脉冲：90 s @ 3.6 req/s → 30 s @ 7.5 req/s → 180 s @ 3.6 req/s，客户端设 4.0 s TTFT 超时并重试 1 次。每 30 s 窗口采样如下：
+Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指出其核心在于短暂触发事件撤除后，维持效应仍把系统扣留在坏状态[[15]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)。用 `calc/09.py` 构造 300 s 脉冲：90 s @ 3.6 req/s → 30 s @ 7.5 req/s → 180 s @ 3.6 req/s，客户端设 4.0 s TTFT 超时并重试 1 次。每 30 s 窗口采样如下：
 
 | 窗口终点 $`t`$ (s) | 阶段 | 无保护 KV | 无保护活跃/等待 | 无保护抢占 | 无保护 Goodput | 保护组 KV | 保护组抢占 | 保护组 Goodput |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -291,10 +291,6 @@ Huang 等人（OSDI 2022）研究了 11 个组织的 22 起亚稳态事故，指
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：通过系统提示前缀复用与 DRAM/SSD 分级卸载压缩有效 KV 占用与 Prefill 计算量。
 - [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：为什么不能按 GPU 算力利用率扩缩，以及基于 KV 水位与等待队列的弹性伸缩策略。
 - [AI-13｜模型网关与治理｜AI 服务 SLO 与 Token 级限流：TTFT/TPOT/ITL 分解、成本加权配额与并发/Token 双桶](./13-llm-slo-token-rate-limiting.md)：将本篇的二次 KV 显存面积转化为多租户 Token 级限流与准入配额。
-- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](https://zyaochen.github.io/sre-control/02-queueing-for-controllers/)：传统 M/M/c、Kingman 突发度近似、利特尔定律与滞后信号的系统推导。
-- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](https://zyaochen.github.io/sre-control/03-metastable-failures/)：触发-维持效应与恢复迟滞环的一般控制论模型。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：TTFT、TPOT、ITL 与单请求抢占事件的 OpenTelemetry 语义埋点实践。
-- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：H100 HBM3 带宽、NVLink 域与 PCIe 路径的底层硬件拓扑。
 
 ## 参考文献
 

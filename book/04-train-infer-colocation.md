@@ -10,7 +10,7 @@
 - **同卡训推混部受显存缝隙、共享带宽与 MPS 故障连带受波及三重硬约束，不作大规模主力解**：单张 H100（80.0 GiB 基数，0.90 上限 72.0 GiB）装下 70B TP=4 权重（32.85 GiB）、运行时（4.00 GiB）与最小安全 KV（24.00 GiB）后仅余 11.15 GiB，装不下 7B 全量训练（104.31 GiB）或 7B LoRA（18.5 GiB）。共享 50.0 GB/s PCIe Gen5 时，训练占 30.0 GB/s 会令 1.25 GiB KV 卸载从 26.8 ms 放慢 2.50 倍至 67.1 ms。同卡 60 ms 后台不可抢占大算子叠加 35% HBM 争抢，会把 26.2 ms Decode ITL 推至 99.2 ms（3.79 倍）；且 NVIDIA MPS 下单客户端 `Xid 31` 会广播给同卡全部进程连带受波及退出[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
 - **控制面细节决定回收成败**：Karpenter Issue #3562 与 #3383 显示，长 `terminationGracePeriodSeconds`、阻断型 PDB 或 `do-not-evict` 会在 2 分钟 Spot 窗口内卡死排空并滞留僵尸节点超 16 分钟[[8]](https://github.com/aws/karpenter-provider-aws/issues/3562)[[9]](https://github.com/aws/karpenter-provider-aws/issues/3383)。FlashInfer Issue #9484 证实，CUDA MPS 缩减 SM 数与物理 `%smid` 失配会直接诱发 `Xid 31` 越界写[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)[[10]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。
 
-本篇落点全书四个维度。算力与拓扑对比整节点池、MIG、MPS/Green Contexts 与算子级调度，承接 [AI-01](./01-gpu-pooling-fragmentation.md)、[AI-02](./02-gang-scheduling-quotas.md) 与 [AI-03](./03-topology-aware-placement.md)，节点硬件见 [SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)，CPU 与内存混部见 [SYS-16](https://zyaochen.github.io/sre-system/16-colocation-isolation/)。时延与显存核算权重直载、PCIe 卸载与非抢占 Kernel 对 ITL 的冲击（衔接 [AI-09](./09-inference-queueing-kv-memory.md)、[AI-12](./12-model-weight-distribution-scaling.md)）；正确性与韧性拆解 Spot 排空、优雅检查点与 MPS 故障域（衔接 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)、[CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)）；效能与经济性以净 GPU-小时与 Goodput 单位成本取代纸面折扣（衔接 [AI-19](./19-ai-finops-unit-economics.md)）。
+本篇落点全书四个维度。算力与拓扑对比整节点池、MIG、MPS/Green Contexts 与算子级调度，承接 [AI-01](./01-gpu-pooling-fragmentation.md)、[AI-02](./02-gang-scheduling-quotas.md) 与 [AI-03](./03-topology-aware-placement.md)，节点硬件见 SYS-18，CPU 与内存混部见 SYS-16。时延与显存核算权重直载、PCIe 卸载与非抢占 Kernel 对 ITL 的冲击（衔接 [AI-09](./09-inference-queueing-kv-memory.md)、[AI-12](./12-model-weight-distribution-scaling.md)）；正确性与韧性拆解 Spot 排空、优雅检查点与 MPS 故障域（衔接 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)、CTL-19）；效能与经济性以净 GPU-小时与 Goodput 单位成本取代纸面折扣（衔接 [AI-19](./19-ai-finops-unit-economics.md)）。
 
 ![潮汐弹性与训推混部有四层隔离边界，越向下干扰耦合越硬](assets/04-train-infer-colocation/fig-01.svg)
 
@@ -77,7 +77,7 @@ AntMan（OSDI '20）在阿里巴巴数千张 GPU 生产集群上验证了按优�
 | 5.0:1 | 15% | 51.4% | 89.6% | 38.2% | 782.9 |
 | 5.0:1 | 25% | 51.4% | 84.8% | 33.4% | 683.7 |
 
-跨时区平缓流量（2.0:1）已把纯专用池推到 62.0%，潮汐净释放缩窄至 20.9%–29.8%；单时区强作息（5.0:1）则可释放 33.4%–40.8%（683.7–834.7 卡）。更关键的是，安全缓冲厚度直接用训练算力买单：在 3.6:1 基准下，把缓冲从 10% 提到 25%，等效训练卡数从 776.0 降至 616.5，净少释放 159.5 张 H100。压缩早高峰节点抢回时间、缩小预测误差（[CTL-10](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)），才能把多扣的缓冲还给训练池。
+跨时区平缓流量（2.0:1）已把纯专用池推到 62.0%，潮汐净释放缩窄至 20.9%–29.8%；单时区强作息（5.0:1）则可释放 33.4%–40.8%（683.7–834.7 卡）。更关键的是，安全缓冲厚度直接用训练算力买单：在 3.6:1 基准下，把缓冲从 10% 提到 25%，等效训练卡数从 776.0 降至 616.5，净少释放 159.5 张 H100。压缩早高峰节点抢回时间、缩小预测误差，才能把多扣的缓冲还给训练池。
 
 ![峰谷比越高潮汐收益越大，缓冲提到 25% 会少释放 159.5 卡](assets/04-train-infer-colocation/fig-03.svg)
 
@@ -155,7 +155,7 @@ $$\text{ETTR}_{\text{blind}} = \frac{\tau}{(M_{\text{job}} + R)\left(e^{(\tau + 
 - **流水线气泡冗余计算（Bamboo，NSDI '23）**：针对频繁抢占令传统检查点吞吐明显下滑的问题，Bamboo 把邻居流水线阶段的冗余计算塞进天然流水线气泡，单节点被回收时邻居直接接管而免停机重读检查点，吞吐较传统检查点提升 3.7 倍，较按需实例降本 2.4 倍[[17]](https://www.usenix.org/conference/nsdi23/presentation/thorpe)。
 - **Spot 推理动态重并行（SpotServe，ASPLOS '24）**：面向 LLM 在线推理，随 Spot 节点变化用二分图匹配最小化迁移重并行通信开销，并借云端优雅通知窗口提交细粒度有状态推理进度[[18]](https://arxiv.org/abs/2311.15566)。
 
-检查点最优周期与异步持久化工程细节见 [AI-07](./07-checkpoint-orchestration-ettr.md) 与 [CTL-19](https://zyaochen.github.io/sre-control/19-training-job-control/)；核心规律在于，**Spot 的成本红利不在折扣表上，而在通知窗口驱动的优雅撤离与免重启恢复能力上**。
+检查点最优周期与异步持久化工程细节见 [AI-07](./07-checkpoint-orchestration-ettr.md) 与 CTL-19；核心规律在于，**Spot 的成本红利不在折扣表上，而在通知窗口驱动的优雅撤离与免重启恢复能力上**。
 
 ## 第 3 章 · 节点级角色翻转：排空、权重切换与早高峰热抢回时间预算
 
@@ -196,11 +196,11 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 - **冷路径（178.2 s）**：额外消耗 5.34% 热备缓冲，在 256 节点池里等价于多锁住约 14 台整节点（110 张卡）不敢借出；
 - **热路径（30.5 s）**：额外缓冲压低至 0.92%，仅占约 2.4 台节点。
 
-配合提前 5–10 分钟的历史周期预测预抢回（[CTL-10](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)），正常工作日可将切换隐藏在爬坡前，30.5 s 热切成为突发热点时的最终保险丝。
+配合提前 5–10 分钟的历史周期预测预抢回，正常工作日可将切换隐藏在爬坡前，30.5 s 热切成为突发热点时的最终保险丝。
 
 ## 第 4 章 · 同节点与同卡训推混部的硬边界：显存、PCIe 带宽与 SM 尾延迟隔离
 
-跨时区平缓池或白班低负载时段常诱使团队把离线任务塞进正在跑在线推理的同一节点甚至同一张 GPU。但不同于宿主机 DRAM 充裕且可换页的 CPU 混部（[SYS-16](https://zyaochen.github.io/sre-system/16-colocation-isolation/)），GPU 同卡混部卡在显存缝隙、共享带宽与故障域三道硬墙上。
+跨时区平缓池或白班低负载时段常诱使团队把离线任务塞进正在跑在线推理的同一节点甚至同一张 GPU。但不同于宿主机 DRAM 充裕且可换页的 CPU 混部，GPU 同卡混部卡在显存缝隙、共享带宽与故障域三道硬墙上。
 
 ### 4.1 显存硬上限：70B 在线推理单卡仅余 11.15 GiB 缝隙
 
@@ -210,7 +210,7 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 
 ### 4.2 同节点 PCIe 根复合体与主机内存带宽争抢
 
-即便退到同节点不同卡混部（例如 GPU 0–3 跑在线推理、GPU 4–7 跑离线训练），多卡常经 PCIe Switch 共享同一颗 CPU 的 PCIe Root Complex、NUMA 内存通道与宿主机网卡（[SYS-18](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)）。当两侧共享 50.0 GB/s 有效 PCIe Gen5 x16 带宽，在线推理执行 1.25 GiB（1.342 GB）KV 分级卸载时，`calc/04.py` 算出的争抢放大如下：
+即便退到同节点不同卡混部（例如 GPU 0–3 跑在线推理、GPU 4–7 跑离线训练），多卡常经 PCIe Switch 共享同一颗 CPU 的 PCIe Root Complex、NUMA 内存通道与宿主机网卡。当两侧共享 50.0 GB/s 有效 PCIe Gen5 x16 带宽，在线推理执行 1.25 GiB（1.342 GB）KV 分级卸载时，`calc/04.py` 算出的争抢放大如下：
 
 | 离线训练占用 PCIe 带宽 | 在线剩余有效 PCIe 带宽 | 1.25 GiB KV 传输耗时 | 相对独占放慢倍数 |
 |---:|---:|---:|---:|
@@ -303,10 +303,10 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 - [ ] **6. 审计 Spot 节点池 PDB 与终止宽限期**：运行 `kubectl get pods -A -o json | jq '.items[] | select(.spec.nodeSelector["karpenter.sh/capacity-type"]=="spot") | {ns:.metadata.namespace, name:.metadata.name, grace:.spec.terminationGracePeriodSeconds, dnd:.metadata.annotations["karpenter.sh/do-not-disrupt"]}'`。凡 `grace > 90`（AWS）或 > 20（30 s 窗口）或 `minAvailable: 100%` PDB 一律下调，并给 NodePool 设有界 `terminationGracePeriod`。
 - [ ] **7. 应急清理 Spot 僵尸节点**：`DeletingNode` 连续超 5 分钟且呈 `NotReady,SchedulingDisabled` 时，先跑 `aws ec2 describe-instances --instance-ids <id>` 确认底层已 `terminated` 且无卷写入。再按 Karpenter 版本排查中断控制器或清 Finalizer。
 - [ ] **8. 审计 70B+ 在线卡混入离线进程**：跑 `nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_memory --format=csv`。70B+ 在线卡现多于 1 个非推理进程且余显存不足 15 GiB 时驱逐离线进程，补加污点 `workload=online-inference:NoSchedule`。
-- [ ] **9. 排查同节点 PCIe 带宽争抢**：跑 `nvidia-smi topo -m` 查在离线卡是否同挂 `PHB`/`PIX`，查 `DCGM_FI_PROF_PCIE_TX_BYTES` 与 `DCGM_FI_PROF_PCIE_RX_BYTES`（[OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）。同 Root Complex 超 30 GB/s 且 KV 卸载超 50 ms 时按 NUMA 迁离离线作业或限速刷盘。
+- [ ] **9. 排查同节点 PCIe 带宽争抢**：跑 `nvidia-smi topo -m` 查在离线卡是否同挂 `PHB`/`PIX`，查 `DCGM_FI_PROF_PCIE_TX_BYTES` 与 `DCGM_FI_PROF_PCIE_RX_BYTES`。同 Root Complex 超 30 GB/s 且 KV 卸载超 50 ms 时按 NUMA 迁离离线作业或限速刷盘。
 - [ ] **10. 监测同卡混部 ITL P99 熔断**：PromQL 对比混部与独占节点的 `histogram_quantile(0.99, sum by (le) (rate(vllm:inter_token_latency_seconds_bucket[2m])))`。混部节点 ITL P99 高出基线 30% 或破 50 ms 即触发熔断驱逐同卡离线进程。
 - [ ] **11. 驱动升级前做 MPS `%smid` 边界预检**：启 `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE < 100` 的集群升级驱动或自定义核函数前，灰度机以 10%、25%、50% 限额跑 `%smid` 探针与 Graph 捕获压测。确认内核按 `%nsmid` 分配且零 `Xid 31`（防 Issue #9484）。
-- [ ] **12. `Xid 31` 后 MPS 故障域隔离**：`dmesg` 现 `NVRM: Xid ... 31` 时将该卡同 MPS Server 全部客户端摘流重启；连现两次则打污点隔离、下线同卡混部并排查驱动/硬件（[SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)）。
+- [ ] **12. `Xid 31` 后 MPS 故障域隔离**：`dmesg` 现 `NVRM: Xid ... 31` 时将该卡同 MPS Server 全部客户端摘流重启；连现两次则打污点隔离、下线同卡混部并排查驱动/硬件。
 
 ## 延伸阅读
 
@@ -317,12 +317,6 @@ $$\Delta H_{\text{lead}} = \frac{T_{\text{reclaim}}}{60} \times r$$
 - [AI-09｜在线推理集群｜推理服务的排队论与显存动力学：Continuous Batching、抢占抖动与重尾输出尾延迟](./09-inference-queueing-kv-memory.md)：70B 4×H100 显存预算与 26.2 ms Decode 基线推导。
 - [AI-12｜在线推理集群｜大模型冷启动、权重分发与推理自动伸缩：数十 GB 镜像拉取、P2P/RDMA 加载与队列信号扩缩](./12-model-weight-distribution-scaling.md)：早高峰抢回的本地缓存与 P2P/RDMA 权重分发。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：潮汐与 Spot 有效产出的单位现金成本折算。
-- [SYS-16｜集群与混部｜在离线混部与干扰治理：L3 Cache/内存带宽隔离（RDT）、BPF 调度器与算力回收](https://zyaochen.github.io/sre-system/16-colocation-isolation/)：CPU/内存带宽隔离，与 GPU 侧边界互补。
-- [SYS-18｜AI 系统｜AI 节点系统解剖：HGX/NVL72 机内拓扑、内核驱动、锁页内存风暴与统一内存](https://zyaochen.github.io/sre-system/18-ai-node-architecture/)：PCIe Switch、NUMA 与锁页内存竞争原理。
-- [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)：节点级 `Xid 31` 处置与坏卡自动隔离。
-- [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](https://zyaochen.github.io/sre-control/10-predictive-scaling-headroom/)：潮汐预测提前量、缓冲厚度与回退控制律。
-- [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](https://zyaochen.github.io/sre-control/19-training-job-control/)：Young/Daly 公式与可抢占训练自动重启预算。
-- [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：DCGM PCIe 带宽与 SM 活跃度定位混部干扰。
 
 ## 参考文献
 

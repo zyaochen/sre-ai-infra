@@ -10,7 +10,7 @@
 - **前置 100% 异步影子流量，让低 QPS 检出提速数十倍且用户零暴露**：10 req/s 服务开启 100% 影子加 SPRT 仅需 0.49 分钟（292 条）；2 req/s 端点可把 1% 金丝雀的 405.0 分钟压至 2.43 分钟，且不向真实用户返回候选结果。
 - **四类零模型成本在线哨兵联动 120 s 回滚，将 HTTP 200 爆炸半径压低三个数量级**：200 req/s 服务遇到 +1.0% 静默坏响应时，人工发现（6 h + 30 m）放出 46,800 条损坏响应，1 h 批检放出 7,800 条。接入 JSON SPRT、8-gram 死循环、非预期字符与长度 CUSUM（`ARL0 = 40,390`、`ARL1 = 93`）并配合 5% 金丝雀回滚，可把损坏响应压至 15 条；前置 Golden Eval 与影子校验机制可将其清零。
 
-本篇落在全书「正确性与韧性」与「效能与经济性」的交汇点，沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的显存口径量化压缩收益，再拆解数值退化、批不变性缺失与发布统计校验机制。相邻分工如下：[AI-06](./06-stragglers-silent-corruption.md) 讲训练侧 SDC，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀路由与 SGLang PR #24198，[AI-14](./14-model-gateway-routing-fallback.md) 讲容灾与 Anthropic 1M 池误路由，[AI-16](./16-semantic-cache-structured-output.md) 讲语义缓存与文法约束。统计理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)，埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)，权重安全见 [SEC-19](https://zyaochen.github.io/sre-security/19-model-supply-weight-security/)。
+本篇落在全书「正确性与韧性」与「效能与经济性」的交汇点，沿用 [AI-09](./09-inference-queueing-kv-memory.md) 的显存口径量化压缩收益，再拆解数值退化、批不变性缺失与发布统计校验机制。相邻分工如下：[AI-06](./06-stragglers-silent-corruption.md) 讲训练侧 SDC，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀路由与 SGLang PR #24198，[AI-14](./14-model-gateway-routing-fallback.md) 讲容灾与 Anthropic 1M 池误路由，[AI-16](./16-semantic-cache-structured-output.md) 讲语义缓存与文法约束。统计理论见 CTL-15，埋点见 OBS-19，权重安全见 SEC-19。
 
 ![四道校验机制拦住 HTTP 200 下的量化与内核漂移](assets/15-quantization-drift-eval-gates/fig-01.svg)
 
@@ -151,7 +151,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ## 第 3 章 · 发布质量校验的统计样本算术：二项检验、SPRT 与观察窗口
 
-在线池运行在非确定性内核上，质量校验本质是统计假设检验。以下算术由 `python3 calc/15.py` 复算，通用序贯理论见 [CTL-15](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)。
+在线池运行在非确定性内核上，质量校验本质是统计假设检验。以下算术由 `python3 calc/15.py` 复算，通用序贯理论见 CTL-15。
 
 ### 3.1 基线 0.5% → 1.5%：精确二项检验与双样本偏斜分流
 
@@ -231,7 +231,7 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 
 ### 4.3 四类零模型成本在线哨兵与漂移检测延迟
 
-进入 5% 金丝雀与全量运行期后，网关响应旁路以纯 CPU（< 1 ms/请求）运行四类确定性在线哨兵，字段对齐 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/) GenAI 约定：
+进入 5% 金丝雀与全量运行期后，网关响应旁路以纯 CPU（< 1 ms/请求）运行四类确定性在线哨兵，字段对齐 OBS-19 GenAI 约定：
 
 1. **JSON / 工具协议解析哨兵**：对声明结构化输出或 `tools` 的请求执行语法解析与字段类型校验，喂入 SPRT / Beta-mSPRT。
 2. **N-gram 重复死循环哨兵**：检测输出尾部连续 4 次以上相同 8-gram 或末尾 512 字节 `zlib` 压缩比跌破 0.25，快速捕获量化下溢与采样复读。
@@ -322,9 +322,6 @@ vllm serve /models/Llama-3.1-70B-FP8 --tensor-parallel-size 2 --seed 42 --kv-cac
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：复盘 SGLang PR #24198（FP8 KV 混合前缀路径漏传 scale 乱码）。
 - [AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：复盘 Anthropic 2025-09-17 中的 1M 池误路由与粘性会话放大。
 - [AI-16｜模型网关与治理｜语义缓存、结构化输出与长上下文保护机制：命中率与误召回权衡、文法约束开销与 OOM 拦截](./16-semantic-cache-structured-output.md)：结构化输出文法约束解码开销与长上下文防护。
-- [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](https://zyaochen.github.io/sre-control/15-canary-sequential-testing/)：通用金丝雀统计推断与序贯检验理论。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：OpenTelemetry GenAI 遥测与质量哨兵字段埋点。
-- [SEC-19｜AI 安全与韧性｜模型供应链与权重防泄漏：Pickle 反序列化远程执行、safetensors 校验、训练网隔离与权重加密加载](https://zyaochen.github.io/sre-security/19-model-supply-weight-security/)：量化权重哈希签名与供应链防篡改。
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **预测预扣 + 流尾结算 + 双校验机制兼得高利用与零透支**：改按 P80–P90 预测值 700 tok 预扣并流尾退补（同 LiteLLM PR #54311[[7]](https://github.com/BerriAI/litellm/pull/54311)），4.2 req/s 下零误拒、实得 OTPM 113,116（94.3%）；2× 突发透支压至 1,750 tok（2.9%）。串联并发上限 40 槽位与 Gateway API Inference Extension 饱和弃载[[8]](https://gateway-api-inference-extension.sigs.k8s.io/)[[9]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)后实现 0 tok 透支。
 - **流式联合错误预算按 Boole 上界切分并配 MWMBR 告警**：四项子不良率各 0.40%（单项 > 99.6%）时，独立联合不良率 1.590%、Boole 上界 1.60%（1.600%），相对 99.0% Goodput SLO 烧毁率 1.60×，18.8 天烧光 30 天预算。子预算和压至 ≤ 1.00%（0.10%/0.40%/0.40%/0.10%）并配 SRE Workbook 14.4×（1h/5m）与 6×（6h/30m）双窗告警[[10]](https://sre.google/workbook/alerting-on-slos/)，可兼顾快检与高精度。
 
-本篇承接在线推理动力学（[AI-09](./09-inference-queueing-kv-memory.md)–[AI-12](./12-model-weight-distribution-scaling.md)），进入「模型网关与治理」阶段。时延与显存维度把 Prefill/Decode/KV 转译为四维流式 SLI 与并发校验机制；算力与拓扑维度以缓存豁免、VTC 公平调度与 EPP 饱和路由护住共享池；正确性与韧性维度剖析 Anthropic、LiteLLM 与 Envoy 真实缺陷；效能与经济性维度以 1:4 成本加权对齐单位 Token 成本（路由降级见 [AI-14](./14-model-gateway-routing-fallback.md)，FinOps 见 [AI-19](./19-ai-finops-unit-economics.md)）。通用 SLO、并发与弃载见 [SRE-02](https://zyaochen.github.io/sre-runbook/02-slo-math/)、[CTL-05](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)、[CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)，遥测埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)。
+本篇承接在线推理动力学（[AI-09](./09-inference-queueing-kv-memory.md)–[AI-12](./12-model-weight-distribution-scaling.md)），进入「模型网关与治理」阶段。时延与显存维度把 Prefill/Decode/KV 转译为四维流式 SLI 与并发校验机制；算力与拓扑维度以缓存豁免、VTC 公平调度与 EPP 饱和路由护住共享池；正确性与韧性维度剖析 Anthropic、LiteLLM 与 Envoy 真实缺陷；效能与经济性维度以 1:4 成本加权对齐单位 Token 成本（路由降级见 [AI-14](./14-model-gateway-routing-fallback.md)，FinOps 见 [AI-19](./19-ai-finops-unit-economics.md)）。通用 SLO、并发与弃载见 SRE-02、CTL-05、CTL-06，遥测埋点见 OBS-19。
 
 ![流式体验、加权配额与并发双桶构成四层网关治理栈](assets/13-llm-slo-token-rate-limiting/fig-01.svg)
 
@@ -48,7 +48,7 @@ A、C、D 三条请求的总耗时几乎完全重合（11.43 s、11.38 s、11.46
 
 ### 1.2 拆解 AI 服务四项核心 SLI 与人类阅读速度基线
 
-模型网关与推理引擎（埋点见 [OBS-19](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)）将流式体验拆为四项互补 SLI：
+模型网关与推理引擎将流式体验拆为四项互补 SLI：
 
 1. **TTFT（首字延迟）**：收到完整请求到发出首个非空内容 Token（剔除仅含 `role` 元数据或心跳注释的空帧）的间隔，对应 `vllm:time_to_first_token_seconds`[[14]](https://docs.vllm.ai/en/stable/usage/metrics/)，等于网关开销、排队、Prefill 与首采样之和。生产通常按输入长度分桶设阶梯目标（如 ≤ 2K P95 ≤ 0.8 s，8K–32K ≤ 2.5 s，100K ≤ 15 s），不混评短问答与长文档。
 2. **TPOT 与 ITL（阅读流畅度与停顿尾延迟）**：TPOT 是除首字外每输出 Token 平均间隔（`vllm:request_time_per_output_token_seconds`），ITL 记录相邻输出 Token 的全部个体间隔（`vllm:inter_token_latency_seconds`）[[14]](https://docs.vllm.ai/en/stable/usage/metrics/)[[12]](https://docs.vllm.ai/en/stable/benchmarking/cli/)。样本 D 说明均值 TPOT 44.0 ms 会掩盖 1,500 ms 停顿，Sarathi-Serve（OSDI 2024）专门以逐 Token 间隔（TBT）消除代际停顿[[3]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。对照人类阅读底线，Brysbaert（2019）对 190 项研究、18,573 人的元分析测得成人英文默读非虚构 238 wpm、虚构 260 wpm[[1]](https://www.psyarxiv.org/preprint/xynwg/v1)，按 1.35 tokens/word 换算仅 5.36–5.85 tok/s（TPOT 170.9–186.7 ms）。考虑扫读、代码生成、Agent 工具等待与隐藏思考链，线上通常设消费对话 TPOT P95 ≤ 40–50 ms（20–25 tok/s）且 ITL P99 ≤ 120–150 ms；代码与推理模型压至 15–30 ms（33–67 tok/s）；离线批放宽 TPOT 换成本。
@@ -213,7 +213,7 @@ return {1, 'ok', inflight + 1, math.floor(cur)}
 
 ### 3.4 并发/KV 槽位与 Kubernetes Gateway API Inference Extension 优先级弃载
 
-租户 Token 桶管住的是时间平均速率，却挡不住多租户同秒齐发 32K 长提示并迅速打满共享 GPU 池的 KV Cache。因此入口配额之后要串联面向物理容量的并发/KV 校验机制与优先级弃载（通用原理见 [CTL-06](https://zyaochen.github.io/sre-control/06-load-shedding/)）。
+租户 Token 桶管住的是时间平均速率，却挡不住多租户同秒齐发 32K 长提示并迅速打满共享 GPU 池的 KV Cache。因此入口配额之后要串联面向物理容量的并发/KV 校验机制与优先级弃载。
 
 Kubernetes 官方项目 Gateway API Inference Extension 基于 Envoy `ext-proc` 引入 `InferencePool` 与端点选择器（EPP），实时采集下游推理副本的 KV Cache 利用率与等待队列深度[[8]](https://gateway-api-inference-extension.sigs.k8s.io/)。PR #805 将饱和度检测（`SaturationDetector`）与请求关键性（Criticality）分级解耦到 `RequestControl.Director` 的 `PreDispatch` 阶段[[9]](https://github.com/kubernetes-sigs/gateway-api-inference-extension/pull/805)。池未饱和时按前缀亲和与负载路由；一旦 `SaturationDetector` 判定集群饱和（默认单副本 KV > 80% 且等待队列超阈值），准入层仅对 `Critical` 在线交互流量放行，对非 `Critical`（含 `Standard` 与 `Sheddable`）流量直接返回 `InferencePoolResourceExhausted`（映射为 HTTP 429）快速弃载。将两阶段 Token 桶与这套物理饱和校验机制串联，即可同时守住租户预算与 GPU 显存边界。
 
@@ -238,7 +238,7 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 
 ### 4.2 面向流式 Goodput 的 MWMBR 告警算术
 
-在请求关闭时按四维联合判定记 1 次 `gateway_llm_bad_requests_total{reason=...}`，即可套用 Google SRE Workbook 第 5 章的多窗口多烧毁率（MWMBR）模型[[10]](https://sre.google/workbook/alerting-on-slos/)（推导见 [SRE-02](https://zyaochen.github.io/sre-runbook/02-slo-math/)）。烧毁率 $`\text{BR} = p_{\text{obs}} / (1 - \text{SLO})`$，每档由长窗（验证预算损失、保 Precision）与 1/12 时长短窗（确认故障持续、快 Reset）经 `AND` 组成[[10]](https://sre.google/workbook/alerting-on-slos/)。`calc/13.py` 算出的 30 天（720 h）四级阈值如下：
+在请求关闭时按四维联合判定记 1 次 `gateway_llm_bad_requests_total{reason=...}`，即可套用 Google SRE Workbook 第 5 章的多窗口多烧毁率（MWMBR）模型[[10]](https://sre.google/workbook/alerting-on-slos/)。烧毁率 $`\text{BR} = p_{\text{obs}} / (1 - \text{SLO})`$，每档由长窗（验证预算损失、保 Precision）与 1/12 时长短窗（确认故障持续、快 Reset）经 `AND` 组成[[10]](https://sre.google/workbook/alerting-on-slos/)。`calc/13.py` 算出的 30 天（720 h）四级阈值如下：
 
 | 告警档位 | 动作 | 烧毁率 | 长窗 / 短窗 | 单次耗预算 | 耗尽全预算 | 99.0% 阈值 | 99.5% 阈值 | 99.9% 阈值 |
 |---|---|---:|---|---:|---:|---:|---:|---:|
@@ -324,10 +324,6 @@ $$\max_{1 \le i \le 4} p_i \;\le\; P\left(\bigcup_{i=1}^4 B_i\right) \;\le\; \mi
 - [AI-11｜在线推理集群｜KV Cache 分级复用与 Prefix-Aware 路由：RadixAttention、多级卸载与热键倾斜](./11-kv-cache-prefix-routing.md)：前缀复用为何能成倍降低未缓存 ITPM，以及前缀扰动对缓存命中率的冲击。
 - [AI-14｜模型网关与治理｜多模型网关、动态路由与降级保护机制：多供应商容灾、上下文溢写与重试风暴防线](./14-model-gateway-routing-fallback.md)：单供应商或单模型触发 429 / 饱和弃载后的跨模型降级路由与重试预算防线。
 - [AI-19｜Agent 与 AI 经济性｜AI 平台 FinOps 与单位经济学：每百万 Token 成本拆解、利用率陷阱与硬件选型拐点](./19-ai-finops-unit-economics.md)：把 1:4 输入/输出成本加权配额连接到真实 GPU 折旧与每百万 Token 现金成本。
-- [SRE-02｜地基｜可靠性从写下目标开始：SLI、SLO 与错误预算的算术](https://zyaochen.github.io/sre-runbook/02-slo-math/)：SLI/SLO、错误预算与 MWMBR 烧毁率的通用数学推导。
-- [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](https://zyaochen.github.io/sre-control/05-adaptive-concurrency/)：并发校验机制从静态阈值演进到自适应并发上限及其漂移陷阱。
-- [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](https://zyaochen.github.io/sre-control/06-load-shedding/)：按优先级与按成本弃载的控制论原则及分层弃载分工。
-- [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](https://zyaochen.github.io/sre-observability/19-llm-inference-agent-tracing/)：在 OpenTelemetry 与网关层精确埋点 TTFT、TPOT、ITL 与缓存命中率。
 
 ## 参考文献
 
