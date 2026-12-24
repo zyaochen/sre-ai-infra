@@ -10,7 +10,7 @@
 - **超步检查点把崩溃重算压低 91.0%，写工具依赖确定性幂等键防重放**：LangGraph 在超步边界落盘快照并记挂起写[[9]](https://docs.langchain.com/oss/python/langgraph/checkpointers)[[10]](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)，Temporal 借 Event History 重放跳过已完成 Activity[[11]](https://docs.temporal.io/evaluate/understanding-temporal)。20 步轨迹第 19 步崩溃时，无检查点浪费 332,500 Token、`$1.0830` 与 76.0 s；同步检查点仅重跑第 19 步（31,000 Token、`$0.0975`、4.5 s），省 91.0% 费用与 94.1% 耗时。写操作需透传 `Idempotency-Key`[[12]](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)[[13]](https://docs.stripe.com/api/idempotent_requests)，且不信任远端 MCP `ToolAnnotations`[[14]](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)[[15]](https://modelcontextprotocol.io/specification/2025-06-18/schema)。
 - **沙箱池尾延迟在冷启排队，容量隐患在泄漏僵尸**：Firecracker VMM 内存底噪 `<= 5 MiB`、启动 `<= 125 ms`[[16]](https://www.usenix.org/conference/nsdi20/presentation/agache)[[17]](https://github.com/firecracker-microvm/firecracker/blob/main/SPECIFICATION.md)，端到端冷启常达 800 ms。稳态 8/s 遇 15 s、24/s（3 倍）突发且补给上限 15 VMs/s 时，零预热池获取 P99 升至 9,520 ms；140 台 CoW 预热池仅占 17.50 GiB RSS，将命中率推至 95.6%、P99 压至 386.7 ms（约 387 ms）。2% 泄漏率（如 E2B #2154 绕过 `timeoutMs`[[18]](https://github.com/e2b-dev/E2B/issues/2154)）在 24h 上限下会囤积 13,824 台僵尸（6,912.00 GiB），60 s 心跳收割压回 9.6 台（4.80 GiB）。
 
-本篇串联全书四个维度：正确性与韧性覆盖串联衰减、循环熔断、检查点与幂等；时延与显存量化前缀二次膨胀与沙箱排队；效能与经济性对接 [AI-19](./19-ai-finops-unit-economics.md)；算力与拓扑落到 KVM 预热装箱。安全隔离见 SEC-20，通用持久执行引擎见 RT-15，遥测归因见 OBS-19，重试与熔断见 CTL-07 与 CTL-08。
+本篇串联全书四个维度：正确性与韧性覆盖串联衰减、循环熔断、检查点与幂等；时延与显存量化前缀二次膨胀与沙箱排队；效能与经济性对接 [AI-19](./19-ai-finops-unit-economics.md)；算力与拓扑落到 KVM 预热装箱。
 
 ![四道硬性保护把自主 Agent 循环锁进可控边界](assets/18-agent-runtime-reliability/fig-01.svg)
 
@@ -58,7 +58,7 @@ $$\mathbb{E}[C_{\text{no-retry}}] = \sum_{j=0}^{k-1} p^j = \frac{1 - p^k}{1 - p}
 | 99% | 20 | 81.79% | 18.21 | 22.26 | 99.80% | 20.18 | 20.22 | 83.46% | 18.56 |
 | 99% | 30 | 73.97% | 26.03 | 35.19 | 99.70% | 30.26 | 30.35 | 76.24% | 26.66 |
 
-数字呈现两道剪刀差。第一，单步从 99% 退化到 95% 在单轮测试只差 4 个百分点，串联 20 步后端到端成功率从 81.79% 跌至 35.85%，30 步跌至 21.46%；模型量化或提示词变更上线前必须测完整多步轨迹（评测校验见 [AI-15](./15-quantization-drift-eval-gates.md)）。第二，在 95% × 20 步下，对独立瞬态错加 1 次重试虽把单次运行期望调用从 12.83 抬到 20.51（更多任务活过前几步），但因成功率跃至 95.12%，平摊到每条成功任务的调用数反而从 35.79 降到 21.56（降 39.8%）。相反，对相关确定性错做重试只把成功率微调至 39.82%，却多灌 9.4% 无效调用（每成功任务仍需 35.27 次），极易诱发下游重试风暴（见 CTL-07 与 [AI-14](./14-model-gateway-routing-fallback.md)）。
+数字呈现两道剪刀差。第一，单步从 99% 退化到 95% 在单轮测试只差 4 个百分点，串联 20 步后端到端成功率从 81.79% 跌至 35.85%，30 步跌至 21.46%；模型量化或提示词变更上线前必须测完整多步轨迹（评测校验见 [AI-15](./15-quantization-drift-eval-gates.md)）。第二，在 95% × 20 步下，对独立瞬态错加 1 次重试虽把单次运行期望调用从 12.83 抬到 20.51（更多任务活过前几步），但因成功率跃至 95.12%，平摊到每条成功任务的调用数反而从 35.79 降到 21.56（降 39.8%）。相反，对相关确定性错做重试只把成功率微调至 39.82%，却多灌 9.4% 无效调用（每成功任务仍需 35.27 次），极易诱发下游重试风暴。
 
 ![单步 95% 串联 20 步跌至 35.85%，独立重试拉回 95.12%](assets/18-agent-runtime-reliability/fig-02.svg)
 
@@ -116,7 +116,7 @@ $$T_{\text{in}}(k) = \sum_{i=1}^{k} \bigl(S_0 + (i - 1)\Delta\bigr) = k S_0 + \f
 | 1,000 | 环境变量显式收紧值（见第 5.1 节） | 122,812,500 | 300,000 | 372.94 | 358.70 | 917 |
 | 9,999 | 配置合并缺陷遗留绑定值[[7]](https://github.com/langchain-ai/langgraph/issues/9416)[[8]](https://github.com/langchain-ai/langgraph/pull/9417) | 1,274,684,500 | 2,999,700 | 3,869.05 | 3,854.81 | 9,916 |
 
-上表按每步 1 次 LLM 调用计（LangGraph 的 `recursion_limit` 计超步，双节点「模型+工具」循环每 2 超步发起 1 次模型调用，对应费用约折半）。10 步到 9,999 步的费用敞口相差超一万倍（0.37 USD 对 3,869.05 USD），滑窗启动后缓存几乎失效（3,854.81 USD 贴平无缓存）。再叠加单 turn 并行工具扇出（OpenAI Agents SDK 中同轮多个工具调用仅计 1 个 turn[[5]](https://openai.github.io/openai-agents-python/running_agents/)）、单次巨型日志塞满窗口与主/子 Agent 递归放大，线上需要跨主/子 Agent 共享的四维 `ExecutionBudget` 硬控制器，覆盖 `max_turns`、`max_tool_calls`、`max_wall_seconds` 与 `max_cost_usd`（如单会话预算线 `$0.50`）。调用前预扣、返回后按 `usage` 核销，并在模型网关层叠设按 `run_id` 与租户的 Token/美元硬锁（[AI-13](./13-llm-slo-token-rate-limiting.md)）。越限时预留 1 次无工具（`tools=[]`、`max_tokens=512`）软着陆总结调用交回已完成进展，并向 OBS-19 上报 `budget_exhausted`；单次工具观测进入历史前按 2,000 Token 硬截断，大文本外置存储仅回传摘要与路径。
+上表按每步 1 次 LLM 调用计（LangGraph 的 `recursion_limit` 计超步，双节点「模型+工具」循环每 2 超步发起 1 次模型调用，对应费用约折半）。10 步到 9,999 步的费用敞口相差超一万倍（0.37 USD 对 3,869.05 USD），滑窗启动后缓存几乎失效（3,854.81 USD 贴平无缓存）。再叠加单 turn 并行工具扇出（OpenAI Agents SDK 中同轮多个工具调用仅计 1 个 turn[[5]](https://openai.github.io/openai-agents-python/running_agents/)）、单次巨型日志塞满窗口与主/子 Agent 递归放大，线上需要跨主/子 Agent 共享的四维 `ExecutionBudget` 硬控制器，覆盖 `max_turns`、`max_tool_calls`、`max_wall_seconds` 与 `max_cost_usd`（如单会话预算线 `$0.50`）。调用前预扣、返回后按 `usage` 核销，并在模型网关层叠设按 `run_id` 与租户的 Token/美元硬锁（[AI-13](./13-llm-slo-token-rate-limiting.md)）。越限时预留 1 次无工具（`tools=[]`、`max_tokens=512`）软着陆总结调用交回已完成进展，并向观测系统上报 `budget_exhausted`；单次工具观测进入历史前按 2,000 Token 硬截断，大文本外置存储仅回传摘要与路径。
 
 ## 第 3 章 · 工具幂等键、副作用分级校验机制与检查点式状态持久化
 
@@ -176,7 +176,7 @@ idempotency_key = sha256(f"{thread_id}:{superstep_id}:{tool_call_id}:{canonical_
 
 ## 第 4 章 · 代码与浏览器执行沙箱池化：冷启动、预热排队与僵尸收割
 
-Coding Agent 与浏览器 Agent 需在隔离环境运行生成代码与 shell 命令。攻击面收口与出口白名单见 SEC-20；在运行时运维视角下，沙箱平台的两大硬约束是突发并发超出冷启补给上限制造秒级排队，以及异常断连积压僵尸微虚机耗尽内存。
+Coding Agent 与浏览器 Agent 需在隔离环境运行生成代码与 shell 命令。在运行时运维视角下，沙箱平台的两大硬约束是突发并发超出冷启补给上限制造秒级排队，以及异常断连积压僵尸微虚机耗尽内存。
 
 ### 4.1 Firecracker、gVisor 与快照恢复的选型边界
 
@@ -264,7 +264,7 @@ $$W_{\text{target}} \ge \max\!\left(0,\; (\lambda_{\text{burst}} - R_{\text{boot
 以下 12 条检查项面向多步自主 Agent 编排器、工具策略网关与沙箱平台；参数变更先跑 `python3 calc/18.py` 重算阈值。
 
 - [ ] **1. 验收三元硬熔断生效值**：CI 与探针读取运行态图生效的 `recursion_limit` / `max_turns`、`max_wall_seconds`、`max_cost_usd`，用恒报错工具断言在目标步数（交互 `<= 20`、离线 `<= 50`）熔断；检出等值丢弃（第 5.1 节 #9416）则升级含 PR #9417 版本并在模型网关层加按 `run_id` 硬预算锁。
-- [ ] **2. 监控单会话费用与输入 Token P99**：`histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_run_cost_usd_bucket[5m])))`。交互型 P99 超 `0.50 USD` 或累计输入超 400,000 Token 触发告警，抽样 OBS-19 Trace 区分长任务与死循环。
+- [ ] **2. 监控单会话费用与输入 Token P99**：`histogram_quantile(0.99, sum by (le, agent_name) (rate(agent_run_cost_usd_bucket[5m])))`。交互型 P99 超 `0.50 USD` 或累计输入超 400,000 Token 触发告警，抽样分布式 Trace 区分长任务与死循环。
 - [ ] **3. 监控 Prompt Cache 命中率与写读比**：`sum by (agent_name) (rate(llm_cache_read_input_tokens_total[5m])) / clamp_min(sum by (agent_name) (rate(llm_input_tokens_total[5m]) + rate(llm_cache_read_input_tokens_total[5m]) + rate(llm_cache_creation_input_tokens_total[5m])), 1)`。稳态低于 65% 或写大于读时，diff 相邻两步载荷，清除动态时间戳、随机 ID、重排工具列表或超 5 分钟 TTL 阻塞步。
 - [ ] **4. 监控步数触顶率与调用指纹重复率**：`rate(agent_max_turns_exceeded_total[5m]) / clamp_min(rate(agent_runs_total[5m]), 1)` 与 `agent_tool_fingerprint_repeat_total`。触顶率超 2% 或同参重复抬头时，收紧策略网关连续同参报错熔断至 2 次、周期 2 振荡至 3 周期。
 - [ ] **5. 过滤确定性错误重试**：按 `tool_name, http_status` 查 `rate(agent_tool_retries_total[5m])`。凡 400/401/403/404/422 或 Schema 错出现非零重试即移出可重试集，仅保留 429、502/503/504 与超时。

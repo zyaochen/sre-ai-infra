@@ -10,7 +10,7 @@
 - **GPU 静默数据损坏真实存在且极度隐蔽，`NaN` 检测只覆盖 1%**：Dixit 等人（2021）在 18 个月机群测试中检出数百颗跨代缺陷 CPU[[8]](https://arxiv.org/abs/2102.11245)，Hochschild 等人（HotOS '21）记录了逃逸出厂测试的瞬态计算错误[[9]](https://research.google/pubs/cores-that-dont-count/)，Llama 3 405B 54 天预训练记录了 6 次 GPU SDC 意外中断（1.4%）[[2]](https://arxiv.org/abs/2407.21783)。Tung 等人（DSN-S '26）超 300 万仿真小时的门级注入表明 `NaN`/`±INF` 合计仅占 6 亿次损坏的 1.01%（0.39% / 0.49% / 0.13%），单比特翻转不足 40%[[10]](https://arxiv.org/abs/2605.04213)；Ma 等人（ACL '25）在真实云坏节点上证实标准矩阵乘 ABFT 无法同时兼顾高精确率与高召回率[[11]](https://arxiv.org/abs/2502.12340)。
 - **SDC 防御的经济最优解是「落盘前 1 秒轻量巡检 + 语义校验机制 + 定向重算」**：16,384 卡集群按 Llama 3 实测 SDC 率（0.111 次/天）测算，被动等待潜伏 $`K=2{,}000`$ 步（66.7 min）触发 Loss Spike 单次回滚浪费 25,031.1 GPU·h，日均折损 0.707%（2,781.2 GPU·h/天）。每次 30 min 落盘前执行 1.0 s 确定性探针（算力税 0.056%、假设检出率 85%）可将日损压低 40.1% 至 0.424%（1,667.2 GPU·h/天），并拦截绝大多数脏检查点落盘。全时 7% ABFT[[12]](https://arxiv.org/abs/2410.11720)在基准率下日损高达 7.036%（27,665 GPU·h/天），仅适用于极高故障场景。
 
-本篇承接 [AI-05](./05-distributed-training-fault-tolerance.md) 的显式宕机容错，展开全书「正确性与韧性」维度中更隐蔽的灰色故障面，并联动其余三个维度。算力与拓扑维度用精确次序统计量与 1F1B 仿真量化慢卡对有效训练时间与 MFU 的非线性侵蚀；时延与显存维度拆解 PCIe 退化、同步屏障反转与流水线尾级传播；效能与经济性维度以单位 GPU 小时损耗统一衡量定位耗时与 SDC 巡检税。跨书边界：板级功率与热降频见 CTL-18，作业级重启预算与 Young/Daly 公式见 CTL-19，DCGM 高频采集与底层 RDMA 计数器见 OBS-18，机群硬件失效率见 FAC-18，单节点 Xid/ECC 驱动自愈见 SYS-20，万卡网络与光模块闪断见 NET-20。
+本篇承接 [AI-05](./05-distributed-training-fault-tolerance.md) 的显式宕机容错，展开全书「正确性与韧性」维度中更隐蔽的灰色故障面，并联动其余三个维度。算力与拓扑维度用精确次序统计量与 1F1B 仿真量化慢卡对有效训练时间与 MFU 的非线性侵蚀；时延与显存维度拆解 PCIe 退化、同步屏障反转与流水线尾级传播；效能与经济性维度以单位 GPU 小时损耗统一衡量定位耗时与 SDC 巡检税。
 
 ![掉队节点与静默损坏需四层防线拦截才能守住 Goodput](assets/06-stragglers-silent-corruption/fig-01.svg)
 
@@ -224,7 +224,7 @@ $$W_{\text{passive}}(K) = K + \frac{C_{\text{ckpt}}}{2} + R_{\text{step}}, \qqua
 
 $$L(I) = \frac{c_{\text{chk}}}{I} + \lambda_{\text{step}} \left[ p_d \left(\frac{I}{2} + \frac{C_{\text{ckpt}}}{2} + R_{\text{step}}\right) + (1 - p_d)\left(K + \frac{C_{\text{ckpt}}}{2} + R_{\text{step}}\right) \right]$$
 
-对巡检间隔 $`I`$ 求一阶导数置零，立得与检查点 Young/Daly 公式（见 CTL-19 与 [AI-07](./07-checkpoint-orchestration-ettr.md)）同构的最优巡检周期闭式解：
+对巡检间隔 $`I`$ 求一阶导数置零，立得与检查点 Young/Daly 公式同构的最优巡检周期闭式解：
 
 $$I^* = \sqrt{\frac{2 c_{\text{chk}}}{p_d \cdot \lambda_{\text{step}}}}$$
 

@@ -10,7 +10,7 @@
 - **vLLM V1 固定 RECOMPUTE，越过 KV 拐点后重算与重试会锁死亚稳态**：vLLM V1 较 V0 吞吐提升最高 1.7 倍[[12]](https://blog.vllm.ai/2025/01/27/v1-alpha-release.html)，并固定采用 RECOMPUTE 抢占[[13]](https://docs.vllm.ai/en/stable/configuration/optimization/)[[14]](https://github.com/vllm-project/vllm/issues/18115)。重尾仿真越过 4.0 req/s 拐点到 5.0 req/s，无准入保护的实例触发 613 次抢占、重算 +145.0%、最大 ITL P99 升至 3,401.9 ms（约 3.4 s），Goodput 从 2.87 跌至 1.57 req/s；叠加 4 s 超时 1 次重试，30 秒 7.5 req/s 突发退回 3.6 req/s 后仍把实例锁在 0.57–0.87 req/s 谷底长达 180 秒，符合 OSDI 2022 亚稳态触发-维持循环[[15]](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang)。
 - **KV 水位准入加有界排队提前弃载，是守住 Goodput 的最小代价**：加上 82% KV 水位封顶、`max_num_seqs=140` 与长度 3 的有界队列后，5.0 req/s 下零抢占、最大 ITL P99 稳守 75.7 ms、Goodput 保持 2.63 req/s（达标率 96.9%）；同一 30 秒突发中，189 次快速拒绝换回 0 抢占、2 次超时与 2.81 req/s 全周期 Goodput。
 
-本篇首次系统展开全书「时延与显存」维度，同时衔接另外三个维度：时延与显存建立从单 Token KV 字节数、Roofline 算术强度到 TTFT/ITL 尾延迟的定量链条；算力与拓扑用 TP=2/4/8 净余算术说明卡数切分对并发上限的非线性影响；正确性与韧性拆解抢占活锁、亚稳态崩塌与 KV 池失配的多租户隔离边界；效能与经济性以 Goodput 取代原始吞吐。后续 [AI-10](./10-prefill-decode-disaggregation.md) 承接 PD 分离，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用与卸载，[AI-12](./12-model-weight-distribution-scaling.md) 讲队列扩缩，[AI-13](./13-llm-slo-token-rate-limiting.md) 讲 Token 限流；通用排队与亚稳态理论见 CTL-02 与 CTL-03。
+本篇首次系统展开全书「时延与显存」维度，同时衔接另外三个维度：时延与显存建立从单 Token KV 字节数、Roofline 算术强度到 TTFT/ITL 尾延迟的定量链条；算力与拓扑用 TP=2/4/8 净余算术说明卡数切分对并发上限的非线性影响；正确性与韧性拆解抢占活锁、亚稳态崩塌与 KV 池失配的多租户隔离边界；效能与经济性以 Goodput 取代原始吞吐。后续 [AI-10](./10-prefill-decode-disaggregation.md) 承接 PD 分离，[AI-11](./11-kv-cache-prefix-routing.md) 讲前缀复用与卸载，[AI-12](./12-model-weight-distribution-scaling.md) 讲队列扩缩，[AI-13](./13-llm-slo-token-rate-limiting.md) 讲 Token 限流。
 
 ![显存线性增长把排队、批处理与抢占耦合成一个完整链路](assets/09-inference-queueing-kv-memory/fig-01.svg)
 

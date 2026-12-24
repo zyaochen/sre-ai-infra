@@ -9,7 +9,7 @@
 - **超过 105.1K 后二次注意力反超线性层，1% 长请求吃掉 38.1% 集群算力**：FlashAttention-2/3 把注意力激活显存从 $`O(L^2)`$ 压到 $`O(L)`$，在 H100 FP16 达 740 TFLOPS、FP8 逼近 1.2 PFLOPS[[8]](https://arxiv.org/abs/2307.08691)[[9]](https://arxiv.org/abs/2407.08608)，但 KV 仍按 $`O(L)`$ 增长、因果注意力 FLOPs 仍按 $`O(L^2)`$ 膨胀。对齐 [AI-09](./09-inference-queueing-kv-memory.md) 的 Llama 3.1 70B BF16 口径（权重 131.42 GiB、320 KiB/tok、4×H100 KV 池 140.58 GiB[[10]](https://arxiv.org/abs/2407.21783)[[11]](https://huggingface.co/NousResearch/Meta-Llama-3.1-70B-Instruct/raw/main/config.json)[[12]](https://www.nvidia.com/en-us/data-center/h100/)），线性与二次项交叉点为 107,656 Token（105.1K）。128K 相对 4K 显存放大 32× 至 40.00 GiB（占 TP4 池 28.5%），算力放大 68.4× 至 41,013.2 TFLOP（20.73 s）；512K 单请求 KV 达 160.00 GiB（113.8%）直接越池。
 - **同等 20×H100 算力下，长短分池隔离比单机分块更直接解决队头阻塞**：5 副本（20×H100）承载 5.5 req/s（99% 2–4K 短请求 + 1% 128K 长请求）的 600 s 仿真中，整段混跑短请求 TTFT P99 达 27,399 ms，1 s SLO 仅 74.8%。FIFO 1K 分块虽把 ITL P99 从 287.5 ms 降至 182.6 ms，TTFT P99 仍达 27,065 ms（SLO 75.1%）；交错限块把 P95 压到 721 ms，却留有 15,794 ms P99 尾刺与 231.2 ms ITL P99。不加卡拆为「3 短 + 2 长」后，短请求 TTFT P99 降至 511 ms（压缩 53.6×），ITL P99 稳守 78.5 ms，SLO 达 100.0%，长池 P50 维持 20.8 s。
 
-本篇收官「模型网关与治理」阶段，贯通全书四维：在「正确性与韧性」维度管控 HTTP 200 静默故障，包括误召回、跨租户或协议串味以及状态机失步空转；在「时延与显存」维度打通 CFS 节流、KV 对账与队头阻塞；在「算力与拓扑」维度按 38.1% 算力份额确定长短池配比；在「效能与经济性」维度用含纠错成本的净收益替代纯命中率。向量索引引擎原理见 DATA-20，正则回溯 CPU DoS 见 RT-12，推理排队与前缀复用承接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-11](./11-kv-cache-prefix-routing.md)，限流、路由与量化校验承接 [AI-13](./13-llm-slo-token-rate-limiting.md)–[AI-15](./15-quantization-drift-eval-gates.md)。
+本篇收官「模型网关与治理」阶段，贯通全书四维：在「正确性与韧性」维度管控 HTTP 200 静默故障，包括误召回、跨租户或协议串味以及状态机失步空转；在「时延与显存」维度打通 CFS 节流、KV 对账与队头阻塞；在「算力与拓扑」维度按 38.1% 算力份额确定长短池配比；在「效能与经济性」维度用含纠错成本的净收益替代纯命中率。推理排队与前缀复用承接 [AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-11](./11-kv-cache-prefix-routing.md)，限流、路由与量化校验承接 [AI-13](./13-llm-slo-token-rate-limiting.md)–[AI-15](./15-quantization-drift-eval-gates.md)。
 
 ![缓存、文法与上下文保护机制分三层拦住在线推理失控](assets/16-semantic-cache-structured-output/fig-01.svg)
 
@@ -30,7 +30,7 @@
 
 MeanCache 论文指出，LLM Web 服务的重复查询约占 31%，但自然语言存在同义改写、语序调整与标点差异，对原始 Prompt 做字节哈希的精确命中率往往落入个位数[[2]](https://arxiv.org/abs/2403.02694)。Zilliz 开源的 GPTCache 将流程拆为 Embedding 编码、向量检索与相似度评估三段，命中即短路回源[[1]](https://aclanthology.org/2023.nlposs-1.24/)。Redis 生态提供托管服务 LangCache 与客户端库 RedisVL `SemanticCache`；后者默认索引名 `"llmcache"`、默认余弦距离阈值 `distance_threshold = 0.1`（对应相似度 0.90）、回退嵌入模型 `redis/langcache-embed-v1`，并支持 `filterable_fields` 元数据过滤[[13]](https://redis.io/docs/latest/develop/ai/langcache/)[[14]](https://github.com/redis/redis-vl-python)。
 
-向量索引本身的 HNSW/IVF 内存与召回机制见 DATA-20；即使检索以 100% 召回率返回全局最近邻，双塔句向量仍有四类系统性误召回盲区：
+即使检索以 100% 召回率返回全局最近邻，双塔句向量仍有四类系统性误召回盲区：
 
 1. **否定词与极性反转**：「如何注销账户并清除历史账单」与「如何保留账户仅暂停续费」，实词重合超 80%，余弦相似度常在 0.86–0.93 之间，与真实同义改写高度重叠，单一标量阈值无法劈开。
 2. **关键实体与版本号替换**：「v2.14 报 503 如何回滚」与「v2.15 报 504 如何回滚」，或模板中仅替换订单号、金额与日期，句式骨架一致导致向量夹角极小。
@@ -252,7 +252,7 @@ $$\text{FLOPs}_{\text{pf}}(L) = \underbrace{2 N L}_{\text{线性投影 } O(L)} +
 
 ### 4.3 网关长度分流、上下文压缩与 OOM 拦截的工程落地
 
-分池落地遵循四条规则。第一，按精确分词结果设三档路由（短池 `≤ 8K`、中池 `8K–32K`、长池 `> 32K`），短池突发可短时借用空闲长池，但单向禁止长请求溢出回短池（舱壁弃载见 CTL-06 与 [AI-14](./14-model-gateway-routing-fallback.md)）。第二，分池定制引擎参数：短池配 `--max-model-len 16384`、`--max-num-batched-tokens 1024` 守低 ITL；长池配 `--max-model-len 131072`、`--max-num-batched-tokens 8192` 并压低 `--max-num-seqs`（如 TP=4 设 2–3 条），过 [AI-15](./15-quantization-drift-eval-gates.md) 校验机制后启用 FP8 KV 翻倍容量，更大规模再演进至 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离。第三，网关按第 3.2 节算力权重折算配额，1 条 128K 折 60+ 条 4K 配额（见 [AI-13](./13-llm-slo-token-rate-limiting.md)）。第四，长池等待队超 2–3 条即返 HTTP 429 快速弃载或转异步批处理。
+分池落地遵循四条规则。第一，按精确分词结果设三档路由（短池 `≤ 8K`、中池 `8K–32K`、长池 `> 32K`），短池突发可短时借用空闲长池，但单向禁止长请求溢出回短池。第二，分池定制引擎参数：短池配 `--max-model-len 16384`、`--max-num-batched-tokens 1024` 守低 ITL；长池配 `--max-model-len 131072`、`--max-num-batched-tokens 8192` 并压低 `--max-num-seqs`（如 TP=4 设 2–3 条），过 [AI-15](./15-quantization-drift-eval-gates.md) 校验机制后启用 FP8 KV 翻倍容量，更大规模再演进至 [AI-10](./10-prefill-decode-disaggregation.md) PD 分离。第三，网关按第 3.2 节算力权重折算配额，1 条 128K 折 60+ 条 4K 配额（见 [AI-13](./13-llm-slo-token-rate-limiting.md)）。第四，长池等待队超 2–3 条即返 HTTP 429 快速弃载或转异步批处理。
 
 ## 第 5 章 · 典型故障与公开事故：缓存跨租户污染、文法编译饿死解码与长上下文越池 OOM
 

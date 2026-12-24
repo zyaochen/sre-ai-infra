@@ -10,7 +10,7 @@
 - **跨代朴素同步混跑触发 68.5% 木桶空等，推理适合按模型分池**：H100 与 A100 稠密 BF16 算力比 3.17×（989 vs 312 TFLOPS）[[1]](https://www.nvidia.com/en-us/data-center/h100/)[[12]](https://www.nvidia.com/en-us/data-center/a100/)。12×H100 + 4×A100 朴素均分微批同步 DP 时，H100 空等 68.5%，实得算力 2,153.7 TFLOPS（与 16×A100 相同，保留率 36.5%）；算力加权微批或 Metis 类异构并行（ATC '24 加速 1.05×–8.43×[[13]](https://www.usenix.org/conference/atc24/presentation/um)）可拉回至 87.6%（5,171.5 TFLOPS）。推理侧将 8B 落到 48 GB L40S[[14]](https://www.nvidia.com/en-us/data-center/l40s/)、70B/405B 落到 H100/H200（141 GB、4.80 TB/s）[[15]](https://www.nvidia.com/en-us/data-center/h200/)，可免跨机 TP 并保留 102.6–171.0 GB 净余 KV 空间。
 - **水位保护单向溢出兼得低排队与新卡保护**：精确 Erlang-C 显示，两座 16 节点池合并为 32 节点池后，85% 利用率下平均排队从 16.2 降至 5.3 分钟（-67.4%），92% 时从 46.6 降至 19.2 分钟（-58.9%）。在 A100 90% 高载、H100 80% 中高载的非对称仿真中，保留 3 节点余量的单向溢出仅让 7.8% 的 A100 作业借用 H100，就把 A100 均值从 43.6 压至 5.7 分钟（P95 175.9 → 37.7 分钟）、全局均值从 19.3 压至 6.6 分钟，而 H100 均值仅由 5.7 微升至 7.0 分钟。
 
-本篇落在全书「算力与拓扑」核心维度，承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片装箱与 [AI-02](./02-gang-scheduling-quotas.md) Gang 配额，衔接 [AI-05](./05-distributed-training-fault-tolerance.md) 训练容错替换、[AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md) 推理池规划，以及 [AI-19](./19-ai-finops-unit-economics.md) 单位算力经济性。单机硬件拓扑外链 SYS-18，RDMA 与 Clos 协议外链 NET-18、NET-19、NET-20，排队通式外链 CTL-02。
+本篇落在全书「算力与拓扑」核心维度，承接 [AI-01](./01-gpu-pooling-fragmentation.md) 碎片装箱与 [AI-02](./02-gang-scheduling-quotas.md) Gang 配额，衔接 [AI-05](./05-distributed-training-fault-tolerance.md) 训练容错替换、[AI-09](./09-inference-queueing-kv-memory.md) 与 [AI-10](./10-prefill-decode-disaggregation.md) 推理池规划，以及 [AI-19](./19-ai-finops-unit-economics.md) 单位算力经济性。
 
 ![GPU 拓扑四层带宽阶梯决定并行维度落点](assets/03-topology-aware-placement/fig-01.svg)
 
@@ -318,7 +318,7 @@ Meta 在 2024 年 8 月配合 ACM SIGCOMM 2024 论文发布的工程报告中披
 - [ ] **检查 2：核验节点拓扑标签完整度**：执行 `kubectl get nodes -L topology.ai/su,topology.ai/rack,nvidia.com/gpu.clique,nvidia.com/gpu.product`（Slurm 用 `scontrol show topology`）。可调度 GPU 节点缺失任意层级标签数量 > 0 时，暂停入池并修复标签同步。
 - [ ] **检查 3：排查 8 卡 TP 作业跨节点拆分**：执行 `kubectl get pods -l job-name=<job> -o wide`。若 TP=8 落于 > 1 台节点（如 `4+4`、`2+2+4`，通信占比超 62.3%–79.5%），核查是否误配 `podset-preferred-topology`，改为 `podset-required-topology: kubernetes.io/hostname` 后重排。
 - [ ] **检查 4：排查多机作业跨 SU 过订阅边界**：关联 Pod 所在节点的 `topology.ai/su` 标签（Slurm 用 `squeue -j <jobid> -O NodeList`）。16–256 卡作业无最小割映射而跨多 SU 时，评估 1.22×–3.29× 步时损耗，启用 `topology/block` 或上调 `required` 层级。
-- [ ] **检查 5：核验 Rail 端口与 NCCL PXN**：执行 `ibstat` / `rdma link` 确认 8 口均 `Active` 且 400 Gbps；核对容器未设 `NCCL_PXN_DISABLE=1` 且 `NCCL_DEBUG=INFO` 显示走 IB/RoCE 与 PXN。实测跨机单向 busbw < 35 GB/s 时，转 NET-20 查丢包、PFC 与哈希碰撞。
+- [ ] **检查 5：核验 Rail 端口与 NCCL PXN**：执行 `ibstat` / `rdma link` 确认 8 口均 `Active` 且 400 Gbps；核对容器未设 `NCCL_PXN_DISABLE=1` 且 `NCCL_DEBUG=INFO` 显示走 IB/RoCE 与 PXN。实测跨机单向 busbw < 35 GB/s 时，转入网络侧排查丢包、PFC 与哈希碰撞。
 - [ ] **检查 6：复测机内与跨机 AllReduce 带宽**：运行 `nccl-tests`，单机用 `all_reduce_perf -b 64M -e 64M -g 8`，双机加 `-np 16`，并对照 `python3 calc/03.py` 输出。H100 机内 < 300 GB/s 或跨机同 Rail < 35 GB/s 即判定物理互联劣化。
 - [ ] **检查 7：定位有空卡却 `Pending` 与悬空准入**：查 `kubectl describe workload <name>` 与节点空卡直方图。若全局空卡达标却无单域满足，或已准入但 Pod 永久 `Pending`（类 Issue #5243），确认 `TASResidualPodAccounting` 已启并清理或重排零散低优任务腾出整机。
 - [ ] **检查 8：核查跨队列 Fair Sharing 回收停滞**：高优整块作业在低优队列超额借用下长期 `Pending` 时，检索 Kueue 事件与日志中的 `topology-fit`/`quota-shortage` 阻塞及节点 taint 排除记录。同时核查版本是否包含 PR #10193（v0.15.8+）修复（类 Issue #10815），必要时临时下调借用队列 `borrowingLimit` 或定向驱逐同一拓扑块内的借用作业。

@@ -10,7 +10,7 @@
 - **同卡训推混部受显存缝隙、共享带宽与 MPS 故障连带受波及三重硬约束，不作大规模主力解**：单张 H100（80.0 GiB 基数，0.90 上限 72.0 GiB）装下 70B TP=4 权重（32.85 GiB）、运行时（4.00 GiB）与最小安全 KV（24.00 GiB）后仅余 11.15 GiB，装不下 7B 全量训练（104.31 GiB）或 7B LoRA（18.5 GiB）。共享 50.0 GB/s PCIe Gen5 时，训练占 30.0 GB/s 会令 1.25 GiB KV 卸载从 26.8 ms 放慢 2.50 倍至 67.1 ms。同卡 60 ms 后台不可抢占大算子叠加 35% HBM 争抢，会把 26.2 ms Decode ITL 推至 99.2 ms（3.79 倍）；且 NVIDIA MPS 下单客户端 `Xid 31` 会广播给同卡全部进程连带受波及退出[[6]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)。
 - **控制面细节决定回收成败**：Karpenter Issue #3562 与 #3383 显示，长 `terminationGracePeriodSeconds`、阻断型 PDB 或 `do-not-evict` 会在 2 分钟 Spot 窗口内卡死排空并滞留僵尸节点超 16 分钟[[8]](https://github.com/aws/karpenter-provider-aws/issues/3562)[[9]](https://github.com/aws/karpenter-provider-aws/issues/3383)。FlashInfer Issue #9484 证实，CUDA MPS 缩减 SM 数与物理 `%smid` 失配会直接诱发 `Xid 31` 越界写[[7]](https://github.com/flashinfer-ai/flashinfer/issues/9484)[[10]](https://github.com/flashinfer-ai/flashinfer/pull/9499)。
 
-本篇落点全书四个维度。算力与拓扑对比整节点池、MIG、MPS/Green Contexts 与算子级调度，承接 [AI-01](./01-gpu-pooling-fragmentation.md)、[AI-02](./02-gang-scheduling-quotas.md) 与 [AI-03](./03-topology-aware-placement.md)，节点硬件见 SYS-18，CPU 与内存混部见 SYS-16。时延与显存核算权重直载、PCIe 卸载与非抢占 Kernel 对 ITL 的冲击（衔接 [AI-09](./09-inference-queueing-kv-memory.md)、[AI-12](./12-model-weight-distribution-scaling.md)）；正确性与韧性拆解 Spot 排空、优雅检查点与 MPS 故障域（衔接 [AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)、CTL-19）；效能与经济性以净 GPU-小时与 Goodput 单位成本取代纸面折扣（衔接 [AI-19](./19-ai-finops-unit-economics.md)）。
+本篇落点全书四个维度。算力与拓扑对比整节点池、MIG、MPS/Green Contexts 与算子级调度，承接 [AI-01](./01-gpu-pooling-fragmentation.md)、[AI-02](./02-gang-scheduling-quotas.md) 与 [AI-03](./03-topology-aware-placement.md)。时延与显存核算权重直载、PCIe 卸载与非抢占 Kernel 对 ITL 的冲击（衔接 [AI-09](./09-inference-queueing-kv-memory.md)、[AI-12](./12-model-weight-distribution-scaling.md)）；正确性与韧性拆解 Spot 排空、优雅检查点与 MPS 故障域；效能与经济性以净 GPU-小时与 Goodput 单位成本取代纸面折扣（衔接 [AI-19](./19-ai-finops-unit-economics.md)）。
 
 ![潮汐弹性与训推混部有四层隔离边界，越向下干扰耦合越硬](assets/04-train-infer-colocation/fig-01.svg)
 
@@ -155,7 +155,7 @@ $$\text{ETTR}_{\text{blind}} = \frac{\tau}{(M_{\text{job}} + R)\left(e^{(\tau + 
 - **流水线气泡冗余计算（Bamboo，NSDI '23）**：针对频繁抢占令传统检查点吞吐明显下滑的问题，Bamboo 把邻居流水线阶段的冗余计算塞进天然流水线气泡，单节点被回收时邻居直接接管而免停机重读检查点，吞吐较传统检查点提升 3.7 倍，较按需实例降本 2.4 倍[[17]](https://www.usenix.org/conference/nsdi23/presentation/thorpe)。
 - **Spot 推理动态重并行（SpotServe，ASPLOS '24）**：面向 LLM 在线推理，随 Spot 节点变化用二分图匹配最小化迁移重并行通信开销，并借云端优雅通知窗口提交细粒度有状态推理进度[[18]](https://arxiv.org/abs/2311.15566)。
 
-检查点最优周期与异步持久化工程细节见 [AI-07](./07-checkpoint-orchestration-ettr.md) 与 CTL-19；核心规律在于，**Spot 的成本红利不在折扣表上，而在通知窗口驱动的优雅撤离与免重启恢复能力上**。
+核心规律在于，**Spot 的成本红利不在折扣表上，而在通知窗口驱动的优雅撤离与免重启恢复能力上**。
 
 ## 第 3 章 · 节点级角色翻转：排空、权重切换与早高峰热抢回时间预算
 

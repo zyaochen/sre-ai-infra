@@ -10,7 +10,7 @@
 - **低占空比下 MPS 突发延迟远优于时间片，过载后会撞上上下文与 L2 拐点**：单卡 H100 80GB（80.0 GiB 预算基数）示意模型中，单副本 8.0 ms（20% SM）并跑 $`N=4\text{–}8`$ 副本时，MPS 突发 P99 为 9.1–16.5 ms，较 Time-Slicing（35.8–71.8 ms）压低 3.9–4.3 倍。$`N=12`$ 时 MPS 还可省 6.85 GiB 静态上下文显存；但超过 $`N=6`$（峰值 514.1 req/s）后，SM 饱和与 L2 竞争令吞吐回落[[7]](https://docs.nvidia.com/deploy/mps/when-to-use-mps.html)[[11]](https://docs.nvidia.com/deploy/mps/appendix-environment-variables.html)。
 - **默认打散在 12.5% 分配率即清零 8 卡容量，治理靠装箱、FGD 与分池**：64 节点 × 8 卡（512 卡）集群中，放入 64 个 1 卡任务（12.5% 分配、448 空卡）时，`LeastAllocated`（Spread）就将 8 卡容量清零（$`F_8 = 100.0\%`$）。37.5% 分配率（192 卡占、320 空卡）下，`MostAllocated`（Bin-packing）保住全部 40 个整机槽（$`F_8 = 0.0\%`$），Random 仅余 8.3 个（$`F_8 = 79.3\%`$）。动态仿真中，独立整机池配合装箱将 8 卡排队缩短 8.7 倍；FGD 在 6,200+ 卡生产评估中将未分配 GPU 最多压低 49%，盘活 290 张卡[[4]](https://www.usenix.org/conference/atc23/presentation/weng)。
 
-本篇首次展开全书「算力与拓扑」维度，并贯通其余三轴。算力与拓扑建立从单卡 7×8 MIG 切片、MPS/时间片到 512 卡装箱的定量链条，机内硬件物理拓扑见 SYS-18，驱动与设备插件见 SYS-20。时延与显存量化上下文静态开销与切换延迟（衔接 [AI-09](./09-inference-queueing-kv-memory.md)），正确性与韧性厘清 Xid 94/95、MPS `FAULT` 传染与 MIG 驱动重配漏洞，效能与经济性揭示不可调度空卡对单位成本的隐性吞噬（见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-02](./02-gang-scheduling-quotas.md) 讲 Gang Scheduling 与配额，[AI-03](./03-topology-aware-placement.md) 讲跨机拓扑，[AI-04](./04-train-infer-colocation.md) 讲训推混部。
+本篇首次展开全书「算力与拓扑」维度，并贯通其余三轴。算力与拓扑建立从单卡 7×8 MIG 切片、MPS/时间片到 512 卡装箱的定量链条。时延与显存量化上下文静态开销与切换延迟（衔接 [AI-09](./09-inference-queueing-kv-memory.md)），正确性与韧性厘清 Xid 94/95、MPS `FAULT` 传染与 MIG 驱动重配漏洞，效能与经济性揭示不可调度空卡对单位成本的隐性吞噬（见 [AI-19](./19-ai-finops-unit-economics.md)）。后续 [AI-02](./02-gang-scheduling-quotas.md) 讲 Gang Scheduling 与配额，[AI-03](./03-topology-aware-placement.md) 讲跨机拓扑，[AI-04](./04-train-infer-colocation.md) 讲训推混部。
 
 ![算力池化决定四层隔离边界与碎片上限](assets/01-gpu-pooling-fragmentation/fig-01.svg)
 
@@ -35,7 +35,7 @@
 2. **多租户训练集群的在用均值同样受拓扑制约**：Jeon 等人（ATC '19）在微软 Philly 集群两月追踪中测得在用 GPU 硬件均值仅 52%。多卡作业为缩减排队被迫跨机分散部署时，同步通信开销会进一步拖低利用率[[2]](https://www.usenix.org/conference/atc19/presentation/jeon)。
 3. **LLM 研发周期的非计算空窗**：Hu 等人（NSDI '24）对 Acme 集群六个月 LLM 轨迹分析表明，以 7B 模型运行 HumanEval 评测为例，进入 GPU 推理前的模型加载与数据预处理阶段耗时超 1 分钟，占总评测时长的 29.5%，另有 19.0% 用于 CPU 侧代码正确性测试，期间占用的整卡处于空等状态[[3]](https://www.usenix.org/conference/nsdi24/presentation/hu)。
 
-结合在线推理 Decode 阶段天生卡在 HBM 带宽斜坡（[AI-09](./09-inference-queueing-kv-memory.md)），只要集群承载小模型推理、评测与交互式开发，整卡独占必然沉淀过半算力。节点监控如何区分名义分配率与真实 `DCGM_FI_PROF_SM_ACTIVE` 见 OBS-18。
+结合在线推理 Decode 阶段天生卡在 HBM 带宽斜坡（[AI-09](./09-inference-queueing-kv-memory.md)），只要集群承载小模型推理、评测与交互式开发，整卡独占必然沉淀过半算力。
 
 ### 1.2 四条池化路线的能力边界：整卡、MIG、MPS 与 Time-Slicing
 

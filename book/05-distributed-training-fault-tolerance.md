@@ -10,7 +10,7 @@
 - **热备池水位存在明确甜区，过低断崖缺机、过高反交闲置税**：对 8,192 卡（1,024 活跃节点）作业，在 Llama 3 失效率与 7 天 RMA 下均值同时在修 27.16 台（`calc/05.py`）。配 2%（20 台）热备时命中率仅 6.50%、期望等待 338.38 min、ETTR 51.58%、全群净有效率（NetEff）50.60%。配 4%（41 台）或 5%（51 台）时命中率达 99.21% 与 100.00%、等待 4.83 min 与 3.01 min、ETTR 96.16% 与 96.61%，NetEff 在 4% 触顶 92.46%（5% 为 92.03%）；堆到 10%（102 台）ETTR 封顶 96.62%，NetEff 反跌回 87.86%。14 天 RMA 下均值在修 54.31 台，5% 命中率跌至 30.82%，甜区右移到 7%（NetEff 89.50%）。
 - **入列前主动预检加两击隔离对间歇性毒节点投产比极高**：Meta RSC 用 7 项历史特征识别出占机群 1.2%–1.7% 的 40 台柠檬节点（>85% 硬件测试失败），把 512+ GPU 大作业失败率从 14% 压到 4%[[2]](https://arxiv.org/abs/2410.21680)。MegaScale（NSDI '24）靠轻量环回与机内/跨机 NCCL 自检将检测加诊断压在 10 min 内、15 min 内追平进度，守住 90% 以上有效训练时间[[10]](https://arxiv.org/abs/2402.15627)。算例显示，1,024 卡作业混入 1 台毒节点（25 min/次、426.67 GPU·h/次），无隔离 8 击损 3,413.33 GPU·h。叠加 45 s 全员预检（12.80 GPU·h）、单机 10 min DCGM L2 复检（1.33 GPU·h）与两击隔离，90% 检出率下总代价降至 59.87 GPU·h（降损 98.2%，ROI 259.3×）。
 
-本篇首次系统展开全书「正确性与韧性」维度，同时衔接其余三个维度：算力与拓扑量化热备水位与同步屏障对 ETTR 的硬约束（Gang 调度见 [AI-02](./02-gang-scheduling-quotas.md)，拓扑装箱见 [AI-03](./03-topology-aware-placement.md)）；时延与显存拆解多层超时对端到端步进的侵蚀；效能与经济性以 NetEff 统一对账备机闲置税与停训损耗。跨书边界：器件物理失效率与分域备机见 FAC-18，Young/Daly 检查点与慢卡控制论见 CTL-19，单机 Xid 内核处理见 SYS-20，底层 RDMA 拥塞与织网排障见 NET-19 与 NET-20。
+本篇首次系统展开全书「正确性与韧性」维度，同时衔接其余三个维度：算力与拓扑量化热备水位与同步屏障对 ETTR 的硬约束（Gang 调度见 [AI-02](./02-gang-scheduling-quotas.md)，拓扑装箱见 [AI-03](./03-topology-aware-placement.md)）；时延与显存拆解多层超时对端到端步进的侵蚀；效能与经济性以 NetEff 统一对账备机闲置税与停训损耗。
 
 ![训练容错控制面分四层，任一层断链都会拖垮 ETTR](assets/05-distributed-training-fault-tolerance/fig-01.svg)
 
@@ -58,7 +58,7 @@ $$\Lambda_{\text{day}}(N) = \frac{N \cdot r_f}{1000}, \qquad \text{MTBI}(N) = \f
 
 ### 1.3 有效训练时间比（ETTR）与检测空等的隐蔽账单
 
-万卡集群无法靠硬件杜绝中断，核心被控指标是有效训练时间比（ETTR）[[1]](https://arxiv.org/abs/2407.21783)[[2]](https://arxiv.org/abs/2410.21680)[[10]](https://arxiv.org/abs/2402.15627)。扣除检测等待 $`D`$、换机等待 $`W_{\text{swap}}`$ 与检查点恢复回退 $`R_{\text{ckpt}}`$（单位分钟；检查点写盘阻塞与 Young/Daly 周期优化见 CTL-19 与 [AI-07](./07-checkpoint-orchestration-ettr.md)）：
+万卡集群无法靠硬件杜绝中断，核心被控指标是有效训练时间比（ETTR）[[1]](https://arxiv.org/abs/2407.21783)[[2]](https://arxiv.org/abs/2410.21680)[[10]](https://arxiv.org/abs/2402.15627)。扣除检测等待 $`D`$、换机等待 $`W_{\text{swap}}`$ 与检查点恢复回退 $`R_{\text{ckpt}}`$（单位分钟）：
 
 $$\text{ETTR} \approx \frac{\text{MTBI}}{\text{MTBI} + \frac{D + W_{\text{swap}} + R_{\text{ckpt}}}{60}}$$
 
@@ -113,7 +113,7 @@ python3 -m torch.distributed.flight_recorder.fr_trace /mnt/shared/fr_dumps/job_2
 对齐全部 Rank 的最后一个集合通信序号（`seq_id`）与状态后（与 Meta RSC 总结的跨 Rank 追溯方法一致[[2]](https://arxiv.org/abs/2410.21680)），通信挂起可确定性分流为三类：
 
 1. **部分 Rank 未入队（CPU 侧脱同步 / Desync）**：多数 Rank 已进入 `seq_id = 4812`（`started`），个别 Rank 停在 `4811 completed`。硬件与网络通常无恙，根因在缺失 Rank 的控制流分歧、动态编译不对称或 DataLoader 卡死；开启 `TORCH_NCCL_TRACE_CPP_STACK=1` 抓缺失 Rank 栈帧定位，不误踢健康节点。
-2. **全员已入队但未结束（硬件故障 vs 慢卡二分）**：所有 Rank 均进入 `4812 started` 而无一 `completed`。关联内核 `dmesg` 的 `NVRM: Xid` 与 RDMA 端口误码/断链，命中即属真硬件故障，立刻隔离换机；若无任何硬错，但 `TORCH_NCCL_ENABLE_TIMING=1` 显示某节点近 50 步耗时持续抬升（热降频、PCIe 降速或 PFC 反压），则属极端慢卡触发超时（在线慢卡识别与迟滞见 [AI-06](./06-stragglers-silent-corruption.md) 与 CTL-19）。
+2. **全员已入队但未结束（硬件故障 vs 慢卡二分）**：所有 Rank 均进入 `4812 started` 而无一 `completed`。关联内核 `dmesg` 的 `NVRM: Xid` 与 RDMA 端口误码/断链，命中即属真硬件故障，立刻隔离换机；若无任何硬错，但 `TORCH_NCCL_ENABLE_TIMING=1` 显示某节点近 50 步耗时持续抬升（热降频、PCIe 降速或 PFC 反压），则属极端慢卡触发超时。
 3. **个别 Rank 无转储文件**：1,023 个 Rank 完整落盘且共同指向同一失联对端，唯独 1 个 Rank 无转储，多为该节点发生 Xid 79 掉总线引发主机冻结、NVLink load/store 停顿卡死看门狗或电源故障，由节点级心跳与控制面直接接管隔离。
 
 ![Flight Recorder 按入队对齐把通信挂起拆成三类根因](assets/05-distributed-training-fault-tolerance/fig-04.svg)
@@ -183,7 +183,7 @@ $$\text{NetEff}(S) = \frac{N_{\text{active}}}{N_{\text{active}} + S} \times \tex
 这组算术划出三条容量决策线：
 - **2% 热备低于稳态在修均值，形同虚设**：8,192 卡 7 天 RMA 下均值在修 27.16 台，20 台备机有 93.50% 的概率处于枯竭态，等待 338.38 min，NetEff 仅 50.60%。
 - **4%–5% 落在 7 天 RMA 的高产甜区**：4%（41 台）跨越 $`\mu_{\text{rep}} + 2.5\sqrt{\mu_{\text{rep}}}`$ 拐点，命中率 99.21%、NetEff 触顶 92.46%。5%（51 台）命中率 100.00%、等待 3.01 min、NetEff 92.03%，留出应对批次波动的余量；10%（102 台）ETTR 仅多 0.01 个百分点到 96.62%，NetEff 却被闲置税拖回 87.86%。
-- **RMA 周转期翻倍直接右移甜区**：14 天 RMA 下均值在修 54.31 台，5% 热备命中率跌到 30.82%（NetEff 56.82%），需配到 7%（72 台）才守住 89.50% NetEff。用可抢占推理或离线批任务填充热备空窗可摊薄闲置税（[AI-04](./04-train-infer-colocation.md)），跨 Pod 轨优化分域的搁浅备机核算见 FAC-18。
+- **RMA 周转期翻倍直接右移甜区**：14 天 RMA 下均值在修 54.31 台，5% 热备命中率跌到 30.82%（NetEff 56.82%），需配到 7%（72 台）才守住 89.50% NetEff。用可抢占推理或离线批任务填充热备空窗可摊薄闲置税（[AI-04](./04-train-infer-colocation.md)）。
 
 ![8,192 卡配 4%–5% 热备净有效率最高，10% 反被闲置税拉低](assets/05-distributed-training-fault-tolerance/fig-06.svg)
 

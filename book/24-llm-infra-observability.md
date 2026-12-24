@@ -10,7 +10,7 @@
 - **采集成本受标签基数与抓取混叠支配，高基数把月费推高 63 倍**：按 Prometheus TSDB 1–2 B/sample（算例 1.5 B/sample、头块 4 KiB/序列、USD 0.15/1M 样本）[[14]](https://prometheus.io/docs/prometheus/latest/storage/)，512 卡治理基线（15 s、统一 16 桶）仅 30,528 序列、0.12 GiB 内存、7.4 GiB 落盘与 USD 791/月；5 s 盲采有 83.3% 重复样本（USD 5,355/月）。注入 64× 租户/LoRA 标签后，序列冲至 1,923,584、内存 7.34 GiB、落盘 464.4 GiB、月费 USD 49,859；4,096 卡 16× 标签达 4,083,712 序列、USD 105,850/月。
 - **三信号挂死检测、活性校验机制与迟滞 Flag 环消除误杀与抖动**：2,000 窗仿真显示，单看 `TENSOR < 0.05` 受 #662[[15]](https://github.com/NVIDIA/dcgm-exporter/issues/662) 污染，精确率仅 59.7%（166 次误杀）。三信号复合规则（`Util>85% & Tensor<0.05 & Power<260 W`）精确率与召回率双达 100.0%（210 s），`Power>350 W & Tensor==0` 100.0% 锁回收，`up==0`（165 s）与 `absent()`（495 s）堵死静默失明。四项 KPI Flag 加迟滞与 5 分钟驻留，把 60 分钟翻转从 22 次降至 8 次（-63.6%），均摊开销 1.244×。
 
-本篇是全书「运维与治理」阶段首篇，收束硬件层（[AI-03](./03-topology-aware-placement.md)、[AI-06](./06-stragglers-silent-corruption.md)）、训练（[AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)）、推理（[AI-09](./09-inference-queueing-kv-memory.md)、[AI-13](./13-llm-slo-token-rate-limiting.md)）与经济性（[AI-19](./19-ai-finops-unit-economics.md)）的观测口径；底层硬件采集与 Agent 链路细节见 OBS-18 与 OBS-19，物理失效率见 FAC-18。
+本篇是全书「运维与治理」阶段首篇，收束硬件层（[AI-03](./03-topology-aware-placement.md)、[AI-06](./06-stragglers-silent-corruption.md)）、训练（[AI-05](./05-distributed-training-fault-tolerance.md)、[AI-07](./07-checkpoint-orchestration-ettr.md)）、推理（[AI-09](./09-inference-queueing-kv-memory.md)、[AI-13](./13-llm-slo-token-rate-limiting.md)）与经济性（[AI-19](./19-ai-finops-unit-economics.md)）的观测口径。
 
 ![统一观测栈分四层：硬件遥测、引擎导出、口径校准与闭环控制](assets/24-llm-infra-observability/fig-01.svg)
 
