@@ -509,6 +509,13 @@ total_input_tokens=2,037,500, final_ctx=77,500, amplification=26.29x
 
 步数放宽 2.5 倍令累计输入跳升 5.58 倍并越过 AI-18 #2 的 400,000 Token 告警线；恒报错工具未在第 20 步前终止即判校验机制失败。
 
+### 6.4 增补篇清单索引：`AI-28` 与 `AI-29`
+
+| 篇号 | 核心故障域 | 首查指标 / 命令 | 关键检查点（各 12 项） |
+| --- | --- | --- | --- |
+| [AI-28](./28-moe-ep-routing-all2all.md) | MoE 大规模专家并行（EP） | 专家负载倾斜比 / `ibstat` & `nvidia-peermem` | HBM 容量与 EP 下界、M=4 节点限流拓扑亲和、IBGDA/ACS 基线、禁止在线推理固定容量因子丢词与动态冗余副本 |
+| [AI-29](./29-rl-posttrain-rollout-sre.md) | RL 后训练与在线 Rollout 稳定性 | Rollout CoT 长尾分位 / Sleep 唤醒耗时 | 重尾气泡准入测算、异步/Partial Rollout 陈旧度上界、DAPO 动态采样补齐与零方差占比、Sleep Level 2 共置切换与权重热同步 |
+
 ## 第 7 章 · Runbook：值班定界与架构评审清单
 
 阈值为起步建议；路径与规则名为示例。
