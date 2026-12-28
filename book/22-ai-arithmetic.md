@@ -663,6 +663,13 @@ arith.py selftest OK (28 formulas + 25 chapter scripts)
 
 五类误算分别破坏了节点连续性、独立无损切换、二进制与十进制统一（差 7.37%）、重尾分布与控制税这五条前提。线上实测偏离速算结果超过 15% 时，先查哪条前提在流量下失效，再切入 `calc/NN.py` 仿真核验。
 
+### 6.4 增补篇算术入口：`AI-28` 与 `AI-29`
+
+| 篇号 | 核心算术模型 | 一键复算命令 | 代表性实算拐点 |
+| --- | --- | --- | --- |
+| [AI-28](./28-moe-ep-routing-all2all.md) | MoE 显存足迹、Zipf 路由倾斜峰值比与 All-to-All 尾延迟 | `python3 calc/28.py` | DeepSeek-V3（256 专家 top-8，FP8）全专家占 609.0 GiB；Zipf $`lpha=0.4`$ 且 EP=64 时峰值/均值负载比达 2.17 倍（LPT 调度压至 1.87 倍） |
+| [AI-29](./29-rl-posttrain-rollout-sre.md) | 重尾 CoT 同步 Rollout 气泡、异步陈旧度与训推热同步带宽 | `python3 calc/29.py` | LogNormal 重尾 CoT（均值 3,107、P99 17,689、5.69 倍比值）在 1,024 并发同步 Rollout 下锁步气泡高达 90.3%，Continuous Batching 仍余 76.5% 气泡 |
+
 ## 第 7 章 · Runbook：架构评审与容量核对算术清单
 
 - [ ] **整机碎片率核验**：执行 `python3 tools/arith.py frag <n> 8 <busy> spread` 与 `binpack` 对照。`F8` 超过 25% 时将单卡任务迁出训练池或切至 `MostAllocated` / FGD（1.1 节）。
